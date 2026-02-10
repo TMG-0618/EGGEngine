@@ -247,6 +247,50 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	///=================================
 	/// ここまで
 	///=================================
+	 
+	
+	///=================================
+	/// インプットレイアウトここから
+	///=================================
+
+	D3D12_INPUT_ELEMENT_DESC inputElementDescs[1] = {};
+	inputElementDescs[0].SemanticName = "POSITION";
+	inputElementDescs[0].SemanticIndex = 0;
+	inputElementDescs[0].Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
+	inputElementDescs[0].AlignedByteOffset = D3D12_APPEND_ALIGNED_ELEMENT;
+
+	D3D12_INPUT_LAYOUT_DESC inputLayoutDesc{};
+	inputLayoutDesc.pInputElementDescs = inputElementDescs;
+	inputLayoutDesc.NumElements = _countof(inputElementDescs);
+
+	///=================================
+	/// ここまで
+	///================================= 
+
+	///=================================
+	/// BlendStateここから
+	///=================================
+
+	D3D12_BLEND_DESC blendDesc{};
+
+	blendDesc.RenderTarget[0].RenderTargetWriteMask =
+	D3D12_COLOR_WRITE_ENABLE_ALL;
+
+	///=================================
+	/// ここまで
+	///=================================
+	 
+	///=================================
+	/// RasterizerStateここから
+	///=================================
+
+	D3D12_RASTERIZER_DESC rasterizerDesc{};
+
+
+
+	///=================================
+	/// ここまで
+	///=================================
 
 	///=================================
 	/// スワップチェインここから
