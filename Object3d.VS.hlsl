@@ -1,5 +1,5 @@
 
-struct VertexShaderOutPut{
+struct VertexShaderOutput{
 	
     float32_t4 position : SV_POSITION;
 	
@@ -10,7 +10,7 @@ struct VertexShaderInput{
 	
 };
 
-VertexShaderOutPut main(VertexShaderInput input){
+VertexShaderOutput main(VertexShaderInput input){
 	
     VertexShaderOutput output;
     output.position = input.position;
