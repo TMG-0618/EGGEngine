@@ -9,6 +9,8 @@ void TMGEngine::Initialize() {
 
     pipeline_ = new GraphicsPipeline();
     pipeline_->Initialize(dxCommon_->GetDevice());
+
+    Logger::Log("Engine Ready.\n");
 }
 
 void TMGEngine::Finalize() {

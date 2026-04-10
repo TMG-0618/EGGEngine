@@ -1,6 +1,7 @@
 #include "TMGEngine.h"
 #include "Model.h"
 #include "Logger.h"
+#include"Transform.h"
 
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     // --- 1. エンジンの初期化 ---
@@ -32,6 +33,9 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
         commandList->SetPipelineState(pipeline->GetPipelineState());
         commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         commandList->SetGraphicsRootConstantBufferView(0, model->GetMaterialResource()->GetGPUVirtualAddress());
+        commandList->SetGraphicsRootConstantBufferView(1, model->GetWvpResource()->GetGPUVirtualAddress());
+
+        model->RotationY(0.03f);
 
         // モデルの描画
         model->Draw(commandList);

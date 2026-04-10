@@ -2,6 +2,7 @@
 #include "WinApp.h"
 #include "DirectXCommon.h"
 #include "GraphicsPipeline.h"
+#include "Logger.h"
 
 class TMGEngine
 {
@@ -29,10 +30,15 @@ public:
 
     GraphicsPipeline* GetPipeline() const { return pipeline_; }
 
+    D3D12_VIEWPORT GetViewPort() { return viewport; }
+    D3D12_RECT GetScissorRect() { return scissorRect; }
 private:
     WinApp* winApp_ = nullptr;
     DirectXCommon* dxCommon_ = nullptr;
     GraphicsPipeline* pipeline_ = nullptr;
+
+    D3D12_VIEWPORT viewport{ 0.0f, 0.0f, (float)WinApp::kClientWidth, (float)WinApp::kClientHeight, 0.0f, 1.0f };
+    D3D12_RECT scissorRect{ 0, 0, WinApp::kClientWidth, WinApp::kClientHeight };
 
 };
 
