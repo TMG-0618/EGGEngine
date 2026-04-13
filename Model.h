@@ -33,5 +33,14 @@ private:
     Matrix4x4* wvpData = nullptr;
 
     Transform transform_;
+
+    Transform cameraTransform_{ {1.0f,1.0f,1.0f},{0.0f,0.0f,0.0f},{0.0f,0.0f,-5.0f} };
+
+    Matrix4x4 projectionMatrix_ = Matrix4x4::MakePerspectiveFovMatrix(0.45f, 1280.0f / 720.0f, 0.1f, 100.0f);
+    Matrix4x4 worldMatrix_;
+    Matrix4x4 cameraMatrix_;
+    Matrix4x4 viewMatrix_;
+    Matrix4x4 projectionMatrix_;
+    Matrix4x4 worldViewPlojectionMatrix_;
 };
 
