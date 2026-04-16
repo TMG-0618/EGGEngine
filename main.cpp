@@ -10,12 +10,14 @@
 #include<filesystem>
 #include<fstream>
 #include<chrono>
+#include<dbghelp.h>
 #include"Vector4.h"
 #include"Matrix4x4.h"
 #pragma comment(lib,"d3d12.lib")
 #pragma comment(lib,"dxgi.lib")
 #pragma comment(lib, "dxguid.lib")
 #pragma comment(lib,"dxcompiler.lib")
+#pragma comment(lib, "Dbghelp.lib")
 
 struct Transform {
 	Vector3 scale;
@@ -42,7 +44,19 @@ ID3D12Resource* CreateBufferResource(ID3D12Device* device, size_t sizeInBytes);
 const int kClientWidth = 1280;
 const int kClientHeight = 720;
 
+static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception) {
+	//中身はこれから埋める
+
+	//時刻を取得して、時刻を名前に入れたファイルを作成。Dumpsディレクトリいかに出力
+	SYSTEMTIME time;
+	GetLocal
+
+	return EXCEPTION_EXECUTE_HANDLER;
+}
+
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
+
+	SetUnhandledExceptionFilter(ExportDump);
 
 	std::chrono::system_clock::time_point now = std::chrono::system_clock::now();
 
