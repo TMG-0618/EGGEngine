@@ -26,11 +26,11 @@ std::wstring ConvertString(const std::string& str);
 std::string ConvertString(const std::wstring& str);
 
 IDxcBlob* CompileShader(
-const std::wstring& filePath,
-const wchar_t* profile,
-IDxcUtils* dxcUtils,
-IDxcCompiler3* dxcCompiler,
-IDxcIncludeHandler* includeHandler
+	const std::wstring& filePath,
+	const wchar_t* profile,
+	IDxcUtils* dxcUtils,
+	IDxcCompiler3* dxcCompiler,
+	IDxcIncludeHandler* includeHandler
 );
 
 ID3D12Resource* CreateBufferResource(ID3D12Device* device, size_t sizeInBytes);
@@ -197,7 +197,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	///==================================
 	/// フェンスここから
 	///==================================
-	
+
 	ID3D12Fence* fence = nullptr;
 	uint32_t fenceValue = 0;
 
@@ -209,7 +209,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	///=================================
 	/// ここまで
 	///=================================
-	
+
 	///=================================
 	/// DXCの初期化
 	///=================================
@@ -235,8 +235,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 	// RootSignature作成
 	D3D12_ROOT_SIGNATURE_DESC descriptionRootSignature{};
-	descriptionRootSignature.Flags = 
-	D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
+	descriptionRootSignature.Flags =
+		D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
 
 	//RootParameter作成。複数設定できるので配列。今回は結果1つだけなので長さ1野配列
 	D3D12_ROOT_PARAMETER rootParameters[2] = {};
@@ -254,7 +254,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	ID3DBlob* signatureBlob = nullptr;
 	ID3DBlob* errorBlob = nullptr;
 	hr = D3D12SerializeRootSignature(&descriptionRootSignature,
-	D3D_ROOT_SIGNATURE_VERSION_1, &signatureBlob, &errorBlob);
+		D3D_ROOT_SIGNATURE_VERSION_1, &signatureBlob, &errorBlob);
 	if (FAILED(hr)) {
 		Log(reinterpret_cast<char*>(errorBlob->GetBufferPointer()));
 		assert(false);
@@ -263,14 +263,14 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	// バイナリを元に生成
 	ID3D12RootSignature* rootSignature = nullptr;
 	hr = device->CreateRootSignature(0,
-	signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(),
-	IID_PPV_ARGS(&rootSignature));
+		signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(),
+		IID_PPV_ARGS(&rootSignature));
 	assert(SUCCEEDED(hr));
 
 	///=================================
 	/// ここまで
 	///=================================
-	
+
 	///=================================
 	/// インプットレイアウトここから
 	///=================================
@@ -296,12 +296,12 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	D3D12_BLEND_DESC blendDesc{};
 
 	blendDesc.RenderTarget[0].RenderTargetWriteMask =
-	D3D12_COLOR_WRITE_ENABLE_ALL;
+		D3D12_COLOR_WRITE_ENABLE_ALL;
 
 	///=================================
 	/// ここまで
 	///=================================
-	 
+
 	///=================================
 	/// RasterizerStateここから
 	///=================================
@@ -419,11 +419,11 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	///=================================
 	/// ここまで
 	///=================================
-	 
+
 	///=================================
 	/// TransformationMatrix用のResourceここから
 	///=================================
-	 
+
 	ID3D12Resource* wvpResource = CreateBufferResource(device, sizeof(Matrix4x4));
 
 	Matrix4x4* wvpData = nullptr;
@@ -535,14 +535,17 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	///=================================
 	/// メインループ開始前
 	///=================================
-	
+
 	MSG msg{};
 
 	Transform transform{ {1.0f,1.0f,1.0f},{0.0f,0.0f,0.0f}, {0.0f,0.0f,0.0f} };
+
+	Transform cameraTransform{ {1.0f,1.0f,1.0f},{0.0f,0.0f,0.0f},{0.0f,0.0f,-5.0f} };
+
 	///=================================
 	/// ここまで
 	///================================= 
-	
+
 
 	//メインループ
 	while (msg.message != WM_QUIT) {
@@ -559,19 +562,24 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 			transform.rotate.y += 0.03f;
 			Matrix4x4 worldMatrix = Matrix4x4::MakeAffinMatrix(transform.scale, transform.rotate, transform.translate);
-			*wvpData = worldMatrix;
+			Matrix4x4 cameraMatrix = Matrix4x4::MakeAffinMatrix(cameraTransform.scale, cameraTransform.rotate, cameraTransform.translate);
+			Matrix4x4 viewMatrix = Matrix4x4::Inverse(cameraMatrix);
+			Matrix4x4 projectionMatrix = Matrix4x4::MakePerspectiveFovMatrix(0.45f, float(kClientWidth) / float(kClientHeight), 0.1f, 100.0f);
+			Matrix4x4 worldViewProjectionMatrix = Matrix4x4::Multiply(worldMatrix, Matrix4x4::Multiply(viewMatrix, projectionMatrix));
+			//授業スライドではtransformationMatrixDataと書かれていたが、見つからなかったのでwvpDataに代入。おそらく成功している
+			*wvpData = worldViewProjectionMatrix;
 
 			///==============================
 			/// ここまで
 			///==============================
-			
+
 			///==============================
 			/// 描画処理
 			///==============================
 
-				///=================================
-	/// バックバッファーここから
-	///=================================
+			///=================================
+			/// バックバッファーここから
+			///=================================
 
 			UINT backBufferIndex = swapChain->GetCurrentBackBufferIndex();
 
@@ -754,7 +762,7 @@ IDxcBlob* CompileShader(
 ) {
 
 	//1. hlslファイルを読む
-	
+
 	Log(ConvertString(std::format(L"Begin CompileShader,path:{}, profile:{}\n", filePath, profile)));
 
 	IDxcBlobEncoding* shaderSource = nullptr;
@@ -768,7 +776,7 @@ IDxcBlob* CompileShader(
 	shaderSourceBuffer.Encoding = DXC_CP_UTF8;//UTF8の文字コードであることを通知
 
 	//2. Compileする
-	
+
 	LPCWSTR arguments[] = {
 		filePath.c_str(),
 		L"-E",L"main",
@@ -790,7 +798,7 @@ IDxcBlob* CompileShader(
 	assert(SUCCEEDED(hr));
 
 	//3. 警告・エラーが出ていないか確認する
-	
+
 	IDxcBlobUtf8* shaderError = nullptr;
 	shaderResult->GetOutput(DXC_OUT_ERRORS, IID_PPV_ARGS(&shaderError), nullptr);
 
