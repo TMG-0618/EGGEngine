@@ -593,9 +593,6 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	/// ここまで
 	///================================= 
 
-	uint32_t* p = nullptr;
-	*p = 100;
-
 	//メインループ
 	while (msg.message != WM_QUIT) {
 
