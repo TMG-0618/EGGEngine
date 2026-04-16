@@ -7,6 +7,9 @@
 #include<dxgidebug.h>
 #include<DXCAPI.H>
 #include<cassert>
+#include<filesystem>
+#include<fstream>
+#include<chrono>
 #include"Vector4.h"
 #include"Matrix4x4.h"
 #pragma comment(lib,"d3d12.lib")
@@ -22,6 +25,7 @@ struct Transform {
 
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 void Log(const std::string& message);
+void Log(std::ostream& os,const std::string& message);
 std::wstring ConvertString(const std::string& str);
 std::string ConvertString(const std::wstring& str);
 
@@ -39,6 +43,20 @@ const int kClientWidth = 1280;
 const int kClientHeight = 720;
 
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
+
+	std::chrono::system_clock::time_point now = std::chrono::system_clock::now();
+
+	std::chrono::time_point<std::chrono::system_clock, std::chrono::seconds>
+		nowSeconds = std::chrono::time_point_cast<std::chrono::seconds>(now);
+
+	std::chrono::zoned_time localTime{ std::chrono::current_zone(),nowSeconds };
+	std::string dateString = std::format("{:%Y%m%d_%H%M%S}", localTime);
+	std::string logFilePath = std::string("logs/") + dateString + ".log";
+
+	std::ofstream logStream(logFilePath);
+
+	//ログディレクトリを用意
+	std::filesystem::create_directory("logs");
 
 	WNDCLASS wc{};
 
@@ -110,7 +128,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 		if (!(adapterDesc.Flags & DXGI_ADAPTER_FLAG3_SOFTWARE)) {
 
-			Log(ConvertString(std::format(L"Use Adapter:{}\n", adapterDesc.Description)));
+			Log(logStream, ConvertString(std::format(L"Use Adapter:{}\n", adapterDesc.Description)));
 			break;
 		}
 		useAdapter = nullptr;
@@ -132,13 +150,13 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 		if (SUCCEEDED(hr)) {
 
-			Log(std::format("FeatureLevel : {}\n", featureLevelStrings[i]));
+			Log(logStream, std::format("FeatureLevel : {}\n", featureLevelStrings[i]));
 			break;
 		}
 	}
 	//デバイス生成がうまくいかなかったので起動できない
 	assert(device != nullptr);
-	Log("Complete create D3D12Device!!!\n");
+	Log(logStream, "Complete create D3D12Device!!!\n");
 
 #ifdef _DEBUG
 
@@ -256,7 +274,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	hr = D3D12SerializeRootSignature(&descriptionRootSignature,
 		D3D_ROOT_SIGNATURE_VERSION_1, &signatureBlob, &errorBlob);
 	if (FAILED(hr)) {
-		Log(reinterpret_cast<char*>(errorBlob->GetBufferPointer()));
+		Log(logStream, reinterpret_cast<char*>(errorBlob->GetBufferPointer()));
 		assert(false);
 	}
 
@@ -722,6 +740,12 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
 void Log(const std::string& message) {
 	OutputDebugStringA(message.c_str());
 }
+
+void Log(std::ostream& os, const std::string& message) {
+	os << message << std::endl;
+	OutputDebugStringA(message.c_str());
+}
+
 
 std::wstring ConvertString(const std::string& str) {
 
