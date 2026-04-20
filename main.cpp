@@ -73,6 +73,9 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 	SetUnhandledExceptionFilter(ExportDump);
 
+	//ログディレクトリを用意
+	std::filesystem::create_directory("logs");
+
 	std::chrono::system_clock::time_point now = std::chrono::system_clock::now();
 
 	std::chrono::time_point<std::chrono::system_clock, std::chrono::seconds>
@@ -84,8 +87,6 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 	std::ofstream logStream(logFilePath);
 
-	//ログディレクトリを用意
-	std::filesystem::create_directory("logs");
 
 	WNDCLASS wc{};
 
