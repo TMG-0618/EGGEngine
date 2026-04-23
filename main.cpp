@@ -51,6 +51,8 @@ ID3D12Resource* CreateBufferResource(ID3D12Device* device, size_t sizeInBytes);
 
 ID3D12DescriptorHeap* CreateDescriptorHeap(ID3D12Device* device, D3D12_DESCRIPTOR_HEAP_TYPE heapType, UINT numDescriptor, bool shaderVisible);
 
+DirectX::ScratchImage LoadTexture(std::string& filePath);
+
 const int kClientWidth = 1280;
 const int kClientHeight = 720;
 
@@ -79,6 +81,9 @@ static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception) {
 }
 
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
+
+	CoInitializeEx(0, COINIT_MULTITHREADED);
+
 
 	SetUnhandledExceptionFilter(ExportDump);
 
@@ -792,6 +797,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 	OutputDebugStringA("Hello,DirectX!\n");
 
+	CoUninitialize();
+
 	return 0;
 }
 
@@ -954,4 +961,8 @@ ID3D12DescriptorHeap* CreateDescriptorHeap(ID3D12Device* device, D3D12_DESCRIPTO
 	HRESULT hr = device->CreateDescriptorHeap(&descriptorHeapDesc, IID_PPV_ARGS(&descriptorHeap));
 	assert(SUCCEEDED(hr));
 	return descriptorHeap;
+}
+
+DirectX::ScratchImage LoadTexture(std::string& filePath) {
+
 }
