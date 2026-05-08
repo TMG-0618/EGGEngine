@@ -105,6 +105,8 @@ D3D12_GPU_DESCRIPTOR_HANDLE GetGPUDescriptorHandle(ID3D12DescriptorHeap* descrip
 
 ModelData LoadObjFile(const std::string& directoryPath, const std::string& filename);
 
+MaterialData LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename);
+
 const int kClientWidth = 1280;
 const int kClientHeight = 720;
 
