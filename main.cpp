@@ -1035,7 +1035,14 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			ImGui::DragFloat2("UVScale", &uvTransformSprite.scale.x, 0.01f, -10.0f, 10.0f);
 			ImGui::SliderAngle("UVRotate", &uvTransformSprite.rotate.z);
 
-			ImGui::DragFloat("rotateY", &transform.rotate.y, 0.01f, -10.0f, 10.0f);
+			ImGui::SliderAngle("rotateY", &transform.rotate.y);
+
+			ImGui::End();
+
+			ImGui::Begin("Camera");
+
+			ImGui::DragFloat3("Camera Rotate", &cameraTransform.rotate.x, 0.01f);
+			ImGui::DragFloat3("Camera Translate", &cameraTransform.translate.x, 0.01f);
 
 			ImGui::End();
 
