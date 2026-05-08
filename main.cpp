@@ -22,6 +22,7 @@
 #include<numbers>
 #include<fstream>
 #include<sstream>
+#include<map>
 #ifdef USE_IMGUI
 #include"externals/imgui/imgui.h"
 #include"externals/imgui/imgui_impl_dx12.h"
@@ -66,11 +67,18 @@ struct DirectionalLight {
 
 struct MaterialData {
 	std::string textureFilePath;
+	Vector4 color;
+	Vector2 uvOffset;
+	Vector2 uvScale;
+};
+
+struct MeshData {
+	std::vector<VertexData> vertices;
+	MaterialData material;
 };
 
 struct ModelData {
-	std::vector<VertexData> vertices;
-	MaterialData material;
+	std::vector<MeshData> meshes;
 };
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 void Log(const std::string& message);
@@ -105,7 +113,7 @@ D3D12_GPU_DESCRIPTOR_HANDLE GetGPUDescriptorHandle(ID3D12DescriptorHeap* descrip
 
 ModelData LoadObjFile(const std::string& directoryPath, const std::string& filename);
 
-MaterialData LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename);
+std::map<std::string, MaterialData> LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename);
 
 const int kClientWidth = 1280;
 const int kClientHeight = 720;
@@ -570,9 +578,16 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 	//ModelDataを使う
 
-	ModelData modelData = LoadObjFile("resources", "axis.obj");
+	ModelData modelData = LoadObjFile("resources", "multiMesh.obj");
 
-	ID3D12Resource* vertexResource = CreateBufferResource(device, sizeof(VertexData) * modelData.vertices.size());
+	auto& mat = modelData.meshes.back().material;
+
+	Matrix4x4 uvTransformMatrixModel = Matrix4x4::MakeScaleMatrix({ mat.uvScale.x, mat.uvScale.y, 1.0f });
+	uvTransformMatrixModel = Matrix4x4::Multiply(uvTransformMatrixModel, Matrix4x4::MakeTranslateMatrix({ mat.uvOffset.x,mat.uvOffset.y,0.0f }));
+
+	
+
+	std::vector<ID3D12Resource*> vertexResources;
 
 	///=================================
 	/// ここまで
@@ -582,13 +597,22 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	/// vertexBufferViewここから
 	///=================================
 
-	D3D12_VERTEX_BUFFER_VIEW vertexBufferView{};
+	std::vector<D3D12_VERTEX_BUFFER_VIEW> vertexBufferViews;
 
-	vertexBufferView.BufferLocation = vertexResource->GetGPUVirtualAddress();
+	for (auto& mesh : modelData.meshes) {
+		ID3D12Resource* vd = CreateBufferResource(device, sizeof(VertexData) * mesh.vertices.size());
+		VertexData* mapped = nullptr;
+		vd->Map(0, nullptr, reinterpret_cast<void**>(&mapped));
+		std::memcpy(mapped, mesh.vertices.data(), sizeof(VertexData) * mesh.vertices.size());
 
-	vertexBufferView.SizeInBytes = UINT(sizeof(VertexData) * modelData.vertices.size());
+		D3D12_VERTEX_BUFFER_VIEW view{};
+		view.BufferLocation = vd->GetGPUVirtualAddress();
+		view.SizeInBytes = UINT(sizeof(VertexData) * mesh.vertices.size());
+		view.StrideInBytes = sizeof(VertexData);
 
-	vertexBufferView.StrideInBytes = sizeof(VertexData);
+		vertexResources.push_back(vd);
+		vertexBufferViews.push_back(view);
+	}
 
 	///=================================
 	/// ここまで
@@ -597,32 +621,6 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	///=================================
 	/// Resourceにデータを書き込む
 	///=================================
-
-	VertexData* vertexData = nullptr;
-
-	vertexResource->Map(0, nullptr,
-		reinterpret_cast<void**>(&vertexData));
-
-	std::memcpy(vertexData, modelData.vertices.data(), sizeof(VertexData)* modelData.vertices.size());
-
-	//vertexData[0].position = { -0.5f,-0.5f,0.0f,1.0f };
-	//vertexData[0].texcoord = { 0.0f,1.0f };
-
-	//vertexData[1].position = { 0.0f,0.5f,0.0f,1.0f };
-	//vertexData[1].texcoord = { 0.5f,0.0f };
-
-	//vertexData[2].position = { 0.5f,-0.5f,0.0f,1.0f };
-	//vertexData[2].texcoord = { 1.0f,1.0f };
-
-	//vertexData[3].position = { -0.5f,-0.5f,0.5f,1.0f };
-	//vertexData[3].texcoord = { 0.0f,1.0f };
-
-	//vertexData[4].position = { 0.0f,0.0f,0.0f,1.0f };
-	//vertexData[4].texcoord = { 0.5f,0.0f };
-
-	//vertexData[5].position = { 0.5f,-0.5f,-0.5f,1.0f };
-	//vertexData[5].texcoord = { 1.0f,1.0f };
-
 
 	///=================================
 	/// ここまで
@@ -722,9 +720,9 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 	materialResource->Map(0, nullptr, reinterpret_cast<void**>(&materialData));
 
-	materialData->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+	materialData->color = modelData.meshes.back().material.color;
 	materialData->enableLighting = true;
-	materialData->uvTransform = Matrix4x4::MakeIdentity();
+	materialData->uvTransform = uvTransformMatrixModel;
 
 	//Sprite用
 	ID3D12Resource* materialResourceSprite = CreateBufferResource(device, sizeof(Material));
@@ -740,6 +738,13 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 		{1.0f,1.0f,1.0f},
 		{0.0f,0.0f,0.0f},
 		{0.0f,0.0f,0.0f},
+	};
+
+	//モデルのuvTransform
+	Transform uvTransformModel{
+		{ mat.uvScale.x,  mat.uvScale.y,  1.0f },
+		{0.0f,0.0f,0.0f},
+		{ mat.uvOffset.x, mat.uvOffset.y, 0.0f },
 	};
 
 	///=================================
@@ -882,7 +887,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	ID3D12Resource* intermediateResource = UploadTextureData(textureResource, mipImages, device, commandList);
 
 	//二枚目のテクスチャ
-	DirectX::ScratchImage mipImages2 = LoadTexture(modelData.material.textureFilePath);
+	DirectX::ScratchImage mipImages2 = LoadTexture(modelData.meshes.back().material.textureFilePath);
 	const DirectX::TexMetadata& metadata2 = mipImages2.GetMetadata();
 	ID3D12Resource* textureResource2 = CreateTextureResource(device, metadata2);
 	ID3D12Resource* intermediateResource2 = UploadTextureData(textureResource2, mipImages2, device, commandList);
@@ -1021,21 +1026,33 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			/// 更新処理
 			///==============================
 #ifdef USE_IMGUI
-			ImGui::Begin("debug");
+			ImGui::Begin("sprite debug");
 
 			ImGui::Checkbox("useMonsterBall", &useMonsterBall);
+
+			ImGui::DragFloat2("UVTranslate", &uvTransformSprite.translate.x, 0.01f, -10.0f, 10.0f);
+			ImGui::DragFloat2("UVScale", &uvTransformSprite.scale.x, 0.01f, -10.0f, 10.0f);
+			ImGui::SliderAngle("UVRotate", &uvTransformSprite.rotate.z);
+
+			ImGui::End();
+
+			ImGui::Begin("model debug");
+
+			ImGui::SliderAngle("rotateY", &transform.rotate.y);
+
+			ImGui::SeparatorText("uvTransformModel");
+			ImGui::DragFloat3("uvTransformModel scale", &uvTransformModel.scale.x, 0.01f, -10.0f, 10.0f);
+			ImGui::DragFloat3("uvTransformModel translate", &uvTransformModel.translate.x, 0.01f, -10.0f, 10.0f);
+
+			ImGui::End();
+
+			ImGui::Begin("light debug");
 
 			ImGui::SeparatorText("Directional Light");
 			ImGui::DragFloat3("Direction", &directionalLightData->direction.x, 0.01f, -1.0f, 1.0f);
 			directionalLightData->direction = Vector3::Normalize(directionalLightData->direction);
 			ImGui::ColorEdit4("Color", &directionalLightData->color.x);
 			ImGui::DragFloat("Intensity", &directionalLightData->intensity, 0.01f, 0.0f, 10.0f);
-
-			ImGui::DragFloat2("UVTranslate", &uvTransformSprite.translate.x, 0.01f, -10.0f, 10.0f);
-			ImGui::DragFloat2("UVScale", &uvTransformSprite.scale.x, 0.01f, -10.0f, 10.0f);
-			ImGui::SliderAngle("UVRotate", &uvTransformSprite.rotate.z);
-
-			ImGui::SliderAngle("rotateY", &transform.rotate.y);
 
 			ImGui::End();
 
@@ -1053,7 +1070,11 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			uvTransformMatrix = Matrix4x4::Multiply(uvTransformMatrix, Matrix4x4::MakeTranslateMatrix(uvTransformSprite.translate));
 			materialDataSprite->uvTransform = uvTransformMatrix;
 
-			
+			Matrix4x4 uvTransformMatrixModel = Matrix4x4::MakeScaleMatrix(uvTransformModel.scale);
+			uvTransformMatrixModel = Matrix4x4::Multiply(uvTransformMatrixModel, Matrix4x4::MakeRotateZMatrix(uvTransformModel.rotate.z));
+			uvTransformMatrixModel = Matrix4x4::Multiply(uvTransformMatrixModel, Matrix4x4::MakeTranslateMatrix(uvTransformModel.translate));
+			materialData->uvTransform = uvTransformMatrixModel;
+
 			Matrix4x4 worldMatrix = Matrix4x4::MakeAffinMatrix(transform.scale, transform.rotate, transform.translate);
 			Matrix4x4 cameraMatrix = Matrix4x4::MakeAffinMatrix(cameraTransform.scale, cameraTransform.rotate, cameraTransform.translate);
 			Matrix4x4 viewMatrix = Matrix4x4::Inverse(cameraMatrix);
@@ -1127,7 +1148,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			commandList->RSSetScissorRects(1, &scissorRect);
 			commandList->SetGraphicsRootSignature(rootSignature);
 			commandList->SetPipelineState(graphicsPipelineState);
-			commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
+			//commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
 
 			commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 			commandList->SetGraphicsRootConstantBufferView(0, materialResource->GetGPUVirtualAddress());
@@ -1136,7 +1157,13 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			commandList->SetGraphicsRootConstantBufferView(3, directionalLightResource->GetGPUVirtualAddress());
 			//commandList->IASetIndexBuffer(&indexBufferViewSphere);
 			//commandList->DrawIndexedInstanced(kIndexCountSphere, 1, 0, 0, 0);
-			commandList->DrawInstanced(UINT(modelData.vertices.size()), 1, 0, 0);
+			//commandList->DrawInstanced(UINT(modelData.meshes.back().vertices.size()), 1, 0, 0);
+
+			for (size_t i = 0;i < modelData.meshes.size();++i) {
+				commandList->IASetVertexBuffers(0, 1, &vertexBufferViews[i]);
+
+				commandList->DrawInstanced(UINT(modelData.meshes[i].vertices.size()), 1, 0, 0);
+			}
 
 			//spriteの描画
 			//commandList->SetGraphicsRootConstantBufferView(0, materialResourceSprite->GetGPUVirtualAddress());
@@ -1218,7 +1245,11 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 #ifdef _DEBUG
 	debugController->Release();
 #endif
-	vertexResource->Release();
+
+	for (auto* vr : vertexResources) {
+		vr->Release();
+	}
+	vertexResources.clear();
 	graphicsPipelineState->Release();
 	signatureBlob->Release();
 	if (errorBlob) {
@@ -1248,6 +1279,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 	vertexResourceSprite->Release();
 	transformationMatrixResourceSprite->Release();
+
+	vertexBufferViews.clear();
 
 	CloseWindow(hwnd);
 
@@ -1349,7 +1382,6 @@ IDxcBlob* CompileShader(
 	shaderSourceBuffer.Encoding = DXC_CP_UTF8;//UTF8の文字コードであることを通知
 
 	//2. Compileする
-
 	LPCWSTR arguments[] = {
 		filePath.c_str(),
 		L"-E",L"main",
@@ -1549,9 +1581,14 @@ ModelData LoadObjFile(const std::string& directoryPath, const std::string& filen
 	std::vector<Vector2> texcoords;
 	std::string line;
 
+	std::map<std::string, MaterialData> materials;
+	std::string currentMaterialName;
+
 	//ファイルを開く
 	std::ifstream file(directoryPath + "/" + filename);
 	assert(file.is_open());
+
+	modelData.meshes.push_back(MeshData{});
 
 	//ファイルを読み、ModelDataを構築
 	while (std::getline(file, line)) {
@@ -1571,13 +1608,29 @@ ModelData LoadObjFile(const std::string& directoryPath, const std::string& filen
 		} else if (identifier == "vt") {
 			Vector2 texcoord;
 			s >> texcoord.x >> texcoord.y;
-			texcoord.y *= -1.0f;
+			texcoord.y = 1.0f - texcoord.y;
 			texcoords.push_back(texcoord);
 		} else if (identifier == "vn") {
 			Vector3 normal;
 			s >> normal.x >> normal.y >> normal.z;
 			normal.x *= -1.0f;
 			normals.push_back(normal);
+		} else if (identifier == "o" || identifier == "g") {
+
+			if (!modelData.meshes.back().vertices.empty()) {
+				modelData.meshes.push_back(MeshData{});
+			}
+		} else if (identifier == "usemtl") {
+			s >> currentMaterialName;
+			if (materials.count(currentMaterialName)) {
+				modelData.meshes.back().material = materials[currentMaterialName];
+			}
+		} else if (identifier == "mtllib") {
+
+			std::string materialFilename;
+			s >> materialFilename;
+
+			materials = LoadMaterialTemplateFile(directoryPath, materialFilename);
 		} else if (identifier == "f") {
 
 			VertexData triangle[3];
@@ -1603,25 +1656,22 @@ ModelData LoadObjFile(const std::string& directoryPath, const std::string& filen
 				triangle[faceVertex] = { position,texcoord,normal };
 			}
 
-			modelData.vertices.push_back(triangle[2]);
-			modelData.vertices.push_back(triangle[1]);
-			modelData.vertices.push_back(triangle[0]);
-		} else if (identifier == "mtllib") {
-
-			std::string materialFilename;
-			s >> materialFilename;
-
-			modelData.material = LoadMaterialTemplateFile(directoryPath, materialFilename);
+			modelData.meshes.back().vertices.push_back(triangle[2]);
+			modelData.meshes.back().vertices.push_back(triangle[1]);
+			modelData.meshes.back().vertices.push_back(triangle[0]);
 		}
 	}
 
 	return modelData;
 }
 
-MaterialData LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename) {
+std::map<std::string, MaterialData>  LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename) {
 
-	MaterialData materialData;
+	std::map<std::string, MaterialData> materials;
+
+	std::string currentName;
 	std::string line;
+
 	std::ifstream file(directoryPath + "/" + filename);
 	assert(file.is_open());
 
@@ -1630,14 +1680,39 @@ MaterialData LoadMaterialTemplateFile(const std::string& directoryPath, const st
 		std::istringstream s(line);
 		s >> identifier;
 
+		if (identifier == "newmtl") {
 
-		if (identifier == "map_Kd") {
-			std::string textureFilename;
-			s >> textureFilename;
+			s >> currentName;
+			materials[currentName].color = { 1.0f,1.0f,1.0f,1.0f };
 
-			materialData.textureFilePath = directoryPath + "/" + textureFilename;
+		} else if (identifier == "map_Kd") {
+
+			materials[currentName].uvOffset = { 0.0f,0.0f };
+			materials[currentName].uvScale = { 1.0f,1.0f };
+
+			std::string token;
+
+			while (s >> token) {
+				
+				if (token == "-o") {
+					s >> materials[currentName].uvOffset.x >> materials[currentName].uvOffset.y;
+					float dummy;
+					s >> dummy;
+				} else if (token == "-s") {
+					s >> materials[currentName].uvScale.x >> materials[currentName].uvScale.y;
+					float dummy;
+					s >> dummy;
+				} else {
+					materials[currentName].textureFilePath = directoryPath + "/" + token;
+
+				}
+			}
+
+		} else if (identifier == "Kd") {
+			s >> materials[currentName].color.x >> materials[currentName].color.y >> materials[currentName].color.z;
+			materials[currentName].color.w = 1.0f;
 		}
 	}
 
-	return materialData;
+	return materials;
 }
