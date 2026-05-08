@@ -417,7 +417,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	inputElementDescs[2].SemanticIndex = 0;
 	inputElementDescs[2].Format = DXGI_FORMAT_R32G32B32_FLOAT;
 	inputElementDescs[2].AlignedByteOffset = D3D12_APPEND_ALIGNED_ELEMENT;
-	
+
 
 	D3D12_INPUT_LAYOUT_DESC inputLayoutDesc{};
 	inputLayoutDesc.pInputElementDescs = inputElementDescs;
@@ -551,10 +551,10 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 
 	const uint32_t kSubdivision = 16;
+	const uint32_t kVertexCountSphere = (kSubdivision + 1) * (kSubdivision + 1);
+	const uint32_t kIndexCountSphere = kSubdivision * kSubdivision * 6;
 
-	const size_t kTotalVartices = kSubdivision * kSubdivision * 6;
-
-	ID3D12Resource* vertexResource = CreateBufferResource(device, sizeof(VertexData) * kTotalVartices);
+	ID3D12Resource* vertexResource = CreateBufferResource(device, sizeof(VertexData) * kVertexCountSphere);
 
 	///=================================
 	/// ここまで
@@ -568,7 +568,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 	vertexBufferView.BufferLocation = vertexResource->GetGPUVirtualAddress();
 
-	vertexBufferView.SizeInBytes = sizeof(VertexData) * kTotalVartices;
+	vertexBufferView.SizeInBytes = sizeof(VertexData) * kVertexCountSphere;
 
 	vertexBufferView.StrideInBytes = sizeof(VertexData);
 
@@ -615,86 +615,30 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	const float kLonEvery = std::numbers::pi_v<float> *2.0f / float(kSubdivision);
 	const float kLatEvery = std::numbers::pi_v<float> / float(kSubdivision);
 
-	uint32_t latIndex = 0;
-	uint32_t lonIndex = 0;
+	const uint32_t kCols = kSubdivision + 1;
+	for (uint32_t lat = 0; lat <= kSubdivision; ++lat) {
+		float theta = -std::numbers::pi_v<float> / 2.0f + kLatEvery * lat;
+		float v = 1.0f - float(lat) / float(kSubdivision);
 
-	for (latIndex = 0;latIndex < kSubdivision;++latIndex) {
-		float lat = -std::numbers::pi_v<float> / 2.0f + kLatEvery * latIndex;
+		for (uint32_t lon = 0; lon <= kSubdivision; ++lon) {
+			float phi = lon * kLonEvery;
+			float u = float(lon) / float(kSubdivision);
 
-		for (lonIndex = 0;lonIndex < kSubdivision;++lonIndex) {
-			uint32_t start = (latIndex * kSubdivision + lonIndex) * 6;
-			float lon = lonIndex * kLonEvery;
-
-			float u1 = float(lonIndex) / float(kSubdivision);
-			float v1 = 1.0f - float(latIndex) / float(kSubdivision);
-			float u2 = float(lonIndex + 1) / float(kSubdivision);
-			float v2 = 1.0f - float(latIndex + 1) / float(kSubdivision);
-
-			//左下
-			vertexData[start].position.x = cos(lat) * cos(lon);
-			vertexData[start].position.y = sin(lat);
-			vertexData[start].position.z = cos(lat) * sin(lon);
-			vertexData[start].position.w = 1.0f;
-			vertexData[start].texcoord = Vector2{u1, v1 };
-			vertexData[start].normal.x = vertexData[start].position.x;
-			vertexData[start].normal.y = vertexData[start].position.y;
-			vertexData[start].normal.z = vertexData[start].position.z;
-
-			//左上
-			vertexData[start + 1].position.x = cos(lat + kLatEvery) * cos(lon);
-			vertexData[start + 1].position.y = sin(lat + kLatEvery);
-			vertexData[start + 1].position.z = cos(lat + kLatEvery) * sin(lon);
-			vertexData[start + 1].position.w = 1.0f;
-			vertexData[start + 1].texcoord = {u1, v2 };
-			vertexData[start + 1].normal.x = vertexData[start+1].position.x;
-			vertexData[start + 1].normal.y = vertexData[start+1].position.y;
-			vertexData[start + 1].normal.z = vertexData[start+1].position.z;
-
-			//右下
-			vertexData[start + 2].position.x = cos(lat) * cos(lon + kLonEvery);
-			vertexData[start + 2].position.y = sin(lat);
-			vertexData[start + 2].position.z = cos(lat) * sin(lon + kLonEvery);
-			vertexData[start + 2].position.w = 1.0f;
-			vertexData[start + 2].texcoord = { u2, v1 };
-			vertexData[start + 2].normal.x = vertexData[start+2].position.x;
-			vertexData[start + 2].normal.y = vertexData[start+2].position.y;
-			vertexData[start + 2].normal.z = vertexData[start+2].position.z;
-
-			//左上
-			vertexData[start + 3].position.x = cos(lat + kLatEvery) * cos(lon);
-			vertexData[start + 3].position.y = sin(lat + kLatEvery);
-			vertexData[start + 3].position.z = cos(lat + kLatEvery) * sin(lon);
-			vertexData[start + 3].position.w = 1.0f;
-			vertexData[start + 3].texcoord = { u1, v2 };
-			vertexData[start + 3].normal.x = vertexData[start+3].position.x;
-			vertexData[start + 3].normal.y = vertexData[start+3].position.y;
-			vertexData[start + 3].normal.z = vertexData[start+3].position.z;
-
-			//右上
-			vertexData[start + 4].position.x = cos(lat + kLatEvery) * cos(lon + kLonEvery);
-			vertexData[start + 4].position.y = sin(lat + kLatEvery);
-			vertexData[start + 4].position.z = cos(lat + kLatEvery) * sin(lon + kLonEvery);
-			vertexData[start + 4].position.w = 1.0f;
-			vertexData[start + 4].texcoord = { u2, v2 };
-			vertexData[start + 4].normal.x = vertexData[start+4].position.x;
-			vertexData[start + 4].normal.y = vertexData[start+4].position.y;
-			vertexData[start + 4].normal.z = vertexData[start+4].position.z;
-
-			//右下
-			vertexData[start + 5].position.x = cos(lat) * cos(lon + kLonEvery);
-			vertexData[start + 5].position.y = sin(lat);
-			vertexData[start + 5].position.z = cos(lat) * sin(lon + kLonEvery);
-			vertexData[start + 5].position.w = 1.0f;
-			vertexData[start + 5].texcoord = { u2, v1 };
-			vertexData[start + 5].normal.x = vertexData[start+5].position.x;
-			vertexData[start + 5].normal.y = vertexData[start+5].position.y;
-			vertexData[start + 5].normal.z = vertexData[start+5].position.z;
-
-			
+			uint32_t idx = lat * kCols + lon;
+			vertexData[idx].position = {
+				cos(theta) * cos(phi),
+				sin(theta),
+				cos(theta) * sin(phi),
+				1.0f
+			};
+			vertexData[idx].texcoord = { u, v };
+			vertexData[idx].normal = {
+				vertexData[idx].position.x,
+				vertexData[idx].position.y,
+				vertexData[idx].position.z
+			};
 		}
 	}
-
-	uint32_t startIndex = (latIndex * kSubdivision + lonIndex) * 6;
 
 	///=================================
 	/// ここまで
@@ -921,7 +865,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	DirectX::ScratchImage mipImages2 = LoadTexture("resources/monsterBall.png");
 	const DirectX::TexMetadata& metadata2 = mipImages2.GetMetadata();
 	ID3D12Resource* textureResource2 = CreateTextureResource(device, metadata2);
-	ID3D12Resource* intermediateResource2 = UploadTextureData(textureResource2, mipImages2,device,commandList);
+	ID3D12Resource* intermediateResource2 = UploadTextureData(textureResource2, mipImages2, device, commandList);
 
 	///=================================
 	/// ここまで
@@ -949,7 +893,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	srvDesc2.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
 	srvDesc2.Texture2D.MipLevels = UINT(metadata2.mipLevels);
 
-	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU2 = GetCPUDescriptorHandle(srvDescriptorHeap,descriptorSizeSRV,2);
+	D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU2 = GetCPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 2);
 	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU2 = GetGPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 2);
 
 	device->CreateShaderResourceView(textureResource2, &srvDesc2, textureSrvHandleCPU2);
@@ -961,7 +905,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	///=================================
 	/// 頂点Index用 
 	///=================================
-	
+
 	ID3D12Resource* indexResourceSprite = CreateBufferResource(device, sizeof(uint32_t) * 6);
 
 	D3D12_INDEX_BUFFER_VIEW indexBufferViewSprite{};
@@ -976,6 +920,34 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	indexResourceSprite->Map(0, nullptr, reinterpret_cast<void**>(&indexDataSprite));
 	indexDataSprite[0] = 0; indexDataSprite[1] = 1; indexDataSprite[2] = 2;
 	indexDataSprite[3] = 1; indexDataSprite[4] = 3; indexDataSprite[5] = 2;
+
+	//球用
+	ID3D12Resource* indexResourceSphere = CreateBufferResource(device, sizeof(uint32_t) * kIndexCountSphere);
+
+	D3D12_INDEX_BUFFER_VIEW indexBufferViewSphere{};
+	indexBufferViewSphere.BufferLocation = indexResourceSphere->GetGPUVirtualAddress();
+	indexBufferViewSphere.SizeInBytes = sizeof(uint32_t) * kIndexCountSphere;
+	indexBufferViewSphere.Format = DXGI_FORMAT_R32_UINT;
+
+	uint32_t* indexDataSphere = nullptr;
+	indexResourceSphere->Map(0, nullptr, reinterpret_cast<void**>(&indexDataSphere));
+
+	uint32_t idx = 0;
+	for (uint32_t lat = 0; lat < kSubdivision; ++lat) {
+		for (uint32_t lon = 0; lon < kSubdivision; ++lon) {
+			uint32_t lb = lat * kCols + lon;      // 左下
+			uint32_t lt = (lat + 1) * kCols + lon;      // 左上
+			uint32_t rb = lat * kCols + (lon + 1);// 右下
+			uint32_t rt = (lat + 1) * kCols + (lon + 1);// 右上
+
+			indexDataSphere[idx++] = lb;
+			indexDataSphere[idx++] = lt;
+			indexDataSphere[idx++] = rb;
+			indexDataSphere[idx++] = lt;
+			indexDataSphere[idx++] = rt;
+			indexDataSphere[idx++] = rb;
+		}
+	}
 
 	///=================================
 	/// ここまで
@@ -1131,10 +1103,10 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 			commandList->SetGraphicsRootConstantBufferView(0, materialResource->GetGPUVirtualAddress());
 			commandList->SetGraphicsRootConstantBufferView(1, wvpResource->GetGPUVirtualAddress());
-			commandList->SetGraphicsRootDescriptorTable(2,useMonsterBall ? textureSrvHandleGPU2 : textureSrvHandleGPU);
+			commandList->SetGraphicsRootDescriptorTable(2, useMonsterBall ? textureSrvHandleGPU2 : textureSrvHandleGPU);
 			commandList->SetGraphicsRootConstantBufferView(3, directionalLightResource->GetGPUVirtualAddress());
-
-			commandList->DrawInstanced(kTotalVartices, 1, 0, 0);
+			commandList->IASetIndexBuffer(&indexBufferViewSphere);
+			commandList->DrawIndexedInstanced(kIndexCountSphere, 1, 0, 0, 0);
 
 			//spriteの描画
 			commandList->SetGraphicsRootConstantBufferView(0, materialResourceSprite->GetGPUVirtualAddress());
@@ -1239,6 +1211,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 	directionalLightResource->Release();
 	indexResourceSprite->Release();
+	indexResourceSphere->Release();
 
 	depthStencilResource->Release();
 	dsvDescriptorHeap->Release();
