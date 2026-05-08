@@ -20,8 +20,6 @@
 #include"externals/DirectXTex/d3dx12.h"
 #include<vector>
 #include<numbers>
-#include<fstream>
-#include<sstream>
 #ifdef USE_IMGUI
 #include"externals/imgui/imgui.h"
 #include"externals/imgui/imgui_impl_dx12.h"
@@ -64,10 +62,6 @@ struct DirectionalLight {
 	float intensity;
 };
 
-struct ModelData {
-	std::vector<VertexData> vertices;
-};
-
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 void Log(const std::string& message);
 void Log(std::ostream& os, const std::string& message);
@@ -98,8 +92,6 @@ ID3D12Resource* CreateDepthStencilTextureResource(ID3D12Device* device, int32_t 
 
 D3D12_CPU_DESCRIPTOR_HANDLE GetCPUDescriptorHandle(ID3D12DescriptorHeap* descriptorHeap, uint32_t descriptorSize, uint32_t index);
 D3D12_GPU_DESCRIPTOR_HANDLE GetGPUDescriptorHandle(ID3D12DescriptorHeap* descriptorHeap, uint32_t descriptorSize, uint32_t index);
-
-ModelData LoadObjFile(const std::string& directoryPath, const std::string& filename);
 
 const int kClientWidth = 1280;
 const int kClientHeight = 720;
@@ -559,14 +551,10 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 
 	const uint32_t kSubdivision = 16;
-	const uint32_t kVertexCountSphere = (kSubdivision + 1) * (kSubdivision + 1);
-	const uint32_t kIndexCountSphere = kSubdivision * kSubdivision * 6;
 
-	//ModelDataを使う
+	const size_t kTotalVartices = kSubdivision * kSubdivision * 6;
 
-	ModelData modelData = LoadObjFile("resources", "plane.obj");
-
-	ID3D12Resource* vertexResource = CreateBufferResource(device, sizeof(VertexData) * modelData.vertices.size());
+	ID3D12Resource* vertexResource = CreateBufferResource(device, sizeof(VertexData) * kTotalVartices);
 
 	///=================================
 	/// ここまで
@@ -580,7 +568,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 	vertexBufferView.BufferLocation = vertexResource->GetGPUVirtualAddress();
 
-	vertexBufferView.SizeInBytes = UINT(sizeof(VertexData) * modelData.vertices.size());
+	vertexBufferView.SizeInBytes = sizeof(VertexData) * kTotalVartices;
 
 	vertexBufferView.StrideInBytes = sizeof(VertexData);
 
@@ -596,8 +584,6 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 	vertexResource->Map(0, nullptr,
 		reinterpret_cast<void**>(&vertexData));
-
-	std::memcpy(vertexData, modelData.vertices.data(), sizeof(VertexData)* modelData.vertices.size());
 
 	//vertexData[0].position = { -0.5f,-0.5f,0.0f,1.0f };
 	//vertexData[0].texcoord = { 0.0f,1.0f };
@@ -623,36 +609,92 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	///=================================
 
 	///=================================
-	/// 球の描画(今は使わないのでコメントアウト中)
+	/// 球の描画
 	///=================================
 
-	//const float kLonEvery = std::numbers::pi_v<float> *2.0f / float(kSubdivision);
-	//const float kLatEvery = std::numbers::pi_v<float> / float(kSubdivision);
+	const float kLonEvery = std::numbers::pi_v<float> *2.0f / float(kSubdivision);
+	const float kLatEvery = std::numbers::pi_v<float> / float(kSubdivision);
 
-	//const uint32_t kCols = kSubdivision + 1;
-	//for (uint32_t lat = 0; lat <= kSubdivision; ++lat) {
-	//	float theta = -std::numbers::pi_v<float> / 2.0f + kLatEvery * lat;
-	//	float v = 1.0f - float(lat) / float(kSubdivision);
+	uint32_t latIndex = 0;
+	uint32_t lonIndex = 0;
 
-	//	for (uint32_t lon = 0; lon <= kSubdivision; ++lon) {
-	//		float phi = lon * kLonEvery;
-	//		float u = float(lon) / float(kSubdivision);
+	for (latIndex = 0;latIndex < kSubdivision;++latIndex) {
+		float lat = -std::numbers::pi_v<float> / 2.0f + kLatEvery * latIndex;
 
-	//		uint32_t idx = lat * kCols + lon;
-	//		vertexData[idx].position = {
-	//			cos(theta) * cos(phi),
-	//			sin(theta),
-	//			cos(theta) * sin(phi),
-	//			1.0f
-	//		};
-	//		vertexData[idx].texcoord = { u, v };
-	//		vertexData[idx].normal = {
-	//			vertexData[idx].position.x,
-	//			vertexData[idx].position.y,
-	//			vertexData[idx].position.z
-	//		};
-	//	}
-	//}
+		for (lonIndex = 0;lonIndex < kSubdivision;++lonIndex) {
+			uint32_t start = (latIndex * kSubdivision + lonIndex) * 6;
+			float lon = lonIndex * kLonEvery;
+
+			float u1 = float(lonIndex) / float(kSubdivision);
+			float v1 = 1.0f - float(latIndex) / float(kSubdivision);
+			float u2 = float(lonIndex + 1) / float(kSubdivision);
+			float v2 = 1.0f - float(latIndex + 1) / float(kSubdivision);
+
+			//左下
+			vertexData[start].position.x = cos(lat) * cos(lon);
+			vertexData[start].position.y = sin(lat);
+			vertexData[start].position.z = cos(lat) * sin(lon);
+			vertexData[start].position.w = 1.0f;
+			vertexData[start].texcoord = Vector2{ u1, v1 };
+			vertexData[start].normal.x = vertexData[start].position.x;
+			vertexData[start].normal.y = vertexData[start].position.y;
+			vertexData[start].normal.z = vertexData[start].position.z;
+
+			//左上
+			vertexData[start + 1].position.x = cos(lat + kLatEvery) * cos(lon);
+			vertexData[start + 1].position.y = sin(lat + kLatEvery);
+			vertexData[start + 1].position.z = cos(lat + kLatEvery) * sin(lon);
+			vertexData[start + 1].position.w = 1.0f;
+			vertexData[start + 1].texcoord = { u1, v2 };
+			vertexData[start + 1].normal.x = vertexData[start + 1].position.x;
+			vertexData[start + 1].normal.y = vertexData[start + 1].position.y;
+			vertexData[start + 1].normal.z = vertexData[start + 1].position.z;
+
+			//右下
+			vertexData[start + 2].position.x = cos(lat) * cos(lon + kLonEvery);
+			vertexData[start + 2].position.y = sin(lat);
+			vertexData[start + 2].position.z = cos(lat) * sin(lon + kLonEvery);
+			vertexData[start + 2].position.w = 1.0f;
+			vertexData[start + 2].texcoord = { u2, v1 };
+			vertexData[start + 2].normal.x = vertexData[start + 2].position.x;
+			vertexData[start + 2].normal.y = vertexData[start + 2].position.y;
+			vertexData[start + 2].normal.z = vertexData[start + 2].position.z;
+
+			//左上
+			vertexData[start + 3].position.x = cos(lat + kLatEvery) * cos(lon);
+			vertexData[start + 3].position.y = sin(lat + kLatEvery);
+			vertexData[start + 3].position.z = cos(lat + kLatEvery) * sin(lon);
+			vertexData[start + 3].position.w = 1.0f;
+			vertexData[start + 3].texcoord = { u1, v2 };
+			vertexData[start + 3].normal.x = vertexData[start + 3].position.x;
+			vertexData[start + 3].normal.y = vertexData[start + 3].position.y;
+			vertexData[start + 3].normal.z = vertexData[start + 3].position.z;
+
+			//右上
+			vertexData[start + 4].position.x = cos(lat + kLatEvery) * cos(lon + kLonEvery);
+			vertexData[start + 4].position.y = sin(lat + kLatEvery);
+			vertexData[start + 4].position.z = cos(lat + kLatEvery) * sin(lon + kLonEvery);
+			vertexData[start + 4].position.w = 1.0f;
+			vertexData[start + 4].texcoord = { u2, v2 };
+			vertexData[start + 4].normal.x = vertexData[start + 4].position.x;
+			vertexData[start + 4].normal.y = vertexData[start + 4].position.y;
+			vertexData[start + 4].normal.z = vertexData[start + 4].position.z;
+
+			//右下
+			vertexData[start + 5].position.x = cos(lat) * cos(lon + kLonEvery);
+			vertexData[start + 5].position.y = sin(lat);
+			vertexData[start + 5].position.z = cos(lat) * sin(lon + kLonEvery);
+			vertexData[start + 5].position.w = 1.0f;
+			vertexData[start + 5].texcoord = { u2, v1 };
+			vertexData[start + 5].normal.x = vertexData[start + 5].position.x;
+			vertexData[start + 5].normal.y = vertexData[start + 5].position.y;
+			vertexData[start + 5].normal.z = vertexData[start + 5].position.z;
+
+
+		}
+	}
+
+	uint32_t startIndex = (latIndex * kSubdivision + lonIndex) * 6;
 
 	///=================================
 	/// ここまで
@@ -935,34 +977,6 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	indexDataSprite[0] = 0; indexDataSprite[1] = 1; indexDataSprite[2] = 2;
 	indexDataSprite[3] = 1; indexDataSprite[4] = 3; indexDataSprite[5] = 2;
 
-	////球用(使わないためコメントアウト中)
-	//ID3D12Resource* indexResourceSphere = CreateBufferResource(device, sizeof(uint32_t) * kIndexCountSphere);
-
-	//D3D12_INDEX_BUFFER_VIEW indexBufferViewSphere{};
-	//indexBufferViewSphere.BufferLocation = indexResourceSphere->GetGPUVirtualAddress();
-	//indexBufferViewSphere.SizeInBytes = sizeof(uint32_t) * kIndexCountSphere;
-	//indexBufferViewSphere.Format = DXGI_FORMAT_R32_UINT;
-
-	//uint32_t* indexDataSphere = nullptr;
-	//indexResourceSphere->Map(0, nullptr, reinterpret_cast<void**>(&indexDataSphere));
-
-	//uint32_t idx = 0;
-	//for (uint32_t lat = 0; lat < kSubdivision; ++lat) {
-	//	for (uint32_t lon = 0; lon < kSubdivision; ++lon) {
-	//		uint32_t lb = lat * kCols + lon;      // 左下
-	//		uint32_t lt = (lat + 1) * kCols + lon;      // 左上
-	//		uint32_t rb = lat * kCols + (lon + 1);// 右下
-	//		uint32_t rt = (lat + 1) * kCols + (lon + 1);// 右上
-
-	//		indexDataSphere[idx++] = lb;
-	//		indexDataSphere[idx++] = lt;
-	//		indexDataSphere[idx++] = rb;
-	//		indexDataSphere[idx++] = lt;
-	//		indexDataSphere[idx++] = rt;
-	//		indexDataSphere[idx++] = rb;
-	//	}
-	//}
-
 	///=================================
 	/// ここまで
 	///=================================
@@ -1029,8 +1043,6 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			ImGui::DragFloat2("UVScale", &uvTransformSprite.scale.x, 0.01f, -10.0f, 10.0f);
 			ImGui::SliderAngle("UVRotate", &uvTransformSprite.rotate.z);
 
-			ImGui::DragFloat("rotateY", &transform.rotate.y, 0.01f, -10.0f, 10.0f);
-
 			ImGui::End();
 
 #endif
@@ -1040,7 +1052,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			uvTransformMatrix = Matrix4x4::Multiply(uvTransformMatrix, Matrix4x4::MakeTranslateMatrix(uvTransformSprite.translate));
 			materialDataSprite->uvTransform = uvTransformMatrix;
 
-			
+			transform.rotate.y += 0.01f;
 			Matrix4x4 worldMatrix = Matrix4x4::MakeAffinMatrix(transform.scale, transform.rotate, transform.translate);
 			Matrix4x4 cameraMatrix = Matrix4x4::MakeAffinMatrix(cameraTransform.scale, cameraTransform.rotate, cameraTransform.translate);
 			Matrix4x4 viewMatrix = Matrix4x4::Inverse(cameraMatrix);
@@ -1121,17 +1133,16 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			commandList->SetGraphicsRootConstantBufferView(1, wvpResource->GetGPUVirtualAddress());
 			commandList->SetGraphicsRootDescriptorTable(2, useMonsterBall ? textureSrvHandleGPU2 : textureSrvHandleGPU);
 			commandList->SetGraphicsRootConstantBufferView(3, directionalLightResource->GetGPUVirtualAddress());
-			//commandList->IASetIndexBuffer(&indexBufferViewSphere);
-			//commandList->DrawIndexedInstanced(kIndexCountSphere, 1, 0, 0, 0);
-			commandList->DrawInstanced(UINT(modelData.vertices.size()), 1, 0, 0);
+
+			commandList->DrawInstanced(kTotalVartices, 1, 0, 0);
 
 			//spriteの描画
-			//commandList->SetGraphicsRootConstantBufferView(0, materialResourceSprite->GetGPUVirtualAddress());
-			//commandList->SetGraphicsRootDescriptorTable(2, textureSrvHandleGPU);
-			//commandList->IASetVertexBuffers(0, 1, &vertexBufferViewSprite);
-			//commandList->IASetIndexBuffer(&indexBufferViewSprite);
-			//commandList->SetGraphicsRootConstantBufferView(1, transformationMatrixResourceSprite->GetGPUVirtualAddress());
-			//commandList->DrawIndexedInstanced(6, 1, 0, 0, 0);
+			commandList->SetGraphicsRootConstantBufferView(0, materialResourceSprite->GetGPUVirtualAddress());
+			commandList->SetGraphicsRootDescriptorTable(2, textureSrvHandleGPU);
+			commandList->IASetVertexBuffers(0, 1, &vertexBufferViewSprite);
+			commandList->IASetIndexBuffer(&indexBufferViewSprite);
+			commandList->SetGraphicsRootConstantBufferView(1, transformationMatrixResourceSprite->GetGPUVirtualAddress());
+			commandList->DrawIndexedInstanced(6, 1, 0, 0, 0);
 
 
 #ifdef USE_IMGUI
@@ -1228,7 +1239,6 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
 	directionalLightResource->Release();
 	indexResourceSprite->Release();
-	//indexResourceSphere->Release();
 
 	depthStencilResource->Release();
 	dsvDescriptorHeap->Release();
@@ -1525,66 +1535,4 @@ D3D12_GPU_DESCRIPTOR_HANDLE GetGPUDescriptorHandle(ID3D12DescriptorHeap* descrip
 	D3D12_GPU_DESCRIPTOR_HANDLE handleGPU = descriptorHeap->GetGPUDescriptorHandleForHeapStart();
 	handleGPU.ptr += (descriptorSize * index);
 	return handleGPU;
-}
-
-ModelData LoadObjFile(const std::string& directoryPath, const std::string& filename) {
-	
-	//必要な変数の宣言
-	ModelData modelData;
-	std::vector<Vector4>positions;
-	std::vector<Vector3>normals;
-	std::vector<Vector2> texcoords;
-	std::string line;
-
-	//ファイルを開く
-	std::ifstream file(directoryPath + "/" + filename);
-	assert(file.is_open());
-
-	//ファイルを読み、ModelDataを構築
-	while (std::getline(file, line)) {
-		std::string identifier;
-		std::istringstream s(line);
-		s >> identifier;
-
-		//頂点情報を読む
-		if (identifier == "v") {
-
-			Vector4 position;
-			s >> position.x >> position.y >> position.z;
-			position.w = 1.0f;
-			positions.push_back(position);
-
-		} else if (identifier == "vt") {
-			Vector2 texcoord;
-			s >> texcoord.x >> texcoord.y;
-			texcoords.push_back(texcoord);
-		} else if (identifier == "vn") {
-			Vector3 normal;
-			s >> normal.x >> normal.y >> normal.z;
-			normals.push_back(normal);
-		} else if (identifier == "f") {
-
-			//面は三角形限定。その他は未対応
-			for (int32_t faceVertex = 0;faceVertex < 3;++faceVertex) {
-				std::string vertexDefinition;
-				s >> vertexDefinition;
-				std::istringstream v(vertexDefinition);
-				uint32_t elementIndices[3];
-				for (int32_t element = 0;element < 3;++element) {
-
-					std::string index;
-					std::getline(v, index, '/');
-					elementIndices[element] = std::stoi(index);
-				}
-
-				Vector4 position = positions[elementIndices[0] - 1];
-				Vector2 texcoord = texcoords[elementIndices[1] - 1];
-				Vector3 normal = normals[elementIndices[2] - 1];
-				VertexData vertex = { position,texcoord,normal };
-				modelData.vertices.push_back(vertex);
-			}
-		}
-	}
-
-	return modelData;
 }
