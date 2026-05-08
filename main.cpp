@@ -19,6 +19,8 @@
 #include "DirectXTex.h"
 #include"externals/DirectXTex/d3dx12.h"
 #include<vector>
+#include<fstream>
+#include<sstream>
 #include<numbers>
 #ifdef USE_IMGUI
 #include"externals/imgui/imgui.h"
