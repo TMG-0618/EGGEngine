@@ -64,6 +64,10 @@ struct DirectionalLight {
 	float intensity;
 };
 
+struct ModelData {
+	std::vector<VertexData> vertices;
+};
+
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 void Log(const std::string& message);
 void Log(std::ostream& os, const std::string& message);
