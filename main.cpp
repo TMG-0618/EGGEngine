@@ -24,6 +24,7 @@
 #include<sstream>
 #include<map>
 #include<wrl.h>
+#include"Audio.h"
 #ifdef USE_IMGUI
 #include"externals/imgui/imgui.h"
 #include"externals/imgui/imgui_impl_dx12.h"
@@ -95,6 +96,7 @@ struct D3DResourceLeakChecker {
 	}
 };
 
+
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 void Log(const std::string& message);
 void Log(std::ostream& os, const std::string& message);
@@ -130,6 +132,8 @@ ModelData LoadObjFile(const std::string& directoryPath, const std::string& filen
 
 std::map<std::string, MaterialData> LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename);
 
+
+
 const int kClientWidth = 1280;
 const int kClientHeight = 720;
 
@@ -156,6 +160,7 @@ static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception) {
 
 	return EXCEPTION_EXECUTE_HANDLER;
 }
+
 
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
@@ -1019,6 +1024,19 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 #endif
 
 	bool useMonsterBall = true;
+
+
+	Audio audio;
+	//mapを用いて名前付けして管理
+	audio.Initialize();
+	audio.SoundLoadWave("resources/se_suc03.wav", "sound1");
+	audio.SoundPlayWave("sound1");
+
+	//SoundDataで管理
+	//Audio::SoundData soundData1;
+	//soundData1 = audio.SoundLoadWave("resources/se_suc03.wav");
+	//audio.SoundPlayWave(soundData1);
+
 	///=================================
 	/// ここまで
 	///================================= 
@@ -1156,8 +1174,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			commandList->ClearRenderTargetView(rtvHandles[backBufferIndex], clearColor, 0, nullptr);
 			commandList->ClearDepthStencilView(dsvHandle, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 
-			Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> descriptorHeaps[] = { srvDescriptorHeap };
-			commandList->SetDescriptorHeaps(1, descriptorHeaps->GetAddressOf());
+			ID3D12DescriptorHeap* descriptorHeaps[] = { srvDescriptorHeap.Get()};
+			commandList->SetDescriptorHeaps(1, descriptorHeaps);
 
 			commandList->RSSetViewports(1, &viewport);
 			commandList->RSSetScissorRects(1, &scissorRect);
@@ -1208,8 +1226,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			///=================================
 			/// コマンドをキックここから
 			///=================================
-			Microsoft::WRL::ComPtr<ID3D12CommandList> commandLists[] = { commandList.Get() };
-			commandQueue->ExecuteCommandLists(1, commandLists->GetAddressOf());
+			ID3D12CommandList* commandLists[] = { commandList.Get() };
+			commandQueue->ExecuteCommandLists(1, commandLists);
 
 			swapChain->Present(1, 0);
 
@@ -1249,6 +1267,9 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 #ifdef _DEBUG
 
 #endif
+
+	audio.SoundUnLoad("sound1");
+	//audio.SoundUnLoad(&soundData1);
 
 	//indexResourceSphere->Release();
 
