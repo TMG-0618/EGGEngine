@@ -1,0 +1,174 @@
+#pragma once
+#include <Windows.h>
+#include <cstdint>
+#include <string>
+#include <wrl.h>
+#include <d3d12.h>
+#include <dxgi1_6.h>
+#include <dxgidebug.h>
+#include <DXCAPI.H>
+#include "DirectXTex.h"
+#include "externals/DirectXTex/d3dx12.h"
+#pragma comment(lib, "d3d12.lib")
+#pragma comment(lib, "dxgi.lib")
+#pragma comment(lib, "dxguid.lib")
+#pragma comment(lib, "dxcompiler.lib")
+
+class WindowApp;
+
+/// <summary>
+/// DirectX12 の初期化・基本描画管理クラス
+/// デバイス / コマンドキュー / スワップチェーン / ヒープ / フェンスをまとめる
+/// </summary>
+class DirectXCommon {
+public:
+	/// <summary>DirectX全体を初期化する</summary>
+	void Initialize(WindowApp* window);
+
+	/// <summary>終了処理</summary>
+	void Finalize();
+
+	/// -----------------------------------------------
+	/// フレーム描画 制御
+	/// -----------------------------------------------
+
+	/// <summary>フレーム描画開始 (バリア, クリア, Viewport/Scissor セット)</summary>
+	void BeginFrame();
+
+	/// <summary>フレーム描画終了 (ImGui描画, バリア, Present, Fence待機)</summary>
+	void EndFrame();
+
+	/// -----------------------------------------------
+	/// リソース生成ユーティリティ
+	/// -----------------------------------------------
+
+	/// <summary>GPUバッファリソースを作成する</summary>
+	Microsoft::WRL::ComPtr<ID3D12Resource> CreateBufferResource(size_t sizeInBytes);
+
+	/// <summary>ディスクリプタヒープを作成する</summary>
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> CreateDescriptorHeap(
+		D3D12_DESCRIPTOR_HEAP_TYPE heapType, UINT numDescriptors, bool shaderVisible);
+
+	/// <summary>テクスチャファイルを読み込む</summary>
+	DirectX::ScratchImage LoadTexture(const std::string& filePath);
+
+	/// <summary>テクスチャリソースを作成する</summary>
+	Microsoft::WRL::ComPtr<ID3D12Resource> CreateTextureResource(const DirectX::TexMetadata& metadata);
+
+	/// <summary>テクスチャデータをGPUにアップロードする (戻り値は中間リソース: 解放しないこと)</summary>
+	[[nodiscard]]
+	Microsoft::WRL::ComPtr<ID3D12Resource> UploadTextureData(
+		const Microsoft::WRL::ComPtr<ID3D12Resource>& texture,
+		const DirectX::ScratchImage& mipImages);
+
+	/// <summary>深度ステンシルテクスチャリソースを作成する</summary>
+	Microsoft::WRL::ComPtr<ID3D12Resource> CreateDepthStencilTextureResource(int32_t width, int32_t height);
+
+	/// <summary>SRVヒープ上の指定インデックスにテクスチャSRVを作成し、GPUハンドルを返す</summary>
+	D3D12_GPU_DESCRIPTOR_HANDLE CreateTextureSRV(
+		const Microsoft::WRL::ComPtr<ID3D12Resource>& textureResource,
+		const DirectX::TexMetadata& metadata);
+
+	/// <summary>HLSLシェーダをコンパイルする</summary>
+	Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(
+		const std::wstring& filePath, const wchar_t* profile);
+
+	/// <summary>
+	/// コマンドリストを即時キックしてGPU完了を待つ。
+	/// テクスチャアップロードなど、初期化時のコマンドを確実にGPUに実行させるために使う。
+	/// 呼び出し後、コマンドリストは自動的にリセットされる。
+	/// </summary>
+	void ExecuteCommandsImmediately();
+
+	/// -----------------------------------------------
+	/// ディスクリプタハンドル取得
+	/// -----------------------------------------------
+	D3D12_CPU_DESCRIPTOR_HANDLE GetCPUDescriptorHandle(
+		const Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>& heap,
+		uint32_t descriptorSize, uint32_t index);
+
+	D3D12_GPU_DESCRIPTOR_HANDLE GetGPUDescriptorHandle(
+		const Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>& heap,
+		uint32_t descriptorSize, uint32_t index);
+
+	/// -----------------------------------------------
+	/// ゲッター
+	/// -----------------------------------------------
+	Microsoft::WRL::ComPtr<ID3D12Device>              GetDevice()         const { return device_; }
+	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> GetCommandList()    const { return commandList_; }
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>      GetSRVHeap()        const { return srvDescriptorHeap_; }
+	Microsoft::WRL::ComPtr<ID3D12RootSignature>       GetRootSignature()  const { return rootSignature_; }
+	Microsoft::WRL::ComPtr<ID3D12PipelineState>       GetPipelineState()  const { return graphicsPipelineState_; }
+	uint32_t GetDescriptorSizeSRV() const { return descriptorSizeSRV_; }
+
+	// リークチェッカー (デストラクタで動作)
+	struct LeakChecker {
+		~LeakChecker();
+	};
+
+private:
+	void InitializeDevice();
+	void InitializeCommand();
+	void InitializeFence();
+	void InitializeDXC();
+	void InitializeSwapChain();
+	void InitializeDescriptorHeaps();
+	void InitializeRenderTargetViews();
+	void InitializeDepthStencil();
+	void InitializePipeline();
+	void WaitForGPU();
+
+	static std::wstring ConvertString(const std::string& str);
+	static std::string  ConvertString(const std::wstring& str);
+	static void         Log(const std::string& message);
+
+	// ウィンドウへの参照
+	WindowApp* window_ = nullptr;
+
+	// D3D12コアオブジェクト
+	Microsoft::WRL::ComPtr<IDXGIFactory7>             dxgiFactory_;
+	Microsoft::WRL::ComPtr<ID3D12Device>              device_;
+	Microsoft::WRL::ComPtr<ID3D12CommandQueue>        commandQueue_;
+	Microsoft::WRL::ComPtr<ID3D12CommandAllocator>    commandAllocator_;
+	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> commandList_;
+
+	// スワップチェーン
+	Microsoft::WRL::ComPtr<IDXGISwapChain4>    swapChain_;
+	Microsoft::WRL::ComPtr<ID3D12Resource>     swapChainResources_[2];
+	D3D12_CPU_DESCRIPTOR_HANDLE                rtvHandles_[2] = {};
+	DXGI_SWAP_CHAIN_DESC1                      swapChainDesc_ = {};
+
+	// フェンス
+	Microsoft::WRL::ComPtr<ID3D12Fence> fence_;
+	HANDLE                              fenceEvent_ = nullptr;
+	uint32_t                            fenceValue_ = 0;
+
+	// DXC
+	Microsoft::WRL::ComPtr<IDxcUtils>         dxcUtils_;
+	Microsoft::WRL::ComPtr<IDxcCompiler3>     dxcCompiler_;
+	Microsoft::WRL::ComPtr<IDxcIncludeHandler> includeHandler_;
+
+	// ディスクリプタヒープ
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> rtvDescriptorHeap_;
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvDescriptorHeap_;
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> dsvDescriptorHeap_;
+
+	// ディスクリプタサイズ
+	uint32_t descriptorSizeSRV_ = 0;
+	uint32_t descriptorSizeRTV_ = 0;
+	uint32_t descriptorSizeDSV_ = 0;
+
+	// SRVの次の空きインデックス (0番はImGui用として予約)
+	uint32_t srvIndexNext_ = 1;
+
+	// 深度ステンシル
+	Microsoft::WRL::ComPtr<ID3D12Resource> depthStencilResource_;
+
+	// パイプライン
+	Microsoft::WRL::ComPtr<ID3D12RootSignature>  rootSignature_;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState>  graphicsPipelineState_;
+
+	// RTVフォーマット (ImGui初期化用に保持)
+	DXGI_FORMAT rtvFormat_ = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+
+};
