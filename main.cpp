@@ -1142,8 +1142,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			Matrix4x4 worldViewProjectionMatrixSprite = Matrix4x4::Multiply(worldMatrixSprite, Matrix4x4::Multiply(viewMatrixSprite, projectionMatrixSprite));
 			transformationMatrixDataSprite->WVP = worldViewProjectionMatrixSprite;
 
-			if (input.IsKeyReleased(DIK_0)) {
-				OutputDebugStringA("Hit 0\n");
+			if (input.IsMouseButtonTriggered(MouseButton::Side2)) {
+				OutputDebugStringA("Side2Clicked\n");
 			}
 
 			///==============================
