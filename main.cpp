@@ -25,6 +25,8 @@
 #include<map>
 #include<wrl.h>
 #include"Audio.h"
+#include"Input.h"
+
 #ifdef USE_IMGUI
 #include"externals/imgui/imgui.h"
 #include"externals/imgui/imgui_impl_dx12.h"
@@ -36,6 +38,8 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, UINT msg
 #pragma comment(lib, "dxguid.lib")
 #pragma comment(lib,"dxcompiler.lib")
 #pragma comment(lib, "Dbghelp.lib")
+
+
 
 struct Transform {
 	Vector3 scale;
@@ -372,6 +376,14 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	///=================================
 	/// ここまで
 	///=================================
+
+	///=================================
+	/// DirectInput全体の初期化
+	///=================================
+
+	Input input;
+
+	input.Initialize(wc.hInstance,hwnd);
 
 	///=================================
 	/// ルートシグネチャここから
@@ -1048,6 +1060,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			TranslateMessage(&msg);
 			DispatchMessageW(&msg);
 		} else {
+
+
 #ifdef USE_IMGUI
 			ImGui_ImplDX12_NewFrame();
 			ImGui_ImplWin32_NewFrame();
@@ -1058,6 +1072,10 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			///==============================
 			/// 更新処理
 			///==============================
+			
+			input.Update();
+
+
 #ifdef USE_IMGUI
 			ImGui::Begin("sprite debug");
 
@@ -1123,6 +1141,10 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 			Matrix4x4 projectionMatrixSprite = Matrix4x4::MakeOrthographicMatrix(0.0f, 0.0f, float(kClientWidth), float(kClientHeight), 0.0f, 100.0f);
 			Matrix4x4 worldViewProjectionMatrixSprite = Matrix4x4::Multiply(worldMatrixSprite, Matrix4x4::Multiply(viewMatrixSprite, projectionMatrixSprite));
 			transformationMatrixDataSprite->WVP = worldViewProjectionMatrixSprite;
+
+			if (input.IsKeyReleased(DIK_0)) {
+				OutputDebugStringA("Hit 0\n");
+			}
 
 			///==============================
 			/// ここまで
