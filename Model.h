@@ -1,0 +1,84 @@
+#pragma once
+#include <string>
+#include <vector>
+#include <map>
+#include <wrl.h>
+#include <d3d12.h>
+#include "MyEngineTypes.h"
+#include "Camera.h"
+#include "WorldTransform.h"
+
+class DirectXCommon;
+
+/// <summary>
+/// 3Dモデル (OBJ) の読み込み・GPU リソース管理・描画クラス
+///
+/// 使い方:
+///   Model model;
+///   model.CreateObject(dxCommon, "resources", "myModel.obj");
+///
+///   // 毎フレーム
+///   Model::PreDraw(dxCommon);
+///   model.Draw(transform, camera, light);
+///   Model::PostDraw();
+/// </summary>
+namespace EGGEngine {
+
+	class Model {
+	public:
+		// -----------------------------------------------
+		// 静的メソッド (描画前後の共通設定)
+		// -----------------------------------------------
+
+		void PreDraw();
+		void PostDraw();
+
+		// -----------------------------------------------
+		// インスタンスメソッド
+		// -----------------------------------------------
+
+		/// <summary>OBJファイルを読み込み、GPUリソースを生成する</summary>
+		void CreateObject(const std::string& filename);
+
+		/// <summary>
+		/// モデルを描画する。PreDraw() ～ PostDraw() の間で呼ぶ。
+		/// </summary>
+		/// <param name="worldTransform">このモデルのワールドトランスフォーム</param>
+		/// <param name="camera">描画に使うカメラ</param>
+		/// <param name="light">平行光源データ</param>
+		void Draw(const WorldTransform& worldTransform,
+			const Camera& camera,
+			const DirectionalLight& light = {});
+
+	private:
+		// OBJ / MTLパーサ
+		static ModelData         LoadObjFile(const std::string& directoryPath, const std::string& filename);
+		static std::map<std::string, MaterialData>
+			LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename);
+
+		ModelData modelData_;
+
+		// メッシュ毎の頂点バッファ
+		std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> vertexResources_;
+		std::vector<D3D12_VERTEX_BUFFER_VIEW>               vertexBufferViews_;
+
+		// マテリアル定数バッファ
+		Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
+		Material* materialData_ = nullptr;
+
+		// WVP 定数バッファ
+		Microsoft::WRL::ComPtr<ID3D12Resource> wvpResource_;
+		TransformationMatrix* wvpData_ = nullptr;
+
+		// 平行光源定数バッファ
+		Microsoft::WRL::ComPtr<ID3D12Resource> lightResource_;
+		DirectionalLight* lightData_ = nullptr;
+
+		// テクスチャ SRV の GPU ハンドル
+		D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU_ = {};
+
+		Microsoft::WRL::ComPtr<ID3D12Resource> textureResource_;
+
+	};
+
+}

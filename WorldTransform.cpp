@@ -1,0 +1,32 @@
+#include "WorldTransform.h"
+#include "DirectXCommon.h"
+#include <cassert>
+
+namespace EGGEngine {
+
+    void WorldTransform::Initialize() {
+        CreateConstBuffer();
+        Map();
+        TransferMatrix();
+    }
+
+    void WorldTransform::CreateConstBuffer() {
+        constBuffer_ = DirectXCommon::GetInstance()->CreateBufferResource(sizeof(ConstBufferDataWorldTransform));
+    }
+
+    void WorldTransform::Map() {
+        constBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&constMap));
+    }
+
+    void WorldTransform::TransferMatrix() {
+        matWorld_ = Matrix4x4::MakeAffinMatrix(scale_, rotate_, translate_);
+
+        if (parent_) {
+            matWorld_ = Matrix4x4::Multiply(matWorld_, parent_->matWorld_);
+        }
+
+        assert(constMap);
+        constMap->matWorld = matWorld_;
+    }
+
+}
