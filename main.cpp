@@ -1,27 +1,36 @@
 #include "MyEngine.h"
 #include "GameScene.h"  // 実際は分離したヘッダをインクルード
 
+GameScene* scene = nullptr;
+
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
+	DirectXCommon::LeakChecker* check = new DirectXCommon::LeakChecker;
 
-	DirectXCommon::LeakChecker check;
+	EGGEngine::Initialize(L"MultiMesh Sample", 1280, 720);
+	DirectXCommon* dxCommon = DirectXCommon::GetInstance();
 
-	MyEngine engine;
-	engine.Initialize(L"My Game");
+	scene = new GameScene();
 
-	GameScene scene;
-	scene.Initialize(&engine);
+	while (true) {
+	
+		if (EGGEngine::ProcessMessage()) {
+			break;
+		};
+		dxCommon->BeginFrame();
 
-	while (!engine.ProcessMessage()) {
-		engine.BeginFrame();
+		scene->Update();
 
-		scene.Update();
-		scene.Draw();
+		scene->Draw();
 
-		engine.EndFrame();
+		dxCommon->EndFrame();
+
 	}
+	delete scene;
+	scene = nullptr;
 
-	scene.Finalize();
-	engine.Finalize();
+	EGGEngine::Finalize();
+
+	delete check;
 
 	return 0;
 }

@@ -5,18 +5,21 @@
 
 class GameScene {
 public:
-	void Initialize(MyEngine* engine);
+	GameScene();
+	~GameScene();
+
+	void Initialize();
 	void Update();
 	void Draw();
 	void Finalize();
 
 private:
-	MyEngine* engine_ = nullptr;
 
-	Camera camera_;
-	Model  model_;
 
-	Transform  transform_;
+	EGGEngine::Camera* camera_;
+	EGGEngine::Model*  model_;
+
+	EGGEngine::WorldTransform  worldTransform_;
 	DirectionalLight light_;
 };
 

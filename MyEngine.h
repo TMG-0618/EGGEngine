@@ -5,32 +5,8 @@
 #include "Audio.h"
 #include "MyEngineTypes.h"
 
-/// <summary>
-/// エンジン全体のファサードクラス
-///
-/// GameScene からは MyEngine::Initialize() / Update() / BeginFrame() /
-/// EndFrame() / Finalize() だけを呼べばよい。
-/// 各サブシステムへのポインタはシングルトンゲッターで取得できる。
-///
-/// 想定する GameScene の骨格:
-///
-///   MyEngine engine;
-///   engine.Initialize("My Game");
-///
-///   while (!engine.Update()) {        // ウィンドウが閉じられたら false
-///       engine.BeginFrame();
-///       // --- ゲーム更新 ---
-///       camera.UpdateMatrix();
-///       Model::PreDraw(engine.GetDXCommon());
-///       model.Draw(transform, camera);
-///       Model::PostDraw();
-///       // ------------------
-///       engine.EndFrame();
-///   }
-///   engine.Finalize();
-/// </summary>
-class MyEngine {
-public:
+namespace EGGEngine {
+
 	/// <summary>全サブシステムを初期化する</summary>
 	/// <param name="title">ウィンドウタイトル</param>
 	/// <param name="width">クライアント幅  (省略: 1280)</param>
@@ -45,26 +21,8 @@ public:
 	/// </summary>
 	bool ProcessMessage();
 
-	/// <summary>フレーム描画開始</summary>
-	void BeginFrame();
-
-	/// <summary>フレーム描画終了 (Present / Fence待機)</summary>
-	void EndFrame();
-
 	/// <summary>全サブシステムを終了する</summary>
 	void Finalize();
 
-	// -----------------------------------------------
-	// サブシステムへのアクセサ
-	// -----------------------------------------------
-	WindowApp* GetWindow() { return &window_; }
-	DirectXCommon* GetDXCommon() { return &dxCommon_; }
-	Input* GetInput() { return &input_; }
-	Audio* GetAudio() { return &audio_; }
 
-private:
-	WindowApp     window_;
-	DirectXCommon dxCommon_;
-	Input         input_;
-	Audio         audio_;
 };

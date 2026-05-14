@@ -55,12 +55,50 @@ void DirectXCommon::Initialize(WindowApp* window) {
 }
 
 void DirectXCommon::Finalize() {
+	
 #ifdef USE_IMGUI
 	ImGui_ImplDX12_Shutdown();
 	ImGui_ImplWin32_Shutdown();
 	ImGui::DestroyContext();
 #endif
+	// GPU完了を待ってから解放
+	WaitForGPU();
 	CloseHandle(fenceEvent_);
+	fenceEvent_ = nullptr;
+
+	// パイプライン
+	graphicsPipelineState_.Reset();
+	rootSignature_.Reset();
+
+	// 深度ステンシル
+	depthStencilResource_.Reset();
+
+	// スワップチェーン (先にバッファを手放す)
+	swapChainResources_[0].Reset();
+	swapChainResources_[1].Reset();
+	swapChain_.Reset();
+
+	// ディスクリプタヒープ
+	dsvDescriptorHeap_.Reset();
+	srvDescriptorHeap_.Reset();
+	rtvDescriptorHeap_.Reset();
+
+	// DXC
+	includeHandler_.Reset();
+	dxcCompiler_.Reset();
+	dxcUtils_.Reset();
+
+	// フェンス
+	fence_.Reset();
+
+	// コマンド系
+	commandList_.Reset();
+	commandAllocator_.Reset();
+	commandQueue_.Reset();
+
+	// デバイス・ファクトリ（最後）
+	device_.Reset();
+	dxgiFactory_.Reset();
 }
 
 // ============================================================

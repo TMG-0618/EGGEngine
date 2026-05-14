@@ -7,6 +7,9 @@
 #include <strsafe.h>
 #pragma comment(lib, "Dbghelp.lib")
 
+WindowApp     window_;
+Audio         audio_;
+
 // ============================================================
 // クラッシュダンプ出力 (エンジン内部に隠蔽)
 // ============================================================
@@ -29,7 +32,7 @@ static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception) {
 }
 
 // ============================================================
-void MyEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) {
+void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) {
 	CoInitializeEx(0, COINIT_MULTITHREADED);
 	SetUnhandledExceptionFilter(ExportDump);
 	std::filesystem::create_directory("logs");
@@ -38,30 +41,22 @@ void MyEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) {
 	window_.Initialize(title, width, height);
 
 	// DirectX
-	dxCommon_.Initialize(&window_);
+	DirectXCommon::GetInstance()->Initialize(&window_);
 
 	// Input
-	input_.Initialize(window_.GetHInstance(), window_.GetHwnd());
+	Input::GetInstance()->Initialize(window_.GetHInstance(), window_.GetHwnd());
 
 	// Audio
 	audio_.Initialize();
 }
 
-bool MyEngine::ProcessMessage() {
-	input_.Update();
+bool EGGEngine::ProcessMessage() {
+	Input::GetInstance()->Update();
 	return window_.ProcessMessage();
 }
 
-void MyEngine::BeginFrame() {
-	dxCommon_.BeginFrame();
-}
-
-void MyEngine::EndFrame() {
-	dxCommon_.EndFrame();
-}
-
-void MyEngine::Finalize() {
-	dxCommon_.Finalize();
+void EGGEngine::Finalize() {
+	DirectXCommon::GetInstance()->Finalize();
 	window_.Finalize();
 	CoUninitialize();
 }

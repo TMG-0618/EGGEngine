@@ -15,13 +15,6 @@
 inline constexpr int32_t kClientWidth = 1280;
 inline constexpr int32_t kClientHeight = 720;
 
-/// <summary>スケール・回転・移動を持つトランスフォーム</summary>
-struct Transform {
-	Vector3 scale = { 1.0f, 1.0f, 1.0f };
-	Vector3 rotate = { 0.0f, 0.0f, 0.0f };
-	Vector3 translate = { 0.0f, 0.0f, 0.0f };
-};
-
 /// <summary>頂点データ (位置・UV・法線)</summary>
 struct VertexData {
 	Vector4 position;

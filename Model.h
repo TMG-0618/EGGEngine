@@ -6,6 +6,7 @@
 #include <d3d12.h>
 #include "MyEngineTypes.h"
 #include "Camera.h"
+#include "WorldTransform.h"
 
 class DirectXCommon;
 
@@ -21,69 +22,63 @@ class DirectXCommon;
 ///   model.Draw(transform, camera, light);
 ///   Model::PostDraw();
 /// </summary>
-class Model {
-public:
-	// -----------------------------------------------
-	// 静的メソッド (描画前後の共通設定)
-	// -----------------------------------------------
+namespace EGGEngine {
 
-	/// <summary>モデル描画の開始 (パイプライン・ルートシグネチャ設定)</summary>
-	static void PreDraw(DirectXCommon* dxCommon);
+	class Model {
+	public:
+		// -----------------------------------------------
+		// 静的メソッド (描画前後の共通設定)
+		// -----------------------------------------------
 
-	/// <summary>モデル描画の終了 (現在は将来の拡張用プレースホルダ)</summary>
-	static void PostDraw();
+		void PreDraw();
+		void PostDraw();
 
-	// -----------------------------------------------
-	// インスタンスメソッド
-	// -----------------------------------------------
+		// -----------------------------------------------
+		// インスタンスメソッド
+		// -----------------------------------------------
 
-	/// <summary>OBJファイルを読み込み、GPUリソースを生成する</summary>
-	void CreateObject(DirectXCommon* dxCommon,
-		const std::string& directoryPath,
-		const std::string& filename);
+		/// <summary>OBJファイルを読み込み、GPUリソースを生成する</summary>
+		void CreateObject(const std::string& filename);
 
-	/// <summary>
-	/// モデルを描画する。PreDraw() ～ PostDraw() の間で呼ぶ。
-	/// </summary>
-	/// <param name="transform">このモデルのワールドトランスフォーム</param>
-	/// <param name="camera">描画に使うカメラ</param>
-	/// <param name="light">平行光源データ</param>
-	void Draw(const Transform& transform,
-		const Camera& camera,
-		const DirectionalLight& light = {});
+		/// <summary>
+		/// モデルを描画する。PreDraw() ～ PostDraw() の間で呼ぶ。
+		/// </summary>
+		/// <param name="worldTransform">このモデルのワールドトランスフォーム</param>
+		/// <param name="camera">描画に使うカメラ</param>
+		/// <param name="light">平行光源データ</param>
+		void Draw(const WorldTransform& worldTransform,
+			const Camera& camera,
+			const DirectionalLight& light = {});
 
-private:
-	// OBJ / MTLパーサ
-	static ModelData         LoadObjFile(const std::string& directoryPath, const std::string& filename);
-	static std::map<std::string, MaterialData>
-		LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename);
+	private:
+		// OBJ / MTLパーサ
+		static ModelData         LoadObjFile(const std::string& directoryPath, const std::string& filename);
+		static std::map<std::string, MaterialData>
+			LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename);
 
-	// GPUリソース
-	DirectXCommon* dxCommon_ = nullptr;
+		ModelData modelData_;
 
-	ModelData modelData_;
+		// メッシュ毎の頂点バッファ
+		std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> vertexResources_;
+		std::vector<D3D12_VERTEX_BUFFER_VIEW>               vertexBufferViews_;
 
-	// メッシュ毎の頂点バッファ
-	std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> vertexResources_;
-	std::vector<D3D12_VERTEX_BUFFER_VIEW>               vertexBufferViews_;
+		// マテリアル定数バッファ
+		Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
+		Material* materialData_ = nullptr;
 
-	// マテリアル定数バッファ
-	Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
-	Material* materialData_ = nullptr;
+		// WVP 定数バッファ
+		Microsoft::WRL::ComPtr<ID3D12Resource> wvpResource_;
+		TransformationMatrix* wvpData_ = nullptr;
 
-	// WVP 定数バッファ
-	Microsoft::WRL::ComPtr<ID3D12Resource> wvpResource_;
-	TransformationMatrix* wvpData_ = nullptr;
+		// 平行光源定数バッファ
+		Microsoft::WRL::ComPtr<ID3D12Resource> lightResource_;
+		DirectionalLight* lightData_ = nullptr;
 
-	// 平行光源定数バッファ
-	Microsoft::WRL::ComPtr<ID3D12Resource> lightResource_;
-	DirectionalLight* lightData_ = nullptr;
+		// テクスチャ SRV の GPU ハンドル
+		D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU_ = {};
 
-	// テクスチャ SRV の GPU ハンドル
-	D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU_ = {};
+		Microsoft::WRL::ComPtr<ID3D12Resource> textureResource_;
 
-	static DirectXCommon* currentDxCommon_; // PreDraw で設定
+	};
 
-	Microsoft::WRL::ComPtr<ID3D12Resource> textureResource_;
-
-};
+}

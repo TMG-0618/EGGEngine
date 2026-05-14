@@ -46,6 +46,9 @@
     <Filter Include="Engine\Audio">
       <UniqueIdentifier>{450ab269-2c7b-4b52-b3c6-d6d8edb8700a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Engine\WorldTransform">
+      <UniqueIdentifier>{dcecebdc-a15a-45cd-8556-f03dba051acc}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Vector4.cpp">
@@ -113,6 +116,9 @@
     </ClCompile>
     <ClCompile Include="main.cpp">
       <Filter>Game</Filter>
+    </ClCompile>
+    <ClCompile Include="WorldTransform.cpp">
+      <Filter>Engine\WorldTransform</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -188,6 +194,9 @@
     </ClInclude>
     <ClInclude Include="Audio.h">
       <Filter>Engine\Audio</Filter>
+    </ClInclude>
+    <ClInclude Include="WorldTransform.h">
+      <Filter>Engine\WorldTransform</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

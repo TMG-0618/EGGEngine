@@ -22,6 +22,18 @@ class WindowApp;
 /// </summary>
 class DirectXCommon {
 public:
+	/// <summary>唯一のインスタンスを返す</summary>
+	static DirectXCommon* GetInstance() {
+		static DirectXCommon instance;
+		return &instance;
+	}
+
+	// コピー・ムーブ禁止
+	DirectXCommon(const DirectXCommon&) = delete;
+	DirectXCommon& operator=(const DirectXCommon&) = delete;
+	DirectXCommon(DirectXCommon&&) = delete;
+	DirectXCommon& operator=(DirectXCommon&&) = delete;
+
 	/// <summary>DirectX全体を初期化する</summary>
 	void Initialize(WindowApp* window);
 
@@ -107,6 +119,10 @@ public:
 	};
 
 private:
+	/// <summary>シングルトンのためコンストラクタを非公開にする</summary>
+	DirectXCommon() = default;
+	~DirectXCommon() = default;
+
 	void InitializeDevice();
 	void InitializeCommand();
 	void InitializeFence();
