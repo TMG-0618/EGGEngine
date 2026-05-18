@@ -19,7 +19,7 @@ namespace EGGEngine {
 		enum class MouseButton : uint8_t {
 			Left = 0,  // 左クリック
 			Right = 1,  // 右クリック
-			Middle = 2,  // ホイールクリック
+			Wheel = 2,  // ホイールクリック
 			Side1 = 3,  // サイドボタン1 (戻る)
 			Side2 = 4,  // サイドボタン2 (進む)
 		};

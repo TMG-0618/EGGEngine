@@ -7,7 +7,6 @@
 #include "MyEngineTypes.h"
 #include "Camera.h"
 #include "WorldTransform.h"
-#include"PostEffect.h"
 
 class DirectXCommon;
 
@@ -87,8 +86,6 @@ namespace EGGEngine {
 		D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU_ = {};
 
 		Microsoft::WRL::ComPtr<ID3D12Resource> textureResource_;
-
-		PostEffect postEffect_;
 
 		static D3D12_GPU_DESCRIPTOR_HANDLE dummyTextureSrvHandleGPU_;
 		static Microsoft::WRL::ComPtr<ID3D12Resource>  dummyTextureResource_;
