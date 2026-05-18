@@ -53,4 +53,25 @@ namespace EGGEngine {
 		return (key_[keyCode] & 0x80) == 0 && (preKey_[keyCode] & 0x80) != 0;
 	}
 
+	//==============================================================
+	// マウスボタン
+	//==============================================================
+
+	bool Input::IsMouseButtonDown(MouseButton button) const {
+		uint8_t idx = static_cast<uint8_t>(button);
+		return (mouseState_.rgbButtons[idx] & 0x80) != 0;
+	}
+
+	bool Input::IsMouseButtonTriggered(MouseButton button) const {
+		uint8_t idx = static_cast<uint8_t>(button);
+		return (mouseState_.rgbButtons[idx] & 0x80) != 0
+			&& (preMouseState_.rgbButtons[idx] & 0x80) == 0;
+	}
+
+	bool Input::IsMouseButtonReleased(MouseButton button) const {
+		uint8_t idx = static_cast<uint8_t>(button);
+		return (mouseState_.rgbButtons[idx] & 0x80) == 0
+			&& (preMouseState_.rgbButtons[idx] & 0x80) != 0;
+	}
+
 }
