@@ -29,6 +29,8 @@ void GameScene::Initialize() {
 	light_.direction = { 0.0f, -1.0f, 0.0f };
 	light_.intensity = 1.0f;
 
+	Audio::GetInstance()->SoundLoadWave("resources/se_suc03.wav", "suc03");
+
 }
 
 void GameScene::Update() {
@@ -38,10 +40,9 @@ void GameScene::Update() {
 	if (Input::GetInstance()->IsKeyDown(DIK_DOWN)) { camera_->translate.z -= 0.1f; }
 
 
-	if (Input::GetInstance()->GetMouseWheelDelta() > 0) {
-		camera_->translate.z += 0.5f; // ホイールアップでズームイン
-	} else if (Input::GetInstance()->GetMouseWheelDelta() < 0) {
-		camera_->translate.z -= 0.5f; // ホイールダウンでズームアウト
+	if (Input::GetInstance()->IsMouseButtonTriggered(Input::MouseButton::Left)) {
+		
+		Audio::GetInstance()->SoundPlayWave("suc03");
 	}
 
 

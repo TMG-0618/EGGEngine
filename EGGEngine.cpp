@@ -8,7 +8,6 @@
 #pragma comment(lib, "Dbghelp.lib")
 
 WindowApp     window_;
-Audio         audio_;
 
 // ============================================================
 // クラッシュダンプ出力 (エンジン内部に隠蔽)
@@ -47,7 +46,7 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 	Input::GetInstance()->Initialize(window_.GetHInstance(), window_.GetHwnd());
 
 	// Audio
-	audio_.Initialize();
+	Audio::GetInstance()->Initialize();
 }
 
 bool EGGEngine::ProcessMessage() {

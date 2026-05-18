@@ -8,7 +8,9 @@ namespace EGGEngine {
 	void Input::Initialize(HINSTANCE hInstance, HWND hwnd) {
 		HRESULT hr;
 
+		//------------------------------
 		// DirectInput オブジェクト生成
+		//------------------------------
 		hr = DirectInput8Create(
 			hInstance,
 			DIRECTINPUT_VERSION,
@@ -17,18 +19,33 @@ namespace EGGEngine {
 			nullptr);
 		assert(SUCCEEDED(hr));
 
-		// キーボードデバイス生成
+		//------------------------------
+		// キーボード初期化
+		//------------------------------
 		hr = directInput_->CreateDevice(GUID_SysKeyboard, &keyboard_, nullptr);
 		assert(SUCCEEDED(hr));
 
-		// データフォーマット設定
 		hr = keyboard_->SetDataFormat(&c_dfDIKeyboard);
 		assert(SUCCEEDED(hr));
 
-		// 協調レベル設定
 		hr = keyboard_->SetCooperativeLevel(
 			hwnd,
 			DISCL_FOREGROUND | DISCL_NONEXCLUSIVE | DISCL_NOWINKEY);
+		assert(SUCCEEDED(hr));
+
+		//------------------------------
+		// マウス初期化
+		//------------------------------
+		hr = directInput_->CreateDevice(GUID_SysMouse, &mouse_, nullptr);
+		assert(SUCCEEDED(hr));
+
+		// DIMOUSESTATE2 を使うことでホイールクリック・サイドボタンまで取得できる
+		hr = mouse_->SetDataFormat(&c_dfDIMouse2);
+		assert(SUCCEEDED(hr));
+
+		hr = mouse_->SetCooperativeLevel(
+			hwnd,
+			DISCL_FOREGROUND | DISCL_NONEXCLUSIVE);
 		assert(SUCCEEDED(hr));
 	}
 

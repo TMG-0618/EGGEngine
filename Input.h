@@ -13,6 +13,7 @@ namespace EGGEngine {
 	/// </summary>
 	class Input {
 	public:
+
 		/// <summary>
 		/// マウスボタンの識別子
 		/// </summary>
