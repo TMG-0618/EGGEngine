@@ -128,6 +128,7 @@ void DirectXCommon::BeginFrame() {
 	float clearColor[] = { 0.1f, 0.25f, 0.5f, 1.0f };
 	commandList_->ClearRenderTargetView(rtvHandles_[backBufferIndex], clearColor, 0, nullptr);
 	commandList_->ClearDepthStencilView(dsvHandle, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
+	commandList_->ClearDepthStencilView(dsvHandle, D3D12_CLEAR_FLAG_STENCIL, 0.0f, 0, 0, nullptr);
 
 	ID3D12DescriptorHeap* heaps[] = { srvDescriptorHeap_.Get() };
 	commandList_->SetDescriptorHeaps(1, heaps);
@@ -477,7 +478,7 @@ void DirectXCommon::InitializeSwapChain() {
 }
 
 void DirectXCommon::InitializeDescriptorHeaps() {
-	rtvDescriptorHeap_ = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 2, false);
+	rtvDescriptorHeap_ = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 3, false);
 	srvDescriptorHeap_ = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 128, true);
 	dsvDescriptorHeap_ = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1, false);
 
@@ -569,7 +570,15 @@ void DirectXCommon::InitializePipeline() {
 
 	// --- BlendState / RasterizerState ---
 	D3D12_BLEND_DESC blendDesc{};
-	blendDesc.RenderTarget[0].RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+	auto& rt = blendDesc.RenderTarget[0];
+	rt.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+	rt.BlendEnable = TRUE;
+	rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
+	rt.DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
+	rt.BlendOp = D3D12_BLEND_OP_ADD;
+	rt.SrcBlendAlpha = D3D12_BLEND_ONE;
+	rt.DestBlendAlpha = D3D12_BLEND_ZERO;
+	rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
 
 	D3D12_RASTERIZER_DESC rasterDesc{};
 	rasterDesc.CullMode = D3D12_CULL_MODE_BACK;
@@ -630,4 +639,41 @@ std::string DirectXCommon::ConvertString(const std::wstring& str) {
 
 void DirectXCommon::Log(const std::string& message) {
 	OutputDebugStringA(message.c_str());
+}
+
+
+
+D3D12_CPU_DESCRIPTOR_HANDLE DirectXCommon::AllocateRTV()
+{
+	// rtvDescriptorHeap_ は InitializeDescriptorHeaps() で NumDescriptors=2 で作成されている。
+	// PostEffect 用に 1 スロット追加が必要なため、
+	// InitializeDescriptorHeaps() の RTV ヒープ生成を
+	//   CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 3, false)
+	// に変更すること（2→3）。
+	assert(rtvIndexNext_ < 3); // 安全チェック
+	return GetCPUDescriptorHandle(rtvDescriptorHeap_, descriptorSizeRTV_, rtvIndexNext_++);
+}
+
+D3D12_GPU_DESCRIPTOR_HANDLE DirectXCommon::AllocateSRV(
+	const Microsoft::WRL::ComPtr<ID3D12Resource>& resource,
+	DXGI_FORMAT format)
+{
+	uint32_t index = srvIndexNext_++;
+
+	D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
+	srvDesc.Format = format;
+	srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+	srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+	srvDesc.Texture2D.MipLevels = 1;
+
+	D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle =
+		GetCPUDescriptorHandle(srvDescriptorHeap_, descriptorSizeSRV_, index);
+	device_->CreateShaderResourceView(resource.Get(), &srvDesc, cpuHandle);
+
+	return GetGPUDescriptorHandle(srvDescriptorHeap_, descriptorSizeSRV_, index);
+}
+
+D3D12_CPU_DESCRIPTOR_HANDLE DirectXCommon::GetDSVHandle() const
+{
+	return dsvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
 }

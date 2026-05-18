@@ -31,9 +31,6 @@
     <Filter Include="Engine\Model">
       <UniqueIdentifier>{11944cfd-d3e2-409f-afc3-980c08e547d5}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Engine\MyEngine">
-      <UniqueIdentifier>{f6ac970c-6ac5-4745-bc04-9b1c05ac2e1a}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Game">
       <UniqueIdentifier>{133bce07-fc3a-4105-b131-1393d99ceeb7}</UniqueIdentifier>
     </Filter>
@@ -48,6 +45,15 @@
     </Filter>
     <Filter Include="Engine\WorldTransform">
       <UniqueIdentifier>{dcecebdc-a15a-45cd-8556-f03dba051acc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\EyeGrass">
+      <UniqueIdentifier>{d5e2eee3-6163-4697-9b83-42c68cbdac1b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\PostEffect">
+      <UniqueIdentifier>{195d1d7d-1ad8-43a4-937c-816fa7c398a5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\EGGEngine">
+      <UniqueIdentifier>{f6ac970c-6ac5-4745-bc04-9b1c05ac2e1a}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -102,8 +108,8 @@
     <ClCompile Include="Model.cpp">
       <Filter>Engine\Model</Filter>
     </ClCompile>
-    <ClCompile Include="MyEngine.cpp">
-      <Filter>Engine\MyEngine</Filter>
+    <ClCompile Include="EGGEngine.cpp">
+      <Filter>Engine\EGGEngine</Filter>
     </ClCompile>
     <ClCompile Include="GameScene.cpp">
       <Filter>Game\GameScene</Filter>
@@ -120,10 +126,18 @@
     <ClCompile Include="WorldTransform.cpp">
       <Filter>Engine\WorldTransform</Filter>
     </ClCompile>
+    <ClCompile Include="EyeGrass.cpp">
+      <Filter>Game\EyeGrass</Filter>
+    </ClCompile>
+    <ClCompile Include="PostEffect.cpp">
+      <Filter>Engine\PostEffect</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Object3d.VS.hlsl" />
     <FxCompile Include="Object3d.PS.hlsl" />
+    <FxCompile Include="Blur.PS.hlsl" />
+    <FxCompile Include="Blur.VS.hlsl" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Vector4.h">
@@ -183,8 +197,8 @@
     <ClInclude Include="Model.h">
       <Filter>Engine\Model</Filter>
     </ClInclude>
-    <ClInclude Include="MyEngine.h">
-      <Filter>Engine\MyEngine</Filter>
+    <ClInclude Include="EGGEngine.h">
+      <Filter>Engine\EGGEngine</Filter>
     </ClInclude>
     <ClInclude Include="GameScene.h">
       <Filter>Game\GameScene</Filter>
@@ -197,6 +211,12 @@
     </ClInclude>
     <ClInclude Include="WorldTransform.h">
       <Filter>Engine\WorldTransform</Filter>
+    </ClInclude>
+    <ClInclude Include="EyeGrass.h">
+      <Filter>Game\EyeGrass</Filter>
+    </ClInclude>
+    <ClInclude Include="PostEffect.h">
+      <Filter>Engine\PostEffect</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

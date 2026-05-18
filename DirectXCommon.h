@@ -106,18 +106,42 @@ public:
 	/// -----------------------------------------------
 	/// ゲッター
 	/// -----------------------------------------------
-	Microsoft::WRL::ComPtr<ID3D12Device>              GetDevice()         const { return device_; }
-	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> GetCommandList()    const { return commandList_; }
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>      GetSRVHeap()        const { return srvDescriptorHeap_; }
-	Microsoft::WRL::ComPtr<ID3D12RootSignature>       GetRootSignature()  const { return rootSignature_; }
-	Microsoft::WRL::ComPtr<ID3D12PipelineState>       GetPipelineState()  const { return graphicsPipelineState_; }
-	uint32_t GetDescriptorSizeSRV() const { return descriptorSizeSRV_; }
+	Microsoft::WRL::ComPtr<ID3D12Device>              GetDevice()                          const { return device_; }
+	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> GetCommandList()                     const { return commandList_; }
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>      GetSRVHeap()                         const { return srvDescriptorHeap_; }
+	Microsoft::WRL::ComPtr<ID3D12RootSignature>       GetRootSignature()                   const { return rootSignature_; }
+	Microsoft::WRL::ComPtr<ID3D12PipelineState>       GetPipelineState()                   const { return graphicsPipelineState_; }
+	Microsoft::WRL::ComPtr<IDXGISwapChain4>           GetSwapChain()                       const { return swapChain_; }
+	Microsoft::WRL::ComPtr<ID3D12Resource>            GetSwapChainResource(uint32_t index) const { return swapChainResources_[index]; }
+	D3D12_CPU_DESCRIPTOR_HANDLE                       GetRTVHandle(uint32_t index)          const { return rtvHandles_[index]; }
+	uint32_t                                          GetDescriptorSizeSRV()               const { return descriptorSizeSRV_; }
+
+	// --- PostEffect から呼ぶヘルパー ---
+
+/// <summary>
+/// RTV ヒープから次の空きスロットの CPU ハンドルを返す。
+/// PostEffect のオフスクリーン RTV 登録に使う。
+/// </summary>
+	D3D12_CPU_DESCRIPTOR_HANDLE AllocateRTV();
+
+	/// <summary>
+	/// SRV ヒープに Texture2D の SRV を作成し、GPU ハンドルを返す。
+	/// PostEffect のオフスクリーン SRV 登録に使う。
+	/// </summary>
+	D3D12_GPU_DESCRIPTOR_HANDLE AllocateSRV(
+		const Microsoft::WRL::ComPtr<ID3D12Resource>& resource,
+		DXGI_FORMAT format);
+
+	/// <summary>DSV ヒープ先頭の CPU ハンドルを返す（PostEffect が深度バッファを共用するため）</summary>
+	D3D12_CPU_DESCRIPTOR_HANDLE GetDSVHandle() const;
+
 
 	// リークチェッカー (デストラクタで動作)
 	struct LeakChecker {
 		~LeakChecker();
 	};
 
+	D3D12_CPU_DESCRIPTOR_HANDLE                rtvHandles_[2] = {};
 private:
 	/// <summary>シングルトンのためコンストラクタを非公開にする</summary>
 	DirectXCommon() = default;
@@ -151,7 +175,6 @@ private:
 	// スワップチェーン
 	Microsoft::WRL::ComPtr<IDXGISwapChain4>    swapChain_;
 	Microsoft::WRL::ComPtr<ID3D12Resource>     swapChainResources_[2];
-	D3D12_CPU_DESCRIPTOR_HANDLE                rtvHandles_[2] = {};
 	DXGI_SWAP_CHAIN_DESC1                      swapChainDesc_ = {};
 
 	// フェンス
@@ -187,4 +210,6 @@ private:
 	// RTVフォーマット (ImGui初期化用に保持)
 	DXGI_FORMAT rtvFormat_ = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 
+	// RTV ヒープの次の空きインデックス (0,1 はスワップチェーン用)
+	uint32_t rtvIndexNext_ = 2;
 };

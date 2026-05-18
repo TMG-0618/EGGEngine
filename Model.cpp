@@ -7,6 +7,10 @@
 
 namespace EGGEngine {
 
+	D3D12_GPU_DESCRIPTOR_HANDLE Model::dummyTextureSrvHandleGPU_ = {};
+	Microsoft::WRL::ComPtr<ID3D12Resource> Model::dummyTextureResource_;
+	bool Model::dummyTextureInitialized_ = false;
+
 	// ============================================================
 	// 静的メソッド
 	// ============================================================
@@ -76,6 +80,38 @@ namespace EGGEngine {
 			DirectXCommon::GetInstance()->ExecuteCommandsImmediately();
 			// ここで intermediateResource がスコープを抜け、ComPtr が自動解放される
 		}
+
+		if (!textureResource_) {
+			if (!dummyTextureInitialized_) {
+				auto* dx = DirectXCommon::GetInstance();
+
+				D3D12_HEAP_PROPERTIES heapProps{};
+				heapProps.Type = D3D12_HEAP_TYPE_DEFAULT;
+
+				D3D12_RESOURCE_DESC desc{};
+				desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+				desc.Width = 1;
+				desc.Height = 1;
+				desc.DepthOrArraySize = 1;
+				desc.MipLevels = 1;
+				desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+				desc.SampleDesc.Count = 1;
+
+				dx->GetDevice()->CreateCommittedResource(
+					&heapProps,
+					D3D12_HEAP_FLAG_NONE,
+					&desc,
+					D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+					nullptr,
+					IID_PPV_ARGS(&dummyTextureResource_));
+
+				dummyTextureSrvHandleGPU_ = dx->AllocateSRV(
+					dummyTextureResource_, DXGI_FORMAT_R8G8B8A8_UNORM);
+
+				dummyTextureInitialized_ = true;
+			}
+			textureSrvHandleGPU_ = dummyTextureSrvHandleGPU_;
+		}
 	}
 
 	// ============================================================
@@ -87,7 +123,7 @@ namespace EGGEngine {
 
 		wvpData_->World = worldTransform.matWorld_;
 		wvpData_->WVP = Matrix4x4::Multiply(worldTransform.matWorld_, camera.GetViewProjectionMatrix());
-		
+
 		// 光源更新
 		*lightData_ = light;
 
@@ -194,4 +230,8 @@ namespace EGGEngine {
 		return materials;
 	}
 
+	void Model::SetColor(const Vector4& color) {
+		assert(materialData_); // CreateObject() 前に呼ぶと落ちる
+		materialData_->color = color;
+	}
 }
