@@ -7,6 +7,7 @@
 #include "MyEngineTypes.h"
 #include "Camera.h"
 #include "WorldTransform.h"
+#include"PostEffect.h"
 
 class DirectXCommon;
 
@@ -50,6 +51,14 @@ namespace EGGEngine {
 			const Camera& camera,
 			const DirectionalLight& light = {});
 
+		//ゲッター/セッター
+		ID3D12Resource* GetWVPResource() const { return wvpResource_.Get(); }
+		TransformationMatrix* GetWVPData() const { return wvpData_; }
+		D3D12_GPU_VIRTUAL_ADDRESS GetWVPGPUAddress() const { return wvpResource_->GetGPUVirtualAddress(); }
+		const D3D12_VERTEX_BUFFER_VIEW& GetVertexBufferView(size_t index) const { return vertexBufferViews_[index]; }
+		UINT GetVertexCount(size_t index) const { return UINT(modelData_.meshes[index].vertices.size()); }
+		void SetColor(const Vector4& color);
+
 	private:
 		// OBJ / MTLパーサ
 		static ModelData         LoadObjFile(const std::string& directoryPath, const std::string& filename);
@@ -79,6 +88,11 @@ namespace EGGEngine {
 
 		Microsoft::WRL::ComPtr<ID3D12Resource> textureResource_;
 
+		PostEffect postEffect_;
+
+		static D3D12_GPU_DESCRIPTOR_HANDLE dummyTextureSrvHandleGPU_;
+		static Microsoft::WRL::ComPtr<ID3D12Resource>  dummyTextureResource_;
+		static bool dummyTextureInitialized_;
 	};
 
 }

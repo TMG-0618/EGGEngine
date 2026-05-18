@@ -49,6 +49,12 @@
     <Filter Include="Engine\WorldTransform">
       <UniqueIdentifier>{dcecebdc-a15a-45cd-8556-f03dba051acc}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Game\EyeGrass">
+      <UniqueIdentifier>{d5e2eee3-6163-4697-9b83-42c68cbdac1b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\PostEffect">
+      <UniqueIdentifier>{195d1d7d-1ad8-43a4-937c-816fa7c398a5}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Vector4.cpp">
@@ -120,10 +126,18 @@
     <ClCompile Include="WorldTransform.cpp">
       <Filter>Engine\WorldTransform</Filter>
     </ClCompile>
+    <ClCompile Include="EyeGrass.cpp">
+      <Filter>Game\EyeGrass</Filter>
+    </ClCompile>
+    <ClCompile Include="PostEffect.cpp">
+      <Filter>Engine\PostEffect</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Object3d.VS.hlsl" />
     <FxCompile Include="Object3d.PS.hlsl" />
+    <FxCompile Include="Blur.PS.hlsl" />
+    <FxCompile Include="Blur.VS.hlsl" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Vector4.h">
@@ -197,6 +211,12 @@
     </ClInclude>
     <ClInclude Include="WorldTransform.h">
       <Filter>Engine\WorldTransform</Filter>
+    </ClInclude>
+    <ClInclude Include="EyeGrass.h">
+      <Filter>Game\EyeGrass</Filter>
+    </ClInclude>
+    <ClInclude Include="PostEffect.h">
+      <Filter>Engine\PostEffect</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

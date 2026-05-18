@@ -3,7 +3,12 @@
 #include "DirectXCommon.h"
 #include "Input.h"
 #include "Audio.h"
+#include "Camera.h"
+#include "Model.h"
+#include"WorldTransform.h"
 #include "MyEngineTypes.h"
+#include"Vector3.h"
+#include"Matrix4x4.h"
 
 namespace EGGEngine {
 

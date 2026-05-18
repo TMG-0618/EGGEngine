@@ -1,48 +1,66 @@
 #pragma once
 #include "MyEngineTypes.h"
 #include "Matrix4x4.h"
+
 namespace EGGEngine {
-	/// <summary>
-	/// カメラクラス
-	/// ゲーム側では CameraController を別途作り、このクラスのパラメータを操作する。
-	/// </summary>
-	class Camera {
-	public:
-		// -----------------------------------------------
-		// public パラメータ (ゲームから自由に書き換える)
-		// -----------------------------------------------
-		Vector3 rotate = { 0.0f, 0.0f, 0.0f };
-		Vector3 translate = { 0.0f, 0.0f, -10.0f };
 
-		float fovY = 0.45f;  // 垂直視野角 (rad)
-		float nearZ = 0.1f;
-		float farZ = 100.0f;
-		float aspectRatio = 16.0f / 9.0f; // Initialize() で画面比率に合わせる
+    class Camera {
+    public:
+        // -----------------------------------------------
+        // public パラメータ
+        // -----------------------------------------------
+        Vector3 rotate = { 0.0f, 0.0f, 0.0f };
+        Vector3 translate = { 0.0f, 0.0f, -10.0f };
 
-		// -----------------------------------------------
-		// 行列 (UpdateMatrix() 後に有効)
-		// -----------------------------------------------
-		Matrix4x4 viewMatrix = {};
-		Matrix4x4 projectionMatrix = {};
-		Matrix4x4 viewProjectionMatrix = {};
+        float fovY = 0.45f;
+        float nearZ = 0.1f;
+        float farZ = 100.0f;
+        float aspectRatio = 16.0f / 9.0f;
 
-		// -----------------------------------------------
-		// 関数
-		// -----------------------------------------------
+        /// <summary>
+        /// 視力値。1.0f = 正常視力（ぼやけなし）。
+        /// 1.0f から離れるほど blurSigma が大きくなる。
+        /// 眼鏡を通して見ている場合は effectiveVision = visionValue + correctionValue で計算される。
+        /// </summary>
+        float visionValue = 1.0f;
 
-		/// <summary>初期化 (アスペクト比を設定する)</summary>
-		void Initialize();
+        // -----------------------------------------------
+        // 行列
+        // -----------------------------------------------
+        Matrix4x4 viewMatrix = {};
+        Matrix4x4 projectionMatrix = {};
+        Matrix4x4 viewProjectionMatrix = {};
 
-		/// <summary>
-		/// rotate / translate からビュー・プロジェクション行列を再計算する。
-		/// 毎フレーム Update の先頭で呼ぶ。
-		/// </summary>
-		void UpdateMatrix();
+        // -----------------------------------------------
+        // 関数
+        // -----------------------------------------------
+        void Initialize();
+        void UpdateMatrix();
 
-		// ゲッター (行列だけ欲しい場合)
-		const Matrix4x4& GetViewMatrix()           const { return viewMatrix; }
-		const Matrix4x4& GetProjectionMatrix()     const { return projectionMatrix; }
-		const Matrix4x4& GetViewProjectionMatrix() const { return viewProjectionMatrix; }
-	};
+        const Matrix4x4& GetViewMatrix()           const { return viewMatrix; }
+        const Matrix4x4& GetProjectionMatrix()     const { return projectionMatrix; }
+        const Matrix4x4& GetViewProjectionMatrix() const { return viewProjectionMatrix; }
+
+        /// <summary>
+        /// visionValue から Gaussian Blur の sigma を計算して返す。
+        /// |visionValue - 1.0f| をそのまま sigma として使う（線形マッピング）。
+        /// 最大 sigma はクランプで制限する。
+        /// </summary>
+        /// <param name="correctionValue">
+        /// 眼鏡の補正値（眼鏡越しでない場合は 0.0f を渡す）
+        /// </param>
+        float CalcBlurSigma(float correctionValue = 0.0f) const
+        {
+            float effective = visionValue + correctionValue;
+            float blur = fabsf(effective - 1.0f);
+
+            // sigma のスケール係数。値を大きくするほどぼやけが強調される。
+            // sigma == 1.0 のとき画面上で視認できる程度のぼやけになるよう調整する。
+            constexpr float kScale = 8.0f;
+            constexpr float kMaxBlur = 16.0f;
+
+            return fminf(blur * kScale, kMaxBlur);
+        }
+    };
 
 }
