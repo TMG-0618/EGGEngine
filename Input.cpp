@@ -33,12 +33,21 @@ namespace EGGEngine {
 	}
 
 	void Input::Update() {
-		// 前フレームのキー状態を保存
+		//------------------------------
+		// キーボード更新
+		//------------------------------
 		std::memcpy(preKey_, key_, sizeof(key_));
 
-		// 現在のキー状態を取得
 		keyboard_->Acquire();
 		keyboard_->GetDeviceState(sizeof(key_), key_);
+
+		//------------------------------
+		// マウス更新
+		//------------------------------
+		preMouseState_ = mouseState_;
+
+		mouse_->Acquire();
+		mouse_->GetDeviceState(sizeof(DIMOUSESTATE2), &mouseState_);
 	}
 
 	bool Input::IsKeyDown(uint8_t keyCode) const {
