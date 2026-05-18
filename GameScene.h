@@ -1,5 +1,5 @@
 #pragma once
-#include "MyEngine.h"
+#include "EGGEngine.h"
 #include "PostEffect.h"
 #include"EyeGrass.h"
 
@@ -22,6 +22,8 @@ private:
 	EyeGrass* eyeGrass_ = nullptr;
 	Vector3 eyeGrassPosition_ = { 0.0f, 0.0f, 0.0f };
 
+    EGGEngine::Model* model2_ = nullptr;
+	EGGEngine::WorldTransform worldTransform2_;
 
     EGGEngine::WorldTransform  worldTransform_;
     DirectionalLight           light_;

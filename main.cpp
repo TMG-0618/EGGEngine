@@ -1,4 +1,4 @@
-#include "MyEngine.h"
+#include "EGGEngine.h"
 #include "GameScene.h"  // 実際は分離したヘッダをインクルード
 
 GameScene* scene = nullptr;

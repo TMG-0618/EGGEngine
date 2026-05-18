@@ -31,9 +31,6 @@
     <Filter Include="Engine\Model">
       <UniqueIdentifier>{11944cfd-d3e2-409f-afc3-980c08e547d5}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Engine\MyEngine">
-      <UniqueIdentifier>{f6ac970c-6ac5-4745-bc04-9b1c05ac2e1a}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Game">
       <UniqueIdentifier>{133bce07-fc3a-4105-b131-1393d99ceeb7}</UniqueIdentifier>
     </Filter>
@@ -54,6 +51,9 @@
     </Filter>
     <Filter Include="Engine\PostEffect">
       <UniqueIdentifier>{195d1d7d-1ad8-43a4-937c-816fa7c398a5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\EGGEngine">
+      <UniqueIdentifier>{f6ac970c-6ac5-4745-bc04-9b1c05ac2e1a}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -108,8 +108,8 @@
     <ClCompile Include="Model.cpp">
       <Filter>Engine\Model</Filter>
     </ClCompile>
-    <ClCompile Include="MyEngine.cpp">
-      <Filter>Engine\MyEngine</Filter>
+    <ClCompile Include="EGGEngine.cpp">
+      <Filter>Engine\EGGEngine</Filter>
     </ClCompile>
     <ClCompile Include="GameScene.cpp">
       <Filter>Game\GameScene</Filter>
@@ -197,8 +197,8 @@
     <ClInclude Include="Model.h">
       <Filter>Engine\Model</Filter>
     </ClInclude>
-    <ClInclude Include="MyEngine.h">
-      <Filter>Engine\MyEngine</Filter>
+    <ClInclude Include="EGGEngine.h">
+      <Filter>Engine\EGGEngine</Filter>
     </ClInclude>
     <ClInclude Include="GameScene.h">
       <Filter>Game\GameScene</Filter>

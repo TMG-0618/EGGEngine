@@ -125,7 +125,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="Matrix3x3.cpp" />
     <ClCompile Include="Matrix4x4.cpp" />
     <ClCompile Include="Model.cpp" />
-    <ClCompile Include="MyEngine.cpp" />
+    <ClCompile Include="EGGEngine.cpp" />
     <ClCompile Include="PostEffect.cpp" />
     <ClCompile Include="ResourceObject.cpp" />
     <ClCompile Include="WorldTransform.cpp" />
@@ -174,7 +174,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="Matrix3x3.h" />
     <ClInclude Include="Matrix4x4.h" />
     <ClInclude Include="Model.h" />
-    <ClInclude Include="MyEngine.h" />
+    <ClInclude Include="EGGEngine.h" />
     <ClInclude Include="MyEnginetypes.h" />
     <ClInclude Include="PostEffect.h" />
     <ClInclude Include="ResourceObject.h" />

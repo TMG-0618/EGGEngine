@@ -10,18 +10,29 @@ GameScene::~GameScene() {
     delete postEffect_;
     delete camera_;
     delete model_;
+	delete model2_;
 	delete modelEyeGrass_;
 	delete eyeGrass_;
 }
 
 void GameScene::Initialize() {
-    camera_ = new EGGEngine::Camera();
+    camera_ = new Camera();
     camera_->Initialize();
     camera_->translate = { 0.0f, 0.0f, -10.0f };
     camera_->visionValue = 1.0f; // 正常視力
 
-    model_ = new EGGEngine::Model();
+    model_ = new Model();
     model_->CreateObject("multiMesh.obj");
+
+	model2_ = new Model();
+	model2_->CreateObject("plane.obj");
+	worldTransform2_.Initialize();
+	worldTransform2_.scale_ = { 1.0f, 1.0f, 1.0f };
+	worldTransform2_.rotate_ = { 0.0f, 3.14f, 0.0f };
+	worldTransform2_.translate_ = { 2.0f, 2.0f, 0.0f };
+	worldTransform2_.matWorld_ = Matrix4x4::MakeAffinMatrix(
+		worldTransform2_.scale_, worldTransform2_.rotate_, worldTransform2_.translate_);
+	worldTransform2_.TransferMatrix();
 
     modelEyeGrass_ = new Model();
     modelEyeGrass_->CreateObject("EyeGrass.obj");
@@ -107,26 +118,23 @@ void GameScene::Draw() {
     postEffect_->BeginScene();
 
     model_->Draw(worldTransform_, *camera_, light_);
+	model2_->Draw(worldTransform2_, *camera_, light_);
 
 
     postEffect_->EndScene();
-
-    eyeGrass_->DrawStencil();
 
     // --- バックバッファへ blur 付きで転写 ---
     // 眼鏡なし（correctionValue = 0.0f）の sigma を渡す
     float sigma = camera_->CalcBlurSigma(0.0f);
 
     if (blurOn) {
-
         postEffect_->DrawBlur(sigma);
     }
 
     if (noBlurOn) {
-
         postEffect_->DrawNoBlur();
-
     }
+
 	eyeGrass_->Draw();
 }
 
