@@ -60,7 +60,7 @@ void GameScene::Update() {
 		camera_->TransferMatrix();
 
 	} else {
-	//camera_->UpdateMatrix();
+	camera_->UpdateMatrix();
 
 	}
 
