@@ -49,6 +49,9 @@
     <Filter Include="Engine\EGGEngine">
       <UniqueIdentifier>{f6ac970c-6ac5-4745-bc04-9b1c05ac2e1a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Engine\DebugCamera">
+      <UniqueIdentifier>{d03b1748-1d1a-4e62-8899-3c63815c3206}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Vector4.cpp">
@@ -119,6 +122,9 @@
     </ClCompile>
     <ClCompile Include="WorldTransform.cpp">
       <Filter>Engine\WorldTransform</Filter>
+    </ClCompile>
+    <ClCompile Include="DebugCamera.cpp">
+      <Filter>Engine\DebugCamera</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -197,6 +203,9 @@
     </ClInclude>
     <ClInclude Include="WorldTransform.h">
       <Filter>Engine\WorldTransform</Filter>
+    </ClInclude>
+    <ClInclude Include="DebugCamera.h">
+      <Filter>Engine\DebugCamera</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

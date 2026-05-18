@@ -18,4 +18,10 @@ namespace EGGEngine {
 		viewProjectionMatrix = Matrix4x4::Multiply(viewMatrix, projectionMatrix);
 	}
 
+	void Camera::TransferMatrix() {
+
+		viewProjectionMatrix = Matrix4x4::Multiply(viewMatrix, projectionMatrix);
+
+	}
+
 }

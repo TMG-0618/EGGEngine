@@ -36,6 +36,7 @@ namespace EGGEngine {
         // -----------------------------------------------
         void Initialize();
         void UpdateMatrix();
+		void TransferMatrix() ;
 
         const Matrix4x4& GetViewMatrix()           const { return viewMatrix; }
         const Matrix4x4& GetProjectionMatrix()     const { return projectionMatrix; }

@@ -17,4 +17,6 @@ private:
 
     EGGEngine::WorldTransform  worldTransform_;
     DirectionalLight           light_;
+
+    EGGEngine::DebugCamera* debugCamera_ = nullptr;
 };

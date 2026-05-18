@@ -1,6 +1,8 @@
 #include "GameScene.h"
 using namespace EGGEngine;
 
+bool debugCameraActive = false;
+
 GameScene::GameScene() { Initialize(); }
 
 GameScene::~GameScene() {
@@ -12,7 +14,9 @@ void GameScene::Initialize() {
 	camera_ = new Camera();
 	camera_->Initialize();
 	camera_->translate = { 0.0f, 0.0f, -10.0f };
-	camera_->visionValue = 1.0f; // 正常視力
+
+	debugCamera_ = new DebugCamera();
+	debugCamera_->Initialize();
 
 	model_ = new Model();
 	model_->CreateObject("multiMesh.obj");
@@ -34,10 +38,7 @@ void GameScene::Initialize() {
 }
 
 void GameScene::Update() {
-	if (Input::GetInstance()->IsKeyDown(DIK_LEFT)) { camera_->translate.x -= 0.1f; }
-	if (Input::GetInstance()->IsKeyDown(DIK_RIGHT)) { camera_->translate.x += 0.1f; }
-	if (Input::GetInstance()->IsKeyDown(DIK_UP)) { camera_->translate.z += 0.1f; }
-	if (Input::GetInstance()->IsKeyDown(DIK_DOWN)) { camera_->translate.z -= 0.1f; }
+
 
 
 	if (Input::GetInstance()->IsMouseButtonTriggered(Input::MouseButton::Left)) {
@@ -45,12 +46,25 @@ void GameScene::Update() {
 		Audio::GetInstance()->SoundPlayWave("suc03");
 	}
 
-
+	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
+		debugCameraActive = !debugCameraActive;
+	}
 	worldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(
 		worldTransform_.scale_, worldTransform_.rotate_, worldTransform_.translate_);
 	worldTransform_.TransferMatrix();
 
-	camera_->UpdateMatrix();
+	if (debugCameraActive) {
+		debugCamera_->Update();
+		camera_->viewMatrix = debugCamera_->GetViewMatrix();
+		camera_->projectionMatrix = debugCamera_->GetProjectionMatrix();
+		camera_->TransferMatrix();
+
+	} else {
+	//camera_->UpdateMatrix();
+
+	}
+
+
 
 #ifdef USE_IMGUI
 	ImGui::Begin("Camera");
