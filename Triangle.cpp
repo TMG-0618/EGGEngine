@@ -47,22 +47,10 @@ namespace EGGEngine {
         InitializeDummyTexture();
     }
 
-    // ============================================================
-    // InitializeDummyTexture
-    // UPLOAD ヒープで作成し白ピクセルを CPU から直接書き込む。
-    // DEFAULT ヒープは GPU 書き込みが必要なため、
-    // コマンドリストを使わずに済む UPLOAD を使う。
-    // ============================================================
     void Triangle::InitializeDummyTexture()
     {
         auto* dx = DirectXCommon::GetInstance();
 
-        // UPLOAD ヒープ上にバッファとして 4 バイト確保し、テクスチャ代わりに使う。
-        // ただし Texture2D として SRV を作るには DEFAULT ヒープが必要なので、
-        // ここでは「白色 1x1 の RGBA バッファ」を定数バッファとして扱う代わりに、
-        // 正しく Texture2D を DEFAULT で作り、Upload ヒープ経由でコピーする。
-
-        // --- DEFAULT ヒープに 1x1 Texture2D を作成 ---
         D3D12_HEAP_PROPERTIES defaultHeap{};
         defaultHeap.Type = D3D12_HEAP_TYPE_DEFAULT;
 

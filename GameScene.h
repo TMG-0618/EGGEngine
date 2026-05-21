@@ -19,9 +19,7 @@ private:
 
     EGGEngine::Tetrahedron* tetra_ = nullptr;
 
-	Vector3 triangleP0_ = { -0.5f, -0.5f, 0.0f };
-	Vector3 triangleP1_ = { 0.0f, 0.5f, 0.0f };
-	Vector3 triangleP2_ = { 0.5f, -0.5f, 0.0f };
+    Vector3 trianglePoint_[3] = {};
 
 
     EGGEngine::WorldTransform worldTransform_;

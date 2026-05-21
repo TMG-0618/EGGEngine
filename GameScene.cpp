@@ -35,6 +35,10 @@ void GameScene::Initialize() {
 	tetra_ = new Tetrahedron();
 	tetra_->Initialize();
 
+	trianglePoint_[0] = { -0.5f,-0.5f,0.0f };
+	trianglePoint_[1] = { 0.0f,0.5f,0.0f };
+	trianglePoint_[2] = { 0.5f,-0.5f,0.0f };
+
 	worldTransform_.Initialize();
 	worldTransform_.scale_ = { 1.0f, 1.0f, 1.0f };
 	worldTransform_.rotate_ = { 0.0f, 3.14f, 0.0f };
@@ -150,16 +154,16 @@ void GameScene::Draw() {
 
 	triangle_->Draw(
 		triangleWorldTransform_,
-		triangleP0_,
-		triangleP1_,
-		triangleP2_,
+		trianglePoint_[0],
+		trianglePoint_[1],
+		trianglePoint_[2],
 		*camera_, light_);
 
 	triangle2_->Draw(
 		triangle2WorldTransform_,
-		triangleP0_,
-		triangleP1_,
-		triangleP2_,
+		trianglePoint_[0],
+		trianglePoint_[1],
+		trianglePoint_[2],
 		*camera_, light_);
 
 	tetra_->Draw(tetraWorldTransform_, *camera_, light_);

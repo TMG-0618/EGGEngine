@@ -43,7 +43,7 @@ namespace EGGEngine {
 		void CreateObject(const std::string& filename);
 
 		/// <summary>
-		/// モデルを描画する。PreDraw() ～ PostDraw() の間で呼ぶ。
+		/// モデルを描画する。
 		/// </summary>
 		/// <param name="worldTransform">このモデルのワールドトランスフォーム</param>
 		/// <param name="camera">描画に使うカメラ</param>

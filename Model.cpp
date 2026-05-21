@@ -19,10 +19,10 @@ namespace EGGEngine {
 	// 静的メソッド
 	// ============================================================
 	void Model::PreDraw() {
-		// パイプライン / ルートシグネチャは DirectXCommon::BeginFrame() で既にセット済み
+		
 	}
 	void Model::PostDraw() {
-		// 将来の拡張用プレースホルダ
+		
 	}
 
 	// ============================================================
@@ -80,9 +80,8 @@ namespace EGGEngine {
 
 			// コマンドをGPUに送り完了を待つ。
 			// UploadTextureData() がコマンドリストにコピーコマンドを積んでいるため、
-			// ここで即時実行しないと EndFrame() の Close() でエラーになる。
+			//ここで即時実行しないと EndFrame() の Close() でエラーになる。
 			DirectXCommon::GetInstance()->ExecuteCommandsImmediately();
-			// ここで intermediateResource がスコープを抜け、ComPtr が自動解放される
 		}
 
 		if (!textureResource_) {
