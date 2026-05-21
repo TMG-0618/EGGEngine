@@ -52,6 +52,12 @@
     <Filter Include="Engine\DebugCamera">
       <UniqueIdentifier>{d03b1748-1d1a-4e62-8899-3c63815c3206}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Engine\Triangle">
+      <UniqueIdentifier>{483b944b-3c1c-4518-885c-1da336976ca7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Texture">
+      <UniqueIdentifier>{554b1936-d2e9-4a65-b80b-e351eaeb6add}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Vector4.cpp">
@@ -125,6 +131,12 @@
     </ClCompile>
     <ClCompile Include="DebugCamera.cpp">
       <Filter>Engine\DebugCamera</Filter>
+    </ClCompile>
+    <ClCompile Include="Triangle.cpp">
+      <Filter>Engine\Triangle</Filter>
+    </ClCompile>
+    <ClCompile Include="Texture.cpp">
+      <Filter>Engine\Texture</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -206,6 +218,12 @@
     </ClInclude>
     <ClInclude Include="DebugCamera.h">
       <Filter>Engine\DebugCamera</Filter>
+    </ClInclude>
+    <ClInclude Include="Triangle.h">
+      <Filter>Engine\Triangle</Filter>
+    </ClInclude>
+    <ClInclude Include="Texture.h">
+      <Filter>Engine\Texture</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

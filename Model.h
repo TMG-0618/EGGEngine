@@ -30,6 +30,8 @@ namespace EGGEngine {
 		// 静的メソッド (描画前後の共通設定)
 		// -----------------------------------------------
 
+		~Model();
+
 		void PreDraw();
 		void PostDraw();
 
@@ -56,6 +58,7 @@ namespace EGGEngine {
 		D3D12_GPU_VIRTUAL_ADDRESS GetWVPGPUAddress() const { return wvpResource_->GetGPUVirtualAddress(); }
 		const D3D12_VERTEX_BUFFER_VIEW& GetVertexBufferView(size_t index) const { return vertexBufferViews_[index]; }
 		UINT GetVertexCount(size_t index) const { return UINT(modelData_.meshes[index].vertices.size()); }
+		D3D12_GPU_DESCRIPTOR_HANDLE GetTextureSrvHandle() const { return textureSrvHandleGPU_; }
 		void SetColor(const Vector4& color);
 
 	private:

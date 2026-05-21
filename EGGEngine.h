@@ -10,6 +10,7 @@
 #include"Vector3.h"
 #include"Matrix4x4.h"
 #include"DebugCamera.h"
+#include"Triangle.h"
 
 namespace EGGEngine {
 

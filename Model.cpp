@@ -11,6 +11,10 @@ namespace EGGEngine {
 	Microsoft::WRL::ComPtr<ID3D12Resource> Model::dummyTextureResource_;
 	bool Model::dummyTextureInitialized_ = false;
 
+	Model::~Model() {
+		
+	}
+
 	// ============================================================
 	// 静的メソッド
 	// ============================================================
@@ -113,6 +117,8 @@ namespace EGGEngine {
 			textureSrvHandleGPU_ = dummyTextureSrvHandleGPU_;
 		}
 	}
+
+	
 
 	// ============================================================
 	// Draw
