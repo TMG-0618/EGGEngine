@@ -8,6 +8,8 @@ GameScene::GameScene() { Initialize(); }
 GameScene::~GameScene() {
 	delete camera_;
 	delete model_;
+	delete debugCamera_;
+	delete triangle_;
 }
 
 void GameScene::Initialize() {
@@ -18,8 +20,17 @@ void GameScene::Initialize() {
 	debugCamera_ = new DebugCamera();
 	debugCamera_->Initialize();
 
+
 	model_ = new Model();
 	model_->CreateObject("multiMesh.obj");
+
+	triangle_ = new Triangle();
+	triangle_->Initialize();
+
+	triangleP0_ = { -0.5f, -0.5f, -1.0f };
+	triangleP1_ = { 0.0f, 0.5f, -1.0f };
+	triangleP2_ = { 0.5f, -0.5f, -1.0f };
+
 
 	worldTransform_.Initialize();
 	worldTransform_.scale_ = { 1.0f, 1.0f, 1.0f };
@@ -40,15 +51,16 @@ void GameScene::Initialize() {
 void GameScene::Update() {
 
 
-
 	if (Input::GetInstance()->IsMouseButtonTriggered(Input::MouseButton::Left)) {
-		
+
 		Audio::GetInstance()->SoundPlayWave("suc03");
 	}
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
 		debugCameraActive = !debugCameraActive;
 	}
+
+
 	worldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(
 		worldTransform_.scale_, worldTransform_.rotate_, worldTransform_.translate_);
 	worldTransform_.TransferMatrix();
@@ -60,7 +72,7 @@ void GameScene::Update() {
 		camera_->TransferMatrix();
 
 	} else {
-	camera_->UpdateMatrix();
+		camera_->UpdateMatrix();
 
 	}
 
@@ -85,13 +97,26 @@ void GameScene::Update() {
 
 	ImGui::End();
 
+	ImGui::Begin("Triangle debug");
+
+	ImGui::DragFloat3("P0", &triangleP0_.x, 0.01f);
+	ImGui::DragFloat3("P1", &triangleP1_.x, 0.01f);
+	ImGui::DragFloat3("P2", &triangleP2_.x, 0.01f);
+
+	ImGui::End();
+
 #endif
-
-
 }
 
 void GameScene::Draw() {
+
 	model_->Draw(worldTransform_, *camera_, light_);
+
+	triangle_->Draw(
+		triangleP0_,
+		triangleP1_,
+		triangleP2_,
+		*camera_, light_);
 }
 
 void GameScene::Finalize() {}
