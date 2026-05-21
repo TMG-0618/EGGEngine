@@ -11,6 +11,7 @@
 #include"Matrix4x4.h"
 #include"DebugCamera.h"
 #include"Triangle.h"
+#include"Tetrahedron.h"
 
 namespace EGGEngine {
 

@@ -10,6 +10,8 @@ GameScene::~GameScene() {
 	delete model_;
 	delete debugCamera_;
 	delete triangle_;
+	delete triangle2_;
+	delete tetra_;
 }
 
 void GameScene::Initialize() {
@@ -20,17 +22,18 @@ void GameScene::Initialize() {
 	debugCamera_ = new DebugCamera();
 	debugCamera_->Initialize();
 
-
 	model_ = new Model();
 	model_->CreateObject("multiMesh.obj");
 
 	triangle_ = new Triangle();
 	triangle_->Initialize();
 
-	triangleP0_ = { -0.5f, -0.5f, -1.0f };
-	triangleP1_ = { 0.0f, 0.5f, -1.0f };
-	triangleP2_ = { 0.5f, -0.5f, -1.0f };
+	triangle2_ = new Triangle();
+	triangle2_->Initialize();
+	triangle2_->SetColor({ 1.0f, 0.0f, 0.0f, 1.0f });
 
+	tetra_ = new Tetrahedron();
+	tetra_->Initialize();
 
 	worldTransform_.Initialize();
 	worldTransform_.scale_ = { 1.0f, 1.0f, 1.0f };
@@ -39,6 +42,27 @@ void GameScene::Initialize() {
 	worldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(
 		worldTransform_.scale_, worldTransform_.rotate_, worldTransform_.translate_);
 	worldTransform_.TransferMatrix();
+
+	triangleWorldTransform_.Initialize();
+	triangleWorldTransform_.scale_ = { 1.0f, 1.0f, 1.0f };
+	triangleWorldTransform_.translate_ = { 0.0f, 0.0f, -1.0f };
+	triangleWorldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(
+		triangleWorldTransform_.scale_, triangleWorldTransform_.rotate_, triangleWorldTransform_.translate_);
+	triangleWorldTransform_.TransferMatrix();
+
+	triangle2WorldTransform_.Initialize();
+	triangle2WorldTransform_.scale_ = { 1.0f, 1.0f, 1.0f };
+	triangle2WorldTransform_.translate_ = { 1.0f, 1.0f, -2.0f };
+	triangle2WorldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(
+		triangle2WorldTransform_.scale_, triangle2WorldTransform_.rotate_, triangle2WorldTransform_.translate_);
+	triangle2WorldTransform_.TransferMatrix();
+
+	tetraWorldTransform_.Initialize();
+	tetraWorldTransform_.scale_ = { 1.0f, 1.0f, 1.0f };
+	tetraWorldTransform_.translate_ = { -1.0f, 1.0f, -2.0f };
+	tetraWorldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(
+		tetraWorldTransform_.scale_, tetraWorldTransform_.rotate_, tetraWorldTransform_.translate_);
+	tetraWorldTransform_.TransferMatrix();
 
 	light_.color = { 1.0f, 1.0f, 1.0f, 1.0f };
 	light_.direction = { 0.0f, -1.0f, 0.0f };
@@ -60,11 +84,6 @@ void GameScene::Update() {
 		debugCameraActive = !debugCameraActive;
 	}
 
-
-	worldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(
-		worldTransform_.scale_, worldTransform_.rotate_, worldTransform_.translate_);
-	worldTransform_.TransferMatrix();
-
 	if (debugCameraActive) {
 		debugCamera_->Update();
 		camera_->viewMatrix = debugCamera_->GetViewMatrix();
@@ -75,8 +94,6 @@ void GameScene::Update() {
 		camera_->UpdateMatrix();
 
 	}
-
-
 
 #ifdef USE_IMGUI
 	ImGui::Begin("Camera");
@@ -99,13 +116,32 @@ void GameScene::Update() {
 
 	ImGui::Begin("Triangle debug");
 
-	ImGui::DragFloat3("P0", &triangleP0_.x, 0.01f);
-	ImGui::DragFloat3("P1", &triangleP1_.x, 0.01f);
-	ImGui::DragFloat3("P2", &triangleP2_.x, 0.01f);
+	ImGui::SliderFloat3("triangle1Translate", &triangleWorldTransform_.translate_.x, -10.0f, 10.0f, "%0.2f");
+	ImGui::SliderAngle("triangle1Rotate Y", &triangleWorldTransform_.rotate_.y, -180.0f, 180.0f);
+	ImGui::DragFloat3("triangle1Scale", &triangleWorldTransform_.scale_.x, 0.01f, 0.1f, 10.0f);
+
+	ImGui::Separator();
+
+	ImGui::SliderFloat3("triangle2Translate", &triangle2WorldTransform_.translate_.x, -10.0f, 10.0f, "%0.2f");
+	ImGui::SliderAngle("triangle2Rotate Y", &triangle2WorldTransform_.rotate_.y, -180.0f, 180.0f);
+	ImGui::DragFloat3("triangle2Scale", &triangle2WorldTransform_.scale_.x, 0.01f, 0.1f, 10.0f);
 
 	ImGui::End();
 
 #endif
+
+
+	worldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(
+		worldTransform_.scale_, worldTransform_.rotate_, worldTransform_.translate_);
+	worldTransform_.TransferMatrix();
+
+	triangleWorldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(
+		triangleWorldTransform_.scale_, triangleWorldTransform_.rotate_, triangleWorldTransform_.translate_);
+	triangleWorldTransform_.TransferMatrix();
+
+	triangle2WorldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(
+		triangle2WorldTransform_.scale_, triangle2WorldTransform_.rotate_, triangle2WorldTransform_.translate_);
+	triangle2WorldTransform_.TransferMatrix();
 }
 
 void GameScene::Draw() {
@@ -113,10 +149,20 @@ void GameScene::Draw() {
 	model_->Draw(worldTransform_, *camera_, light_);
 
 	triangle_->Draw(
+		triangleWorldTransform_,
 		triangleP0_,
 		triangleP1_,
 		triangleP2_,
 		*camera_, light_);
+
+	triangle2_->Draw(
+		triangle2WorldTransform_,
+		triangleP0_,
+		triangleP1_,
+		triangleP2_,
+		*camera_, light_);
+
+	tetra_->Draw(tetraWorldTransform_, *camera_, light_);
 }
 
 void GameScene::Finalize() {}

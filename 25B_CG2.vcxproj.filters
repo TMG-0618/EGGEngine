@@ -1,18 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
-    <Filter Include="ソース ファイル">
-      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
-      <Extensions>cpp;c;cc;cxx;c++;cppm;ixx;def;odl;idl;hpj;bat;asm;asmx</Extensions>
-    </Filter>
-    <Filter Include="ヘッダー ファイル">
-      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
-      <Extensions>h;hh;hpp;hxx;h++;hm;inl;inc;ipp;xsd</Extensions>
-    </Filter>
-    <Filter Include="リソース ファイル">
-      <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
-      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
-    </Filter>
     <Filter Include="imgui">
       <UniqueIdentifier>{8226f4ec-efe4-47cb-b559-30044ec76f19}</UniqueIdentifier>
     </Filter>
@@ -49,26 +37,47 @@
     <Filter Include="Engine\EGGEngine">
       <UniqueIdentifier>{f6ac970c-6ac5-4745-bc04-9b1c05ac2e1a}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Engine\DebugCamera">
-      <UniqueIdentifier>{d03b1748-1d1a-4e62-8899-3c63815c3206}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Engine\Triangle">
       <UniqueIdentifier>{483b944b-3c1c-4518-885c-1da336976ca7}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Engine\Texture">
+    <Filter Include="Engine\ResourceObject">
+      <UniqueIdentifier>{b93d2901-5665-4e07-bdca-c08df791e532}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Math">
+      <UniqueIdentifier>{4ab9730b-3928-4ae1-842e-ce422c3b63a5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Math\Vector">
+      <UniqueIdentifier>{5deb68f1-346b-4fcc-b2e5-dce86b1a0b44}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Math\Matrix">
+      <UniqueIdentifier>{99bac0e3-ff82-4dfc-aaea-84ceb6de6d0f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Math\Vector\Vector2">
+      <UniqueIdentifier>{ca867c3f-93d5-44fa-8e41-e49d04036ad1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Math\Vector\Vector3">
+      <UniqueIdentifier>{bdad8a7e-db8d-4e9c-b52d-70e55d9ee3e3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Math\Vector\Vector4">
+      <UniqueIdentifier>{6a726ee0-c484-4454-81c3-d86b4c87fdc8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Math\Matrix\Matrix3x3">
+      <UniqueIdentifier>{0e99af0b-d7dc-4e1c-994b-83d5edf0a78d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Math\Matrix\Matrix4x4">
+      <UniqueIdentifier>{e54df1a6-0bcd-47a4-8620-d18f3a232e88}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Camera\DebugCamera">
+      <UniqueIdentifier>{d03b1748-1d1a-4e62-8899-3c63815c3206}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Tetrahedron">
+      <UniqueIdentifier>{a75c8ab0-555d-4aed-9035-702c5660e1c7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Sprite">
       <UniqueIdentifier>{554b1936-d2e9-4a65-b80b-e351eaeb6add}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Vector4.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
-    <ClCompile Include="Matrix4x4.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
-    <ClCompile Include="Vector3.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
     <ClCompile Include="externals\imgui\imgui.cpp">
       <Filter>imgui</Filter>
     </ClCompile>
@@ -89,15 +98,6 @@
     </ClCompile>
     <ClCompile Include="externals\imgui\imgui_widgets.cpp">
       <Filter>imgui</Filter>
-    </ClCompile>
-    <ClCompile Include="Matrix3x3.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
-    <ClCompile Include="Vector2.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
-    <ClCompile Include="ResourceObject.cpp">
-      <Filter>ソース ファイル</Filter>
     </ClCompile>
     <ClCompile Include="WindowApp.cpp">
       <Filter>Engine\WindowApp</Filter>
@@ -130,13 +130,34 @@
       <Filter>Engine\WorldTransform</Filter>
     </ClCompile>
     <ClCompile Include="DebugCamera.cpp">
-      <Filter>Engine\DebugCamera</Filter>
+      <Filter>Engine\Camera\DebugCamera</Filter>
     </ClCompile>
     <ClCompile Include="Triangle.cpp">
       <Filter>Engine\Triangle</Filter>
     </ClCompile>
-    <ClCompile Include="Texture.cpp">
-      <Filter>Engine\Texture</Filter>
+    <ClCompile Include="Sprite.cpp">
+      <Filter>Engine\Sprite</Filter>
+    </ClCompile>
+    <ClCompile Include="ResourceObject.cpp">
+      <Filter>Engine\ResourceObject</Filter>
+    </ClCompile>
+    <ClCompile Include="Vector2.cpp">
+      <Filter>Engine\Math\Vector\Vector2</Filter>
+    </ClCompile>
+    <ClCompile Include="Vector3.cpp">
+      <Filter>Engine\Math\Vector\Vector3</Filter>
+    </ClCompile>
+    <ClCompile Include="Vector4.cpp">
+      <Filter>Engine\Math\Vector\Vector4</Filter>
+    </ClCompile>
+    <ClCompile Include="Matrix3x3.cpp">
+      <Filter>Engine\Math\Matrix\Matrix3x3</Filter>
+    </ClCompile>
+    <ClCompile Include="Matrix4x4.cpp">
+      <Filter>Engine\Math\Matrix\Matrix4x4</Filter>
+    </ClCompile>
+    <ClCompile Include="Tetrahedron.cpp">
+      <Filter>Engine\Tetrahedron</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -144,15 +165,6 @@
     <FxCompile Include="Object3d.PS.hlsl" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Vector4.h">
-      <Filter>ヘッダー ファイル</Filter>
-    </ClInclude>
-    <ClInclude Include="Matrix4x4.h">
-      <Filter>ヘッダー ファイル</Filter>
-    </ClInclude>
-    <ClInclude Include="Vector3.h">
-      <Filter>ヘッダー ファイル</Filter>
-    </ClInclude>
     <ClInclude Include="externals\imgui\imconfig.h">
       <Filter>imgui</Filter>
     </ClInclude>
@@ -176,15 +188,6 @@
     </ClInclude>
     <ClInclude Include="externals\imgui\imstb_truetype.h">
       <Filter>imgui</Filter>
-    </ClInclude>
-    <ClInclude Include="Matrix3x3.h">
-      <Filter>ヘッダー ファイル</Filter>
-    </ClInclude>
-    <ClInclude Include="Vector2.h">
-      <Filter>ヘッダー ファイル</Filter>
-    </ClInclude>
-    <ClInclude Include="ResourceObject.h">
-      <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="MyEnginetypes.h">
       <Filter>Engine</Filter>
@@ -217,13 +220,34 @@
       <Filter>Engine\WorldTransform</Filter>
     </ClInclude>
     <ClInclude Include="DebugCamera.h">
-      <Filter>Engine\DebugCamera</Filter>
+      <Filter>Engine\Camera\DebugCamera</Filter>
     </ClInclude>
     <ClInclude Include="Triangle.h">
       <Filter>Engine\Triangle</Filter>
     </ClInclude>
-    <ClInclude Include="Texture.h">
-      <Filter>Engine\Texture</Filter>
+    <ClInclude Include="Sprite.h">
+      <Filter>Engine\Sprite</Filter>
+    </ClInclude>
+    <ClInclude Include="ResourceObject.h">
+      <Filter>Engine\ResourceObject</Filter>
+    </ClInclude>
+    <ClInclude Include="Vector2.h">
+      <Filter>Engine\Math\Vector\Vector2</Filter>
+    </ClInclude>
+    <ClInclude Include="Vector3.h">
+      <Filter>Engine\Math\Vector\Vector3</Filter>
+    </ClInclude>
+    <ClInclude Include="Vector4.h">
+      <Filter>Engine\Math\Vector\Vector4</Filter>
+    </ClInclude>
+    <ClInclude Include="Matrix3x3.h">
+      <Filter>Engine\Math\Matrix\Matrix3x3</Filter>
+    </ClInclude>
+    <ClInclude Include="Matrix4x4.h">
+      <Filter>Engine\Math\Matrix\Matrix4x4</Filter>
+    </ClInclude>
+    <ClInclude Include="Tetrahedron.h">
+      <Filter>Engine\Tetrahedron</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

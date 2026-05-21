@@ -2,6 +2,7 @@
 #include <wrl.h>
 #include <d3d12.h>
 #include "MyEngineTypes.h"
+#include"WorldTransform.h"
 #include "Camera.h"
 
 namespace EGGEngine {
@@ -23,6 +24,7 @@ namespace EGGEngine {
         /// <param name="camera"></param>
         /// <param name="light"></param>
         void Draw(
+            const WorldTransform& worldTransform,
             const Vector3& p0,
             const Vector3& p1,
             const Vector3& p2,

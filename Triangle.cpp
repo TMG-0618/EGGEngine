@@ -146,6 +146,7 @@ namespace EGGEngine {
     // Draw
     // ============================================================
     void Triangle::Draw(
+        const WorldTransform& worldTransform,
         const Vector3& p0,
         const Vector3& p1,
         const Vector3& p2,
@@ -158,13 +159,14 @@ namespace EGGEngine {
         vertexData_[0].position = { p0.x, p0.y, p0.z, 1.0f };
         vertexData_[1].position = { p1.x, p1.y, p1.z, 1.0f };
         vertexData_[2].position = { p2.x, p2.y, p2.z, 1.0f };
+
         for (int i = 0; i < 3; ++i) {
             vertexData_[i].normal = { 0.0f, 0.0f, -1.0f };
         }
 
         // WVP 更新
-        wvpData_->World = Matrix4x4::MakeIdentity();
-        wvpData_->WVP = Matrix4x4::Multiply(Matrix4x4::MakeIdentity(), camera.GetViewProjectionMatrix());
+        wvpData_->World = worldTransform.matWorld_;
+        wvpData_->WVP = Matrix4x4::Multiply(worldTransform.matWorld_, camera.GetViewProjectionMatrix());
 
         // 光源更新
         *lightData_ = light;
