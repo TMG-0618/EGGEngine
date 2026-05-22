@@ -163,7 +163,9 @@
       <Filter>EGGEngine\Core</Filter>
     </ClCompile>
     <ClCompile Include="main.cpp" />
-    <ClCompile Include="PostEffect.cpp" />
+    <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp">
+      <Filter>EGGEngine\Posteffect</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="EGGEngine\Shader\Object3d.PS.hlsl">
@@ -258,7 +260,9 @@
     <ClInclude Include="EGGEngine\Core\MyEnginetypes.h">
       <Filter>EGGEngine\Core</Filter>
     </ClInclude>
-    <ClInclude Include="PostEffect.h" />
+    <ClInclude Include="EGGEngine\PostEffect\PostEffect.h">
+      <Filter>EGGEngine\Posteffect</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imgui\LICENSE.txt">
