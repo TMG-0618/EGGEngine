@@ -76,6 +76,7 @@ namespace EGGEngine {
 			float  texelH;
 			float  padding;
 		};
+
 		Microsoft::WRL::ComPtr<ID3D12Resource> blurParamResource_;
 		BlurParam* blurParamData_ = nullptr;
 
