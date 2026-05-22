@@ -40,6 +40,9 @@ void GameScene::Initialize() {
 	sprite_->Initialize();
 	sprite_->LoadTexture("resources/uvChecker.png");
 
+	eyeGrass_ = new EyeGrass();
+	eyeGrass_->Initialize(camera_, modelEyeGrass_, light_, eyeGrassPosition_);
+	eyeGrass_->CreateStencilPipeline();
 
 	trianglePoint_[0] = { -0.5f,-0.5f,0.0f };
 	trianglePoint_[1] = { 0.0f,0.5f,0.0f };

@@ -1,5 +1,6 @@
 #pragma once
 #include "EGGEngine/Core/EGGEngine.h"
+#include"EyeGrass.h"
 
 class GameScene {
 public:
@@ -18,11 +19,14 @@ private:
     EGGEngine::Triangle* triangle2_ = nullptr;
     EGGEngine::Sprite* sprite_ = nullptr;
 
+    EGGEngine::Model* modelEyeGrass_ = nullptr;
+
+
     EGGEngine::Tetrahedron* tetra_ = nullptr;
 
     Vector3 trianglePoint_[3] = {};
-
-
+    EyeGrass* eyeGrass_ = nullptr;
+    
     EGGEngine::WorldTransform worldTransform_;
 	EGGEngine::WorldTransform triangleWorldTransform_;
 	EGGEngine::WorldTransform triangle2WorldTransform_;
