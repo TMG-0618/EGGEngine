@@ -102,9 +102,6 @@
     <ClCompile Include="externals\imgui\imgui_widgets.cpp">
       <Filter>imgui</Filter>
     </ClCompile>
-    <ClCompile Include="main.cpp">
-      <Filter>Game</Filter>
-    </ClCompile>
     <ClCompile Include="EGGEngine\Audio\Audio.cpp">
       <Filter>EGGEngine\Audio</Filter>
     </ClCompile>
@@ -162,14 +159,9 @@
     <ClCompile Include="EGGEngine\Core\EGGEngine.cpp">
       <Filter>EGGEngine\Core</Filter>
     </ClCompile>
+    <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <FxCompile Include="Object3d.PS.hlsl">
-      <Filter>EGGEngine\Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="Object3d.VS.hlsl">
-      <Filter>EGGEngine\Shader</Filter>
-    </FxCompile>
     <FxCompile Include="EGGEngine\Shader\Object3d.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
@@ -269,9 +261,6 @@
     </Text>
   </ItemGroup>
   <ItemGroup>
-    <None Include="Object3d.hlsli">
-      <Filter>EGGEngine\Shader</Filter>
-    </None>
     <None Include="EGGEngine\Shader\Object3d.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>

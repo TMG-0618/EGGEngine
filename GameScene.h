@@ -16,6 +16,7 @@ private:
     EGGEngine::Model* model_ = nullptr;
 	EGGEngine::Triangle* triangle_ = nullptr;
     EGGEngine::Triangle* triangle2_ = nullptr;
+    EGGEngine::Sprite* sprite_ = nullptr;
 
     EGGEngine::Tetrahedron* tetra_ = nullptr;
 

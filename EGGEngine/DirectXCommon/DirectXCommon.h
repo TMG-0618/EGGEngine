@@ -115,8 +115,8 @@ public:
 	Microsoft::WRL::ComPtr<ID3D12Resource>            GetSwapChainResource(uint32_t index) const { return swapChainResources_[index]; }
 	D3D12_CPU_DESCRIPTOR_HANDLE                       GetRTVHandle(uint32_t index)          const { return rtvHandles_[index]; }
 	uint32_t                                          GetDescriptorSizeSRV()               const { return descriptorSizeSRV_; }
-
-	// --- PostEffect から呼ぶヘルパー ---
+	uint32_t GetBackBufferWidth()  const { return swapChainDesc_.Width; }
+	uint32_t GetBackBufferHeight() const { return swapChainDesc_.Height; }
 
 /// <summary>
 /// RTV ヒープから次の空きスロットの CPU ハンドルを返す。

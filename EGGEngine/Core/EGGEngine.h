@@ -12,6 +12,7 @@
 #include"EGGEngine/Camera/DebugCamera/DebugCamera.h"
 #include"EGGEngine/Triangle/Triangle.h"
 #include"EGGEngine/Tetrahedron/Tetrahedron.h"
+#include"EGGEngine/Sprite/Sprite.h"
 
 namespace EGGEngine {
 

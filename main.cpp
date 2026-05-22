@@ -6,13 +6,13 @@ GameScene* scene = nullptr;
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 	DirectXCommon::LeakChecker* check = new DirectXCommon::LeakChecker;
 
-	EGGEngine::Initialize(L"MultiMesh Sample", 1280, 720);
+	EGGEngine::Initialize(L"LE2A_14_タナカ_ミヅキ_CG2", 1280, 720);
 	DirectXCommon* dxCommon = DirectXCommon::GetInstance();
 
 	scene = new GameScene();
 
 	while (true) {
-	
+
 		if (EGGEngine::ProcessMessage()) {
 			break;
 		};

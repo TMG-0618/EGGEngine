@@ -12,6 +12,7 @@ GameScene::~GameScene() {
 	delete triangle_;
 	delete triangle2_;
 	delete tetra_;
+	delete sprite_;
 }
 
 void GameScene::Initialize() {
@@ -34,6 +35,11 @@ void GameScene::Initialize() {
 
 	tetra_ = new Tetrahedron();
 	tetra_->Initialize();
+
+	sprite_ = new Sprite();
+	sprite_->Initialize();
+	sprite_->LoadTexture("resources/uvChecker.png");
+
 
 	trianglePoint_[0] = { -0.5f,-0.5f,0.0f };
 	trianglePoint_[1] = { 0.0f,0.5f,0.0f };
@@ -163,6 +169,8 @@ void GameScene::Draw() {
 		*camera_, light_);
 
 	tetra_->Draw(tetraWorldTransform_, *camera_, light_);
+
+	sprite_->Draw({ 0.0f,0.0f }, 0.0f, { 1.0f,1.0f }, { 1.0f,1.0f,1.0f,1.0f });
 }
 
 void GameScene::Finalize() {}
