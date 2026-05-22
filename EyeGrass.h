@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include"EGGEngine/Core/EGGEngine.h"
 #include<d3d12.h>
 #include<wrl.h>
@@ -15,7 +15,7 @@ private:
 	const float kWidth_ = 0.2f;
 	const float kHeight_ = 0.1f;
 
-	//ƒXƒeƒ“ƒVƒ‹‚Ég‚¤•Ï”
+	//ã‚¹ãƒ†ãƒ³ã‚·ãƒ«ã«ä½¿ã†å¤‰æ•°
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> stencilRootSignature_;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> stencilPipeLineState_;
 
@@ -29,12 +29,12 @@ public:
 	void Update();
 	void Draw();
 
-	//ƒQƒbƒ^[/ƒZƒbƒ^[
+	//ã‚²ãƒƒã‚¿ãƒ¼/ã‚»ãƒƒã‚¿ãƒ¼
 	const EGGEngine::WorldTransform& GetWorldTransform() const { return worldTransform_; }
 	void SetPosition(const Vector3 position) { worldTransform_.translate_ = position; }
 	void SetRotation(const Vector3 rotation) { worldTransform_.rotate_ = rotation; }
 
-	//ƒXƒeƒ“ƒVƒ‹‘‚«‚İê—p‚ÌƒpƒCƒvƒ‰ƒCƒ“ì¬—p
+	//ã‚¹ãƒ†ãƒ³ã‚·ãƒ«æ›¸ãè¾¼ã¿å°‚ç”¨ã®ãƒ‘ã‚¤ãƒ—ãƒ©ã‚¤ãƒ³ä½œæˆç”¨
 	void CreateStencilPipeline();
 	void DrawStencil();
 };

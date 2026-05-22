@@ -225,8 +225,8 @@ namespace EGGEngine {
         assert(SUCCEEDED(hr));
 
         // --- シェーダコンパイル ---
-        auto vs = dxc->CompileShader(L"Blur.VS.hlsl", L"vs_6_0");
-        auto ps = dxc->CompileShader(L"Blur.PS.hlsl", L"ps_6_0");
+        auto vs = dxc->CompileShader(L"EGGEngine/Shader/Blur.VS.hlsl", L"vs_6_0");
+        auto ps = dxc->CompileShader(L"EGGEngine/Shader/Blur.PS.hlsl", L"ps_6_0");
 
         // --- PSO ---
         D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};

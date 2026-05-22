@@ -1,4 +1,4 @@
-#pragma once
+ï»¿#pragma once
 #include <wrl.h>
 #include <d3d12.h>
 #include <cstdint>
@@ -6,47 +6,47 @@
 namespace EGGEngine {
 
 	/// <summary>
-	/// ƒ|ƒXƒgƒGƒtƒFƒNƒgŠÇ—ƒNƒ‰ƒXB
+	/// ãƒã‚¹ãƒˆã‚¨ãƒ•ã‚§ã‚¯ãƒˆç®¡ç†ã‚¯ãƒ©ã‚¹ã€‚
 	///
-	/// g‚¢•û:
-	///   // ‰Šú‰»
+	/// ä½¿ã„æ–¹:
+	///   // åˆæœŸåŒ–
 	///   postEffect_.Initialize();
 	///
-	///   // –ˆƒtƒŒ[ƒ€
-	///   postEffect_.BeginScene();   // ƒIƒtƒXƒNƒŠ[ƒ“RT‚Ö•`‰æŠJn
-	///   /* ... ƒV[ƒ“•`‰æ ... */
-	///   postEffect_.EndScene();     // ƒoƒŠƒAØ‚è‘Ö‚¦
-	///   postEffect_.DrawBlur(sigma); // ƒoƒbƒNƒoƒbƒtƒ@‚Öƒuƒ‰[Š|‚¯‚Ä“]Ê
+	///   // æ¯ãƒ•ãƒ¬ãƒ¼ãƒ 
+	///   postEffect_.BeginScene();   // ã‚ªãƒ•ã‚¹ã‚¯ãƒªãƒ¼ãƒ³RTã¸æç”»é–‹å§‹
+	///   /* ... ã‚·ãƒ¼ãƒ³æç”» ... */
+	///   postEffect_.EndScene();     // ãƒãƒªã‚¢åˆ‡ã‚Šæ›¿ãˆ
+	///   postEffect_.DrawBlur(sigma); // ãƒãƒƒã‚¯ãƒãƒƒãƒ•ã‚¡ã¸ãƒ–ãƒ©ãƒ¼æ›ã‘ã¦è»¢å†™
 	/// </summary>
 	class PostEffect
 	{
 	public:
-		/// <summary>ƒIƒtƒXƒNƒŠ[ƒ“ƒŠƒ\[ƒXEPSO ‚ğ‰Šú‰»‚·‚é</summary>
+		/// <summary>ã‚ªãƒ•ã‚¹ã‚¯ãƒªãƒ¼ãƒ³ãƒªã‚½ãƒ¼ã‚¹ãƒ»PSO ã‚’åˆæœŸåŒ–ã™ã‚‹</summary>
 		void Initialize();
 
 		/// <summary>
-		/// •`‰ææ‚ğƒIƒtƒXƒNƒŠ[ƒ“ RT ‚ÉØ‚è‘Ö‚¦‚éB
-		/// DirectXCommon::BeginFrame() ‚Ì’¼Œã‚ÉŒÄ‚ÔB
+		/// æç”»å…ˆã‚’ã‚ªãƒ•ã‚¹ã‚¯ãƒªãƒ¼ãƒ³ RT ã«åˆ‡ã‚Šæ›¿ãˆã‚‹ã€‚
+		/// DirectXCommon::BeginFrame() ã®ç›´å¾Œã«å‘¼ã¶ã€‚
 		/// </summary>
 		void BeginScene();
 
 		/// <summary>
-		/// ƒIƒtƒXƒNƒŠ[ƒ“ RT ‚ÌƒoƒŠƒA‚ğ SRV —p‚ÉØ‚è‘Ö‚¦‚éB
-		/// ƒV[ƒ“•`‰æI—¹ŒãADrawBlur() ‚Ì’¼‘O‚ÉŒÄ‚ÔB
+		/// ã‚ªãƒ•ã‚¹ã‚¯ãƒªãƒ¼ãƒ³ RT ã®ãƒãƒªã‚¢ã‚’ SRV ç”¨ã«åˆ‡ã‚Šæ›¿ãˆã‚‹ã€‚
+		/// ã‚·ãƒ¼ãƒ³æç”»çµ‚äº†å¾Œã€DrawBlur() ã®ç›´å‰ã«å‘¼ã¶ã€‚
 		/// </summary>
 		void EndScene();
 
 		/// <summary>
-		/// ƒoƒbƒNƒoƒbƒtƒ@‚Ö Gaussian Blur ‚ğŠ|‚¯‚È‚ª‚ç“]Ê‚·‚éB
-		/// EndScene() ‚ÌŒãADirectXCommon::EndFrame() ‚Ì‘O‚ÉŒÄ‚ÔB
+		/// ãƒãƒƒã‚¯ãƒãƒƒãƒ•ã‚¡ã¸ Gaussian Blur ã‚’æ›ã‘ãªãŒã‚‰è»¢å†™ã™ã‚‹ã€‚
+		/// EndScene() ã®å¾Œã€DirectXCommon::EndFrame() ã®å‰ã«å‘¼ã¶ã€‚
 		/// </summary>
-		/// <param name="sigma">‚Ú‚©‚µ‹­“xB0 = ‚Ú‚©‚µ‚È‚µB</param>
+		/// <param name="sigma">ã¼ã‹ã—å¼·åº¦ã€‚0 = ã¼ã‹ã—ãªã—ã€‚</param>
 		void DrawBlur(float sigma);
 
 		void DrawNoBlur();
 
 		/// <summary>
-		/// DSV ƒnƒ“ƒhƒ‹‚ğæ“¾‚·‚éiPostEffect ‚Å[“xƒoƒbƒtƒ@‚ğ‹¤—p‚·‚é‚½‚ßj
+		/// DSV ãƒãƒ³ãƒ‰ãƒ«ã‚’å–å¾—ã™ã‚‹ï¼ˆPostEffect ã§æ·±åº¦ãƒãƒƒãƒ•ã‚¡ã‚’å…±ç”¨ã™ã‚‹ãŸã‚ï¼‰
 		/// </summary>
 		D3D12_CPU_DESCRIPTOR_HANDLE GetDSVHandle() const;
 
@@ -54,19 +54,19 @@ namespace EGGEngine {
 		void CreateOffscreenResource();
 		void CreateBlurPipeline();
 
-		// ƒIƒtƒXƒNƒŠ[ƒ“ ƒeƒNƒXƒ`ƒƒ
+		// ã‚ªãƒ•ã‚¹ã‚¯ãƒªãƒ¼ãƒ³ ãƒ†ã‚¯ã‚¹ãƒãƒ£
 		Microsoft::WRL::ComPtr<ID3D12Resource>      offscreenResource_;
 		D3D12_CPU_DESCRIPTOR_HANDLE                 offscreenRtvHandle_ = {};
 		D3D12_GPU_DESCRIPTOR_HANDLE                 offscreenSrvHandle_ = {};
 
-		// Blur —p PSOEƒ‹[ƒgƒVƒOƒlƒ`ƒƒ
+		// Blur ç”¨ PSOãƒ»ãƒ«ãƒ¼ãƒˆã‚·ã‚°ãƒãƒãƒ£
 		Microsoft::WRL::ComPtr<ID3D12RootSignature> blurRootSignature_;
 		Microsoft::WRL::ComPtr<ID3D12PipelineState> blurPipelineState_;
 
 		Microsoft::WRL::ComPtr<ID3D12RootSignature> noBlurRootSignature_;
 		Microsoft::WRL::ComPtr<ID3D12PipelineState> noBlurPipelineState_;
 
-		// Blur ƒpƒ‰ƒ[ƒ^’è”ƒoƒbƒtƒ@
+		// Blur ãƒ‘ãƒ©ãƒ¡ãƒ¼ã‚¿å®šæ•°ãƒãƒƒãƒ•ã‚¡
 		struct BlurParam
 		{
 			float  sigma;
@@ -78,7 +78,7 @@ namespace EGGEngine {
 		Microsoft::WRL::ComPtr<ID3D12Resource> blurParamResource_;
 		BlurParam* blurParamData_ = nullptr;
 
-		// noBlur—p’è”ƒoƒbƒtƒ@isigmaŒÅ’è0j
+		// noBlurç”¨å®šæ•°ãƒãƒƒãƒ•ã‚¡ï¼ˆsigmaå›ºå®š0ï¼‰
 		Microsoft::WRL::ComPtr<ID3D12Resource> noBlurParamResource_;
 		BlurParam* noBlurParamData_ = nullptr;
 

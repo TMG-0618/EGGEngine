@@ -1,4 +1,4 @@
-#include "EyeGrass.h"
+ï»¿#include "EyeGrass.h"
 #include<cassert>
 #include<numbers>
 
@@ -43,7 +43,7 @@ void EyeGrass::CreateStencilPipeline() {
 
 	stencilRootSignature_ = dxc->GetRootSignature();
 
-	auto vs = dxc->CompileShader(L"Object3d.VS.hlsl", L"vs_6_0");
+	auto vs = dxc->CompileShader(L"EGGEngine/Shader/Object3d.VS.hlsl", L"vs_6_0");
 
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
 	psoDesc.pRootSignature = stencilRootSignature_.Get();
@@ -92,7 +92,7 @@ void EyeGrass::DrawStencil() {
 	auto* dxc = DirectXCommon::GetInstance();
 	auto  cmd = dxc->GetCommandList();
 
-	// WVP‚ðŽ©‘O‚ÅXV
+	// WVPã‚’è‡ªå‰ã§æ›´æ–°
 	auto* wvpData = model_->GetWVPData();
 	wvpData->World = worldTransform_.matWorld_;
 	wvpData->WVP = Matrix4x4::Multiply(worldTransform_.matWorld_, camera_->GetViewProjectionMatrix());

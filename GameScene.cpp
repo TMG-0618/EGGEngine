@@ -13,6 +13,9 @@ GameScene::~GameScene() {
 	delete triangle2_;
 	delete tetra_;
 	delete sprite_;
+	delete eyeGrass_;
+	delete modelEyeGrass_;
+	delete postEffect_;
 }
 
 void GameScene::Initialize() {
