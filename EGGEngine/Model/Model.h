@@ -4,11 +4,8 @@
 #include <map>
 #include <wrl.h>
 #include <d3d12.h>
-#include "MyEngineTypes.h"
-#include "Camera.h"
-#include "WorldTransform.h"
-
-class DirectXCommon;
+#include "EGGEngine/Core/MyEngineTypes.h"
+#include"EGGEngine/Math/Vector/Vector4/Vector4.h"
 
 /// <summary>
 /// 3Dモデル (OBJ) の読み込み・GPU リソース管理・描画クラス
@@ -23,6 +20,9 @@ class DirectXCommon;
 ///   Model::PostDraw();
 /// </summary>
 namespace EGGEngine {
+
+	class Camera;
+	class WorldTransform;
 
 	class Model {
 	public:

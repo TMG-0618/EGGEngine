@@ -15,7 +15,7 @@ GameScene::~GameScene() {
 }
 
 void GameScene::Initialize() {
-	camera_ = new Camera();
+	camera_ = new EGGEngine::Camera();
 	camera_->Initialize();
 	camera_->translate = { 0.0f, 0.0f, -10.0f };
 
@@ -43,29 +43,21 @@ void GameScene::Initialize() {
 	worldTransform_.scale_ = { 1.0f, 1.0f, 1.0f };
 	worldTransform_.rotate_ = { 0.0f, 3.14f, 0.0f };
 	worldTransform_.translate_ = { 0.0f, 0.0f, 0.0f };
-	worldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(
-		worldTransform_.scale_, worldTransform_.rotate_, worldTransform_.translate_);
 	worldTransform_.TransferMatrix();
 
 	triangleWorldTransform_.Initialize();
 	triangleWorldTransform_.scale_ = { 1.0f, 1.0f, 1.0f };
 	triangleWorldTransform_.translate_ = { 0.0f, 0.0f, -1.0f };
-	triangleWorldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(
-		triangleWorldTransform_.scale_, triangleWorldTransform_.rotate_, triangleWorldTransform_.translate_);
 	triangleWorldTransform_.TransferMatrix();
 
 	triangle2WorldTransform_.Initialize();
 	triangle2WorldTransform_.scale_ = { 1.0f, 1.0f, 1.0f };
 	triangle2WorldTransform_.translate_ = { 1.0f, 1.0f, -2.0f };
-	triangle2WorldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(
-		triangle2WorldTransform_.scale_, triangle2WorldTransform_.rotate_, triangle2WorldTransform_.translate_);
 	triangle2WorldTransform_.TransferMatrix();
 
 	tetraWorldTransform_.Initialize();
 	tetraWorldTransform_.scale_ = { 1.0f, 1.0f, 1.0f };
 	tetraWorldTransform_.translate_ = { -1.0f, 1.0f, -2.0f };
-	tetraWorldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(
-		tetraWorldTransform_.scale_, tetraWorldTransform_.rotate_, tetraWorldTransform_.translate_);
 	tetraWorldTransform_.TransferMatrix();
 
 	light_.color = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -77,7 +69,6 @@ void GameScene::Initialize() {
 }
 
 void GameScene::Update() {
-
 
 	if (Input::GetInstance()->IsMouseButtonTriggered(Input::MouseButton::Left)) {
 
@@ -114,38 +105,43 @@ void GameScene::Update() {
 
 	ImGui::Begin("Object");
 
-	ImGui::SliderAngle("Rotate Y", &worldTransform_.rotate_.y, -180.0f, 180.0f);
+	ImGui::SliderAngle("Rotate Y", &worldTransform_.rotate_.y, -360.0f, 360.0f);
 
 	ImGui::End();
 
 	ImGui::Begin("Triangle debug");
 
 	ImGui::SliderFloat3("triangle1Translate", &triangleWorldTransform_.translate_.x, -10.0f, 10.0f, "%0.2f");
-	ImGui::SliderAngle("triangle1Rotate Y", &triangleWorldTransform_.rotate_.y, -180.0f, 180.0f);
+	ImGui::SliderAngle("triangle1Rotate Y", &triangleWorldTransform_.rotate_.y, -360.0f, 360.0f);
 	ImGui::DragFloat3("triangle1Scale", &triangleWorldTransform_.scale_.x, 0.01f, 0.1f, 10.0f);
 
 	ImGui::Separator();
 
 	ImGui::SliderFloat3("triangle2Translate", &triangle2WorldTransform_.translate_.x, -10.0f, 10.0f, "%0.2f");
-	ImGui::SliderAngle("triangle2Rotate Y", &triangle2WorldTransform_.rotate_.y, -180.0f, 180.0f);
+	ImGui::SliderAngle("triangle2Rotate Y", &triangle2WorldTransform_.rotate_.y, -360.0f, 360.0f);
 	ImGui::DragFloat3("triangle2Scale", &triangle2WorldTransform_.scale_.x, 0.01f, 0.1f, 10.0f);
 
+	ImGui::End();
+
+	ImGui::Begin("tetrahedron debug");
+
+	ImGui::SliderFloat3("tetraTranslate", &tetraWorldTransform_.translate_.x, -10.0f, 10.0f,"%0.2f");
+	ImGui::SliderAngle("tetrahedronRotateX", &tetraWorldTransform_.rotate_.x, -360.0f, 360.0f);
+	ImGui::SliderAngle("tetrahedronRotateY", &tetraWorldTransform_.rotate_.y, -360.0f, 360.0f);
+	ImGui::SliderAngle("tetrahedronRotateZ", &tetraWorldTransform_.rotate_.z, -360.0f, 360.0f);
+	ImGui::DragFloat3("tetrahedronScale", &tetraWorldTransform_.scale_.x, 0.01f, 0.1f, 10.0f);
 	ImGui::End();
 
 #endif
 
 
-	worldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(
-		worldTransform_.scale_, worldTransform_.rotate_, worldTransform_.translate_);
 	worldTransform_.TransferMatrix();
 
-	triangleWorldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(
-		triangleWorldTransform_.scale_, triangleWorldTransform_.rotate_, triangleWorldTransform_.translate_);
 	triangleWorldTransform_.TransferMatrix();
 
-	triangle2WorldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(
-		triangle2WorldTransform_.scale_, triangle2WorldTransform_.rotate_, triangle2WorldTransform_.translate_);
 	triangle2WorldTransform_.TransferMatrix();
+
+	tetraWorldTransform_.TransferMatrix();
 }
 
 void GameScene::Draw() {

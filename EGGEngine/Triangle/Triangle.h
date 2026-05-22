@@ -1,11 +1,12 @@
 #pragma once
 #include <wrl.h>
 #include <d3d12.h>
-#include "MyEngineTypes.h"
-#include"WorldTransform.h"
-#include "Camera.h"
+#include "EGGEngine/Core/MyEngineTypes.h"
 
 namespace EGGEngine {
+
+    class Camera;
+    class WorldTransform;
 
     class Triangle {
     public:

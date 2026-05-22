@@ -54,7 +54,7 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <TreatWarningAsError>true</TreatWarningAsError>
-      <AdditionalIncludeDirectories>C:\working\25B_CG2\externals\DirectXTex</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>C:\working\25B_CG2\externals\DirectXTex; $(SolutionDir)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -80,7 +80,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
-      <AdditionalIncludeDirectories>C:\working\25B_CG2\externals\DirectXTex</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>C:\working\25B_CG2\externals\DirectXTex; $(SolutionDir)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -94,10 +94,24 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="Audio.cpp" />
-    <ClCompile Include="Camera.cpp" />
-    <ClCompile Include="DebugCamera.cpp" />
-    <ClCompile Include="DirectXCommon.cpp" />
+    <ClCompile Include="EGGEngine\Audio\Audio.cpp" />
+    <ClCompile Include="EGGEngine\Camera\Camera.cpp" />
+    <ClCompile Include="EGGEngine\Camera\DebugCamera\DebugCamera.cpp" />
+    <ClCompile Include="EGGEngine\Core\EGGEngine.cpp" />
+    <ClCompile Include="EGGEngine\DirectXCommon\DirectXCommon.cpp" />
+    <ClCompile Include="EGGEngine\Input\Input.cpp" />
+    <ClCompile Include="EGGEngine\Math\Matrix\Matrix3x3\Matrix3x3.cpp" />
+    <ClCompile Include="EGGEngine\Math\Matrix\Matrix4x4\Matrix4x4.cpp" />
+    <ClCompile Include="EGGEngine\Math\Vector\Vector2\Vector2.cpp" />
+    <ClCompile Include="EGGEngine\Math\Vector\Vector3\Vector3.cpp" />
+    <ClCompile Include="EGGEngine\Math\Vector\Vector4\Vector4.cpp" />
+    <ClCompile Include="EGGEngine\Model\Model.cpp" />
+    <ClCompile Include="EGGEngine\ResourceObject\ResourceObject.cpp" />
+    <ClCompile Include="EGGEngine\Sprite\Sprite.cpp" />
+    <ClCompile Include="EGGEngine\Tetrahedron\Tetrahedron.cpp" />
+    <ClCompile Include="EGGEngine\Triangle\Triangle.cpp" />
+    <ClCompile Include="EGGEngine\WindowApp\WindowApp.cpp" />
+    <ClCompile Include="EGGEngine\WorldTransform\WorldTransform.cpp" />
     <ClCompile Include="externals\imgui\imgui.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </ClCompile>
@@ -120,41 +134,38 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="GameScene.cpp" />
-    <ClCompile Include="Input.cpp" />
     <ClCompile Include="main.cpp" />
-    <ClCompile Include="Matrix3x3.cpp" />
-    <ClCompile Include="Matrix4x4.cpp" />
-    <ClCompile Include="Model.cpp" />
-    <ClCompile Include="EGGEngine.cpp" />
-    <ClCompile Include="ResourceObject.cpp" />
-    <ClCompile Include="Tetrahedron.cpp" />
-    <ClCompile Include="Sprite.cpp" />
-    <ClCompile Include="Triangle.cpp" />
-    <ClCompile Include="WorldTransform.cpp" />
-    <ClCompile Include="Vector2.cpp" />
-    <ClCompile Include="Vector3.cpp" />
-    <ClCompile Include="Vector4.cpp" />
-    <ClCompile Include="WindowApp.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <FxCompile Include="Object3d.PS.hlsl">
-      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
-      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
+    <FxCompile Include="EGGEngine\Shader\Object3d.PS.hlsl">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </FxCompile>
-    <FxCompile Include="Object3d.VS.hlsl">
-      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
-      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
+    <FxCompile Include="EGGEngine\Shader\Object3d.VS.hlsl">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="Audio.h" />
-    <ClInclude Include="Camera.h" />
-    <ClInclude Include="DebugCamera.h" />
-    <ClInclude Include="DirectXCommon.h" />
+    <ClInclude Include="EGGEngine\Audio\Audio.h" />
+    <ClInclude Include="EGGEngine\Camera\Camera.h" />
+    <ClInclude Include="EGGEngine\Camera\DebugCamera\DebugCamera.h" />
+    <ClInclude Include="EGGEngine\Core\EGGEngine.h" />
+    <ClInclude Include="EGGEngine\Core\MyEnginetypes.h" />
+    <ClInclude Include="EGGEngine\DirectXCommon\DirectXCommon.h" />
+    <ClInclude Include="EGGEngine\Input\Input.h" />
+    <ClInclude Include="EGGEngine\Math\Matrix\Matrix3x3\Matrix3x3.h" />
+    <ClInclude Include="EGGEngine\Math\Matrix\Matrix4x4\Matrix4x4.h" />
+    <ClInclude Include="EGGEngine\Math\Vector\Vector2\Vector2.h" />
+    <ClInclude Include="EGGEngine\Math\Vector\Vector3\Vector3.h" />
+    <ClInclude Include="EGGEngine\Math\Vector\Vector4\Vector4.h" />
+    <ClInclude Include="EGGEngine\Model\Model.h" />
+    <ClInclude Include="EGGEngine\ResourceObject\ResourceObject.h" />
+    <ClInclude Include="EGGEngine\Sprite\Sprite.h" />
+    <ClInclude Include="EGGEngine\Tetrahedron\Tetrahedron.h" />
+    <ClInclude Include="EGGEngine\Triangle\Triangle.h" />
+    <ClInclude Include="EGGEngine\WindowApp\WindowApp.h" />
+    <ClInclude Include="EGGEngine\WorldTransform\WorldTransform.h" />
     <ClInclude Include="externals\imgui\imconfig.h" />
     <ClInclude Include="externals\imgui\imgui.h" />
     <ClInclude Include="externals\imgui\imgui_impl_dx12.h" />
@@ -164,21 +175,6 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="externals\imgui\imstb_textedit.h" />
     <ClInclude Include="externals\imgui\imstb_truetype.h" />
     <ClInclude Include="GameScene.h" />
-    <ClInclude Include="Input.h" />
-    <ClInclude Include="Matrix3x3.h" />
-    <ClInclude Include="Matrix4x4.h" />
-    <ClInclude Include="Model.h" />
-    <ClInclude Include="EGGEngine.h" />
-    <ClInclude Include="MyEnginetypes.h" />
-    <ClInclude Include="ResourceObject.h" />
-    <ClInclude Include="Tetrahedron.h" />
-    <ClInclude Include="Sprite.h" />
-    <ClInclude Include="Triangle.h" />
-    <ClInclude Include="WorldTransform.h" />
-    <ClInclude Include="Vector2.h" />
-    <ClInclude Include="Vector3.h" />
-    <ClInclude Include="Vector4.h" />
-    <ClInclude Include="WindowApp.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imgui\LICENSE.txt" />
@@ -189,7 +185,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
-    <None Include="Object3d.hlsli" />
+    <None Include="EGGEngine\Shader\Object3d.hlsli" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

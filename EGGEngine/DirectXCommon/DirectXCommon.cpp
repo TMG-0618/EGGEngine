@@ -1,5 +1,5 @@
 #include "DirectXCommon.h"
-#include "WindowApp.h"
+#include "EGGEngine/WindowAPP/WindowApp.h"
 #include <cassert>
 #include <format>
 
@@ -565,8 +565,8 @@ void DirectXCommon::InitializePipeline() {
 	D3D12_INPUT_LAYOUT_DESC inputLayout{ inputElements, _countof(inputElements) };
 
 	// --- シェーダコンパイル ---
-	auto vs = CompileShader(L"Object3D.VS.hlsl", L"vs_6_0");
-	auto ps = CompileShader(L"Object3D.PS.hlsl", L"ps_6_0");
+	auto vs = CompileShader(L"EGGEngine/Shader/Object3D.VS.hlsl", L"vs_6_0");
+	auto ps = CompileShader(L"EGGEngine/Shader/Object3D.PS.hlsl", L"ps_6_0");
 
 	// --- BlendState / RasterizerState ---
 	D3D12_BLEND_DESC blendDesc{};

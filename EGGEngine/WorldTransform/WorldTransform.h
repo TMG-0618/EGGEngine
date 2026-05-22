@@ -1,6 +1,6 @@
 #pragma once
-#include"Matrix4x4.h"
-#include"Vector3.h"
+#include"EGGEngine/Math/Matrix/Matrix4x4/Matrix4x4.h"
+#include"EGGEngine/Math/Vector/Vector3/Vector3.h"
 #include <d3d12.h>
 #include <type_traits>
 #include <wrl.h>
@@ -47,6 +47,10 @@ namespace EGGEngine {
 		/// 行列を転送する
 		/// </summary>
 		void TransferMatrix();
+		/// <summary>
+		/// 行列の更新
+		/// </summary>
+		void UpdateMatrix();
 		/// <summary>
 		/// 定数バッファの取得
 		/// </summary>

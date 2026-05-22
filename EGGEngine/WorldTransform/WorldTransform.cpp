@@ -1,5 +1,5 @@
 #include "WorldTransform.h"
-#include "DirectXCommon.h"
+#include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include <cassert>
 
 namespace EGGEngine {

@@ -1,5 +1,5 @@
 ﻿#pragma once
-#include"Vector2.h"
+#include"EGGEngine/Math/Vector/Vector2/Vector2.h"
 
 class Matrix3x3{
 

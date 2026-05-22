@@ -1,5 +1,5 @@
 #pragma once
-#include "EGGEngine.h"
+#include "EGGEngine/Core/EGGEngine.h"
 
 class GameScene {
 public:

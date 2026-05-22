@@ -7,9 +7,6 @@
     <Filter Include="Game">
       <UniqueIdentifier>{133bce07-fc3a-4105-b131-1393d99ceeb7}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Game\GameScene">
-      <UniqueIdentifier>{53996e23-bf92-4980-bc4f-67eeb5ad87a8}</UniqueIdentifier>
-    </Filter>
     <Filter Include="EGGEngine">
       <UniqueIdentifier>{537f2fb3-d33a-440a-969b-769733af89ba}</UniqueIdentifier>
     </Filter>
@@ -36,9 +33,6 @@
     </Filter>
     <Filter Include="EGGEngine\WorldTransform">
       <UniqueIdentifier>{dcecebdc-a15a-45cd-8556-f03dba051acc}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="EGGEngine\EGGEngine">
-      <UniqueIdentifier>{f6ac970c-6ac5-4745-bc04-9b1c05ac2e1a}</UniqueIdentifier>
     </Filter>
     <Filter Include="EGGEngine\Triangle">
       <UniqueIdentifier>{483b944b-3c1c-4518-885c-1da336976ca7}</UniqueIdentifier>
@@ -76,6 +70,15 @@
     <Filter Include="EGGEngine\Sprite">
       <UniqueIdentifier>{554b1936-d2e9-4a65-b80b-e351eaeb6add}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Game\Scene">
+      <UniqueIdentifier>{6c9d418e-19d7-4305-827b-070746499ffc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Core">
+      <UniqueIdentifier>{0dfa61df-a576-47d6-a861-45d03a712592}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Shader">
+      <UniqueIdentifier>{f53087a1-f4ef-41e7-bb5e-919207ef9ad2}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -99,70 +102,80 @@
     <ClCompile Include="externals\imgui\imgui_widgets.cpp">
       <Filter>imgui</Filter>
     </ClCompile>
-    <ClCompile Include="WindowApp.cpp">
-      <Filter>EGGEngine\WindowApp</Filter>
-    </ClCompile>
-    <ClCompile Include="DirectXCommon.cpp">
-      <Filter>EGGEngine\DirectXCommon</Filter>
-    </ClCompile>
-    <ClCompile Include="Camera.cpp">
-      <Filter>EGGEngine\Camera</Filter>
-    </ClCompile>
-    <ClCompile Include="Model.cpp">
-      <Filter>EGGEngine\Model</Filter>
-    </ClCompile>
-    <ClCompile Include="EGGEngine.cpp">
-      <Filter>EGGEngine\EGGEngine</Filter>
-    </ClCompile>
-    <ClCompile Include="GameScene.cpp">
-      <Filter>Game\GameScene</Filter>
-    </ClCompile>
-    <ClCompile Include="Input.cpp">
-      <Filter>EGGEngine\Input</Filter>
-    </ClCompile>
-    <ClCompile Include="Audio.cpp">
-      <Filter>EGGEngine\Audio</Filter>
-    </ClCompile>
     <ClCompile Include="main.cpp">
       <Filter>Game</Filter>
     </ClCompile>
-    <ClCompile Include="WorldTransform.cpp">
-      <Filter>EGGEngine\WorldTransform</Filter>
+    <ClCompile Include="EGGEngine\Audio\Audio.cpp">
+      <Filter>EGGEngine\Audio</Filter>
     </ClCompile>
-    <ClCompile Include="DebugCamera.cpp">
+    <ClCompile Include="EGGEngine\Input\Input.cpp">
+      <Filter>EGGEngine\Input</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\DirectXCommon\DirectXCommon.cpp">
+      <Filter>EGGEngine\DirectXCommon</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Camera\Camera.cpp">
+      <Filter>EGGEngine\Camera</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Camera\DebugCamera\DebugCamera.cpp">
       <Filter>EGGEngine\Camera\DebugCamera</Filter>
     </ClCompile>
-    <ClCompile Include="Triangle.cpp">
-      <Filter>EGGEngine\Triangle</Filter>
+    <ClCompile Include="EGGEngine\Model\Model.cpp">
+      <Filter>EGGEngine\Model</Filter>
     </ClCompile>
-    <ClCompile Include="Sprite.cpp">
-      <Filter>EGGEngine\Sprite</Filter>
-    </ClCompile>
-    <ClCompile Include="ResourceObject.cpp">
+    <ClCompile Include="EGGEngine\ResourceObject\ResourceObject.cpp">
       <Filter>EGGEngine\ResourceObject</Filter>
     </ClCompile>
-    <ClCompile Include="Vector2.cpp">
-      <Filter>EGGEngine\Math\Vector\Vector2</Filter>
+    <ClCompile Include="EGGEngine\Sprite\Sprite.cpp">
+      <Filter>EGGEngine\Sprite</Filter>
     </ClCompile>
-    <ClCompile Include="Vector3.cpp">
-      <Filter>EGGEngine\Math\Vector\Vector3</Filter>
+    <ClCompile Include="EGGEngine\Tetrahedron\Tetrahedron.cpp">
+      <Filter>EGGEngine\Tetrahedron</Filter>
     </ClCompile>
-    <ClCompile Include="Vector4.cpp">
-      <Filter>EGGEngine\Math\Vector\Vector4</Filter>
+    <ClCompile Include="EGGEngine\Triangle\Triangle.cpp">
+      <Filter>EGGEngine\Triangle</Filter>
     </ClCompile>
-    <ClCompile Include="Matrix3x3.cpp">
-      <Filter>EGGEngine\Math\Matrix\Matrix3x3</Filter>
+    <ClCompile Include="EGGEngine\WindowApp\WindowApp.cpp">
+      <Filter>EGGEngine\WindowApp</Filter>
     </ClCompile>
-    <ClCompile Include="Matrix4x4.cpp">
+    <ClCompile Include="EGGEngine\WorldTransform\WorldTransform.cpp">
+      <Filter>EGGEngine\WorldTransform</Filter>
+    </ClCompile>
+    <ClCompile Include="GameScene.cpp">
+      <Filter>Game\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Math\Matrix\Matrix4x4\Matrix4x4.cpp">
       <Filter>EGGEngine\Math\Matrix\Matrix4x4</Filter>
     </ClCompile>
-    <ClCompile Include="Tetrahedron.cpp">
-      <Filter>EGGEngine\Tetrahedron</Filter>
+    <ClCompile Include="EGGEngine\Math\Matrix\Matrix3x3\Matrix3x3.cpp">
+      <Filter>EGGEngine\Math\Matrix\Matrix3x3</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Math\Vector\Vector2\Vector2.cpp">
+      <Filter>EGGEngine\Math\Vector\Vector2</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Math\Vector\Vector3\Vector3.cpp">
+      <Filter>EGGEngine\Math\Vector\Vector3</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Math\Vector\Vector4\Vector4.cpp">
+      <Filter>EGGEngine\Math\Vector\Vector4</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Core\EGGEngine.cpp">
+      <Filter>EGGEngine\Core</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <FxCompile Include="Object3d.VS.hlsl" />
-    <FxCompile Include="Object3d.PS.hlsl" />
+    <FxCompile Include="Object3d.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="Object3d.VS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\Object3d.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\Object3d.VS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="externals\imgui\imconfig.h">
@@ -189,65 +202,65 @@
     <ClInclude Include="externals\imgui\imstb_truetype.h">
       <Filter>imgui</Filter>
     </ClInclude>
-    <ClInclude Include="MyEnginetypes.h">
-      <Filter>EGGEngine</Filter>
-    </ClInclude>
-    <ClInclude Include="WindowApp.h">
-      <Filter>EGGEngine\WindowApp</Filter>
-    </ClInclude>
-    <ClInclude Include="DirectXCommon.h">
-      <Filter>EGGEngine\DirectXCommon</Filter>
-    </ClInclude>
-    <ClInclude Include="Camera.h">
-      <Filter>EGGEngine\Camera</Filter>
-    </ClInclude>
-    <ClInclude Include="Model.h">
-      <Filter>EGGEngine\Model</Filter>
-    </ClInclude>
-    <ClInclude Include="EGGEngine.h">
-      <Filter>EGGEngine\EGGEngine</Filter>
-    </ClInclude>
-    <ClInclude Include="GameScene.h">
-      <Filter>Game\GameScene</Filter>
-    </ClInclude>
-    <ClInclude Include="Input.h">
-      <Filter>EGGEngine\Input</Filter>
-    </ClInclude>
-    <ClInclude Include="Audio.h">
+    <ClInclude Include="EGGEngine\Audio\Audio.h">
       <Filter>EGGEngine\Audio</Filter>
     </ClInclude>
-    <ClInclude Include="WorldTransform.h">
-      <Filter>EGGEngine\WorldTransform</Filter>
+    <ClInclude Include="EGGEngine\Input\Input.h">
+      <Filter>EGGEngine\Input</Filter>
     </ClInclude>
-    <ClInclude Include="DebugCamera.h">
+    <ClInclude Include="EGGEngine\DirectXCommon\DirectXCommon.h">
+      <Filter>EGGEngine\DirectXCommon</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Camera\Camera.h">
+      <Filter>EGGEngine\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Camera\DebugCamera\DebugCamera.h">
       <Filter>EGGEngine\Camera\DebugCamera</Filter>
     </ClInclude>
-    <ClInclude Include="Triangle.h">
-      <Filter>EGGEngine\Triangle</Filter>
+    <ClInclude Include="EGGEngine\Model\Model.h">
+      <Filter>EGGEngine\Model</Filter>
     </ClInclude>
-    <ClInclude Include="Sprite.h">
-      <Filter>EGGEngine\Sprite</Filter>
-    </ClInclude>
-    <ClInclude Include="ResourceObject.h">
+    <ClInclude Include="EGGEngine\ResourceObject\ResourceObject.h">
       <Filter>EGGEngine\ResourceObject</Filter>
     </ClInclude>
-    <ClInclude Include="Vector2.h">
-      <Filter>EGGEngine\Math\Vector\Vector2</Filter>
+    <ClInclude Include="EGGEngine\Sprite\Sprite.h">
+      <Filter>EGGEngine\Sprite</Filter>
     </ClInclude>
-    <ClInclude Include="Vector3.h">
-      <Filter>EGGEngine\Math\Vector\Vector3</Filter>
+    <ClInclude Include="EGGEngine\Tetrahedron\Tetrahedron.h">
+      <Filter>EGGEngine\Tetrahedron</Filter>
     </ClInclude>
-    <ClInclude Include="Vector4.h">
-      <Filter>EGGEngine\Math\Vector\Vector4</Filter>
+    <ClInclude Include="EGGEngine\Triangle\Triangle.h">
+      <Filter>EGGEngine\Triangle</Filter>
     </ClInclude>
-    <ClInclude Include="Matrix3x3.h">
-      <Filter>EGGEngine\Math\Matrix\Matrix3x3</Filter>
+    <ClInclude Include="EGGEngine\WindowApp\WindowApp.h">
+      <Filter>EGGEngine\WindowApp</Filter>
     </ClInclude>
-    <ClInclude Include="Matrix4x4.h">
+    <ClInclude Include="EGGEngine\WorldTransform\WorldTransform.h">
+      <Filter>EGGEngine\WorldTransform</Filter>
+    </ClInclude>
+    <ClInclude Include="GameScene.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Math\Matrix\Matrix4x4\Matrix4x4.h">
       <Filter>EGGEngine\Math\Matrix\Matrix4x4</Filter>
     </ClInclude>
-    <ClInclude Include="Tetrahedron.h">
-      <Filter>EGGEngine\Tetrahedron</Filter>
+    <ClInclude Include="EGGEngine\Math\Matrix\Matrix3x3\Matrix3x3.h">
+      <Filter>EGGEngine\Math\Matrix\Matrix3x3</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Math\Vector\Vector2\Vector2.h">
+      <Filter>EGGEngine\Math\Vector\Vector2</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Math\Vector\Vector3\Vector3.h">
+      <Filter>EGGEngine\Math\Vector\Vector3</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Math\Vector\Vector4\Vector4.h">
+      <Filter>EGGEngine\Math\Vector\Vector4</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Core\EGGEngine.h">
+      <Filter>EGGEngine\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Core\MyEnginetypes.h">
+      <Filter>EGGEngine\Core</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -256,6 +269,11 @@
     </Text>
   </ItemGroup>
   <ItemGroup>
-    <None Include="Object3d.hlsli" />
+    <None Include="Object3d.hlsli">
+      <Filter>EGGEngine\Shader</Filter>
+    </None>
+    <None Include="EGGEngine\Shader\Object3d.hlsli">
+      <Filter>EGGEngine\Shader</Filter>
+    </None>
   </ItemGroup>
 </Project>

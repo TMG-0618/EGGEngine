@@ -1,5 +1,5 @@
 #include "DebugCamera.h"
-#include"Input.h"
+#include"EGGEngine/Input/Input.h"
 
 namespace EGGEngine {
 

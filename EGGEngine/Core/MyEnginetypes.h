@@ -2,10 +2,10 @@
 #include <cstdint>
 #include <string>
 #include <vector>
-#include "Vector2.h"
-#include "Vector3.h"
-#include "Vector4.h"
-#include "Matrix4x4.h"
+#include "EGGEngine/Math/Vector/Vector2/Vector2.h"
+#include "EGGEngine/Math/Vector/Vector3/Vector3.h"
+#include "EGGEngine/Math/Vector/Vector4/Vector4.h"
+#include "EGGEngine/Math/Matrix/Matrix4x4/Matrix4x4.h"
 
 /// ===================================================
 /// エンジン共通の構造体・定数定義

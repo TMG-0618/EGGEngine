@@ -1,8 +1,6 @@
 ﻿#pragma once
-#include"Vector3.h"
+#include"EGGEngine/Math/Vector/Vector3/Vector3.h"
 #include <cstdint>
-
-
 
 class Matrix4x4 {
 

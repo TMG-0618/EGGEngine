@@ -1,6 +1,6 @@
 #pragma once
-#include "MyEngineTypes.h"
-#include "Matrix4x4.h"
+#include "EGGEngine/Core/MyEngineTypes.h"
+#include "EGGEngine/Math/Matrix/Matrix4x4/Matrix4x4.h"
 
 namespace EGGEngine {
 
@@ -34,6 +34,9 @@ namespace EGGEngine {
         // -----------------------------------------------
         // 関数
         // -----------------------------------------------
+        Camera() = default;
+        ~Camera() = default;
+
         void Initialize();
         void UpdateMatrix();
 		void TransferMatrix() ;

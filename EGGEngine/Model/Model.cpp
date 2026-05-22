@@ -1,9 +1,10 @@
 #include "Model.h"
-#include "DirectXCommon.h"
+#include "EGGEngine/DirectXCommon/DirectXCommon.h"
+#include"EGGEngine/Camera/Camera.h"
+#include"EGGEngine/WorldTransform/WorldTransform.h"
 #include <cassert>
 #include <fstream>
 #include <sstream>
-#include"DirectXCommon.h"
 
 namespace EGGEngine {
 
