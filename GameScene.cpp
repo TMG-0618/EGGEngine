@@ -40,9 +40,17 @@ void GameScene::Initialize() {
 	sprite_->Initialize();
 	sprite_->LoadTexture("resources/uvChecker.png");
 
+	modelEyeGrass_ = new Model();
+	modelEyeGrass_->CreateObject("EyeGrass.obj");
+
+	eyeGrassPosition_ = { 0.0f,0.0f,-1.0f };
+
 	eyeGrass_ = new EyeGrass();
 	eyeGrass_->Initialize(camera_, modelEyeGrass_, light_, eyeGrassPosition_);
 	eyeGrass_->CreateStencilPipeline();
+
+	postEffect_ = new PostEffect();
+	postEffect_->Initialize();
 
 	trianglePoint_[0] = { -0.5f,-0.5f,0.0f };
 	trianglePoint_[1] = { 0.0f,0.5f,0.0f };
@@ -161,6 +169,10 @@ void GameScene::Update() {
 }
 
 void GameScene::Draw() {
+
+	eyeGrass_->DrawStencil();
+
+	postEffect
 
 	model_->Draw(worldTransform_, *camera_, light_);
 

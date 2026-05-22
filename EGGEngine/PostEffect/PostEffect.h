@@ -3,9 +3,7 @@
 #include <d3d12.h>
 #include <cstdint>
 
-class DirectXCommon;
 namespace EGGEngine {
-
 
 	/// <summary>
 	/// ポストエフェクト管理クラス。

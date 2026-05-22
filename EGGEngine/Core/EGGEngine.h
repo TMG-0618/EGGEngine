@@ -13,6 +13,7 @@
 #include"EGGEngine/Triangle/Triangle.h"
 #include"EGGEngine/Tetrahedron/Tetrahedron.h"
 #include"EGGEngine/Sprite/Sprite.h"
+#include"EGGEngine/PostEffect/PostEffect.h"
 
 namespace EGGEngine {
 
@@ -20,7 +21,7 @@ namespace EGGEngine {
 	/// <param name="title">ウィンドウタイトル</param>
 	/// <param name="width">クライアント幅  (省略: 1280)</param>
 	/// <param name="height">クライアント高さ (省略: 720)</param>
-	void Initialize(const wchar_t* title = L"MyEngine",
+	void Initialize(const wchar_t* title = L"EGGEngine",
 		int32_t width = kClientWidth,
 		int32_t height = kClientHeight);
 
