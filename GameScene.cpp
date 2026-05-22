@@ -170,7 +170,7 @@ void GameScene::Draw() {
 
 	tetra_->Draw(tetraWorldTransform_, *camera_, light_);
 
-	sprite_->Draw({ 0.0f,0.0f }, 0.0f, { 1.0f,1.0f }, { 1.0f,1.0f,1.0f,1.0f });
+	sprite_->Draw({ 0.0f,0.0f }, 0.0f, { 1.0f,1.0f }, { 1.0f,1.0f,1.0f,0.0f });
 }
 
 void GameScene::Finalize() {}

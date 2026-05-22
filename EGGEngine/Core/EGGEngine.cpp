@@ -51,6 +51,7 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 
 bool EGGEngine::ProcessMessage() {
 	Input::GetInstance()->Update();
+	DirectXCommon::GetInstance()->UpdateImGui();
 	return window_.ProcessMessage();
 }
 

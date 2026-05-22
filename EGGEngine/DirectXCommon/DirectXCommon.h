@@ -45,10 +45,12 @@ public:
 	/// -----------------------------------------------
 
 	/// <summary>フレーム描画開始 (バリア, クリア, Viewport/Scissor セット)</summary>
-	void BeginFrame();
+	void PreDraw();
+
+	void UpdateImGui();
 
 	/// <summary>フレーム描画終了 (ImGui描画, バリア, Present, Fence待機)</summary>
-	void EndFrame();
+	void PostDraw();
 
 	/// -----------------------------------------------
 	/// リソース生成ユーティリティ

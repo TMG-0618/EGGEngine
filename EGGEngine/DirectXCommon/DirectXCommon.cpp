@@ -104,12 +104,8 @@ void DirectXCommon::Finalize() {
 // ============================================================
 // フレーム描画制御
 // ============================================================
-void DirectXCommon::BeginFrame() {
-#ifdef USE_IMGUI
-	ImGui_ImplDX12_NewFrame();
-	ImGui_ImplWin32_NewFrame();
-	ImGui::NewFrame();
-#endif
+void DirectXCommon::PreDraw() {
+
 
 	UINT backBufferIndex = swapChain_->GetCurrentBackBufferIndex();
 
@@ -149,7 +145,7 @@ void DirectXCommon::BeginFrame() {
 	commandList_->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
 
-void DirectXCommon::EndFrame() {
+void DirectXCommon::PostDraw() {
 #ifdef USE_IMGUI
 	ImGui::Render();
 	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), commandList_.Get());
@@ -676,4 +672,12 @@ D3D12_GPU_DESCRIPTOR_HANDLE DirectXCommon::AllocateSRV(
 D3D12_CPU_DESCRIPTOR_HANDLE DirectXCommon::GetDSVHandle() const
 {
 	return dsvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
+}
+
+void DirectXCommon::UpdateImGui() {
+#ifdef USE_IMGUI
+	ImGui_ImplDX12_NewFrame();
+	ImGui_ImplWin32_NewFrame();
+	ImGui::NewFrame();
+#endif
 }

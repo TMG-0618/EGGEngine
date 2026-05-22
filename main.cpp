@@ -16,13 +16,13 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 		if (EGGEngine::ProcessMessage()) {
 			break;
 		};
-		dxCommon->BeginFrame();
 
 		scene->Update();
+		dxCommon->PreDraw();
 
 		scene->Draw();
 
-		dxCommon->EndFrame();
+		dxCommon->PostDraw();
 
 	}
 	delete scene;
