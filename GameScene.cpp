@@ -2,6 +2,8 @@
 using namespace EGGEngine;
 
 bool debugCameraActive = false;
+bool blurOn = true;
+bool noBlurOn = true;
 
 GameScene::GameScene() { Initialize(); }
 
@@ -159,6 +161,19 @@ void GameScene::Update() {
 	ImGui::DragFloat3("tetrahedronScale", &tetraWorldTransform_.scale_.x, 0.01f, 0.1f, 10.0f);
 	ImGui::End();
 
+	ImGui::Begin("EyeGrass");
+
+	ImGui::DragFloat3("Position", &eyeGrassPosition_.x, 0.01f);
+
+	ImGui::End();
+
+	ImGui::Begin("blur on/off");
+
+	ImGui::Checkbox("blur on", &blurOn);
+	ImGui::Checkbox("no blur on", &noBlurOn);
+
+	ImGui::End();
+
 #endif
 
 
@@ -198,10 +213,13 @@ void GameScene::Draw() {
 
 	float sigma = camera_->CalcBlurSigma(0.0f);
 
-	postEffect_->DrawBlur(sigma);
+	if (blurOn) {
+		postEffect_->DrawBlur(sigma);
+	}
 
+	if(noBlurOn){
 	postEffect_->DrawNoBlur();
-
+	}
 	eyeGrass_->Draw();
 
 	sprite_->Draw({ 0.0f,0.0f }, 0.0f, { 1.0f,1.0f }, { 1.0f,1.0f,1.0f,0.0f });
