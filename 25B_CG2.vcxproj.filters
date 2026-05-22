@@ -174,8 +174,12 @@
     <FxCompile Include="EGGEngine\Shader\Object3d.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="Blur.PS.hlsl" />
-    <FxCompile Include="Blur.VS.hlsl" />
+    <FxCompile Include="EGGEngine\Shader\Blur.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\Blur.VS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="externals\imgui\imconfig.h">
