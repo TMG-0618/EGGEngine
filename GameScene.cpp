@@ -172,7 +172,7 @@ void GameScene::Draw() {
 
 	eyeGrass_->DrawStencil();
 
-	postEffect
+	postEffect_->BeginScene();
 
 	model_->Draw(worldTransform_, *camera_, light_);
 
@@ -191,6 +191,15 @@ void GameScene::Draw() {
 		*camera_, light_);
 
 	tetra_->Draw(tetraWorldTransform_, *camera_, light_);
+	postEffect_->EndScene();
+
+	float sigma = camera_->CalcBlurSigma(0.0f);
+
+	postEffect_->DrawBlur(sigma);
+
+	postEffect_->DrawNoBlur();
+
+	eyeGrass_->Draw();
 
 	sprite_->Draw({ 0.0f,0.0f }, 0.0f, { 1.0f,1.0f }, { 1.0f,1.0f,1.0f,0.0f });
 }
