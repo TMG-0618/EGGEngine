@@ -79,6 +79,9 @@
     <Filter Include="EGGEngine\Shader">
       <UniqueIdentifier>{f53087a1-f4ef-41e7-bb5e-919207ef9ad2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\Posteffect">
+      <UniqueIdentifier>{ec3b7dfd-2b54-43d5-9d77-6972033e5371}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -160,6 +163,7 @@
       <Filter>EGGEngine\Core</Filter>
     </ClCompile>
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="PostEffect.cpp" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="EGGEngine\Shader\Object3d.PS.hlsl">
@@ -254,6 +258,7 @@
     <ClInclude Include="EGGEngine\Core\MyEnginetypes.h">
       <Filter>EGGEngine\Core</Filter>
     </ClInclude>
+    <ClInclude Include="PostEffect.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imgui\LICENSE.txt">
