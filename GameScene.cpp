@@ -109,6 +109,13 @@ void GameScene::Update() {
 	ImGui::DragFloat("Intensity", &light_.intensity, 0.01f, 0.0f, 10.0f);
 	ImGui::End();
 
+	ImGui::Begin("Vision");
+	// visionValue をスライダで調整して視覚的に確認できる
+	ImGui::SliderFloat("visionValue", &camera_->visionValue, 0.1f, 3.0f);
+	float sigma = camera_->CalcBlurSigma(0.0f);
+	ImGui::Text("sigma = %.3f", sigma);
+	ImGui::End();
+
 	ImGui::Begin("Object");
 
 	ImGui::SliderAngle("Rotate Y", &worldTransform_.rotate_.y, -360.0f, 360.0f);
