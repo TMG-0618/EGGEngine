@@ -5,6 +5,7 @@ bool debugCameraActive = false;
 bool blurOn = true;
 bool noBlurOn = true;
 
+
 GameScene::GameScene() { Initialize(); }
 
 GameScene::~GameScene() {
@@ -51,8 +52,9 @@ void GameScene::Initialize() {
 	eyeGrassPosition_ = { 0.0f,0.0f,-1.0f };
 
 	eyeGrass_ = new EyeGrass();
-	eyeGrass_->Initialize(camera_, modelEyeGrass_, light_, eyeGrassPosition_);
+	eyeGrass_->Initialize(camera_,debugCamera_, modelEyeGrass_, light_, eyeGrassPosition_);
 	eyeGrass_->CreateStencilPipeline();
+	eyeGrass_->SetMode(EyeGrass::Mode::FollowCamera);
 
 	postEffect_ = new PostEffect();
 	postEffect_->Initialize();
@@ -92,10 +94,10 @@ void GameScene::Initialize() {
 
 void GameScene::Update() {
 
-	if (Input::GetInstance()->IsMouseButtonTriggered(Input::MouseButton::Left)) {
+	//if (Input::GetInstance()->IsMouseButtonTriggered(Input::MouseButton::Left)) {
 
-		Audio::GetInstance()->SoundPlayWave("suc03");
-	}
+	//	Audio::GetInstance()->SoundPlayWave("suc03");
+	//}
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
 		debugCameraActive = !debugCameraActive;
@@ -165,6 +167,13 @@ void GameScene::Update() {
 
 	ImGui::DragFloat3("Position", &eyeGrassPosition_.x, 0.01f);
 
+	int currentMode = static_cast<int>(eyeGrass_->GetMode());
+	const char* modeNames[] = { "Independence", "FollowCamera", "FollowDebugCamera" };
+
+	if (ImGui::Combo("Mode", &currentMode, modeNames, 3)) {
+		eyeGrass_->SetMode(static_cast<EyeGrass::Mode>(currentMode));
+	}
+
 	ImGui::End();
 
 	ImGui::Begin("blur on/off");
@@ -176,7 +185,6 @@ void GameScene::Update() {
 
 #endif
 
-
 	worldTransform_.TransferMatrix();
 
 	triangleWorldTransform_.TransferMatrix();
@@ -184,6 +192,10 @@ void GameScene::Update() {
 	triangle2WorldTransform_.TransferMatrix();
 
 	tetraWorldTransform_.TransferMatrix();
+
+	eyeGrass_->SetPosition(eyeGrassPosition_);
+	eyeGrass_->Update();
+
 }
 
 void GameScene::Draw() {
