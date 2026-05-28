@@ -18,6 +18,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 		};
 
 		scene->Update();
+
 		dxCommon->PreDraw();
 
 		scene->Draw();
