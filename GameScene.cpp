@@ -2,8 +2,7 @@
 using namespace EGGEngine;
 
 bool debugCameraActive = false;
-bool blurOn = true;
-bool noBlurOn = true;
+
 
 
 GameScene::GameScene() { Initialize(); }
@@ -16,9 +15,6 @@ GameScene::~GameScene() {
 	delete triangle2_;
 	delete tetra_;
 	delete sprite_;
-	delete eyeGrass_;
-	delete modelEyeGrass_;
-	delete postEffect_;
 }
 
 void GameScene::Initialize() {
@@ -45,19 +41,6 @@ void GameScene::Initialize() {
 	sprite_ = new Sprite();
 	sprite_->Initialize();
 	sprite_->LoadTexture("resources/uvChecker.png");
-
-	modelEyeGrass_ = new Model();
-	modelEyeGrass_->CreateObject("EyeGrass.obj");
-
-	eyeGrassPosition_ = { 0.0f,0.0f,-1.0f };
-
-	eyeGrass_ = new EyeGrass();
-	eyeGrass_->Initialize(camera_,debugCamera_, modelEyeGrass_, light_, eyeGrassPosition_);
-	eyeGrass_->CreateStencilPipeline();
-	eyeGrass_->SetMode(EyeGrass::Mode::FollowCamera);
-
-	postEffect_ = new PostEffect();
-	postEffect_->Initialize();
 
 	trianglePoint_[0] = { -0.5f,-0.5f,0.0f };
 	trianglePoint_[1] = { 0.0f,0.5f,0.0f };
@@ -127,13 +110,6 @@ void GameScene::Update() {
 	ImGui::DragFloat("Intensity", &light_.intensity, 0.01f, 0.0f, 10.0f);
 	ImGui::End();
 
-	ImGui::Begin("Vision");
-	// visionValue をスライダで調整して視覚的に確認できる
-	ImGui::SliderFloat("visionValue", &camera_->visionValue, 0.1f, 3.0f);
-	float sigma = camera_->CalcBlurSigma(0.0f);
-	ImGui::Text("sigma = %.3f", sigma);
-	ImGui::End();
-
 	ImGui::Begin("Object");
 
 	ImGui::SliderAngle("Rotate Y", &worldTransform_.rotate_.y, -360.0f, 360.0f);
@@ -163,26 +139,6 @@ void GameScene::Update() {
 	ImGui::DragFloat3("tetrahedronScale", &tetraWorldTransform_.scale_.x, 0.01f, 0.1f, 10.0f);
 	ImGui::End();
 
-	ImGui::Begin("EyeGrass");
-
-	ImGui::DragFloat3("Position", &eyeGrassPosition_.x, 0.01f);
-
-	int currentMode = static_cast<int>(eyeGrass_->GetMode());
-	const char* modeNames[] = { "Independence", "FollowCamera", "FollowDebugCamera" };
-
-	if (ImGui::Combo("Mode", &currentMode, modeNames, 3)) {
-		eyeGrass_->SetMode(static_cast<EyeGrass::Mode>(currentMode));
-	}
-
-	ImGui::End();
-
-	ImGui::Begin("blur on/off");
-
-	ImGui::Checkbox("blur on", &blurOn);
-	ImGui::Checkbox("no blur on", &noBlurOn);
-
-	ImGui::End();
-
 #endif
 
 	worldTransform_.TransferMatrix();
@@ -193,16 +149,11 @@ void GameScene::Update() {
 
 	tetraWorldTransform_.TransferMatrix();
 
-	eyeGrass_->SetPosition(eyeGrassPosition_);
-	eyeGrass_->Update();
+
 
 }
 
 void GameScene::Draw() {
-
-	eyeGrass_->DrawStencil();
-
-	postEffect_->BeginScene();
 
 	model_->Draw(worldTransform_, *camera_, light_);
 
@@ -221,18 +172,7 @@ void GameScene::Draw() {
 		*camera_, light_);
 
 	tetra_->Draw(tetraWorldTransform_, *camera_, light_);
-	postEffect_->EndScene();
 
-	float sigma = camera_->CalcBlurSigma(0.0f);
-
-	if (blurOn) {
-		postEffect_->DrawBlur(sigma);
-	}
-
-	if(noBlurOn){
-	postEffect_->DrawNoBlur();
-	}
-	eyeGrass_->Draw();
 
 	sprite_->Draw({ 0.0f,0.0f }, 0.0f, { 1.0f,1.0f }, { 1.0f,1.0f,1.0f,0.0f });
 }
