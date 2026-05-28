@@ -82,9 +82,6 @@
     <Filter Include="EGGEngine\Posteffect">
       <UniqueIdentifier>{ec3b7dfd-2b54-43d5-9d77-6972033e5371}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Game\EyeGrass">
-      <UniqueIdentifier>{cc6ff998-69e0-47e0-9c66-929fc2154866}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -168,9 +165,6 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp">
       <Filter>EGGEngine\Posteffect</Filter>
-    </ClCompile>
-    <ClCompile Include="EyeGrass.cpp">
-      <Filter>Game\EyeGrass</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -274,9 +268,6 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\PostEffect\PostEffect.h">
       <Filter>EGGEngine\Posteffect</Filter>
-    </ClInclude>
-    <ClInclude Include="EyeGrass.h">
-      <Filter>Game\EyeGrass</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
