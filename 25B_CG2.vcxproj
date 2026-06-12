@@ -94,6 +94,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Player.cpp" />
     <ClCompile Include="RailShootingScene.cpp" />
     <ClCompile Include="CG3Scene.cpp" />
     <ClCompile Include="EGGEngine\Audio\Audio.cpp" />
@@ -159,6 +160,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Player.h" />
     <ClInclude Include="RailShootingScene.h" />
     <ClInclude Include="CG3Scene.h" />
     <ClInclude Include="EGGEngine\Audio\Audio.h" />
