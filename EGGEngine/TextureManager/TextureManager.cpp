@@ -1,0 +1,102 @@
+#include "TextureManager.h"
+#include "EGGEngine/DirectXCommon/DirectXCommon.h"
+#include <cassert>
+
+namespace EGGEngine {
+
+	// ============================================================
+	// 静的ヘルパー
+	// ============================================================
+	uint32_t TextureManager::Load(const std::string& filePath) {
+		return GetInstance()->LoadInternal(filePath);
+	}
+
+	bool TextureManager::Unload(uint32_t handle) {
+		return GetInstance()->UnloadInternal(handle);
+	}
+
+	// ============================================================
+	// ResetAll
+	// ============================================================
+	void TextureManager::ResetAll() {
+		for (auto& tex : textures_) {
+			tex = Texture{};
+		}
+	}
+
+	// ============================================================
+	// GetResourceDesc
+	// ============================================================
+	D3D12_RESOURCE_DESC TextureManager::GetResourceDesc(uint32_t handle) const {
+		assert(handle < kNumDescriptors);
+		assert(textures_[handle].inUse);
+		return textures_[handle].resource->GetDesc();
+	}
+
+	// ============================================================
+	// GetGPUSRVHandle
+	// ============================================================
+	D3D12_GPU_DESCRIPTOR_HANDLE TextureManager::GetGPUSRVHandle(uint32_t handle) const {
+		assert(handle < kNumDescriptors);
+		assert(textures_[handle].inUse);
+		return textures_[handle].gpuHandle;
+	}
+
+	// ============================================================
+	// LoadInternal
+	// ============================================================
+	uint32_t TextureManager::LoadInternal(const std::string& filePath) {
+		// --- 既に読み込み済みなら再利用 ---
+		for (uint32_t i = 0; i < kNumDescriptors; ++i) {
+			if (textures_[i].inUse && textures_[i].filePath == filePath) {
+				return i;
+			}
+		}
+
+		// --- 空きスロットを探す ---
+		uint32_t slot = UINT(kNumDescriptors);
+		for (uint32_t i = 0; i < kNumDescriptors; ++i) {
+			if (!textures_[i].inUse) { slot = i; break; }
+		}
+		assert(slot < kNumDescriptors && "TextureManager: スロットが満杯です");
+
+		auto* dx = DirectXCommon::GetInstance();
+
+		// テクスチャ読み込み & GPU リソース生成
+		DirectX::ScratchImage mipImages = dx->LoadTexture(filePath);
+		const DirectX::TexMetadata& meta = mipImages.GetMetadata();
+		Microsoft::WRL::ComPtr<ID3D12Resource> resource = dx->CreateTextureResource(meta);
+
+		// アップロード (中間リソースはスコープ内で生存させ、即時実行後に自動解放)
+		auto intermediate = dx->UploadTextureData(resource, mipImages);
+
+		// DirectXCommon の srvDescriptorHeap_ に SRV を登録し GPU ハンドルを受け取る
+		// CreateTextureSRV() が内部で srvIndexNext_++ を行うため、
+		// DirectXCommon / TextureManager / ImGui でヒープスロットが競合しない
+		D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = dx->CreateTextureSRV(resource, meta);
+
+		// コピーコマンドをGPUに即時送信して完了を待つ
+		dx->ExecuteCommandsImmediately();
+		// intermediate はここで破棄 (GPU完了済みなので安全)
+
+		// スロットに登録
+		Texture& tex = textures_[slot];
+		tex.resource = resource;
+		tex.gpuHandle = gpuHandle;
+		tex.filePath = filePath;
+		tex.inUse = true;
+
+		return slot;
+	}
+
+	// ============================================================
+	// UnloadInternal
+	// ============================================================
+	bool TextureManager::UnloadInternal(uint32_t handle) {
+		if (handle >= kNumDescriptors)       return false;
+		if (!textures_[handle].inUse)        return false;
+		textures_[handle] = Texture{};
+		return true;
+	}
+
+} // namespace EGGEngine

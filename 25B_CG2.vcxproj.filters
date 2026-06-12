@@ -100,6 +100,9 @@
     <Filter Include="Game\Player">
       <UniqueIdentifier>{440334d5-3f40-4618-8ffb-1313f86f359a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\TextureManager">
+      <UniqueIdentifier>{ae4d70db-f9bb-4c17-8add-08db467eaa04}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -195,6 +198,9 @@
     </ClCompile>
     <ClCompile Include="Player.cpp">
       <Filter>Game\Player</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\TextureManager\TextureManager.cpp">
+      <Filter>EGGEngine\TextureManager</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -316,6 +322,9 @@
     </ClInclude>
     <ClInclude Include="Player.h">
       <Filter>Game\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\TextureManager\TextureManager.h">
+      <Filter>EGGEngine\TextureManager</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -5,9 +5,9 @@ using namespace EGGEngine;
 GameScene::~GameScene() {
 
 	delete camera_;
-	delete tetra_;
 	delete debugCamera_;
-
+	delete modelPlayer_;
+	delete player_;
 }
 
 void GameScene::Initialize() {
@@ -19,11 +19,13 @@ void GameScene::Initialize() {
 	debugCamera_ = new DebugCamera();
 	debugCamera_->Initialize();
 
-	tetra_ = new Tetrahedron();
-	tetra_->Initialize();
-	tetra_->SetColor(Vector4(0.2f, 0.8f, 0.8f, 1.0f));
 
-	tetraWorldTransform_.Initialize();
+	modelPlayer_ = Model::Create();
+
+	textureHandle_ = TextureManager::Load("resources/MHbrk.jpg");
+
+	player_ = new Player();
+	player_->Initialize(modelPlayer_, textureHandle_);
 
 }
 
@@ -33,6 +35,10 @@ void GameScene::Update() {
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_F3)) {
 		SceneManager::GetInstance()->RequestChange(SceneID::CG3);
+	}
+
+	if (Input::GetInstance()->IsKeyTriggered(DIK_F4)) {
+		SceneManager::GetInstance()->RequestChange(SceneID::AL3_RailShooting);
 	}
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
@@ -61,14 +67,14 @@ void GameScene::Update() {
 
 #endif
 
-	tetraWorldTransform_.TransferMatrix();
+
+	player_->Update();
 
 }
 
 void GameScene::Draw() {
 
-	tetra_->Draw(tetraWorldTransform_, *camera_, light_);
-
+	player_->Draw(*camera_);
 }
 
 void GameScene::Finalize() {}

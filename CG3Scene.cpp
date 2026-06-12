@@ -33,6 +33,10 @@ void CG3Scene::Update() {
 		SceneManager::GetInstance()->RequestChange(SceneID::Game);
 	}
 
+
+	if (Input::GetInstance()->IsKeyTriggered(DIK_F4)) {
+		SceneManager::GetInstance()->RequestChange(SceneID::AL3_RailShooting);
+	}
 	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
 		debugCameraActive_ = !debugCameraActive_;
 	}
