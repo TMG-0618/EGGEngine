@@ -3,7 +3,6 @@
 // ---- シーンのインクルードはここにまとめる ----
 #include "GameScene.h"
 #include"CG3Scene.h"
-#include"RailShootingScene.h"
 // --------------------------------------------
 
 SceneManager* SceneManager::GetInstance() {
@@ -51,8 +50,6 @@ std::unique_ptr<IScene> SceneManager::CreateScene(SceneID id) {
     case SceneID::Game:   return std::make_unique<GameScene>();
 
     case SceneID::CG3:  return std::make_unique<CG3Scene>();
-
-    case SceneID::AL3_RailShooting:  return std::make_unique<RailShootingScene>();
 
     default:
         return nullptr;

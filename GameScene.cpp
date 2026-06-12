@@ -14,7 +14,7 @@ void GameScene::Initialize() {
 
 	camera_ = new Camera();
 	camera_->Initialize();
-	camera_->translate = { 0.0f,0.0f,-10.0f };
+	camera_->translate = { 0.0f,0.0f,-50.0f };
 
 	debugCamera_ = new DebugCamera();
 	debugCamera_->Initialize();
@@ -35,10 +35,6 @@ void GameScene::Update() {
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_F3)) {
 		SceneManager::GetInstance()->RequestChange(SceneID::CG3);
-	}
-
-	if (Input::GetInstance()->IsKeyTriggered(DIK_F4)) {
-		SceneManager::GetInstance()->RequestChange(SceneID::AL3_RailShooting);
 	}
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
