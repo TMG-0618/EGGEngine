@@ -1,37 +1,36 @@
 #include "EGGEngine/Core/EGGEngine.h"
-#include "GameScene.h"  // 実際は分離したヘッダをインクルード
-
-GameScene* scene = nullptr;
+#include "SceneManager.h"
+#include "SceneID.h"
 
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
-	DirectXCommon::LeakChecker* check = new DirectXCommon::LeakChecker;
+    DirectXCommon::LeakChecker* check = new DirectXCommon::LeakChecker;
 
-	EGGEngine::Initialize(L"LE2A_14_タナカ_ミヅキ_CG2", 1280, 720);
-	DirectXCommon* dxCommon = DirectXCommon::GetInstance();
+    EGGEngine::Initialize(L"LE2A_14_タナカ_ミヅキ_CG2", 1280, 720);
+    DirectXCommon* dxCommon = DirectXCommon::GetInstance();
 
-	scene = new GameScene();
+    // 最初に起動するシーンを指定
+    SceneManager::GetInstance()->Initialize(SceneID::CG3);
 
-	while (true) {
+    while (true) {
+        if (EGGEngine::ProcessMessage()) {
+            break;
+        }
 
-		if (EGGEngine::ProcessMessage()) {
-			break;
-		};
+        // Update冒頭でシーン切り替えチェックが走る
+        SceneManager::GetInstance()->Update();
 
-		scene->Update();
+        dxCommon->PreDraw();
 
-		dxCommon->PreDraw();
+        SceneManager::GetInstance()->Draw();
 
-		scene->Draw();
+        dxCommon->PostDraw();
+    }
 
-		dxCommon->PostDraw();
+    SceneManager::GetInstance()->Finalize();
 
-	}
-	delete scene;
-	scene = nullptr;
+    EGGEngine::Finalize();
 
-	EGGEngine::Finalize();
+    delete check;
 
-	delete check;
-
-	return 0;
+    return 0;
 }

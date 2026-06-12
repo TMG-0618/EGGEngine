@@ -1,0 +1,71 @@
+#include "CG3Scene.h"
+#include"SceneManager.h"
+using namespace EGGEngine;
+
+CG3Scene::~CG3Scene() {
+
+	delete camera_;
+	delete tetra_;
+	delete debugCamera_;
+
+}
+
+void CG3Scene::Initialize() {
+
+	camera_ = new Camera();
+	camera_->Initialize();
+	camera_->translate = { 0.0f,0.0f,-10.0f };
+
+	debugCamera_ = new DebugCamera();
+	debugCamera_->Initialize();
+
+	tetra_ = new Tetrahedron();
+	tetra_->Initialize();
+
+	tetraWorldTransform_.Initialize();
+
+}
+
+void CG3Scene::Update() {
+
+#ifdef _DEBUG
+	if (Input::GetInstance()->IsKeyTriggered(DIK_F1)) {
+		SceneManager::GetInstance()->RequestChange(SceneID::Game);
+	}
+
+	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
+		debugCameraActive_ = !debugCameraActive_;
+	}
+
+	if (debugCameraActive_) {
+		debugCamera_->Update();
+		camera_->viewMatrix = debugCamera_->GetViewMatrix();
+		camera_->projectionMatrix = debugCamera_->GetProjectionMatrix();
+		camera_->TransferMatrix();
+
+	} else {
+		camera_->UpdateMatrix();
+
+	}
+
+#ifdef USE_IMGUI
+	ImGui::Begin("Light");
+	ImGui::DragFloat3("Direction", &light_.direction.x, 0.01f, -1.0f, 1.0f);
+	light_.direction = Vector3::Normalize(light_.direction);
+	ImGui::ColorEdit4("Color", &light_.color.x);
+	ImGui::DragFloat("Intensity", &light_.intensity, 0.01f, 0.0f, 10.0f);
+	ImGui::End();
+#endif
+
+#endif
+
+	tetraWorldTransform_.TransferMatrix();
+}
+
+void CG3Scene::Draw() {
+
+	tetra_->Draw(tetraWorldTransform_, *camera_, light_);
+
+}
+
+void CG3Scene::Finalize() {}

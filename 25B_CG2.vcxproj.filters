@@ -82,6 +82,21 @@
     <Filter Include="EGGEngine\Posteffect">
       <UniqueIdentifier>{ec3b7dfd-2b54-43d5-9d77-6972033e5371}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Game\Scene\SceneManager">
+      <UniqueIdentifier>{36e296b2-d2b7-4aae-a038-9eb4736ee8c5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene\GameScene">
+      <UniqueIdentifier>{dc60652b-1b59-4687-9aed-aa8d4ad5bd47}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene\CG3">
+      <UniqueIdentifier>{88dfffcd-c37a-4152-9bfe-563881140ee1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene\AL3">
+      <UniqueIdentifier>{02e00ad0-dcd8-403d-8f40-f02dc9c62885}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene\AL3\RailShooting">
+      <UniqueIdentifier>{3214c237-5c97-4645-afde-46763a826bc5}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -141,9 +156,6 @@
     <ClCompile Include="EGGEngine\WorldTransform\WorldTransform.cpp">
       <Filter>EGGEngine\WorldTransform</Filter>
     </ClCompile>
-    <ClCompile Include="GameScene.cpp">
-      <Filter>Game\Scene</Filter>
-    </ClCompile>
     <ClCompile Include="EGGEngine\Math\Matrix\Matrix4x4\Matrix4x4.cpp">
       <Filter>EGGEngine\Math\Matrix\Matrix4x4</Filter>
     </ClCompile>
@@ -165,6 +177,18 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp">
       <Filter>EGGEngine\Posteffect</Filter>
+    </ClCompile>
+    <ClCompile Include="SceneManager.cpp">
+      <Filter>Game\Scene\SceneManager</Filter>
+    </ClCompile>
+    <ClCompile Include="GameScene.cpp">
+      <Filter>Game\Scene\GameScene</Filter>
+    </ClCompile>
+    <ClCompile Include="CG3Scene.cpp">
+      <Filter>Game\Scene\CG3</Filter>
+    </ClCompile>
+    <ClCompile Include="RailShootingScene.cpp">
+      <Filter>Game\Scene\AL3\RailShooting</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -242,9 +266,6 @@
     <ClInclude Include="EGGEngine\WorldTransform\WorldTransform.h">
       <Filter>EGGEngine\WorldTransform</Filter>
     </ClInclude>
-    <ClInclude Include="GameScene.h">
-      <Filter>Game\Scene</Filter>
-    </ClInclude>
     <ClInclude Include="EGGEngine\Math\Matrix\Matrix4x4\Matrix4x4.h">
       <Filter>EGGEngine\Math\Matrix\Matrix4x4</Filter>
     </ClInclude>
@@ -268,6 +289,24 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\PostEffect\PostEffect.h">
       <Filter>EGGEngine\Posteffect</Filter>
+    </ClInclude>
+    <ClInclude Include="SceneManager.h">
+      <Filter>Game\Scene\SceneManager</Filter>
+    </ClInclude>
+    <ClInclude Include="IScene.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="GameScene.h">
+      <Filter>Game\Scene\GameScene</Filter>
+    </ClInclude>
+    <ClInclude Include="SceneId.h">
+      <Filter>Game\Scene</Filter>
+    </ClInclude>
+    <ClInclude Include="CG3Scene.h">
+      <Filter>Game\Scene\CG3</Filter>
+    </ClInclude>
+    <ClInclude Include="RailShootingScene.h">
+      <Filter>Game\Scene\AL3\RailShooting</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
