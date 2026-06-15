@@ -5,25 +5,27 @@ using namespace EGGEngine;
 GameScene::~GameScene() {
 
 	delete camera_;
-	delete tetra_;
 	delete debugCamera_;
-
+	delete modelPlayer_;
+	delete player_;
 }
 
 void GameScene::Initialize() {
 
 	camera_ = new Camera();
 	camera_->Initialize();
-	camera_->translate = { 0.0f,0.0f,-10.0f };
+	camera_->translate = { 0.0f,0.0f,-50.0f };
 
 	debugCamera_ = new DebugCamera();
 	debugCamera_->Initialize();
 
-	tetra_ = new Tetrahedron();
-	tetra_->Initialize();
-	tetra_->SetColor(Vector4(0.2f, 0.8f, 0.8f, 1.0f));
 
-	tetraWorldTransform_.Initialize();
+	modelPlayer_ = Model::Create();
+
+	textureHandle_ = TextureManager::Load("resources/MHbrk.jpg");
+
+	player_ = new Player();
+	player_->Initialize(modelPlayer_, textureHandle_);
 
 }
 
@@ -61,14 +63,14 @@ void GameScene::Update() {
 
 #endif
 
-	tetraWorldTransform_.TransferMatrix();
+
+	player_->Update();
 
 }
 
 void GameScene::Draw() {
 
-	tetra_->Draw(tetraWorldTransform_, *camera_, light_);
-
+	player_->Draw(*camera_);
 }
 
 void GameScene::Finalize() {}

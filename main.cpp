@@ -3,13 +3,14 @@
 #include "SceneID.h"
 
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
-    DirectXCommon::LeakChecker* check = new DirectXCommon::LeakChecker;
+    // スタック変数にすることで、関数を抜ける際に必ず最後に破棄される
+    DirectXCommon::LeakChecker check;
 
     EGGEngine::Initialize(L"LE2A_14_タナカ_ミヅキ_CG2", 1280, 720);
     DirectXCommon* dxCommon = DirectXCommon::GetInstance();
 
     // 最初に起動するシーンを指定
-    SceneManager::GetInstance()->Initialize(SceneID::CG3);
+    SceneManager::GetInstance()->Initialize(SceneID::Game);
 
     while (true) {
         if (EGGEngine::ProcessMessage()) {
@@ -28,9 +29,11 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
     SceneManager::GetInstance()->Finalize();
 
-    EGGEngine::Finalize();
+    // static リソースを Finalize より前に解放する
+    EGGEngine::Model::StaticFinalize();
+    EGGEngine::TextureManager::GetInstance()->ResetAll();
 
-    delete check;
+    EGGEngine::Finalize();
 
     return 0;
 }

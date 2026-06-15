@@ -94,8 +94,11 @@
     <Filter Include="Game\Scene\AL3">
       <UniqueIdentifier>{02e00ad0-dcd8-403d-8f40-f02dc9c62885}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Game\Scene\AL3\RailShooting">
-      <UniqueIdentifier>{3214c237-5c97-4645-afde-46763a826bc5}</UniqueIdentifier>
+    <Filter Include="Game\Player">
+      <UniqueIdentifier>{440334d5-3f40-4618-8ffb-1313f86f359a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\TextureManager">
+      <UniqueIdentifier>{ae4d70db-f9bb-4c17-8add-08db467eaa04}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -187,8 +190,11 @@
     <ClCompile Include="CG3Scene.cpp">
       <Filter>Game\Scene\CG3</Filter>
     </ClCompile>
-    <ClCompile Include="RailShootingScene.cpp">
-      <Filter>Game\Scene\AL3\RailShooting</Filter>
+    <ClCompile Include="Player.cpp">
+      <Filter>Game\Player</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\TextureManager\TextureManager.cpp">
+      <Filter>EGGEngine\TextureManager</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -305,8 +311,11 @@
     <ClInclude Include="CG3Scene.h">
       <Filter>Game\Scene\CG3</Filter>
     </ClInclude>
-    <ClInclude Include="RailShootingScene.h">
-      <Filter>Game\Scene\AL3\RailShooting</Filter>
+    <ClInclude Include="Player.h">
+      <Filter>Game\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\TextureManager\TextureManager.h">
+      <Filter>EGGEngine\TextureManager</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

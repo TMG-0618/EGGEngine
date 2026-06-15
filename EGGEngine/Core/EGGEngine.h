@@ -14,6 +14,7 @@
 #include"EGGEngine/Tetrahedron/Tetrahedron.h"
 #include"EGGEngine/Sprite/Sprite.h"
 #include"EGGEngine/PostEffect/PostEffect.h"
+#include"EGGEngine/TextureManager/TextureManager.h"
 
 namespace EGGEngine {
 

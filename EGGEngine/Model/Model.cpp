@@ -1,5 +1,6 @@
 #include "Model.h"
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
+#include "EGGEngine/TextureManager/TextureManager.h"
 #include"EGGEngine/Camera/Camera.h"
 #include"EGGEngine/WorldTransform/WorldTransform.h"
 #include <cassert>
@@ -13,17 +14,65 @@ namespace EGGEngine {
 	bool Model::dummyTextureInitialized_ = false;
 
 	Model::~Model() {
-		
+		// Map済みリソースを Unmap してから解放する
+		// (Unmap なしで解放するとリークチェッカーが反応する場合がある)
+		if (wvpResource_)      wvpResource_->Unmap(0, nullptr);
+		if (materialResource_) materialResource_->Unmap(0, nullptr);
+		if (lightResource_)    lightResource_->Unmap(0, nullptr);
+		if (cubeVertexResource_) cubeVertexResource_->Unmap(0, nullptr);
+
+		// 頂点バッファも Unmap
+		for (auto& vb : vertexResources_) {
+			if (vb) vb->Unmap(0, nullptr);
+		}
+	}
+
+	// ============================================================
+	// 静的ファクトリメソッド
+	// ============================================================
+	Model* Model::Create() {
+		Model* model = new Model();
+		// 定数バッファだけ事前に確保しておく (Draw 内の遅延生成でも動くが明示的に用意)
+		auto* dx = DirectXCommon::GetInstance();
+
+		model->wvpResource_ = dx->CreateBufferResource(sizeof(TransformationMatrix));
+		model->wvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&model->wvpData_));
+		model->wvpData_->WVP = Matrix4x4::MakeIdentity();
+		model->wvpData_->World = Matrix4x4::MakeIdentity();
+
+		model->materialResource_ = dx->CreateBufferResource(sizeof(Material));
+		model->materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&model->materialData_));
+		model->materialData_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+		model->materialData_->enableLighting = true;
+		model->materialData_->uvTransform = Matrix4x4::MakeIdentity();
+
+		model->lightResource_ = dx->CreateBufferResource(sizeof(DirectionalLight));
+		model->lightResource_->Map(0, nullptr, reinterpret_cast<void**>(&model->lightData_));
+		*model->lightData_ = DirectionalLight{};
+
+		return model;
+	}
+
+	Model* Model::CreateFromOBJ(const std::string& filename) {
+		Model* model = new Model();
+		model->CreateObject(filename);
+		return model;
+	}
+
+	void Model::StaticFinalize() {
+		dummyTextureResource_.Reset();
+		dummyTextureSrvHandleGPU_ = {};
+		dummyTextureInitialized_ = false;
 	}
 
 	// ============================================================
 	// 静的メソッド
 	// ============================================================
 	void Model::PreDraw() {
-		
+
 	}
 	void Model::PostDraw() {
-		
+
 	}
 
 	// ============================================================
@@ -72,20 +121,12 @@ namespace EGGEngine {
 		// --- テクスチャ ---
 		const std::string& texPath = modelData_.meshes.back().material.textureFilePath;
 		if (!texPath.empty()) {
-			DirectX::ScratchImage mipImages = DirectXCommon::GetInstance()->LoadTexture(texPath);
-			const DirectX::TexMetadata& meta = mipImages.GetMetadata();
-			textureResource_ = DirectXCommon::GetInstance()->CreateTextureResource(meta);
-			// ローカル変数で受け取る。GPU転送完了まで生存させ、完了後はスコープを抜けて自動解放される
-			auto intermediateResource = DirectXCommon::GetInstance()->UploadTextureData(textureResource_, mipImages);
-			textureSrvHandleGPU_ = DirectXCommon::GetInstance()->CreateTextureSRV(textureResource_, meta);
-
-			// コマンドをGPUに送り完了を待つ。
-			// UploadTextureData() がコマンドリストにコピーコマンドを積んでいるため、
-			//ここで即時実行しないと EndFrame() の Close() でエラーになる。
-			DirectXCommon::GetInstance()->ExecuteCommandsImmediately();
+			uint32_t handle = TextureManager::Load(texPath);
+			textureSrvHandleGPU_ = TextureManager::GetInstance()->GetGPUSRVHandle(handle);
 		}
 
-		if (!textureResource_) {
+		if (texPath.empty()) {
+			// テクスチャなしの場合はダミーを使う (既存ロジック流用)
 			if (!dummyTextureInitialized_) {
 				auto* dx = DirectXCommon::GetInstance();
 
@@ -118,7 +159,7 @@ namespace EGGEngine {
 		}
 	}
 
-	
+
 
 	// ============================================================
 	// Draw
@@ -147,8 +188,121 @@ namespace EGGEngine {
 	}
 
 	// ============================================================
-	// OBJ パーサ
+	// Draw (テクスチャハンドル指定・立方体)
 	// ============================================================
+	void Model::Draw(const WorldTransform& worldTransform,
+		const Camera& camera,
+		uint32_t textureHandle,
+		float halfExtent,
+		const DirectionalLight& light)
+	{
+		// --- 定数バッファが未生成なら作る (CreateObject() なしで使えるよう) ---
+		if (!wvpResource_) {
+			wvpResource_ = DirectXCommon::GetInstance()->CreateBufferResource(sizeof(TransformationMatrix));
+			wvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&wvpData_));
+			wvpData_->WVP = Matrix4x4::MakeIdentity();
+			wvpData_->World = Matrix4x4::MakeIdentity();
+		}
+		if (!materialResource_) {
+			materialResource_ = DirectXCommon::GetInstance()->CreateBufferResource(sizeof(Material));
+			materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
+			materialData_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+			materialData_->enableLighting = true;
+			materialData_->uvTransform = Matrix4x4::MakeIdentity();
+		}
+		if (!lightResource_) {
+			lightResource_ = DirectXCommon::GetInstance()->CreateBufferResource(sizeof(DirectionalLight));
+			lightResource_->Map(0, nullptr, reinterpret_cast<void**>(&lightData_));
+			*lightData_ = DirectionalLight{};
+		}
+
+		// --- 立方体頂点バッファ (halfExtent が変わったら再生成) ---
+		if (!cubeVertexResource_ || cubeHalfExtent_ != halfExtent) {
+			const float h = halfExtent;
+
+			// 各面: 左手座標系、時計回り (DirectX 既定)
+			// pos(x,y,z,1), uv(u,v), normal(nx,ny,nz)
+			const VertexData verts[36] = {
+				// +Y (上面)
+				{{ -h, h,  h, 1}, {0,0}, { 0, 1, 0}},
+				{{  h, h,  h, 1}, {1,0}, { 0, 1, 0}},
+				{{  h, h, -h, 1}, {1,1}, { 0, 1, 0}},
+				{{ -h, h,  h, 1}, {0,0}, { 0, 1, 0}},
+				{{  h, h, -h, 1}, {1,1}, { 0, 1, 0}},
+				{{ -h, h, -h, 1}, {0,1}, { 0, 1, 0}},
+				// -Y (下面)
+				{{ -h,-h, -h, 1}, {0,0}, { 0,-1, 0}},
+				{{  h,-h, -h, 1}, {1,0}, { 0,-1, 0}},
+				{{  h,-h,  h, 1}, {1,1}, { 0,-1, 0}},
+				{{ -h,-h, -h, 1}, {0,0}, { 0,-1, 0}},
+				{{  h,-h,  h, 1}, {1,1}, { 0,-1, 0}},
+				{{ -h,-h,  h, 1}, {0,1}, { 0,-1, 0}},
+				// +Z (前面)
+				{{ -h, -h, h, 1}, {0,1}, { 0, 0, 1}},
+				{{  h, -h, h, 1}, {1,1}, { 0, 0, 1}},
+				{{  h,  h, h, 1}, {1,0}, { 0, 0, 1}},
+				{{ -h, -h, h, 1}, {0,1}, { 0, 0, 1}},
+				{{  h,  h, h, 1}, {1,0}, { 0, 0, 1}},
+				{{ -h,  h, h, 1}, {0,0}, { 0, 0, 1}},
+				// -Z (後面)
+				{{  h, -h,-h, 1}, {0,1}, { 0, 0,-1}},
+				{{ -h, -h,-h, 1}, {1,1}, { 0, 0,-1}},
+				{{ -h,  h,-h, 1}, {1,0}, { 0, 0,-1}},
+				{{  h, -h,-h, 1}, {0,1}, { 0, 0,-1}},
+				{{ -h,  h,-h, 1}, {1,0}, { 0, 0,-1}},
+				{{  h,  h,-h, 1}, {0,0}, { 0, 0,-1}},
+				// +X (右面)
+				{{ h, -h,  h, 1}, {0,1}, { 1, 0, 0}},
+				{{ h, -h, -h, 1}, {1,1}, { 1, 0, 0}},
+				{{ h,  h, -h, 1}, {1,0}, { 1, 0, 0}},
+				{{ h, -h,  h, 1}, {0,1}, { 1, 0, 0}},
+				{{ h,  h, -h, 1}, {1,0}, { 1, 0, 0}},
+				{{ h,  h,  h, 1}, {0,0}, { 1, 0, 0}},
+				// -X (左面)
+				{{-h, -h, -h, 1}, {0,1}, {-1, 0, 0}},
+				{{-h, -h,  h, 1}, {1,1}, {-1, 0, 0}},
+				{{-h,  h,  h, 1}, {1,0}, {-1, 0, 0}},
+				{{-h, -h, -h, 1}, {0,1}, {-1, 0, 0}},
+				{{-h,  h,  h, 1}, {1,0}, {-1, 0, 0}},
+				{{-h,  h, -h, 1}, {0,0}, {-1, 0, 0}},
+			};
+
+			constexpr size_t kVertexCount = 36;
+			const size_t size = sizeof(VertexData) * kVertexCount;
+
+			cubeVertexResource_ = DirectXCommon::GetInstance()->CreateBufferResource(size);
+			VertexData* mapped = nullptr;
+			cubeVertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&mapped));
+			std::memcpy(mapped, verts, size);
+
+			cubeVertexBufferView_.BufferLocation = cubeVertexResource_->GetGPUVirtualAddress();
+			cubeVertexBufferView_.SizeInBytes = UINT(size);
+			cubeVertexBufferView_.StrideInBytes = sizeof(VertexData);
+
+			cubeHalfExtent_ = halfExtent;
+		}
+
+		// --- 定数バッファ更新 ---
+		wvpData_->World = worldTransform.matWorld_;
+		wvpData_->WVP = Matrix4x4::Multiply(worldTransform.matWorld_, camera.GetViewProjectionMatrix());
+		*lightData_ = light;
+
+		// --- 描画 ---
+		auto  cmd = DirectXCommon::GetInstance()->GetCommandList();
+
+		D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle =
+			TextureManager::GetInstance()->GetGPUSRVHandle(textureHandle);
+
+		cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
+		cmd->SetGraphicsRootConstantBufferView(1, wvpResource_->GetGPUVirtualAddress());
+		cmd->SetGraphicsRootDescriptorTable(2, gpuHandle);
+		cmd->SetGraphicsRootConstantBufferView(3, lightResource_->GetGPUVirtualAddress());
+
+		cmd->IASetVertexBuffers(0, 1, &cubeVertexBufferView_);
+		cmd->DrawInstanced(36, 1, 0, 0);
+	}
+
+
 	ModelData Model::LoadObjFile(const std::string& directoryPath, const std::string& filename) {
 		ModelData modelData;
 		std::vector<Vector4> positions;
