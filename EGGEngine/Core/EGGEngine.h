@@ -15,6 +15,7 @@
 #include"EGGEngine/Sprite/Sprite.h"
 #include"EGGEngine/PostEffect/PostEffect.h"
 #include"EGGEngine/TextureManager/TextureManager.h"
+#include "EGGEngine/AxisIndicator/AxisIndicator.h"
 
 namespace EGGEngine {
 
@@ -30,7 +31,7 @@ namespace EGGEngine {
 	/// Windowsメッセージ処理 + Input更新。
 	/// アプリ終了要求があれば true を返す。
 	/// </summary>
-	bool ProcessMessage();
+	bool Update();
 
 	/// <summary>全サブシステムを終了する</summary>
 	void Finalize();

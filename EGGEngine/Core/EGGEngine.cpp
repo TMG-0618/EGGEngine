@@ -47,11 +47,13 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 
 	// Audio
 	Audio::GetInstance()->Initialize();
+	AxisIndicator::GetInstance()->Initialize();
 }
 
-bool EGGEngine::ProcessMessage() {
+bool EGGEngine::Update() {
 	Input::GetInstance()->Update();
 	DirectXCommon::GetInstance()->UpdateImGui();
+	AxisIndicator::GetInstance()->Update();
 	return window_.ProcessMessage();
 }
 

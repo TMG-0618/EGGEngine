@@ -27,6 +27,9 @@ void GameScene::Initialize() {
 	player_ = new Player();
 	player_->Initialize(modelPlayer_, textureHandle_);
 
+	AxisIndicator::GetInstance()->SetVisible(true);
+	AxisIndicator::GetInstance()->SetTargetCamera(&debugCamera_->GetCamera());
+
 }
 
 void GameScene::Update() {
@@ -43,8 +46,8 @@ void GameScene::Update() {
 
 	if (debugCameraActive_) {
 		debugCamera_->Update();
-		camera_->viewMatrix = debugCamera_->GetViewMatrix();
-		camera_->projectionMatrix = debugCamera_->GetProjectionMatrix();
+		camera_->viewMatrix = debugCamera_->GetCamera().GetViewMatrix();
+		camera_->projectionMatrix = debugCamera_->GetCamera().GetProjectionMatrix();
 		camera_->TransferMatrix();
 
 	} else {

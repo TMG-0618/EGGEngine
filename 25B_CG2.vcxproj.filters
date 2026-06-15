@@ -100,6 +100,9 @@
     <Filter Include="EGGEngine\TextureManager">
       <UniqueIdentifier>{ae4d70db-f9bb-4c17-8add-08db467eaa04}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\AxisIndicator">
+      <UniqueIdentifier>{a9fd71ca-0e65-4626-8c50-779932154542}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -195,6 +198,9 @@
     </ClCompile>
     <ClCompile Include="EGGEngine\TextureManager\TextureManager.cpp">
       <Filter>EGGEngine\TextureManager</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\AxisIndicator\AxisIndicator.cpp">
+      <Filter>EGGEngine\AxisIndicator</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -316,6 +322,9 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\TextureManager\TextureManager.h">
       <Filter>EGGEngine\TextureManager</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\AxisIndicator\AxisIndicator.h">
+      <Filter>EGGEngine\AxisIndicator</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
