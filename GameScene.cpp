@@ -28,7 +28,7 @@ void GameScene::Initialize() {
 	player_->Initialize(modelPlayer_, textureHandle_);
 
 	AxisIndicator::GetInstance()->SetVisible(true);
-	AxisIndicator::GetInstance()->SetTargetCamera(&debugCamera_->GetCamera());
+	AxisIndicator::GetInstance()->SetTargetCamera(camera_);
 
 }
 

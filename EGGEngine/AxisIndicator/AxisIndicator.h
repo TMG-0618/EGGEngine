@@ -26,7 +26,12 @@ namespace EGGEngine {
         void Update();
         void Draw();
 
-        void Finalize() { model_.reset(); }
+        void Finalize() {
+            worldTransform_.Reset();
+            if (model_) {
+                model_.reset();
+            }
+        }
 
     private:
         AxisIndicator() = default;
