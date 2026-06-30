@@ -4,10 +4,6 @@
 #include <assert.h>
 #include<algorithm>
 
-Matrix4x4::Matrix4x4() {
-	for (auto& row : m) for (float& val : row) val = 0.0f;
-}
-
 Matrix4x4 Matrix4x4::Add(const Matrix4x4& m1, const Matrix4x4& m2) {
 	Matrix4x4 result;
 	for (int row = 0; row < 4; ++row) {
@@ -243,3 +239,48 @@ Matrix4x4 Matrix4x4::MakeViewportMatrix(float left, float top, float width, floa
 	return result;
 }
 
+
+Matrix4x4 Matrix4x4::MakeOBBWorldMatrix(const Vector3& obbCenter, const Vector3 obbOrientations[3]) {
+	Matrix4x4 result;
+
+	// 各軸ベクトルを行列の行に直接代入（回転成分）
+	result.m[0][0] = obbOrientations[0].x;
+	result.m[0][1] = obbOrientations[0].y;
+	result.m[0][2] = obbOrientations[0].z;
+	result.m[0][3] = 0.0f;
+
+	result.m[1][0] = obbOrientations[1].x;
+	result.m[1][1] = obbOrientations[1].y;
+	result.m[1][2] = obbOrientations[1].z;
+	result.m[1][3] = 0.0f;
+
+	result.m[2][0] = obbOrientations[2].x;
+	result.m[2][1] = obbOrientations[2].y;
+	result.m[2][2] = obbOrientations[2].z;
+	result.m[2][3] = 0.0f;
+
+	// 平行移動（中心点）
+	result.m[3][0] = obbCenter.x;
+	result.m[3][1] = obbCenter.y;
+	result.m[3][2] = obbCenter.z;
+	result.m[3][3] = 1.0f;
+
+	return result;
+}
+
+
+Vector3 Matrix4x4::TransformNormal(const Vector3& v, const Matrix4x4& m) 
+{
+	
+	Vector3 result{
+		v.x * m.m[0][0] + v.y * m.m[1][0] + v.z * m.m[2][0],
+		v.x * m.m[0][1] + v.y * m.m[1][1] + v.z * m.m[2][1],
+		v.x * m.m[0][2] + v.y * m.m[1][2] + v.z * m.m[2][2],
+	};
+
+	return result;
+}
+
+Matrix4x4 operator+(const Matrix4x4& m1, const Matrix4x4& m2) { return Matrix4x4::Add(m1, m2); }
+Matrix4x4 operator-(const Matrix4x4& m1, const Matrix4x4& m2) { return Matrix4x4::Subtract(m1, m2); }
+Matrix4x4 operator*(const Matrix4x4& m1, const Matrix4x4& m2) { return Matrix4x4::Multiply(m1, m2); }

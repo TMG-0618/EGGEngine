@@ -105,3 +105,16 @@ Vector3 Vector3::Perpendicular(const Vector3& vector) {
 	return{ 0.0f, -vector.x, vector.y };
 
 }
+
+Vector3 Vector3::Lerp(const Vector3& v1, const Vector3& v2, float t) {
+	return Add(Multiply(1 - t, v1), Multiply(t, v2));
+}
+
+Vector3 operator+(const Vector3& v1, const Vector3& v2) { return Vector3::Add(v1, v2); }
+Vector3 operator-(const Vector3& v1, const Vector3& v2) { return Vector3::Subtract(v1, v2); }
+Vector3 operator*(const float& s, const Vector3& v) { return Vector3::Multiply(s, v); }
+Vector3 operator*(const Vector3& v, const float& s) { return s * v; }
+Vector3 operator/(const Vector3& v, const float& s) { return Vector3::Multiply(1.0f / s, v); }
+
+Vector3 operator-(const Vector3& v) { return { -v.x,-v.y,-v.z }; }
+Vector3 operator+(const Vector3& v) { return v; }

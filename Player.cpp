@@ -28,13 +28,21 @@ void Player::Update() {
 
 	ImGui::Begin("debug window");
 
-	ImGui::SliderFloat3("player translate", &worldTransform_.translate_.x,-100.0f,100.0f);
+	ImGui::SliderFloat3("player translate", &worldTransform_.translate_.x, -100.0f, 100.0f);
 
 	ImGui::End();
 
 #endif
 
-	Rotate();
+	bullets_.remove_if([](PlayerBullet* bullet) {
+		if (bullet->IsDead()) {
+			delete bullet;
+			return true;
+		}
+		return false;
+	});
+
+	 Rotate();
 
 	Move();
 
@@ -99,11 +107,13 @@ void Player::Attack() {
 
 	if (input_->IsKeyTriggered(DIK_SPACE)) {
 
+		const float kBulletSpeed = 1.0f;
+		Vector3 velocity(0, 0, kBulletSpeed);
+
+		velocity = Matrix4x4::TransformNormal(velocity, worldTransform_.matWorld_);
+
 		PlayerBullet* newBullet = new PlayerBullet();
-
-		newBullet->Initialize(model_, worldTransform_.translate_);
-
+		newBullet->Initialize(model_, worldTransform_.translate_, velocity);
 		bullets_.push_back(newBullet);
 	}
-
 }

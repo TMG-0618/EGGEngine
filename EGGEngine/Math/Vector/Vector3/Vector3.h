@@ -22,10 +22,23 @@ public:
 	static Vector3 Normalize(const Vector3& v);
 	static Vector3 Cross(const Vector3& v1, const Vector3& v2);
 
-	static void VectorScreenPrintf(int x, int y, const Vector3& vector, const char* label);
-
 	static Vector3 Project(const Vector3& v1, const Vector3& v2);
 
 	static Vector3 Perpendicular(const Vector3& vector);
+
+	static Vector3 Lerp(const Vector3& v1, const Vector3& v2, float t);
+
+	Vector3& operator*=(float s) { x *= s; y *= s, z *= s; return *this; }
+	Vector3& operator-=(const Vector3& v) { x -= v.x; y -= v.y, z -= v.z; return *this; }
+	Vector3& operator+=(const Vector3& v) { x += v.x; y += v.y, z += v.z; return *this; }
+	Vector3& operator/=(float s) { x /= s; y /= s, z /= s; return *this; }
+
 };
 
+Vector3 operator+(const Vector3& v1, const Vector3& v2);
+Vector3 operator-(const Vector3& v1, const Vector3& v2);
+Vector3 operator*(const float& s, const Vector3& v);
+Vector3 operator*(const Vector3& v, const float& s);
+Vector3 operator/(const Vector3& v, const float& s);
+Vector3 operator-(const Vector3& v);
+Vector3 operator+(const Vector3& v);
