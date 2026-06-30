@@ -1,16 +1,18 @@
 #include "DebugCamera.h"
-#include"EGGEngine/Input/Input.h"
+#include "EGGEngine/Input/Input.h"
 
 namespace EGGEngine {
 
-	void DebugCamera::Initialize() {
-		matRot_ = Matrix4x4::MakeIdentity();
-		projectionMatrix_ = Matrix4x4::MakePerspectiveFovMatrix(0.45f, 16.0f / 9.0f, 0.1f, 100.0f);
-
-	}
+    void DebugCamera::Initialize() {
+        matRot_ = Matrix4x4::MakeIdentity();
+        camera_.fovY = 0.45f;
+        camera_.aspectRatio = 16.0f / 9.0f;
+        camera_.nearZ = 0.1f;
+        camera_.farZ = 100.0f;
+        camera_.Initialize();
+    }
 
     void DebugCamera::Update() {
-
         if (Input::GetInstance()->IsMouseButtonDown(Input::MouseButton::Left)) {
             const float speed = 0.005f;
 
@@ -27,14 +29,10 @@ namespace EGGEngine {
             translation_ = Vector3::Subtract(pivot, newForward);
         }
 
-        Matrix4x4 matTranslation = Matrix4x4::MakeTranslateMatrix(translation_);
-        Matrix4x4 worldMatrix = Matrix4x4::Multiply(matRot_, matTranslation);
-        viewMatrix_ = Matrix4x4::Inverse(worldMatrix);
-
         if (Input::GetInstance()->IsMouseButtonDown(Input::MouseButton::Wheel)) {
             const float speed = 0.01f;
             Vector3 move = { -Input::GetInstance()->GetMouseDeltaX() * speed,
-                            Input::GetInstance()->GetMouseDeltaY() * speed, 0 };
+                              Input::GetInstance()->GetMouseDeltaY() * speed, 0 };
             move = Matrix4x4::Transform(move, matRot_);
             translation_ = Vector3::Add(translation_, move);
         }
@@ -45,5 +43,15 @@ namespace EGGEngine {
             move = Matrix4x4::Transform(move, matRot_);
             translation_ = Vector3::Add(translation_, move);
         }
+
+        // ワールド行列からビュー行列を計算してCameraに書き込む
+        Matrix4x4 matTranslation = Matrix4x4::MakeTranslateMatrix(translation_);
+        Matrix4x4 worldMatrix = Matrix4x4::Multiply(matRot_, matTranslation);
+        camera_.viewMatrix = Matrix4x4::Inverse(worldMatrix);
+        camera_.projectionMatrix = Matrix4x4::MakePerspectiveFovMatrix(
+            camera_.fovY, camera_.aspectRatio, camera_.nearZ, camera_.farZ);
+        camera_.viewProjectionMatrix = Matrix4x4::Multiply(
+            camera_.viewMatrix, camera_.projectionMatrix);
     }
-}
+
+} // namespace EGGEngine

@@ -94,6 +94,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="EGGEngine\AxisIndicator\AxisIndicator.cpp" />
     <ClCompile Include="EGGEngine\TextureManager\TextureManager.cpp" />
     <ClCompile Include="Player.cpp" />
     <ClCompile Include="CG3Scene.cpp" />
@@ -139,6 +140,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </ClCompile>
     <ClCompile Include="GameScene.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="PlayerBullet.cpp" />
     <ClCompile Include="SceneManager.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -160,6 +162,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="EGGEngine\AxisIndicator\AxisIndicator.h" />
     <ClInclude Include="EGGEngine\TextureManager\TextureManager.h" />
     <ClInclude Include="Player.h" />
     <ClInclude Include="CG3Scene.h" />
@@ -193,6 +196,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="externals\imgui\imstb_truetype.h" />
     <ClInclude Include="GameScene.h" />
     <ClInclude Include="IScene.h" />
+    <ClInclude Include="PlayerBullet.h" />
     <ClInclude Include="SceneId.h" />
     <ClInclude Include="SceneManager.h" />
   </ItemGroup>

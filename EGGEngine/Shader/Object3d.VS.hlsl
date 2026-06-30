@@ -1,12 +1,17 @@
 #include"Object3d.hlsli"
 
-struct TransformationMatrix
+struct World
 {
-    float32_t4x4 WVP;
-    float32_t4x4 World;
+    float32_t4x4 matWorld;
 };
 
-ConstantBuffer<TransformationMatrix> gTransformationMatrix : register(b0);
+struct ViewProjection
+{
+    float32_t4x4 viewProjection;
+};
+
+ConstantBuffer<World> gWorld : register(b0);
+ConstantBuffer<ViewProjection> gViewProjection : register(b1);
 
 struct VertexShaderInput
 {
@@ -17,11 +22,12 @@ struct VertexShaderInput
 
 VertexShaderOutput main(VertexShaderInput input)
 {
-	
     VertexShaderOutput output;
-    output.position = mul(input.position, gTransformationMatrix.WVP);
+
+    float32_t4x4 wvp = mul(gWorld.matWorld, gViewProjection.viewProjection);
+
+    output.position = mul(input.position, wvp);
     output.texcoord = input.texcoord;
-    output.normal = normalize(mul(input.normal, (float32_t3x3) gTransformationMatrix.World));
+    output.normal = normalize(mul(input.normal, (float32_t3x3) gWorld.matWorld));
     return output;
-	
 }

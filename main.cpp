@@ -2,6 +2,8 @@
 #include "SceneManager.h"
 #include "SceneID.h"
 
+using namespace EGGEngine;
+
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     // スタック変数にすることで、関数を抜ける際に必ず最後に破棄される
     DirectXCommon::LeakChecker check;
@@ -13,7 +15,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     SceneManager::GetInstance()->Initialize(SceneID::Game);
 
     while (true) {
-        if (EGGEngine::ProcessMessage()) {
+        if (EGGEngine::Update()) {
             break;
         }
 
@@ -24,14 +26,16 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
         SceneManager::GetInstance()->Draw();
 
+        AxisIndicator::GetInstance()->Draw();
+
         dxCommon->PostDraw();
     }
 
     SceneManager::GetInstance()->Finalize();
 
-    // static リソースを Finalize より前に解放する
     EGGEngine::Model::StaticFinalize();
     EGGEngine::TextureManager::GetInstance()->ResetAll();
+    AxisIndicator::GetInstance()->Finalize();
 
     EGGEngine::Finalize();
 

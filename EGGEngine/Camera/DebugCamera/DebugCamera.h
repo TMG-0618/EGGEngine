@@ -1,33 +1,27 @@
 #pragma once
-#include"EGGEngine/Math/Vector/Vector3/Vector3.h"
-#include"EGGEngine/Math/Matrix/Matrix4x4/Matrix4x4.h"
+#include "EGGEngine/Camera/Camera.h"
+#include "EGGEngine/Math/Vector/Vector3/Vector3.h"
+#include "EGGEngine/Math/Matrix/Matrix4x4/Matrix4x4.h"
 
 namespace EGGEngine {
 
-	class DebugCamera
-	{
-	public:
+    class DebugCamera {
+    public:
+        DebugCamera() = default;
+        ~DebugCamera() = default;
 
-		DebugCamera() = default;
-		~DebugCamera() = default;
+        void Initialize();
+        void Update();
 
-		void Initialize();
+        // KamataEngine版に合わせて Camera& を返す
+        const Camera& GetCamera() const { return camera_; }
 
-		void Update();
+    private:
+        float     distance_ = 50.0f;
+        Vector3   translation_ = { 0, 0, -50 };
+        Matrix4x4 matRot_;
 
-		Matrix4x4 GetViewMatrix() const { return viewMatrix_; }
-		Matrix4x4 GetProjectionMatrix() const { return projectionMatrix_; }
+        Camera camera_;
+    };
 
-	private:
-		float     distance_ = 50.0f;
-
-		Vector3 translation_ = { 0,0,-50 };
-		Matrix4x4 matRot_;
-
-		Matrix4x4 viewMatrix_ = {};
-
-		Matrix4x4 projectionMatrix_ = {};
-
-	};
-
-}
+} // namespace EGGEngine

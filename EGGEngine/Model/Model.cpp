@@ -16,7 +16,6 @@ namespace EGGEngine {
 	Model::~Model() {
 		// Map済みリソースを Unmap してから解放する
 		// (Unmap なしで解放するとリークチェッカーが反応する場合がある)
-		if (wvpResource_)      wvpResource_->Unmap(0, nullptr);
 		if (materialResource_) materialResource_->Unmap(0, nullptr);
 		if (lightResource_)    lightResource_->Unmap(0, nullptr);
 		if (cubeVertexResource_) cubeVertexResource_->Unmap(0, nullptr);
@@ -34,11 +33,6 @@ namespace EGGEngine {
 		Model* model = new Model();
 		// 定数バッファだけ事前に確保しておく (Draw 内の遅延生成でも動くが明示的に用意)
 		auto* dx = DirectXCommon::GetInstance();
-
-		model->wvpResource_ = dx->CreateBufferResource(sizeof(TransformationMatrix));
-		model->wvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&model->wvpData_));
-		model->wvpData_->WVP = Matrix4x4::MakeIdentity();
-		model->wvpData_->World = Matrix4x4::MakeIdentity();
 
 		model->materialResource_ = dx->CreateBufferResource(sizeof(Material));
 		model->materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&model->materialData_));
@@ -107,12 +101,6 @@ namespace EGGEngine {
 		materialData_->enableLighting = true;
 		materialData_->uvTransform = Matrix4x4::MakeIdentity();
 
-		// --- WVP定数バッファ ---
-		wvpResource_ = DirectXCommon::GetInstance()->CreateBufferResource(sizeof(TransformationMatrix));
-		wvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&wvpData_));
-		wvpData_->WVP = Matrix4x4::MakeIdentity();
-		wvpData_->World = Matrix4x4::MakeIdentity();
-
 		// --- 平行光源定数バッファ ---
 		lightResource_ = DirectXCommon::GetInstance()->CreateBufferResource(sizeof(DirectionalLight));
 		lightResource_->Map(0, nullptr, reinterpret_cast<void**>(&lightData_));
@@ -168,17 +156,18 @@ namespace EGGEngine {
 
 		auto cmd = DirectXCommon::GetInstance()->GetCommandList();
 
-		wvpData_->World = worldTransform.matWorld_;
-		wvpData_->WVP = Matrix4x4::Multiply(worldTransform.matWorld_, camera.GetViewProjectionMatrix());
-
 		// 光源更新
 		*lightData_ = light;
 
 		// 定数バッファをセット
+		// World / ViewProjection はそれぞれ WorldTransform / Camera が専用に持つバッファを直接バインドする。
+		// Model 自身は座標系のバッファを一切持たないため、複数オブジェクトで Model インスタンスを
+		// 共有しても、各オブジェクトは自分の WorldTransform の値で正しく描画される。
 		cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
-		cmd->SetGraphicsRootConstantBufferView(1, wvpResource_->GetGPUVirtualAddress());
+		cmd->SetGraphicsRootConstantBufferView(1, worldTransform.GetConstBuffer()->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootDescriptorTable(2, textureSrvHandleGPU_);
 		cmd->SetGraphicsRootConstantBufferView(3, lightResource_->GetGPUVirtualAddress());
+		cmd->SetGraphicsRootConstantBufferView(4, camera.GetConstBuffer()->GetGPUVirtualAddress());
 
 		// メッシュ毎に描画
 		for (size_t i = 0; i < modelData_.meshes.size(); ++i) {
@@ -197,12 +186,7 @@ namespace EGGEngine {
 		const DirectionalLight& light)
 	{
 		// --- 定数バッファが未生成なら作る (CreateObject() なしで使えるよう) ---
-		if (!wvpResource_) {
-			wvpResource_ = DirectXCommon::GetInstance()->CreateBufferResource(sizeof(TransformationMatrix));
-			wvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&wvpData_));
-			wvpData_->WVP = Matrix4x4::MakeIdentity();
-			wvpData_->World = Matrix4x4::MakeIdentity();
-		}
+		// WVP用バッファの遅延生成は不要になった (World/ViewProjectionはWorldTransform/Camera側が保持)
 		if (!materialResource_) {
 			materialResource_ = DirectXCommon::GetInstance()->CreateBufferResource(sizeof(Material));
 			materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
@@ -283,8 +267,6 @@ namespace EGGEngine {
 		}
 
 		// --- 定数バッファ更新 ---
-		wvpData_->World = worldTransform.matWorld_;
-		wvpData_->WVP = Matrix4x4::Multiply(worldTransform.matWorld_, camera.GetViewProjectionMatrix());
 		*lightData_ = light;
 
 		// --- 描画 ---
@@ -294,9 +276,10 @@ namespace EGGEngine {
 			TextureManager::GetInstance()->GetGPUSRVHandle(textureHandle);
 
 		cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
-		cmd->SetGraphicsRootConstantBufferView(1, wvpResource_->GetGPUVirtualAddress());
+		cmd->SetGraphicsRootConstantBufferView(1, worldTransform.GetConstBuffer()->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootDescriptorTable(2, gpuHandle);
 		cmd->SetGraphicsRootConstantBufferView(3, lightResource_->GetGPUVirtualAddress());
+		cmd->SetGraphicsRootConstantBufferView(4, camera.GetConstBuffer()->GetGPUVirtualAddress());
 
 		cmd->IASetVertexBuffers(0, 1, &cubeVertexBufferView_);
 		cmd->DrawInstanced(36, 1, 0, 0);

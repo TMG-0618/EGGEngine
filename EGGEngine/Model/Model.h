@@ -94,9 +94,6 @@ namespace EGGEngine {
 			const DirectionalLight& light = {});
 
 		//ゲッター/セッター
-		ID3D12Resource* GetWVPResource() const { return wvpResource_.Get(); }
-		TransformationMatrix* GetWVPData() const { return wvpData_; }
-		D3D12_GPU_VIRTUAL_ADDRESS GetWVPGPUAddress() const { return wvpResource_->GetGPUVirtualAddress(); }
 		const D3D12_VERTEX_BUFFER_VIEW& GetVertexBufferView(size_t index) const { return vertexBufferViews_[index]; }
 		UINT GetVertexCount(size_t index) const { return UINT(modelData_.meshes[index].vertices.size()); }
 		D3D12_GPU_DESCRIPTOR_HANDLE GetTextureSrvHandle() const { return textureSrvHandleGPU_; }
@@ -117,10 +114,6 @@ namespace EGGEngine {
 		// マテリアル定数バッファ
 		Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
 		Material* materialData_ = nullptr;
-
-		// WVP 定数バッファ
-		Microsoft::WRL::ComPtr<ID3D12Resource> wvpResource_;
-		TransformationMatrix* wvpData_ = nullptr;
 
 		// 平行光源定数バッファ
 		Microsoft::WRL::ComPtr<ID3D12Resource> lightResource_;

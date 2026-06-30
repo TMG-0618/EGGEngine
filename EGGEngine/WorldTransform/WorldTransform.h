@@ -29,7 +29,7 @@ namespace EGGEngine {
 		const WorldTransform* parent_ = nullptr;
 
 		WorldTransform() = default;
-		~WorldTransform() = default;
+		~WorldTransform() { if (constBuffer_) constBuffer_->Unmap(0, nullptr); }
 
 		/// <summary>
 		/// 初期化
@@ -48,14 +48,12 @@ namespace EGGEngine {
 		/// </summary>
 		void TransferMatrix();
 		/// <summary>
-		/// 行列の更新
-		/// </summary>
-		void UpdateMatrix();
-		/// <summary>
 		/// 定数バッファの取得
 		/// </summary>
 		/// <returns>定数バッファ</returns>
 		const Microsoft::WRL::ComPtr<ID3D12Resource>& GetConstBuffer() const { return constBuffer_; }
+
+		void Reset() { constBuffer_.Reset(); constMap = nullptr; }
 
 	private:
 		// 定数バッファ

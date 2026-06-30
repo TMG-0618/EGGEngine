@@ -4,7 +4,9 @@
 using namespace EGGEngine;
 
 Player::~Player() {
-
+	for (PlayerBullet* bullet : bullets_) {
+		delete bullet;
+	}
 }
 
 void Player::Initialize(Model* model, uint32_t textureHandle) {
@@ -24,13 +26,50 @@ void Player::Update() {
 
 #ifdef _DEBUG
 
-	ImGui::Begin(" ");
+	ImGui::Begin("debug window");
 
 	ImGui::SliderFloat3("player translate", &worldTransform_.translate_.x,-100.0f,100.0f);
 
 	ImGui::End();
 
 #endif
+
+	Rotate();
+
+	Move();
+
+	Attack();
+
+	for (PlayerBullet* bullet : bullets_) {
+		bullet->Update();
+	}
+
+	worldTransform_.TransferMatrix();
+}
+
+void Player::Draw(Camera& camera) {
+	model_->Draw(worldTransform_, camera, textureHandle_);
+	for (PlayerBullet* bullet : bullets_) {
+		bullet->Draw(camera);
+	}
+
+
+}
+
+void Player::Rotate() {
+
+	const float kRotSpeed = 0.02f;
+
+	if (input_->IsKeyDown(DIK_A)) {
+		worldTransform_.rotate_.y -= kRotSpeed;
+	} else if (input_->IsKeyDown(DIK_D)) {
+		worldTransform_.rotate_.y += kRotSpeed;
+
+	}
+
+}
+
+void Player::Move() {
 	Vector3 move = { 0,0,0 };
 
 	const float kCharacterSpeed = 0.2f;
@@ -54,13 +93,17 @@ void Player::Update() {
 
 	worldTransform_.translate_.x = std::clamp(worldTransform_.translate_.x, -kMoveLimitX, kMoveLimitX);
 	worldTransform_.translate_.y = std::clamp(worldTransform_.translate_.y, -kMoveLimitY, kMoveLimitY);
-
-
-
-	worldTransform_.TransferMatrix();
-
 }
 
-void Player::Draw(Camera& camera) {
-	model_->Draw(worldTransform_, camera, textureHandle_);
+void Player::Attack() {
+
+	if (input_->IsKeyTriggered(DIK_SPACE)) {
+
+		PlayerBullet* newBullet = new PlayerBullet();
+
+		newBullet->Initialize(model_, worldTransform_.translate_);
+
+		bullets_.push_back(newBullet);
+	}
+
 }
