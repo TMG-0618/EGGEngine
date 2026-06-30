@@ -8,6 +8,8 @@ GameScene::~GameScene() {
 	delete debugCamera_;
 	delete modelPlayer_;
 	delete player_;
+	delete modelEnemy_;
+	delete enemy_;
 }
 
 void GameScene::Initialize() {
@@ -21,11 +23,14 @@ void GameScene::Initialize() {
 
 
 	modelPlayer_ = Model::Create();
-
-	textureHandle_ = TextureManager::Load("resources/MHbrk.jpg");
-
+	playerTextureHandle_ = TextureManager::Load("resources/MHbrk.jpg");
 	player_ = new Player();
-	player_->Initialize(modelPlayer_,textureHandle_);
+	player_->Initialize(modelPlayer_, playerTextureHandle_);
+
+	modelEnemy_ = Model::Create();
+	enemyTextureHandle_ = TextureManager::Load("resources/uvChecker.png");
+	enemy_ = new Enemy();
+	enemy_->Initialize(modelEnemy_, enemyTextureHandle_);
 
 	AxisIndicator::GetInstance()->SetVisible(true);
 	AxisIndicator::GetInstance()->SetTargetCamera(camera_);
@@ -69,11 +74,18 @@ void GameScene::Update() {
 
 	player_->Update();
 
+	if (enemy_) {
+		enemy_->Update();
+	}
 }
 
 void GameScene::Draw() {
 
 	player_->Draw(*camera_);
+
+	if (enemy_) {
+		enemy_->Draw(*camera_);
+	}
 }
 
 void GameScene::Finalize() {}

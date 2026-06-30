@@ -2,6 +2,7 @@
 #include "EGGEngine/Core/EGGEngine.h"
 #include "IScene.h"
 #include "Player.h"
+#include"Enemy.h"
 
 class GameScene : public IScene {
 public:
@@ -19,12 +20,16 @@ private:
     EGGEngine::Camera* camera_ = nullptr;
     EGGEngine::DebugCamera* debugCamera_ = nullptr;
 
-    EGGEngine::Model* modelPlayer_ = nullptr;
     DirectionalLight light_;
 
     Player* player_ = nullptr;
+    uint32_t playerTextureHandle_ = 0u;
+    EGGEngine::Model* modelPlayer_ = nullptr;
 
-    uint32_t textureHandle_ = 0;
+
+    Enemy* enemy_ = nullptr;
+    uint32_t enemyTextureHandle_ = 0u;
+    EGGEngine::Model* modelEnemy_ = nullptr;
 
     bool debugCameraActive_ = false;
 
