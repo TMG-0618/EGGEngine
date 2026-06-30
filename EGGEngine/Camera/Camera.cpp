@@ -1,9 +1,22 @@
 #include "Camera.h"
+#include "EGGEngine/DirectXCommon/DirectXCommon.h"
+#include <cassert>
 
 namespace EGGEngine {
 
 	void Camera::Initialize() {
 		UpdateMatrix();
+		CreateConstBuffer();
+		Map();
+		TransferMatrix();
+	}
+
+	void Camera::CreateConstBuffer() {
+		constBuffer_ = DirectXCommon::GetInstance()->CreateBufferResource(sizeof(ConstBufferDataCamera));
+	}
+
+	void Camera::Map() {
+		constBuffer_->Map(0, nullptr, reinterpret_cast<void**>(&constMap_));
 	}
 
 	void Camera::UpdateMatrix() {
@@ -21,6 +34,9 @@ namespace EGGEngine {
 	void Camera::TransferMatrix() {
 
 		viewProjectionMatrix = Matrix4x4::Multiply(viewMatrix, projectionMatrix);
+
+		assert(constMap_);
+		constMap_->viewProjection = viewProjectionMatrix;
 
 	}
 

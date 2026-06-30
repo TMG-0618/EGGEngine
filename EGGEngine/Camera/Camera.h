@@ -1,8 +1,16 @@
 #pragma once
 #include "EGGEngine/Core/MyEngineTypes.h"
 #include "EGGEngine/Math/Matrix/Matrix4x4/Matrix4x4.h"
+#include <d3d12.h>
+#include <type_traits>
+#include <wrl.h>
 
 namespace EGGEngine {
+
+    // 定数バッファ用データ構造体（カメラ専用）
+    struct ConstBufferDataCamera {
+        Matrix4x4 viewProjection; // ビュー×プロジェクション変換行列
+    };
 
     class Camera {
     public:
@@ -35,15 +43,31 @@ namespace EGGEngine {
         // 関数
         // -----------------------------------------------
         Camera() = default;
-        ~Camera() = default;
+        ~Camera() { if (constBuffer_) constBuffer_->Unmap(0, nullptr); }
 
         void Initialize();
         void UpdateMatrix();
-		void TransferMatrix() ;
+        void TransferMatrix();
+
+        /// <summary>
+        /// 定数バッファ生成
+        /// </summary>
+        void CreateConstBuffer();
+        /// <summary>
+        /// マッピングする
+        /// </summary>
+        void Map();
 
         const Matrix4x4& GetViewMatrix()           const { return viewMatrix; }
         const Matrix4x4& GetProjectionMatrix()     const { return projectionMatrix; }
         const Matrix4x4& GetViewProjectionMatrix() const { return viewProjectionMatrix; }
+        /// <summary>
+        /// 定数バッファの取得
+        /// </summary>
+        /// <returns>定数バッファ</returns>
+        const Microsoft::WRL::ComPtr<ID3D12Resource>& GetConstBuffer() const { return constBuffer_; }
+
+        void Reset() { constBuffer_.Reset(); constMap_ = nullptr; }
 
         /// <summary>
         /// visionValue から Gaussian Blur の sigma を計算して返す。
@@ -65,6 +89,17 @@ namespace EGGEngine {
 
             return fminf(blur * kScale, kMaxBlur);
         }
+
+    private:
+        // 定数バッファ（ViewProjection専用）
+        Microsoft::WRL::ComPtr<ID3D12Resource> constBuffer_;
+        // マッピング済みアドレス
+        ConstBufferDataCamera* constMap_ = nullptr;
+        // コピー禁止
+        Camera(const Camera&) = delete;
+        Camera& operator=(const Camera&) = delete;
     };
+
+    static_assert(!std::is_copy_assignable_v<Camera>);
 
 }

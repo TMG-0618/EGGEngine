@@ -518,18 +518,21 @@ void DirectXCommon::InitializePipeline() {
 	descriptorRange[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
 	descriptorRange[0].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 
-	D3D12_ROOT_PARAMETER rootParams[4]{};
-	rootParams[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;   // b0: Material
+	D3D12_ROOT_PARAMETER rootParams[5]{};
+	rootParams[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;   // PS b0: Material
 	rootParams[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-	rootParams[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;   // b0: WVP
+	rootParams[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;   // VS b0: World
 	rootParams[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-	rootParams[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE; // t0: Texture
+	rootParams[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE; // PS t0: Texture
 	rootParams[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 	rootParams[2].DescriptorTable.pDescriptorRanges = descriptorRange;
 	rootParams[2].DescriptorTable.NumDescriptorRanges = _countof(descriptorRange);
-	rootParams[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;   // b1: Light
+	rootParams[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;   // PS b1: Light
 	rootParams[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 	rootParams[3].Descriptor.ShaderRegister = 1;
+	rootParams[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;   // VS b1: ViewProjection
+	rootParams[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+	rootParams[4].Descriptor.ShaderRegister = 1;
 
 	D3D12_STATIC_SAMPLER_DESC sampler{};
 	sampler.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;

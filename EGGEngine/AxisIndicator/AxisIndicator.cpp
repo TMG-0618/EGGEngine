@@ -15,22 +15,19 @@ namespace EGGEngine {
         if (!isVisible_ || !targetCamera_) return;
 
         // targetCameraのビュー行列から回転成分だけを抜き出す
-        // (ビュー行列の逆行列 = カメラのワールド行列の回転部分を使う)
         Matrix4x4 camWorld = Matrix4x4::Inverse(targetCamera_->viewMatrix);
 
-        // 平行移動成分を消して回転だけのワールド行列にする
         camWorld.m[3][0] = 0.0f;
         camWorld.m[3][1] = 0.0f;
         camWorld.m[3][2] = 0.0f;
 
-        // 軸モデル用カメラはこの回転だけ反映し、距離は固定
         Matrix4x4 fixedTranslate = Matrix4x4::MakeTranslateMatrix({ 0.0f, 0.0f, -30.0f });
         Matrix4x4 axisCameraWorld = Matrix4x4::Multiply(fixedTranslate, camWorld);
 
         camera_.viewMatrix = Matrix4x4::Inverse(axisCameraWorld);
         camera_.projectionMatrix = Matrix4x4::MakePerspectiveFovMatrix(
             camera_.fovY, camera_.aspectRatio, camera_.nearZ, camera_.farZ);
-        camera_.viewProjectionMatrix = Matrix4x4::Multiply(camera_.viewMatrix, camera_.projectionMatrix);
+        camera_.TransferMatrix(); // GPU側バッファへ反映
     }
 
     void AxisIndicator::Draw() {

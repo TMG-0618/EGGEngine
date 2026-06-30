@@ -20,7 +20,6 @@ private:
     EGGEngine::DebugCamera* debugCamera_ = nullptr;
 
     EGGEngine::Model* modelPlayer_ = nullptr;
-
     DirectionalLight light_;
 
     Player* player_ = nullptr;

@@ -28,6 +28,7 @@ namespace EGGEngine {
 
         void Finalize() {
             worldTransform_.Reset();
+            camera_.Reset();
             if (model_) {
                 model_.reset();
             }

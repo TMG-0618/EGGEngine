@@ -25,7 +25,7 @@ void GameScene::Initialize() {
 	textureHandle_ = TextureManager::Load("resources/MHbrk.jpg");
 
 	player_ = new Player();
-	player_->Initialize(modelPlayer_, textureHandle_);
+	player_->Initialize(modelPlayer_,textureHandle_);
 
 	AxisIndicator::GetInstance()->SetVisible(true);
 	AxisIndicator::GetInstance()->SetTargetCamera(camera_);
@@ -40,7 +40,7 @@ void GameScene::Update() {
 		SceneManager::GetInstance()->RequestChange(SceneID::CG3);
 	}
 
-	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
+	if (Input::GetInstance()->IsKeyTriggered(DIK_C)) {
 		debugCameraActive_ = !debugCameraActive_;
 	}
 
@@ -52,7 +52,7 @@ void GameScene::Update() {
 
 	} else {
 		camera_->UpdateMatrix();
-
+		camera_->TransferMatrix();
 	}
 
 #ifdef USE_IMGUI

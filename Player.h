@@ -1,5 +1,8 @@
 #pragma once
 #include"EGGEngine/Core/EGGEngine.h"
+#include"PlayerBullet.h"
+#include<list>
+
 class Player{
 
 private:
@@ -10,14 +13,21 @@ private:
 
 	uint32_t textureHandle_ = 0u;
 
+	std::list<PlayerBullet*> bullets_;
+
 public:
 
 	Player() = default;
 	~Player();
 
-	void Initialize(EGGEngine::Model* model, uint32_t textureHandle);
+	void Initialize(EGGEngine::Model* model,uint32_t textureHandle);
 	void Update();
 	void Draw(EGGEngine::Camera& camera);
 
+	void Rotate();
+
+	void Move();
+
+	void Attack();
 };
 

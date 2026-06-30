@@ -29,7 +29,7 @@ namespace EGGEngine {
 		const WorldTransform* parent_ = nullptr;
 
 		WorldTransform() = default;
-		~WorldTransform() = default;
+		~WorldTransform() { if (constBuffer_) constBuffer_->Unmap(0, nullptr); }
 
 		/// <summary>
 		/// 初期化
