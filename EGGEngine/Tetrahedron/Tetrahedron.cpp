@@ -127,12 +127,6 @@ namespace EGGEngine {
         materialData_->enableLighting = true;
         materialData_->uvTransform = Matrix4x4::MakeIdentity();
 
-        // --- WVP 定数バッファ ---
-        wvpResource_ = dx->CreateBufferResource(sizeof(TransformationMatrix));
-        wvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&wvpData_));
-        wvpData_->WVP = Matrix4x4::MakeIdentity();
-        wvpData_->World = Matrix4x4::MakeIdentity();
-
         // --- 平行光源定数バッファ ---
         lightResource_ = dx->CreateBufferResource(sizeof(DirectionalLight));
         lightResource_->Map(0, nullptr, reinterpret_cast<void**>(&lightData_));
@@ -237,19 +231,16 @@ namespace EGGEngine {
     {
         assert(vertexData_ && "Initialize() を先に呼んでください");
 
-        // WVP 更新
-        wvpData_->World = worldTransform.matWorld_;
-        wvpData_->WVP = Matrix4x4::Multiply(worldTransform.matWorld_, camera.GetViewProjectionMatrix());
-
         // 光源更新
         *lightData_ = light;
 
         auto cmd = DirectXCommon::GetInstance()->GetCommandList();
         cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
-        cmd->SetGraphicsRootConstantBufferView(1, wvpResource_->GetGPUVirtualAddress());
+        cmd->SetGraphicsRootConstantBufferView(1, worldTransform.GetConstBuffer()->GetGPUVirtualAddress());
         cmd->SetGraphicsRootDescriptorTable(2, dummyTextureSrvHandleGPU_);
         cmd->SetGraphicsRootConstantBufferView(3, lightResource_->GetGPUVirtualAddress());
+        cmd->SetGraphicsRootConstantBufferView(4, camera.GetConstBuffer()->GetGPUVirtualAddress());
         cmd->IASetVertexBuffers(0, 1, &vertexBufferView_);
         cmd->IASetIndexBuffer(&indexBufferView_);
         cmd->DrawIndexedInstanced(12, 1, 0, 0, 0);

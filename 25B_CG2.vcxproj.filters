@@ -91,9 +91,6 @@
     <Filter Include="Game\Scene\CG3">
       <UniqueIdentifier>{88dfffcd-c37a-4152-9bfe-563881140ee1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Game\Scene\AL3">
-      <UniqueIdentifier>{02e00ad0-dcd8-403d-8f40-f02dc9c62885}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Game\Player">
       <UniqueIdentifier>{440334d5-3f40-4618-8ffb-1313f86f359a}</UniqueIdentifier>
     </Filter>
@@ -105,6 +102,9 @@
     </Filter>
     <Filter Include="Game\Player\PlayerBullet">
       <UniqueIdentifier>{760bc72d-57c7-44b8-afd0-f4fd9811a844}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene\TR">
+      <UniqueIdentifier>{e6ba66a7-9450-439d-885b-c792069952ab}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -207,6 +207,9 @@
     </ClCompile>
     <ClCompile Include="PlayerBullet.cpp">
       <Filter>Game\Player\PlayerBullet</Filter>
+    </ClCompile>
+    <ClCompile Include="TRScene.cpp">
+      <Filter>Game\Scene\TR</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -334,6 +337,9 @@
     </ClInclude>
     <ClInclude Include="PlayerBullet.h">
       <Filter>Game\Player\PlayerBullet</Filter>
+    </ClInclude>
+    <ClInclude Include="TRScene.h">
+      <Filter>Game\Scene\TR</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

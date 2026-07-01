@@ -142,6 +142,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="main.cpp" />
     <ClCompile Include="PlayerBullet.cpp" />
     <ClCompile Include="SceneManager.cpp" />
+    <ClCompile Include="TRScene.cpp" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="EGGEngine\Shader\Blur.PS.hlsl">
@@ -199,6 +200,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="PlayerBullet.h" />
     <ClInclude Include="SceneId.h" />
     <ClInclude Include="SceneManager.h" />
+    <ClInclude Include="TRScene.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imgui\LICENSE.txt" />
