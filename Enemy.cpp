@@ -16,18 +16,40 @@ void Enemy::Initialize(EGGEngine::Model* model, uint32_t textureHandle) {
 
 void Enemy::Update() {
 
-	ImGui::Begin("enemy");
+	switch (phase_) {
 
-	ImGui::SliderFloat("Translate z", &worldTransform_.translate_.z,-100.0f,100.0f);
+	case Phase::Approach:
+	default:
 
-	ImGui::End();
+		UpdateApproach();
 
-	float kMoveSpeed = 0.2f;
-	worldTransform_.translate_ += {0.0f, 0.0f, -kMoveSpeed};
+		break;
+
+	case Phase::Leave:
+
+		UpdateLeave();
+
+		break;
+
+	}
 
 	worldTransform_.TransferMatrix();
 }
 
 void Enemy::Draw(EGGEngine::Camera& camera) {
 	model_->Draw(worldTransform_, camera, textureHandle_);
+}
+
+void Enemy::UpdateApproach() {
+	float kMoveSpeed = 0.05f;
+	worldTransform_.translate_ += {0.0f, 0.0f, -kMoveSpeed};
+
+	if (worldTransform_.translate_.z <= 0.0f) {
+		phase_ = Phase::Leave;
+	}
+}
+
+void Enemy::UpdateLeave() {
+	float kMoveSpeed = 0.05f;
+	worldTransform_.translate_ += {kMoveSpeed, kMoveSpeed, 0.0f};
 }

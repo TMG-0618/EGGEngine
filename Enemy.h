@@ -1,5 +1,11 @@
 #pragma once
 #include"EGGengine/Core/EGGEngine.h"
+
+enum class Phase {
+	Approach,
+	Leave,
+};
+
 class Enemy{
 
 public:
@@ -16,6 +22,9 @@ private:
 	EGGEngine::WorldTransform worldTransform_;
 	EGGEngine::Model* model_ = nullptr;
 	uint32_t textureHandle_ = 0u;
+	Phase phase_ = Phase::Approach;
 
+	void UpdateApproach();
+	void UpdateLeave();
 };
 
