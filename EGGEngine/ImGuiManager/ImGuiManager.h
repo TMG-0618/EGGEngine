@@ -66,6 +66,7 @@ namespace EGGEngine {
         Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvHeap_;
         bool dockspaceOpen_ = true;
 
+        // RenderTexture 用 SRV（ImGui専用ヒープのスロット1に固定）
         D3D12_CPU_DESCRIPTOR_HANDLE renderTextureCpuHandle_ = {};
         D3D12_GPU_DESCRIPTOR_HANDLE renderTextureGpuHandle_ = {};
         uint32_t srvDescriptorSize_ = 0;
