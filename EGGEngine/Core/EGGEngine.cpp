@@ -7,7 +7,9 @@
 #include <strsafe.h>
 #pragma comment(lib, "Dbghelp.lib")
 
-WindowApp     window_;
+WindowApp              window_;
+EGGEngine::ImGuiManager  imguiManager_;
+EGGEngine::RenderTexture renderTexture_;
 
 // ============================================================
 // クラッシュダンプ出力 (エンジン内部に隠蔽)
@@ -47,18 +49,34 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 
 	// Audio
 	Audio::GetInstance()->Initialize();
+
+	// AxisIndicator
 	AxisIndicator::GetInstance()->Initialize();
+
+	// ImGui（DirectXCommon の後）
+	imguiManager_.Initialize();
+
+	// RenderTexture（ゲーム画面サイズ）
+	renderTexture_.Initialize(
+		DirectXCommon::GetInstance()->GetBackBufferWidth(),
+		DirectXCommon::GetInstance()->GetBackBufferHeight());
 }
 
 bool EGGEngine::Update() {
 	Input::GetInstance()->Update();
-	DirectXCommon::GetInstance()->UpdateImGui();
+	imguiManager_.NewFrame();  // UpdateImGui() から置き換え
 	AxisIndicator::GetInstance()->Update();
 	return window_.ProcessMessage();
 }
 
 void EGGEngine::Finalize() {
+	AxisIndicator::GetInstance()->Finalize();
+	imguiManager_.Finalize();  // DirectXCommon::Finalize() より前
+	Model::StaticFinalize();
 	DirectXCommon::GetInstance()->Finalize();
 	window_.Finalize();
 	CoUninitialize();
 }
+
+EGGEngine::ImGuiManager& EGGEngine::GetImGuiManager() { return imguiManager_; }
+EGGEngine::RenderTexture& EGGEngine::GetRenderTexture() { return renderTexture_; }

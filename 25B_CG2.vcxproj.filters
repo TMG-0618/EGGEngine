@@ -106,6 +106,12 @@
     <Filter Include="Game\Scene\TR">
       <UniqueIdentifier>{e6ba66a7-9450-439d-885b-c792069952ab}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\ImGuiManager">
+      <UniqueIdentifier>{34e6c5d9-3d22-4acc-b350-fdc3d46f4ba8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\RenderTexture">
+      <UniqueIdentifier>{fbbe7bc8-8dac-4702-bc64-c38f96b9ae87}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -210,6 +216,12 @@
     </ClCompile>
     <ClCompile Include="TRScene.cpp">
       <Filter>Game\Scene\TR</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\RenderTexture\RenderTexture.cpp">
+      <Filter>EGGEngine\RenderTexture</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\ImGuiManager\ImGuiManager.cpp">
+      <Filter>EGGEngine\ImGuiManager</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -340,6 +352,12 @@
     </ClInclude>
     <ClInclude Include="TRScene.h">
       <Filter>Game\Scene\TR</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\RenderTexture\RenderTexture.h">
+      <Filter>EGGEngine\RenderTexture</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\ImGuiManager\ImGuiManager.h">
+      <Filter>EGGEngine\ImGuiManager</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -5,39 +5,44 @@
 using namespace EGGEngine;
 
 int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
-    // スタック変数にすることで、関数を抜ける際に必ず最後に破棄される
     DirectXCommon::LeakChecker check;
 
     EGGEngine::Initialize(L"LE2A_14_タナカ_ミヅキ_CG2", 1280, 720);
     DirectXCommon* dxCommon = DirectXCommon::GetInstance();
 
-    // 最初に起動するシーンを指定
     SceneManager::GetInstance()->Initialize(SceneID::Game);
 
     while (true) {
-        if (EGGEngine::Update()) {
-            break;
-        }
+        if (EGGEngine::Update()) { break; }
 
-        // Update冒頭でシーン切り替えチェックが走る
         SceneManager::GetInstance()->Update();
 
         dxCommon->PreDraw();
 
-        SceneManager::GetInstance()->Draw();
+        auto& imgui = EGGEngine::GetImGuiManager();
+        auto& rt = EGGEngine::GetRenderTexture();
 
+        imgui.BeginDockspace();
+
+        imgui.BeginGameView();
+        rt.BeginRender();
+        SceneManager::GetInstance()->Draw();
         AxisIndicator::GetInstance()->Draw();
+        rt.EndRender();
+        imgui.EndGameView(rt);
+
+        SceneManager::GetInstance()->DrawImGui();
+
+        imgui.EndDockspace();
+        imgui.Render();
 
         dxCommon->PostDraw();
     }
 
     SceneManager::GetInstance()->Finalize();
+    TextureManager::GetInstance()->ResetAll();
 
-    EGGEngine::Model::StaticFinalize();
-    EGGEngine::TextureManager::GetInstance()->ResetAll();
-    AxisIndicator::GetInstance()->Finalize();
-
-    EGGEngine::Finalize();
+    EGGEngine::Finalize(); // Model::StaticFinalize()とAxisIndicator::Finalize()も内部で呼ぶ
 
     return 0;
 }

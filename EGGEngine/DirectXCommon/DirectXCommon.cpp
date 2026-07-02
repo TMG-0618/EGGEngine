@@ -38,29 +38,10 @@ void DirectXCommon::Initialize(WindowApp* window) {
 	InitializeDepthStencil();
 	InitializePipeline();
 
-#ifdef USE_IMGUI
-	IMGUI_CHECKVERSION();
-	ImGui::CreateContext();
-	ImGui::StyleColorsDark();
-	ImGui_ImplWin32_Init(window_->GetHwnd());
-	ImGui_ImplDX12_Init(
-		device_.Get(),
-		swapChainDesc_.BufferCount,
-		rtvFormat_,
-		srvDescriptorHeap_.Get(),
-		srvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart(),
-		srvDescriptorHeap_->GetGPUDescriptorHandleForHeapStart());
-	ImGui::GetIO().Fonts->Build();
-#endif
 }
 
 void DirectXCommon::Finalize() {
-	
-#ifdef USE_IMGUI
-	ImGui_ImplDX12_Shutdown();
-	ImGui_ImplWin32_Shutdown();
-	ImGui::DestroyContext();
-#endif
+
 	// GPU完了を待ってから解放
 	WaitForGPU();
 	CloseHandle(fenceEvent_);
@@ -146,10 +127,6 @@ void DirectXCommon::PreDraw() {
 }
 
 void DirectXCommon::PostDraw() {
-#ifdef USE_IMGUI
-	ImGui::Render();
-	ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), commandList_.Get());
-#endif
 
 	UINT backBufferIndex = swapChain_->GetCurrentBackBufferIndex();
 
@@ -474,7 +451,7 @@ void DirectXCommon::InitializeSwapChain() {
 }
 
 void DirectXCommon::InitializeDescriptorHeaps() {
-	rtvDescriptorHeap_ = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 3, false);
+	rtvDescriptorHeap_ = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 4, false);
 	srvDescriptorHeap_ = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 128, true);
 	dsvDescriptorHeap_ = CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_DSV, 1, false);
 
@@ -649,7 +626,7 @@ D3D12_CPU_DESCRIPTOR_HANDLE DirectXCommon::AllocateRTV()
 	// InitializeDescriptorHeaps() の RTV ヒープ生成を
 	//   CreateDescriptorHeap(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, 3, false)
 	// に変更すること（2→3）。
-	assert(rtvIndexNext_ < 3); // 安全チェック
+	assert(rtvIndexNext_ < 4); // 安全チェック
 	return GetCPUDescriptorHandle(rtvDescriptorHeap_, descriptorSizeRTV_, rtvIndexNext_++);
 }
 
@@ -677,10 +654,5 @@ D3D12_CPU_DESCRIPTOR_HANDLE DirectXCommon::GetDSVHandle() const
 	return dsvDescriptorHeap_->GetCPUDescriptorHandleForHeapStart();
 }
 
-void DirectXCommon::UpdateImGui() {
-#ifdef USE_IMGUI
-	ImGui_ImplDX12_NewFrame();
-	ImGui_ImplWin32_NewFrame();
-	ImGui::NewFrame();
-#endif
-}
+
+HWND DirectXCommon::GetHwnd() const { return window_->GetHwnd(); }

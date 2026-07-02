@@ -95,6 +95,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="EGGEngine\AxisIndicator\AxisIndicator.cpp" />
+    <ClCompile Include="EGGEngine\ImGuiManager\ImGuiManager.cpp" />
+    <ClCompile Include="EGGEngine\RenderTexture\RenderTexture.cpp" />
     <ClCompile Include="EGGEngine\TextureManager\TextureManager.cpp" />
     <ClCompile Include="Player.cpp" />
     <ClCompile Include="CG3Scene.cpp" />
@@ -164,6 +166,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="EGGEngine\AxisIndicator\AxisIndicator.h" />
+    <ClInclude Include="EGGEngine\ImGuiManager\ImGuiManager.h" />
+    <ClInclude Include="EGGEngine\RenderTexture\RenderTexture.h" />
     <ClInclude Include="EGGEngine\TextureManager\TextureManager.h" />
     <ClInclude Include="Player.h" />
     <ClInclude Include="CG3Scene.h" />

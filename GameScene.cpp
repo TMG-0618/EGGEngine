@@ -80,4 +80,7 @@ void GameScene::Draw() {
 	player_->Draw(*camera_);
 }
 
+void GameScene::DrawImGui() {
+}
+
 void GameScene::Finalize() {}

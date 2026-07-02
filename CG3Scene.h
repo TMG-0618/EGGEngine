@@ -10,6 +10,7 @@ public:
     void Initialize() override;
     void Update()     override;
     void Draw()       override;
+	void DrawImGui() override;
     void Finalize()   override;
 
 private:

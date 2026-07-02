@@ -17,6 +17,8 @@ public:
     // 現シーンのDraw呼び出し
     void Draw();
 
+    void DrawImGui();
+
     // 終了処理
     void Finalize();
 

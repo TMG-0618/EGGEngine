@@ -33,6 +33,10 @@ void SceneManager::Draw() {
     currentScene_->Draw();
 }
 
+void SceneManager::DrawImGui() {
+	currentScene_->DrawImGui();
+}
+
 void SceneManager::Finalize() {
     if (currentScene_) {
         currentScene_->Finalize();

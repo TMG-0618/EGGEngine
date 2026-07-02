@@ -66,4 +66,7 @@ void TRScene::Draw() {
 
 }
 
+void TRScene::DrawImGui() {
+}
+
 void TRScene::Finalize() {}

@@ -72,4 +72,7 @@ void CG3Scene::Draw() {
 
 }
 
+void CG3Scene::DrawImGui() {
+}
+
 void CG3Scene::Finalize() {}

@@ -47,8 +47,6 @@ public:
 	/// <summary>フレーム描画開始 (バリア, クリア, Viewport/Scissor セット)</summary>
 	void PreDraw();
 
-	void UpdateImGui();
-
 	/// <summary>フレーム描画終了 (ImGui描画, バリア, Present, Fence待機)</summary>
 	void PostDraw();
 
@@ -119,7 +117,8 @@ public:
 	uint32_t                                          GetDescriptorSizeSRV()               const { return descriptorSizeSRV_; }
 	uint32_t GetBackBufferWidth()  const { return swapChainDesc_.Width; }
 	uint32_t GetBackBufferHeight() const { return swapChainDesc_.Height; }
-
+	Microsoft::WRL::ComPtr<ID3D12CommandQueue> GetCommandQueue() const { return commandQueue_; }
+	HWND GetHwnd() const;
 /// <summary>
 /// RTV ヒープから次の空きスロットの CPU ハンドルを返す。
 /// PostEffect のオフスクリーン RTV 登録に使う。
