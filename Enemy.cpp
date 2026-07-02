@@ -14,24 +14,15 @@ void Enemy::Initialize(EGGEngine::Model* model, uint32_t textureHandle) {
 	worldTransform_.TransferMatrix();
 }
 
+void (Enemy::* Enemy::enemyFuncTable[])() = {
+	&Enemy::UpdateApproach,
+	&Enemy::UpdateLeave
+};
+
 void Enemy::Update() {
 
-	switch (phase_) {
+	(this->*enemyFuncTable[static_cast<size_t>(phase_)])();
 
-	case Phase::Approach:
-	default:
-
-		UpdateApproach();
-
-		break;
-
-	case Phase::Leave:
-
-		UpdateLeave();
-
-		break;
-
-	}
 
 	worldTransform_.TransferMatrix();
 }

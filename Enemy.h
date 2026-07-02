@@ -26,5 +26,7 @@ private:
 
 	void UpdateApproach();
 	void UpdateLeave();
+
+	static void (Enemy::* enemyFuncTable[])();
 };
 
