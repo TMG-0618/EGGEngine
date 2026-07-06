@@ -7,173 +7,236 @@
 
 namespace EGGEngine {
 
-    void ImGuiManager::Initialize()
-    {
-        auto* dxc = DirectXCommon::GetInstance();
-        auto  device = dxc->GetDevice();
+	void ImGuiManager::AllocSrv(ImGui_ImplDX12_InitInfo* info,
+		D3D12_CPU_DESCRIPTOR_HANDLE* out_cpu,
+		D3D12_GPU_DESCRIPTOR_HANDLE* out_gpu)
+	{
+#ifdef _DEBUG
+		ImGuiManager* mgr = static_cast<ImGuiManager*>(info->UserData);
+		assert(!mgr->freeSrvSlots_.empty() && "ImGui SRV heap is full");
 
-        // --- ImGui 専用 SRV ヒープ作成 ---
-        D3D12_DESCRIPTOR_HEAP_DESC heapDesc{};
-        heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
-        heapDesc.NumDescriptors = 128;
-        heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-        HRESULT hr = device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&srvHeap_));
-        assert(SUCCEEDED(hr));
+		uint32_t slot = mgr->freeSrvSlots_.back();
+		mgr->freeSrvSlots_.pop_back();
 
-        // --- ImGui 本体の初期化 ---
-        IMGUI_CHECKVERSION();
-        ImGui::CreateContext();
-        ImGuiIO& io = ImGui::GetIO();
+		out_cpu->ptr = mgr->srvHeap_->GetCPUDescriptorHandleForHeapStart().ptr
+			+ (SIZE_T)mgr->srvDescriptorSize_ * slot;
+		out_gpu->ptr = mgr->srvHeap_->GetGPUDescriptorHandleForHeapStart().ptr
+			+ (UINT64)mgr->srvDescriptorSize_ * slot;
+#endif
+	}
 
-        io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-        io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
+	void ImGuiManager::FreeSrv(ImGui_ImplDX12_InitInfo* info,
+		D3D12_CPU_DESCRIPTOR_HANDLE cpu,
+		D3D12_GPU_DESCRIPTOR_HANDLE /*gpu*/)
+	{
+#ifdef _DEBUG
+		ImGuiManager* mgr = static_cast<ImGuiManager*>(info->UserData);
+		SIZE_T base = mgr->srvHeap_->GetCPUDescriptorHandleForHeapStart().ptr;
+		uint32_t slot = static_cast<uint32_t>((cpu.ptr - base) / mgr->srvDescriptorSize_);
+		mgr->freeSrvSlots_.push_back(slot);
+#endif
+	}
 
-        ImGui::StyleColorsDark();
+	void ImGuiManager::Initialize()
+	{
+#ifdef _DEBUG
+		auto* dxc = DirectXCommon::GetInstance();
+		auto  device = dxc->GetDevice();
 
-        ImGuiStyle& style = ImGui::GetStyle();
-        if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
-            style.WindowRounding = 0.0f;
-            style.Colors[ImGuiCol_WindowBg].w = 1.0f;
-        }
+		D3D12_DESCRIPTOR_HEAP_DESC heapDesc{};
+		heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
+		heapDesc.NumDescriptors = kMaxSrvCount;
+		heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
+		HRESULT hr = device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&srvHeap_));
+		assert(SUCCEEDED(hr));
 
-        // Win32 バックエンド（HWNDをDirectXCommon経由で取得）
-        ImGui_ImplWin32_Init(dxc->GetHwnd());
+		srvDescriptorSize_ = device->GetDescriptorHandleIncrementSize(
+			D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
-        // DX12 バックエンド
-        ImGui_ImplDX12_InitInfo initInfo{};
-        initInfo.Device = device.Get();
-        initInfo.CommandQueue = dxc->GetCommandQueue().Get();
-        initInfo.NumFramesInFlight = 2;
-        initInfo.RTVFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
-        initInfo.DSVFormat = DXGI_FORMAT_UNKNOWN;
-        initInfo.SrvDescriptorHeap = srvHeap_.Get();
-        initInfo.LegacySingleSrvCpuDescriptor =
-            srvHeap_->GetCPUDescriptorHandleForHeapStart();
-        initInfo.LegacySingleSrvGpuDescriptor =
-            srvHeap_->GetGPUDescriptorHandleForHeapStart();
-        ImGui_ImplDX12_Init(&initInfo);
+		// スロット0から順に使われるよう逆順で積む
+		freeSrvSlots_.reserve(kMaxSrvCount);
+		for (int i = (int)kMaxSrvCount - 1; i >= 0; --i) {
+			freeSrvSlots_.push_back((uint32_t)i);
+		}
 
-        io.Fonts->Build();
+		IMGUI_CHECKVERSION();
+		ImGui::CreateContext();
+		ImGuiIO& io = ImGui::GetIO();
+		io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+		// io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
-        // スロット0はフォント用（ImGui内部が使用）
-        // スロット1をRenderTexture用として確保
-        srvDescriptorSize_ = device->GetDescriptorHandleIncrementSize(
-            D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-        renderTextureCpuHandle_ = srvHeap_->GetCPUDescriptorHandleForHeapStart();
-        renderTextureCpuHandle_.ptr += srvDescriptorSize_ * 1;
-        renderTextureGpuHandle_ = srvHeap_->GetGPUDescriptorHandleForHeapStart();
-        renderTextureGpuHandle_.ptr += srvDescriptorSize_ * 1;
-    }
+		ImGui::StyleColorsDark();
 
-    void ImGuiManager::NewFrame()
-    {
-        ImGui_ImplDX12_NewFrame();
-        ImGui_ImplWin32_NewFrame();
-        ImGui::NewFrame();
-    }
+		ImGuiStyle& style = ImGui::GetStyle();
+		if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
+			style.WindowRounding = 0.0f;
+			style.Colors[ImGuiCol_WindowBg].w = 1.0f;
+		}
 
-    void ImGuiManager::BeginDockspace()
-    {
-        // フルスクリーンの透明ウィンドウを作り、その上に DockSpace を展開する
-        const ImGuiViewport* viewport = ImGui::GetMainViewport();
-        ImGui::SetNextWindowPos(viewport->WorkPos);
-        ImGui::SetNextWindowSize(viewport->WorkSize);
-        ImGui::SetNextWindowViewport(viewport->ID);
+		ImGui_ImplWin32_Init(dxc->GetHwnd());
 
-        ImGuiWindowFlags hostFlags =
-            ImGuiWindowFlags_NoTitleBar |
-            ImGuiWindowFlags_NoCollapse |
-            ImGuiWindowFlags_NoResize |
-            ImGuiWindowFlags_NoMove |
-            ImGuiWindowFlags_NoBringToFrontOnFocus |
-            ImGuiWindowFlags_NoNavFocus |
-            ImGuiWindowFlags_NoBackground;
+		ImGui_ImplDX12_InitInfo initInfo{};
+		initInfo.Device = device.Get();
+		initInfo.CommandQueue = dxc->GetCommandQueue().Get();
+		initInfo.NumFramesInFlight = 2;
+		initInfo.RTVFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+		initInfo.DSVFormat = DXGI_FORMAT_UNKNOWN;
+		initInfo.SrvDescriptorHeap = srvHeap_.Get();
+		initInfo.SrvDescriptorAllocFn = &ImGuiManager::AllocSrv;
+		initInfo.SrvDescriptorFreeFn = &ImGuiManager::FreeSrv;
+		initInfo.UserData = this;
+		ImGui_ImplDX12_Init(&initInfo);
 
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-        ImGui::Begin("##DockspaceHost", &dockspaceOpen_, hostFlags);
-        ImGui::PopStyleVar(3);
+		io.Fonts->Build();
+#endif
+	}
 
-        ImGuiID dockspaceID = ImGui::GetID("MainDockspace");
-        ImGui::DockSpace(dockspaceID, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_PassthruCentralNode);
-    }
+	void ImGuiManager::NewFrame()
+	{
+#ifdef _DEBUG
+		ImGui_ImplDX12_NewFrame();
+		ImGui_ImplWin32_NewFrame();
+		ImGui::NewFrame();
 
-    void ImGuiManager::EndDockspace()
-    {
-        ImGui::End();
-    }
+#endif
+	}
 
-    void ImGuiManager::BeginGameView()
-    {
-        // パディングなしでゲーム画面をぴったり表示する
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-        ImGui::Begin("Game View");
-        ImGui::PopStyleVar();
-    }
+	void ImGuiManager::BeginDockspace()
+	{
+#ifdef _DEBUG
+		const ImGuiViewport* viewport = ImGui::GetMainViewport();
+		ImGui::SetNextWindowPos(viewport->WorkPos);
+		ImGui::SetNextWindowSize(viewport->WorkSize);
+		ImGui::SetNextWindowViewport(viewport->ID);
 
-    void ImGuiManager::EndGameView(const RenderTexture& renderTexture)
-    {
-        // ウィンドウ内の利用可能サイズを取得してアスペクト比を保ちながら表示
-        ImVec2 available = ImGui::GetContentRegionAvail();
+		ImGuiWindowFlags hostFlags =
+			ImGuiWindowFlags_NoTitleBar |
+			ImGuiWindowFlags_NoCollapse |
+			ImGuiWindowFlags_NoResize |
+			ImGuiWindowFlags_NoMove |
+			ImGuiWindowFlags_NoBringToFrontOnFocus |
+			ImGuiWindowFlags_NoNavFocus |
+			ImGuiWindowFlags_NoBackground;
 
-        const float texW = static_cast<float>(renderTexture.GetWidth());
-        const float texH = static_cast<float>(renderTexture.GetHeight());
-        const float aspect = texW / texH;
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+		ImGui::Begin("##DockspaceHost", &dockspaceOpen_, hostFlags);
+		ImGui::PopStyleVar(3);
 
-        float dispW = available.x;
-        float dispH = dispW / aspect;
-        if (dispH > available.y) {
-            dispH = available.y;
-            dispW = dispH * aspect;
-        }
+		ImGuiID id = ImGui::GetID("MainDockspace");
+		ImGui::DockSpace(id, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_PassthruCentralNode);
+#endif
+	}
 
-        // 中央寄せ
-        float offsetX = (available.x - dispW) * 0.5f;
-        float offsetY = (available.y - dispH) * 0.5f;
-        ImGui::SetCursorPos(ImVec2(
-            ImGui::GetCursorPosX() + offsetX,
-            ImGui::GetCursorPosY() + offsetY));
+	void ImGuiManager::EndDockspace()
+	{
+#ifdef _DEBUG
+		ImGui::End();
+#endif
+	}
 
-        // RenderTexture の SRV GPU ハンドルを ImTextureID として渡す
-        ImTextureID texID = static_cast<ImTextureID>(
-            renderTexture.GetSRVHandle().ptr);
-        ImGui::Image(texID, ImVec2(dispW, dispH));
+	void ImGuiManager::BeginGameView()
+	{
+#ifdef _DEBUG
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+		ImGui::Begin("Game View");
+		ImGui::PopStyleVar();
+#endif
+	}
 
-        ImGui::End();
-    }
+	void ImGuiManager::EndGameView(const RenderTexture& renderTexture)
+	{
+#ifdef _DEBUG
+		(void)renderTexture;
+		ImGui::End();
+#endif
+	}
 
-    void ImGuiManager::Render()
-    {
-        ImGui::Render();
+	void ImGuiManager::Render()
+	{
+#ifdef _DEBUG
+		ImGui::Render();
 
-        auto* dxc = DirectXCommon::GetInstance();
-        auto  cmd = dxc->GetCommandList();
+		auto* dxc = DirectXCommon::GetInstance();
+		auto  cmd = dxc->GetCommandList();
 
-        // ImGui 専用 SRV ヒープをセット（通常の SRV ヒープとは別）
-        ID3D12DescriptorHeap* heaps[] = { srvHeap_.Get() };
-        cmd->SetDescriptorHeaps(1, heaps);
+		// ImGui 専用ヒープをセット
+		ID3D12DescriptorHeap* heaps[] = { srvHeap_.Get() };
+		cmd->SetDescriptorHeaps(1, heaps);
 
-        ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), cmd.Get());
+		// ← 削除: cmd->SetGraphicsRootSignature(nullptr); ➜ ImGuiが内部で正しく設定する
 
-        // マルチビューポート対応
-        ImGuiIO& io = ImGui::GetIO();
-        if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
-            ImGui::UpdatePlatformWindows();
-            ImGui::RenderPlatformWindowsDefault(nullptr, cmd.Get());
-        }
+		ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), cmd.Get());
 
-        // 通常の SRV ヒープに戻す（以降の描画コマンドのため）
-        ID3D12DescriptorHeap* normalHeaps[] = { dxc->GetSRVHeap().Get()};
-        cmd->SetDescriptorHeaps(1, normalHeaps);
-    }
+		ImGuiIO& io = ImGui::GetIO();
+		if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
+			ImGui::UpdatePlatformWindows();
+			ImGui::RenderPlatformWindowsDefault(nullptr, cmd.Get());
+		}
+#endif
+	}
 
-    void ImGuiManager::Finalize()
-    {
-        ImGui_ImplDX12_Shutdown();
-        ImGui_ImplWin32_Shutdown();
-        ImGui::DestroyContext();
-        srvHeap_.Reset();
-    }
+	void ImGuiManager::Finalize()
+	{
+#ifdef _DEBUG
+		ImGui_ImplDX12_Shutdown();
+		ImGui_ImplWin32_Shutdown();
+		ImGui::DestroyContext();
+		srvHeap_.Reset();
+		freeSrvSlots_.clear();
+#endif
+	}
+
+	ImTextureID ImGuiManager::RegisterTexture(
+		ID3D12Resource* resource,
+		const D3D12_SHADER_RESOURCE_VIEW_DESC& srvDesc)
+	{
+		assert(resource);
+
+		assert(!freeSrvSlots_.empty());
+
+		uint32_t slot = freeSrvSlots_.back();
+		freeSrvSlots_.pop_back();
+
+		D3D12_CPU_DESCRIPTOR_HANDLE cpu =
+			srvHeap_->GetCPUDescriptorHandleForHeapStart();
+
+		cpu.ptr += slot * srvDescriptorSize_;
+
+		D3D12_GPU_DESCRIPTOR_HANDLE gpu =
+			srvHeap_->GetGPUDescriptorHandleForHeapStart();
+
+		gpu.ptr += slot * srvDescriptorSize_;
+
+		auto device = DirectXCommon::GetInstance()->GetDevice();
+
+		device->CreateShaderResourceView(resource, &srvDesc, cpu);
+
+
+		ImTextureID id =
+			(ImTextureID)gpu.ptr;
+
+		textures_[id] =
+		{
+			slot,
+			cpu,
+			gpu
+		};
+
+		return id;
+	}
+
+	void ImGuiManager::UnregisterTexture(ImTextureID texture)
+	{
+		auto it = textures_.find(texture);
+
+		if (it == textures_.end())
+			return;
+
+		freeSrvSlots_.push_back(it->second.slot);
+
+		textures_.erase(it);
+	}
 
 } // namespace EGGEngine

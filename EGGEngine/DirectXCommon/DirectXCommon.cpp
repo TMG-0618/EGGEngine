@@ -15,7 +15,7 @@
 DirectXCommon::LeakChecker::~LeakChecker() {
 	Microsoft::WRL::ComPtr<IDXGIDebug1> debug;
 	if (SUCCEEDED(DXGIGetDebugInterface1(0, IID_PPV_ARGS(&debug)))) {
-		debug->ReportLiveObjects(DXGI_DEBUG_ALL, DXGI_DEBUG_RLO_ALL);
+		//debug->ReportLiveObjects(DXGI_DEBUG_ALL, DXGI_DEBUG_RLO_ALL);
 		debug->ReportLiveObjects(DXGI_DEBUG_APP, DXGI_DEBUG_RLO_ALL);
 		debug->ReportLiveObjects(DXGI_DEBUG_D3D12, DXGI_DEBUG_RLO_ALL);
 	}
@@ -77,6 +77,16 @@ void DirectXCommon::Finalize() {
 	commandAllocator_.Reset();
 	commandQueue_.Reset();
 
+#ifdef _DEBUG
+	{
+		Microsoft::WRL::ComPtr<ID3D12DebugDevice> debugDevice;
+		if (SUCCEEDED(device_.As(&debugDevice)))
+		{
+			debugDevice->ReportLiveDeviceObjects(D3D12_RLDO_DETAIL);
+		}
+	}
+#endif
+
 	// デバイス・ファクトリ（最後）
 	device_.Reset();
 	dxgiFactory_.Reset();
@@ -111,8 +121,8 @@ void DirectXCommon::PreDraw() {
 	commandList_->SetDescriptorHeaps(1, heaps);
 
 	D3D12_VIEWPORT viewport{};
-	viewport.Width = static_cast<float>(window_->GetWidth());
-	viewport.Height = static_cast<float>(window_->GetHeight());
+	viewport.Width = static_cast<float>(swapChainDesc_.Width);
+	viewport.Height = static_cast<float>(swapChainDesc_.Height);
 	viewport.MaxDepth = 1.0f;
 	commandList_->RSSetViewports(1, &viewport);
 
@@ -124,6 +134,29 @@ void DirectXCommon::PreDraw() {
 	commandList_->SetGraphicsRootSignature(rootSignature_.Get());
 	commandList_->SetPipelineState(graphicsPipelineState_.Get());
 	commandList_->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+}
+
+void DirectXCommon::Resize(uint32_t width, uint32_t height) {
+
+	if (width == 0 || height == 0)
+	{
+		return;
+	}
+
+	WaitForGPU();
+
+	swapChainResources_[0].Reset();
+	swapChainResources_[1].Reset();
+	depthStencilResource_.Reset();
+
+	swapChainDesc_.Width = width;
+	swapChainDesc_.Height = height;
+
+	swapChain_->ResizeBuffers(2, width, height, swapChainDesc_.Format, swapChainDesc_.Flags);
+
+	InitializeRenderTargetViews();
+	InitializeDepthStencil();
 }
 
 void DirectXCommon::PostDraw() {
@@ -394,7 +427,7 @@ void DirectXCommon::InitializeDevice() {
 	if (SUCCEEDED(device_->QueryInterface(IID_PPV_ARGS(&infoQueue)))) {
 		infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_CORRUPTION, true);
 		infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, true);
-		infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, true);
+		infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, false);
 		D3D12_MESSAGE_ID denyIds[] = { D3D12_MESSAGE_ID_RESOURCE_BARRIER_MISMATCHING_COMMAND_LIST_TYPE };
 		D3D12_MESSAGE_SEVERITY severities[] = { D3D12_MESSAGE_SEVERITY_INFO };
 		D3D12_INFO_QUEUE_FILTER filter{};

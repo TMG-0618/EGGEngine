@@ -10,6 +10,7 @@
 WindowApp              window_;
 EGGEngine::ImGuiManager  imguiManager_;
 EGGEngine::RenderTexture renderTexture_;
+EGGEngine::Editor editor_;
 
 // ============================================================
 // クラッシュダンプ出力 (エンジン内部に隠蔽)
@@ -60,18 +61,45 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 	renderTexture_.Initialize(
 		DirectXCommon::GetInstance()->GetBackBufferWidth(),
 		DirectXCommon::GetInstance()->GetBackBufferHeight());
+
+	editor_.Initialize(imguiManager_, renderTexture_);
 }
 
-bool EGGEngine::Update() {
+bool EGGEngine::Update()
+{
+	if (window_.ProcessMessage())
+	{
+		return true;
+	}
+
 	Input::GetInstance()->Update();
-	imguiManager_.NewFrame();  // UpdateImGui() から置き換え
+	imguiManager_.NewFrame();
 	AxisIndicator::GetInstance()->Update();
-	return window_.ProcessMessage();
+
+	auto* window = WindowApp::GetInstance();
+
+	if (window->IsResized())
+	{
+		DirectXCommon::GetInstance()->Resize(
+			window->GetWidth(),
+			window->GetHeight());
+
+		GetRenderTexture().Resize(
+			window->GetWidth(),
+			window->GetHeight());
+
+		editor_.OnRenderTextureResized();
+
+		window->ResetResized();
+	}
+
+	return false;
 }
 
 void EGGEngine::Finalize() {
 	AxisIndicator::GetInstance()->Finalize();
 	imguiManager_.Finalize();  // DirectXCommon::Finalize() より前
+	renderTexture_.Finalize();
 	Model::StaticFinalize();
 	DirectXCommon::GetInstance()->Finalize();
 	window_.Finalize();
@@ -80,3 +108,4 @@ void EGGEngine::Finalize() {
 
 EGGEngine::ImGuiManager& EGGEngine::GetImGuiManager() { return imguiManager_; }
 EGGEngine::RenderTexture& EGGEngine::GetRenderTexture() { return renderTexture_; }
+EGGEngine::Editor& EGGEngine::GetEditor(){return editor_;}

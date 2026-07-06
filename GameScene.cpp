@@ -81,6 +81,15 @@ void GameScene::Draw() {
 }
 
 void GameScene::DrawImGui() {
+
+#ifdef USE_IMGUI
+
+	//ImGui::Begin("Test");
+	//ImGui::Text("Hello");
+	//ImGui::End();
+
+#endif
+
 }
 
 void GameScene::Finalize() {}

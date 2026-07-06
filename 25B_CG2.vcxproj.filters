@@ -10,9 +10,6 @@
     <Filter Include="EGGEngine">
       <UniqueIdentifier>{537f2fb3-d33a-440a-969b-769733af89ba}</UniqueIdentifier>
     </Filter>
-    <Filter Include="EGGEngine\WindowApp">
-      <UniqueIdentifier>{94c742d6-7fb6-4c3b-8a5a-d68a533be3fb}</UniqueIdentifier>
-    </Filter>
     <Filter Include="EGGEngine\DirectXCommon">
       <UniqueIdentifier>{fab9941d-1636-4d1c-90ac-649459bf8fdc}</UniqueIdentifier>
     </Filter>
@@ -111,6 +108,18 @@
     </Filter>
     <Filter Include="EGGEngine\RenderTexture">
       <UniqueIdentifier>{fbbe7bc8-8dac-4702-bc64-c38f96b9ae87}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\WindowApp">
+      <UniqueIdentifier>{94c742d6-7fb6-4c3b-8a5a-d68a533be3fb}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Editor">
+      <UniqueIdentifier>{2e1cad7f-2beb-4b47-bb50-9650a482d363}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Editor\Windows">
+      <UniqueIdentifier>{46de2171-a1d8-4f48-90a8-e522e02c606f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\DirectXCommon\DescriptorManager">
+      <UniqueIdentifier>{2a74a9d7-442c-4d9b-86a3-2b0c19983b89}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -222,6 +231,18 @@
     </ClCompile>
     <ClCompile Include="EGGEngine\ImGuiManager\ImGuiManager.cpp">
       <Filter>EGGEngine\ImGuiManager</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\Editor.cpp">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\Windows\GameViewWindow.cpp">
+      <Filter>EGGEngine\Editor\Windows</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\DirectXCommon\Descriptor\SRVManager.cpp">
+      <Filter>EGGEngine\DirectXCommon\DescriptorManager</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\DirectXCommon\Descriptor\DescriptorManager.cpp">
+      <Filter>EGGEngine\DirectXCommon\DescriptorManager</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -358,6 +379,21 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\ImGuiManager\ImGuiManager.h">
       <Filter>EGGEngine\ImGuiManager</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Editor.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\EditorWindow.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\GameViewWindow.h">
+      <Filter>EGGEngine\Editor\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\DirectXCommon\Descriptor\SRVManager.h">
+      <Filter>EGGEngine\DirectXCommon\DescriptorManager</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\DirectXCommon\Descriptor\DescriptorManager.h">
+      <Filter>EGGEngine\DirectXCommon\DescriptorManager</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

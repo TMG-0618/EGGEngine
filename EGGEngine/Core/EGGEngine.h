@@ -18,6 +18,9 @@
 #include "EGGEngine/AxisIndicator/AxisIndicator.h"
 #include "EGGEngine/ImGuiManager/ImGuiManager.h"
 #include "EGGEngine/RenderTexture/RenderTexture.h"
+#include "EGGEngine/Editor/Editor.h"
+#include "EGGEngine/Editor/EditorWindow.h"
+#include "EGGEngine/Editor/Windows/GameViewWindow.h"
 
 namespace EGGEngine {
 
@@ -41,4 +44,5 @@ namespace EGGEngine {
 	/// <summary>ゲームビュー用 RenderTexture のインスタンスを返す</summary>
 	RenderTexture& GetRenderTexture();
 
+	Editor& GetEditor();
 };

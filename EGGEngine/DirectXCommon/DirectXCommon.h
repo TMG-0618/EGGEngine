@@ -47,6 +47,8 @@ public:
 	/// <summary>フレーム描画開始 (バリア, クリア, Viewport/Scissor セット)</summary>
 	void PreDraw();
 
+	void Resize(uint32_t width, uint32_t height);
+
 	/// <summary>フレーム描画終了 (ImGui描画, バリア, Present, Fence待機)</summary>
 	void PostDraw();
 

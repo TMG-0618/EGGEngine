@@ -10,7 +10,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     EGGEngine::Initialize(L"LE2A_14_タナカ_ミヅキ_CG2", 1280, 720);
     DirectXCommon* dxCommon = DirectXCommon::GetInstance();
 
-    SceneManager::GetInstance()->Initialize(SceneID::Game);
+    SceneManager::GetInstance()->Initialize(SceneID::TR);
 
     while (true) {
         if (EGGEngine::Update()) { break; }
@@ -21,15 +21,20 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
 
         auto& imgui = EGGEngine::GetImGuiManager();
         auto& rt = EGGEngine::GetRenderTexture();
+        auto& editor = EGGEngine::GetEditor();
 
         imgui.BeginDockspace();
 
-        imgui.BeginGameView();
+
         rt.BeginRender();
+
         SceneManager::GetInstance()->Draw();
         AxisIndicator::GetInstance()->Draw();
+
         rt.EndRender();
-        imgui.EndGameView(rt);
+
+        editor.Draw();
+
 
         SceneManager::GetInstance()->DrawImGui();
 

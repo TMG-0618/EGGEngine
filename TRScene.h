@@ -16,7 +16,8 @@ public:
 private:
     EGGEngine::Camera* camera_ = nullptr;
     EGGEngine::DebugCamera* debugCamera_ = nullptr;
-    EGGEngine::Model* modelPlayer_ = nullptr;
+	EGGEngine::Tetrahedron* tetrahedron_ = nullptr;
+	EGGEngine::WorldTransform tetraWorldTransform_;
     DirectionalLight light_;
     bool debugCameraActive_ = false;
 };

@@ -1,75 +1,65 @@
 #pragma once
 #include "EGGEngine/RenderTexture/RenderTexture.h"
+#include "externals/imgui/imgui.h"
 #include <d3d12.h>
 #include <wrl.h>
+#include <vector>
+#include <unordered_map>
 
 struct ImVec2;
+struct ImGui_ImplDX12_InitInfo;
 
 namespace EGGEngine {
 
-    /// <summary>
-    /// ImGui の初期化・フレーム管理・DockSpace・ゲームビューウィンドウを担うクラス。
-    ///
-    /// 使い方:
-    ///   // 初期化 (DirectXCommon::Initialize() の後に呼ぶ)
-    ///   imguiManager_.Initialize();
-    ///
-    ///   // 毎フレーム
-    ///   imguiManager_.NewFrame();
-    ///   imguiManager_.BeginDockspace();
-    ///   imguiManager_.BeginGameView();
-    ///   /* renderTexture.BeginRender() → シーン描画 → renderTexture.EndRender() */
-    ///   imguiManager_.EndGameView(renderTexture);
-    ///   /* 他の ImGui ウィンドウ */
-    ///   imguiManager_.EndDockspace();
-    ///   imguiManager_.Render();
-    ///
-    ///   // 終了 (DirectXCommon::Finalize() の前に呼ぶ)
-    ///   imguiManager_.Finalize();
-    /// </summary>
+    struct RegisteredTexture
+    {
+        uint32_t slot;
+
+        D3D12_CPU_DESCRIPTOR_HANDLE cpu{};
+
+        D3D12_GPU_DESCRIPTOR_HANDLE gpu{};
+    };
+
     class ImGuiManager {
     public:
         ImGuiManager() = default;
         ~ImGuiManager() = default;
 
-        /// <summary>ImGui を初期化する。DirectXCommon::Initialize() の後に呼ぶ。</summary>
         void Initialize();
-
-        /// <summary>ImGui の新フレームを開始する。毎フレーム最初に呼ぶ。</summary>
         void NewFrame();
-
-        /// <summary>全体の DockSpace を開始する。NewFrame() の後に呼ぶ。</summary>
         void BeginDockspace();
-
-        /// <summary>DockSpace を終了する。全ウィンドウの後に呼ぶ。</summary>
         void EndDockspace();
-
-        /// <summary>
-        /// ゲームビューウィンドウを開始する。
-        /// この関数の直後に renderTexture.BeginRender() → シーン描画 → renderTexture.EndRender() を呼ぶ。
-        /// </summary>
         void BeginGameView();
-
-        /// <summary>
-        /// ゲームビューウィンドウにテクスチャを表示して終了する。
-        /// RenderTexture::EndRender() の直後に呼ぶ。
-        /// </summary>
         void EndGameView(const RenderTexture& renderTexture);
-
-        /// <summary>ImGui の描画コマンドをコマンドリストに積む。毎フレーム最後に呼ぶ。</summary>
         void Render();
-
-        /// <summary>ImGui を終了する。DirectXCommon::Finalize() の前に呼ぶ。</summary>
         void Finalize();
 
+        ImTextureID RegisterTexture(
+            ID3D12Resource* resource,
+            const D3D12_SHADER_RESOURCE_VIEW_DESC& srvDesc);
+
+        void UnregisterTexture(ImTextureID texture);
+
     private:
+        // SRV ヒープ（ImGui専用）
         Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvHeap_;
+        uint32_t srvDescriptorSize_ = 0;
+        static const uint32_t kMaxSrvCount = 64;
+
+        // 空きスロット管理
+        std::vector<uint32_t> freeSrvSlots_;
+
+        // コールバック（ImGui_ImplDX12_InitInfo に渡す静的関数）
+        static void AllocSrv(ImGui_ImplDX12_InitInfo* info,
+            D3D12_CPU_DESCRIPTOR_HANDLE* out_cpu,
+            D3D12_GPU_DESCRIPTOR_HANDLE* out_gpu);
+        static void FreeSrv(ImGui_ImplDX12_InitInfo* info,
+            D3D12_CPU_DESCRIPTOR_HANDLE cpu,
+            D3D12_GPU_DESCRIPTOR_HANDLE gpu);
+
         bool dockspaceOpen_ = true;
 
-        // RenderTexture 用 SRV（ImGui専用ヒープのスロット1に固定）
-        D3D12_CPU_DESCRIPTOR_HANDLE renderTextureCpuHandle_ = {};
-        D3D12_GPU_DESCRIPTOR_HANDLE renderTextureGpuHandle_ = {};
-        uint32_t srvDescriptorSize_ = 0;
+        std::unordered_map<ImTextureID, RegisteredTexture> textures_;
     };
 
 } // namespace EGGEngine

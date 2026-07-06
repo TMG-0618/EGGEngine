@@ -230,7 +230,7 @@ namespace EGGEngine {
         const DirectionalLight& light)
     {
         assert(vertexData_ && "Initialize() を先に呼んでください");
-
+        OutputDebugStringA("Draw\n");
         // 光源更新
         *lightData_ = light;
 

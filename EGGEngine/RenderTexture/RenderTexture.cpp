@@ -1,13 +1,24 @@
 #include "RenderTexture.h"
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include <cassert>
+#include<format>
 
 namespace EGGEngine {
+
+    RenderTexture::~RenderTexture()
+    {
+        OutputDebugStringA("RenderTexture Destroy\n");
+    }
 
     void RenderTexture::Initialize(uint32_t width, uint32_t height)
     {
         width_ = width;
         height_ = height;
+        srvDesc_.Format = kFormat;
+        srvDesc_.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
+        srvDesc_.Shader4ComponentMapping =
+            D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
+        srvDesc_.Texture2D.MipLevels = 1;
         CreateResources();
     }
 
@@ -44,7 +55,11 @@ namespace EGGEngine {
         assert(SUCCEEDED(hr));
 
         // --- RTV (DirectXCommon の RTV ヒープからスロットを確保) ---
-        rtvHandle_ = dxc->AllocateRTV();
+        if (!rtvAllocated_)
+        {
+            rtvHandle_ = dxc->AllocateRTV();
+            rtvAllocated_ = true;
+        }
 
         D3D12_RENDER_TARGET_VIEW_DESC rtvDesc{};
         rtvDesc.Format = kFormat;
@@ -57,6 +72,7 @@ namespace EGGEngine {
 
     void RenderTexture::BeginRender()
     {
+
         auto* dxc = DirectXCommon::GetInstance();
         auto  cmd = dxc->GetCommandList();
 
@@ -90,6 +106,7 @@ namespace EGGEngine {
         vp.Width = static_cast<float>(width_);
         vp.Height = static_cast<float>(height_);
         vp.MaxDepth = 1.0f;
+
         cmd->RSSetViewports(1, &vp);
 
         D3D12_RECT scissor{};
@@ -100,7 +117,8 @@ namespace EGGEngine {
 
     void RenderTexture::EndRender()
     {
-        auto cmd = DirectXCommon::GetInstance()->GetCommandList();
+        auto* dxc = DirectXCommon::GetInstance();
+        auto  cmd = dxc->GetCommandList();
 
         // バリア: RenderTarget → SRV
         D3D12_RESOURCE_BARRIER barrier{};
@@ -109,6 +127,54 @@ namespace EGGEngine {
         barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
         barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
         cmd->ResourceBarrier(1, &barrier);
+
+        // バックバッファをRTVに戻す（ImGuiはバックバッファに描画するため必須）
+        UINT backBufferIndex = dxc->GetSwapChain()->GetCurrentBackBufferIndex();
+        D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = dxc->GetRTVHandle(backBufferIndex);
+        D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle = dxc->GetDSVHandle();
+        cmd->OMSetRenderTargets(1, &rtvHandle, false, &dsvHandle);
+
+        // ビューポートをフル解像度に戻す
+        D3D12_VIEWPORT vp{};
+        vp.Width = static_cast<float>(dxc->GetBackBufferWidth());
+        vp.Height = static_cast<float>(dxc->GetBackBufferHeight());
+        vp.MaxDepth = 1.0f;
+        cmd->RSSetViewports(1, &vp);
+
+        D3D12_RECT scissor{};
+        scissor.right = static_cast<LONG>(dxc->GetBackBufferWidth());
+        scissor.bottom = static_cast<LONG>(dxc->GetBackBufferHeight());
+        cmd->RSSetScissorRects(1, &scissor);
+    }
+
+    const D3D12_SHADER_RESOURCE_VIEW_DESC& RenderTexture::GetSRVDesc() const
+    {
+        return srvDesc_;
+    }
+
+    void RenderTexture::Resize(uint32_t width, uint32_t height)
+    {
+
+
+        if (width == width_ && height == height_)
+            return;
+        resource_.Reset();
+
+        width_ = width;
+        height_ = height;
+
+        CreateResources();
+
+        auto desc = resource_->GetDesc();
+    }
+
+    void RenderTexture::Finalize()
+    {
+        resource_.Reset();
+
+        rtvHandle_ = {};
+        rtvAllocated_ = false;
+        srvHandle_ = {};
     }
 
 } // namespace EGGEngine

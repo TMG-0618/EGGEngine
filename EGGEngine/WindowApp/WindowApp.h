@@ -31,6 +31,26 @@ public:
 	int32_t   GetWidth()     const { return width_; }
 	int32_t   GetHeight()    const { return height_; }
 
+	static WindowApp* GetInstance();
+
+	void SetSize(uint32_t width, uint32_t height)
+	{
+		OutputDebugStringA("WM_SIZE\n");
+		width_ = width;
+		height_ = height;
+		resized_ = true;
+	}
+
+	bool IsResized() const
+	{
+		return resized_;
+	}
+
+	void ResetResized()
+	{
+		resized_ = false;
+	}
+
 private:
 	static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
@@ -38,4 +58,6 @@ private:
 	HWND     hwnd_ = nullptr;
 	int32_t  width_ = 0;
 	int32_t  height_ = 0;
+	static WindowApp* instance_;
+	bool resized_ = false;
 };
