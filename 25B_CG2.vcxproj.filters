@@ -79,9 +79,6 @@
     <Filter Include="EGGEngine\Posteffect">
       <UniqueIdentifier>{ec3b7dfd-2b54-43d5-9d77-6972033e5371}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Game\Scene\SceneManager">
-      <UniqueIdentifier>{36e296b2-d2b7-4aae-a038-9eb4736ee8c5}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Game\Scene\GameScene">
       <UniqueIdentifier>{dc60652b-1b59-4687-9aed-aa8d4ad5bd47}</UniqueIdentifier>
     </Filter>
@@ -120,6 +117,21 @@
     </Filter>
     <Filter Include="EGGEngine\DirectXCommon\DescriptorManager">
       <UniqueIdentifier>{2a74a9d7-442c-4d9b-86a3-2b0c19983b89}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Renderer">
+      <UniqueIdentifier>{4728b627-400a-4762-b7f2-e065681eae2f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\FullScreenQuad">
+      <UniqueIdentifier>{f78c9ae0-7dcf-43db-82d2-7c7459f90d68}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\GraphicsPipeline">
+      <UniqueIdentifier>{b883a895-e346-4abf-ab8c-a542a02e5fd8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\SceneManager">
+      <UniqueIdentifier>{36e296b2-d2b7-4aae-a038-9eb4736ee8c5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ImGuizmo">
+      <UniqueIdentifier>{3a9ca06d-93d0-4b6e-af14-ccf3dc898121}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -199,12 +211,6 @@
       <Filter>EGGEngine\Core</Filter>
     </ClCompile>
     <ClCompile Include="main.cpp" />
-    <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp">
-      <Filter>EGGEngine\Posteffect</Filter>
-    </ClCompile>
-    <ClCompile Include="SceneManager.cpp">
-      <Filter>Game\Scene\SceneManager</Filter>
-    </ClCompile>
     <ClCompile Include="GameScene.cpp">
       <Filter>Game\Scene\GameScene</Filter>
     </ClCompile>
@@ -244,6 +250,33 @@
     <ClCompile Include="EGGEngine\DirectXCommon\Descriptor\DescriptorManager.cpp">
       <Filter>EGGEngine\DirectXCommon\DescriptorManager</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\DirectXCommon\Descriptor\RTVManager.cpp">
+      <Filter>EGGEngine\DirectXCommon\DescriptorManager</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Renderer\Renderer.cpp">
+      <Filter>EGGEngine\Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\FullScreenQuad\FullScreenQuad.cpp">
+      <Filter>EGGEngine\FullScreenQuad</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\GraphicsPipeline\GraphicsPipeline.cpp">
+      <Filter>EGGEngine\GraphicsPipeline</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\SceneManager\SceneManager.cpp">
+      <Filter>EGGEngine\SceneManager</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow.cpp">
+      <Filter>EGGEngine\Editor\Windows</Filter>
+    </ClCompile>
+    <ClCompile Include="externals\ImGuizmo\ImCurveEdit.cpp">
+      <Filter>ImGuizmo</Filter>
+    </ClCompile>
+    <ClCompile Include="externals\ImGuizmo\ImGuizmo.cpp">
+      <Filter>ImGuizmo</Filter>
+    </ClCompile>
+    <ClCompile Include="externals\ImGuizmo\ImSequencer.cpp">
+      <Filter>ImGuizmo</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="EGGEngine\Shader\Object3d.PS.hlsl">
@@ -256,6 +289,12 @@
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
     <FxCompile Include="EGGEngine\Shader\Blur.VS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\FullScreenQuad.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\FullScreenQuad.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
   </ItemGroup>
@@ -341,15 +380,6 @@
     <ClInclude Include="EGGEngine\Core\MyEnginetypes.h">
       <Filter>EGGEngine\Core</Filter>
     </ClInclude>
-    <ClInclude Include="EGGEngine\PostEffect\PostEffect.h">
-      <Filter>EGGEngine\Posteffect</Filter>
-    </ClInclude>
-    <ClInclude Include="SceneManager.h">
-      <Filter>Game\Scene\SceneManager</Filter>
-    </ClInclude>
-    <ClInclude Include="IScene.h">
-      <Filter>Game\Scene</Filter>
-    </ClInclude>
     <ClInclude Include="GameScene.h">
       <Filter>Game\Scene\GameScene</Filter>
     </ClInclude>
@@ -394,6 +424,36 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\DirectXCommon\Descriptor\DescriptorManager.h">
       <Filter>EGGEngine\DirectXCommon\DescriptorManager</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\DirectXCommon\Descriptor\RTVManager.h">
+      <Filter>EGGEngine\DirectXCommon\DescriptorManager</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Renderer\Renderer.h">
+      <Filter>EGGEngine\Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\FullScreenQuad\FullScreenQuad.h">
+      <Filter>EGGEngine\FullScreenQuad</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\GraphicsPipeline\GraphicsPipeline.h">
+      <Filter>EGGEngine\GraphicsPipeline</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\SceneManager\IScene.h">
+      <Filter>EGGEngine\SceneManager</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\SceneManager\SceneManager.h">
+      <Filter>EGGEngine\SceneManager</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow.h">
+      <Filter>EGGEngine\Editor\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="externals\ImGuizmo\ImCurveEdit.h">
+      <Filter>ImGuizmo</Filter>
+    </ClInclude>
+    <ClInclude Include="externals\ImGuizmo\ImGuizmo.h">
+      <Filter>ImGuizmo</Filter>
+    </ClInclude>
+    <ClInclude Include="externals\ImGuizmo\ImSequencer.h">
+      <Filter>ImGuizmo</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -14,9 +14,15 @@ namespace EGGEngine
 
         void Draw() override;
 
+        bool IsHovered() const { return isHovered_; }
+        bool IsFocused() const { return isFocused_; }
+
     private:
 
         ImTextureID textureID_{};
+
+        bool isHovered_ = false;
+        bool isFocused_ = false;
 
     };
 

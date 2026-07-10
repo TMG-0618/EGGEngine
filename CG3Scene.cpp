@@ -1,5 +1,4 @@
 #include "CG3Scene.h"
-#include"SceneManager.h"
 using namespace EGGEngine;
 
 CG3Scene::~CG3Scene() {
@@ -52,14 +51,7 @@ void CG3Scene::Update() {
 
 	}
 
-#ifdef USE_IMGUI
-	ImGui::Begin("Light");
-	ImGui::DragFloat3("Direction", &light_.direction.x, 0.01f, -1.0f, 1.0f);
-	light_.direction = Vector3::Normalize(light_.direction);
-	ImGui::ColorEdit4("Color", &light_.color.x);
-	ImGui::DragFloat("Intensity", &light_.intensity, 0.01f, 0.0f, 10.0f);
-	ImGui::End();
-#endif
+
 
 #endif
 
@@ -73,6 +65,15 @@ void CG3Scene::Draw() {
 }
 
 void CG3Scene::DrawImGui() {
+
+#ifdef USE_IMGUI
+	ImGui::Begin("Light");
+	ImGui::DragFloat3("Direction", &light_.direction.x, 0.01f, -1.0f, 1.0f);
+	light_.direction = Vector3::Normalize(light_.direction);
+	ImGui::ColorEdit4("Color", &light_.color.x);
+	ImGui::DragFloat("Intensity", &light_.intensity, 0.01f, 0.0f, 10.0f);
+	ImGui::End();
+#endif
 }
 
 void CG3Scene::Finalize() {}

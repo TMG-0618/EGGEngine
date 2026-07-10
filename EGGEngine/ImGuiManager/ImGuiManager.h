@@ -22,6 +22,12 @@ namespace EGGEngine {
 
     class ImGuiManager {
     public:
+
+        static ImGuiManager* GetInstance() {
+            static ImGuiManager instance;
+            return &instance;
+        }
+
         ImGuiManager() = default;
         ~ImGuiManager() = default;
 

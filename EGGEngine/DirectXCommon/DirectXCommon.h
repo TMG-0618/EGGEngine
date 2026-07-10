@@ -9,6 +9,9 @@
 #include <DXCAPI.H>
 #include "DirectXTex.h"
 #include "d3dx12.h"
+#include "Descriptor/DescriptorManager.h"
+#include "Descriptor/SRVManager.h"
+#include "Descriptor/RTVManager.h"
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "dxguid.lib")
@@ -98,11 +101,11 @@ public:
 	/// ディスクリプタハンドル取得
 	/// -----------------------------------------------
 	D3D12_CPU_DESCRIPTOR_HANDLE GetCPUDescriptorHandle(
-		const Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>& heap,
+		ID3D12DescriptorHeap* heap,
 		uint32_t descriptorSize, uint32_t index);
 
 	D3D12_GPU_DESCRIPTOR_HANDLE GetGPUDescriptorHandle(
-		const Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>& heap,
+		ID3D12DescriptorHeap* heap,
 		uint32_t descriptorSize, uint32_t index);
 
 	/// -----------------------------------------------
@@ -110,21 +113,25 @@ public:
 	/// -----------------------------------------------
 	Microsoft::WRL::ComPtr<ID3D12Device>              GetDevice()                          const { return device_; }
 	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> GetCommandList()                     const { return commandList_; }
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>      GetSRVHeap()                         const { return srvDescriptorHeap_; }
+	ID3D12DescriptorHeap* GetSRVHeap() const;
+	ID3D12DescriptorHeap* GetRTVHeap() const;
+	ID3D12DescriptorHeap* GetDSVHeap() const;
 	Microsoft::WRL::ComPtr<ID3D12RootSignature>       GetRootSignature()                   const { return rootSignature_; }
 	Microsoft::WRL::ComPtr<ID3D12PipelineState>       GetPipelineState()                   const { return graphicsPipelineState_; }
 	Microsoft::WRL::ComPtr<IDXGISwapChain4>           GetSwapChain()                       const { return swapChain_; }
 	Microsoft::WRL::ComPtr<ID3D12Resource>            GetSwapChainResource(uint32_t index) const { return swapChainResources_[index]; }
 	D3D12_CPU_DESCRIPTOR_HANDLE                       GetRTVHandle(uint32_t index)          const { return rtvHandles_[index]; }
-	uint32_t                                          GetDescriptorSizeSRV()               const { return descriptorSizeSRV_; }
+	uint32_t GetDescriptorSizeSRV() const { return descriptorManager_.GetSRVDescriptorSize(); }
+	uint32_t GetDescriptorSizeRTV() const { return descriptorManager_.GetRTVDescriptorSize(); }
+	uint32_t GetDescriptorSizeDSV() const { return descriptorManager_.GetDSVDescriptorSize(); }
 	uint32_t GetBackBufferWidth()  const { return swapChainDesc_.Width; }
 	uint32_t GetBackBufferHeight() const { return swapChainDesc_.Height; }
 	Microsoft::WRL::ComPtr<ID3D12CommandQueue> GetCommandQueue() const { return commandQueue_; }
 	HWND GetHwnd() const;
-/// <summary>
-/// RTV ヒープから次の空きスロットの CPU ハンドルを返す。
-/// PostEffect のオフスクリーン RTV 登録に使う。
-/// </summary>
+	/// <summary>
+	/// RTV ヒープから次の空きスロットの CPU ハンドルを返す。
+	/// PostEffect のオフスクリーン RTV 登録に使う。
+	/// </summary>
 	D3D12_CPU_DESCRIPTOR_HANDLE AllocateRTV();
 
 	/// <summary>
@@ -149,6 +156,8 @@ private:
 	/// <summary>シングルトンのためコンストラクタを非公開にする</summary>
 	DirectXCommon() = default;
 	~DirectXCommon() = default;
+
+	void SetNameResource();
 
 	void InitializeDevice();
 	void InitializeCommand();
@@ -190,19 +199,6 @@ private:
 	Microsoft::WRL::ComPtr<IDxcCompiler3>     dxcCompiler_;
 	Microsoft::WRL::ComPtr<IDxcIncludeHandler> includeHandler_;
 
-	// ディスクリプタヒープ
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> rtvDescriptorHeap_;
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvDescriptorHeap_;
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> dsvDescriptorHeap_;
-
-	// ディスクリプタサイズ
-	uint32_t descriptorSizeSRV_ = 0;
-	uint32_t descriptorSizeRTV_ = 0;
-	uint32_t descriptorSizeDSV_ = 0;
-
-	// SRVの次の空きインデックス (0番はImGui用として予約)
-	uint32_t srvIndexNext_ = 1;
-
 	// 深度ステンシル
 	Microsoft::WRL::ComPtr<ID3D12Resource> depthStencilResource_;
 
@@ -213,6 +209,7 @@ private:
 	// RTVフォーマット (ImGui初期化用に保持)
 	DXGI_FORMAT rtvFormat_ = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 
-	// RTV ヒープの次の空きインデックス (0,1 はスワップチェーン用)
-	uint32_t rtvIndexNext_ = 2;
+	DescriptorManager descriptorManager_;
+	SRVManager        srvManager_;
+	RTVManager        rtvManager_;
 };

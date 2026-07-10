@@ -3,6 +3,7 @@
 #include "externals/imgui/imgui.h"
 #include "externals/imgui/imgui_impl_dx12.h"
 #include "externals/imgui/imgui_impl_win32.h"
+#include"externals/ImGuizmo/ImGuizmo.h"
 #include <cassert>
 
 namespace EGGEngine {
@@ -65,6 +66,8 @@ namespace EGGEngine {
 		io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 		// io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
+		io.Fonts->AddFontFromFileTTF("C:/Windows/Fonts/msgothic.ttc", 12.0f, nullptr, io.Fonts->GetGlyphRangesJapanese());
+		io.ConfigWindowsMoveFromTitleBarOnly = true; 
 		ImGui::StyleColorsDark();
 
 		ImGuiStyle& style = ImGui::GetStyle();
@@ -88,6 +91,9 @@ namespace EGGEngine {
 		ImGui_ImplDX12_Init(&initInfo);
 
 		io.Fonts->Build();
+
+		assert(srvHeap_);
+
 #endif
 	}
 
@@ -97,7 +103,7 @@ namespace EGGEngine {
 		ImGui_ImplDX12_NewFrame();
 		ImGui_ImplWin32_NewFrame();
 		ImGui::NewFrame();
-
+		ImGuizmo::BeginFrame();
 #endif
 	}
 
@@ -155,6 +161,9 @@ namespace EGGEngine {
 
 	void ImGuiManager::Render()
 	{
+		printf("%p\n", this);
+		printf("%p\n", srvHeap_.Get());
+
 #ifdef _DEBUG
 		ImGui::Render();
 
@@ -192,6 +201,7 @@ namespace EGGEngine {
 		ID3D12Resource* resource,
 		const D3D12_SHADER_RESOURCE_VIEW_DESC& srvDesc)
 	{
+#ifdef _DEBUG
 		assert(resource);
 
 		assert(!freeSrvSlots_.empty());
@@ -225,10 +235,14 @@ namespace EGGEngine {
 		};
 
 		return id;
+#else
+		return 0;
+#endif
 	}
 
 	void ImGuiManager::UnregisterTexture(ImTextureID texture)
 	{
+#ifdef _DEBUG
 		auto it = textures_.find(texture);
 
 		if (it == textures_.end())
@@ -237,6 +251,7 @@ namespace EGGEngine {
 		freeSrvSlots_.push_back(it->second.slot);
 
 		textures_.erase(it);
+#endif
 	}
 
 } // namespace EGGEngine

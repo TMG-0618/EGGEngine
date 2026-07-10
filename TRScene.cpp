@@ -1,5 +1,4 @@
 #include "TRScene.h"
-#include"SceneManager.h"
 #include<format>
 using namespace EGGEngine;
 
@@ -7,7 +6,7 @@ TRScene::~TRScene() {
 
 	delete camera_;
 	delete debugCamera_;
-
+	delete tetrahedron_;
 }
 
 void TRScene::Initialize() {

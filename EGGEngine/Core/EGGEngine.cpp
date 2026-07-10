@@ -9,8 +9,7 @@
 
 WindowApp              window_;
 EGGEngine::ImGuiManager  imguiManager_;
-EGGEngine::RenderTexture renderTexture_;
-EGGEngine::Editor editor_;
+EGGEngine::Renderer renderer_;
 
 // ============================================================
 // クラッシュダンプ出力 (エンジン内部に隠蔽)
@@ -57,12 +56,17 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 	// ImGui（DirectXCommon の後）
 	imguiManager_.Initialize();
 
-	// RenderTexture（ゲーム画面サイズ）
-	renderTexture_.Initialize(
+	// Renderer
+	renderer_.Initialize(
 		DirectXCommon::GetInstance()->GetBackBufferWidth(),
-		DirectXCommon::GetInstance()->GetBackBufferHeight());
+		DirectXCommon::GetInstance()->GetBackBufferHeight(),
+		Editor::GetInstance(),
+		&imguiManager_);
 
-	editor_.Initialize(imguiManager_, renderTexture_);
+	// Editor
+	Editor::GetInstance()->Initialize(
+		imguiManager_,
+		renderer_.GetSceneTexture());
 }
 
 bool EGGEngine::Update()
@@ -73,7 +77,6 @@ bool EGGEngine::Update()
 	}
 
 	Input::GetInstance()->Update();
-	imguiManager_.NewFrame();
 	AxisIndicator::GetInstance()->Update();
 
 	auto* window = WindowApp::GetInstance();
@@ -88,7 +91,7 @@ bool EGGEngine::Update()
 			window->GetWidth(),
 			window->GetHeight());
 
-		editor_.OnRenderTextureResized();
+		Editor::GetInstance()->OnRenderTextureResized();
 
 		window->ResetResized();
 	}
@@ -96,10 +99,37 @@ bool EGGEngine::Update()
 	return false;
 }
 
+void EGGEngine::Run()
+{
+	SceneManager::GetInstance()->Update();
+
+	renderer_.BeginFrame();
+
+	SceneManager::GetInstance()->Draw();
+
+	renderer_.EndFrame();
+
+#ifdef _DEBUG
+
+	Editor::GetInstance()->Begin();
+
+	SceneManager::GetInstance()->DrawImGui();
+
+	Editor::GetInstance()->End();
+
+#else
+
+	renderer_.Composite();
+
+#endif
+
+	renderer_.Present();
+}
+
 void EGGEngine::Finalize() {
 	AxisIndicator::GetInstance()->Finalize();
 	imguiManager_.Finalize();  // DirectXCommon::Finalize() より前
-	renderTexture_.Finalize();
+	renderer_.Finalize();
 	Model::StaticFinalize();
 	DirectXCommon::GetInstance()->Finalize();
 	window_.Finalize();
@@ -107,5 +137,5 @@ void EGGEngine::Finalize() {
 }
 
 EGGEngine::ImGuiManager& EGGEngine::GetImGuiManager() { return imguiManager_; }
-EGGEngine::RenderTexture& EGGEngine::GetRenderTexture() { return renderTexture_; }
-EGGEngine::Editor& EGGEngine::GetEditor(){return editor_;}
+EGGEngine::RenderTexture& EGGEngine::GetRenderTexture() { return renderer_.GetSceneTexture(); }
+EGGEngine::Editor& EGGEngine::GetEditor(){return *Editor::GetInstance();}

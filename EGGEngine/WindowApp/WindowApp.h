@@ -35,7 +35,6 @@ public:
 
 	void SetSize(uint32_t width, uint32_t height)
 	{
-		OutputDebugStringA("WM_SIZE\n");
 		width_ = width;
 		height_ = height;
 		resized_ = true;

@@ -7,33 +7,48 @@
 
 namespace EGGEngine
 {
+class EditorWindow;
+class GameViewWindow;
 
-    class EditorWindow;
-    class GameViewWindow;
 
-    class Editor
-    {
-    public:
-        void Initialize(
-            ImGuiManager& imgui,
-            RenderTexture& renderTexture);
+	class Editor
+	{
+	public:
 
-        void Draw();
+		~Editor();
 
-        void OnRenderTextureResized();
+		static Editor* GetInstance();
 
-    private:
-        void RegisterGameTexture();
-        void ReleaseGameTexture();
+		Editor(const Editor&) = delete;
+		Editor& operator=(const Editor&) = delete;
 
-    private:
-        ImGuiManager* imgui_ = nullptr;
-        RenderTexture* renderTexture_ = nullptr;
+		void Initialize(
+			ImGuiManager& imgui,
+			RenderTexture& renderTexture);
 
-        GameViewWindow* gameViewWindow_ = nullptr;
+		void Draw();
 
-        ImTextureID gameTextureID_ = 0;
+		void OnRenderTextureResized();
 
-        std::vector<std::unique_ptr<EditorWindow>> windows_;
-    };
+		void Begin();
+		void End();
+
+		bool IsGameViewActive() const;
+
+	private:
+		void RegisterGameTexture();
+		void ReleaseGameTexture();
+
+	private:
+
+		Editor() = default;
+		ImGuiManager* imgui_ = nullptr;
+		RenderTexture* renderTexture_ = nullptr;
+
+		GameViewWindow* gameViewWindow_ = nullptr;
+
+		ImTextureID gameTextureID_ = 0;
+
+		std::vector<std::unique_ptr<EditorWindow>> windows_;
+	};
 }

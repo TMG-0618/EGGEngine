@@ -1,5 +1,4 @@
 #include "GameScene.h"
-#include"SceneManager.h"
 using namespace EGGEngine;
 
 GameScene::~GameScene() {
@@ -59,14 +58,6 @@ void GameScene::Update() {
 		camera_->TransferMatrix();
 	}
 
-#ifdef USE_IMGUI
-	ImGui::Begin("Light");
-	ImGui::DragFloat3("Direction", &light_.direction.x, 0.01f, -1.0f, 1.0f);
-	light_.direction = Vector3::Normalize(light_.direction);
-	ImGui::ColorEdit4("Color", &light_.color.x);
-	ImGui::DragFloat("Intensity", &light_.intensity, 0.01f, 0.0f, 10.0f);
-	ImGui::End();
-#endif
 
 #endif
 
@@ -84,9 +75,13 @@ void GameScene::DrawImGui() {
 
 #ifdef USE_IMGUI
 
-	//ImGui::Begin("Test");
-	//ImGui::Text("Hello");
-	//ImGui::End();
+	ImGui::Begin("Light");
+	ImGui::DragFloat3("Direction", &light_.direction.x, 0.01f, -1.0f, 1.0f);
+	light_.direction = Vector3::Normalize(light_.direction);
+	ImGui::ColorEdit4("Color", &light_.color.x);
+	ImGui::DragFloat("Intensity", &light_.intensity, 0.01f, 0.0f, 10.0f);
+	ImGui::End();
+
 
 #endif
 

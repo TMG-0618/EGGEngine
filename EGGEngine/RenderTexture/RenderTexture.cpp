@@ -7,7 +7,7 @@ namespace EGGEngine {
 
     RenderTexture::~RenderTexture()
     {
-        OutputDebugStringA("RenderTexture Destroy\n");
+
     }
 
     void RenderTexture::Initialize(uint32_t width, uint32_t height)
@@ -20,6 +20,7 @@ namespace EGGEngine {
             D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
         srvDesc_.Texture2D.MipLevels = 1;
         CreateResources();
+		resource_->SetName(std::format(L"RenderTexture {}x{}", width_, height_).c_str());
     }
 
     void RenderTexture::CreateResources()
@@ -53,6 +54,7 @@ namespace EGGEngine {
             D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,  // 初期状態はSRV
             &clearValue, IID_PPV_ARGS(&resource_));
         assert(SUCCEEDED(hr));
+		resource_->SetName(L"RenderTextureResource");
 
         // --- RTV (DirectXCommon の RTV ヒープからスロットを確保) ---
         if (!rtvAllocated_)
@@ -72,6 +74,8 @@ namespace EGGEngine {
 
     void RenderTexture::BeginRender()
     {
+
+        assert(resource_);
 
         auto* dxc = DirectXCommon::GetInstance();
         auto  cmd = dxc->GetCommandList();
@@ -93,7 +97,7 @@ namespace EGGEngine {
 
         // SRVヒープを通常ヒープに戻す（ImGuiが専用ヒープに切り替えている場合があるため）
         auto srvHeap = dxc->GetSRVHeap();
-        ID3D12DescriptorHeap* heaps[] = { srvHeap.Get() };
+        ID3D12DescriptorHeap* heaps[] = { srvHeap };
         cmd->SetDescriptorHeaps(1, heaps);
 
         // パイプラインとルートシグネチャを通常描画用に戻す

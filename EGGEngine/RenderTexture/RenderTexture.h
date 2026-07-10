@@ -42,6 +42,8 @@ namespace EGGEngine {
 		/// </summary>
 		void EndRender();
 
+		void Present();
+
 		/// <summary>ImGui::Image() に渡す GPU ハンドルを返す</summary>
 		D3D12_GPU_DESCRIPTOR_HANDLE GetSRVHandle() const { return srvHandle_; }
 
@@ -58,6 +60,7 @@ namespace EGGEngine {
 		void CreateResources();
 
 		Microsoft::WRL::ComPtr<ID3D12Resource> resource_;
+
 		D3D12_CPU_DESCRIPTOR_HANDLE            rtvHandle_ = {};
 		D3D12_GPU_DESCRIPTOR_HANDLE            srvHandle_ = {};
 		D3D12_SHADER_RESOURCE_VIEW_DESC        srvDesc_{};

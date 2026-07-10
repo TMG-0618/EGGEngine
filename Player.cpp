@@ -24,16 +24,6 @@ void Player::Initialize(Model* model, uint32_t textureHandle) {
 
 void Player::Update() {
 
-#ifdef _DEBUG
-
-	ImGui::Begin("debug window");
-
-	ImGui::SliderFloat3("player translate", &worldTransform_.translate_.x,-100.0f,100.0f);
-
-	ImGui::End();
-
-#endif
-
 	Rotate();
 
 	Move();

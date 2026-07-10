@@ -16,6 +16,9 @@ namespace EGGEngine
 #ifdef USE_IMGUI
         ImGui::Begin("Game View");
 
+        isHovered_ = ImGui::IsWindowHovered();
+        isFocused_ = ImGui::IsWindowFocused();
+
         if (textureID_ != 0)
         {
             ImVec2 size = ImGui::GetContentRegionAvail();

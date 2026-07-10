@@ -12,6 +12,7 @@ namespace EGGEngine {
 
     void WorldTransform::CreateConstBuffer() {
         constBuffer_ = DirectXCommon::GetInstance()->CreateBufferResource(sizeof(ConstBufferDataWorldTransform));
+        constBuffer_->SetName(L"WorldTransformConstBuffer");
     }
 
     void WorldTransform::Map() {

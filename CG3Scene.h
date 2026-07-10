@@ -1,6 +1,5 @@
 #pragma once
 #include "EGGEngine/Core/EGGEngine.h"
-#include "IScene.h"
 
 class CG3Scene : public IScene {
 public:

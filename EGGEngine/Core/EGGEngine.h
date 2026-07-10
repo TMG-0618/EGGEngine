@@ -13,7 +13,6 @@
 #include "EGGEngine/Triangle/Triangle.h"
 #include "EGGEngine/Tetrahedron/Tetrahedron.h"
 #include "EGGEngine/Sprite/Sprite.h"
-#include "EGGEngine/PostEffect/PostEffect.h"
 #include "EGGEngine/TextureManager/TextureManager.h"
 #include "EGGEngine/AxisIndicator/AxisIndicator.h"
 #include "EGGEngine/ImGuiManager/ImGuiManager.h"
@@ -21,6 +20,9 @@
 #include "EGGEngine/Editor/Editor.h"
 #include "EGGEngine/Editor/EditorWindow.h"
 #include "EGGEngine/Editor/Windows/GameViewWindow.h"
+#include"EGGEngine/Renderer/Renderer.h"
+#include"EGGEngine/SceneManager/SceneManager.h"
+#include"EGGEngine/SceneManager/IScene.h"
 
 namespace EGGEngine {
 
@@ -34,6 +36,8 @@ namespace EGGEngine {
 	/// アプリ終了要求があれば true を返す。
 	/// </summary>
 	bool Update();
+
+	void Run();
 
 	/// <summary>全サブシステムを終了する</summary>
 	void Finalize();

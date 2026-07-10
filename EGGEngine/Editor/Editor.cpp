@@ -2,9 +2,19 @@
 
 #include "EditorWindow.h"
 #include "EGGEngine/Editor/Windows/GameViewWindow.h"
+#include "EGGEngine/Editor/Windows/CharacterEditorWindow.h"
 
 namespace EGGEngine
 {
+
+
+    Editor::~Editor() = default;
+
+    Editor* Editor::GetInstance() {
+        static Editor instance;
+        return &instance;
+    }
+
 
     void Editor::Initialize(
         ImGuiManager& imgui,
@@ -20,6 +30,8 @@ namespace EGGEngine
         RegisterGameTexture();
 
         windows_.push_back(std::move(gameView));
+
+        windows_.push_back(std::make_unique<CharacterEditorWindow>());
     }
 
     void Editor::Draw()
@@ -56,5 +68,32 @@ namespace EGGEngine
         imgui_->UnregisterTexture(gameTextureID_);
 
         gameTextureID_ = 0;
+    }
+
+    void Editor::Begin()
+    {
+#ifdef _DEBUG
+
+        imgui_->NewFrame();
+
+        imgui_->BeginDockspace();
+
+#endif
+    }
+
+    void Editor::End()
+    {
+#ifdef _DEBUG
+
+        Draw();
+
+        imgui_->EndDockspace();
+
+        imgui_->Render();
+#endif
+    }
+
+    bool Editor::IsGameViewActive() const {
+        return gameViewWindow_ && gameViewWindow_->IsHovered() && gameViewWindow_->IsFocused();
     }
 }
