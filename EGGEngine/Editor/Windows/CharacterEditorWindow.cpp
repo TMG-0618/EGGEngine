@@ -96,6 +96,7 @@ namespace EGGEngine
 
             if (ImGui::Button("追加"))
             {
+                PushUndo();
                 ActionData a;
                 a.name = std::string(patterns[patternIdx]) + "_技" + std::to_string(actions_.size());
                 a.pattern = static_cast<ActionData::InputPattern>(patternIdx);
@@ -148,16 +149,46 @@ namespace EGGEngine
         ImVec2 bodyMax = ImVec2(charOrigin.x + bodyBox.w, charOrigin.y + bodyBox.h);
         dl->AddRectFilled(bodyMin, bodyMax, bodyCol);
 
+        if (action.projectile.enabled)
+        {
+            HitboxRect& box = action.projectile.box;
+
+            ImVec2 pMin(
+                charOrigin.x + box.x,
+                charOrigin.y + box.y);
+
+            ImVec2 pMax(
+                pMin.x + box.w,
+                pMin.y + box.h);
+
+            bool selected = IsSelected({ BoxKind::Projectile, 0 });
+
+            ImU32 col = selected
+                ? IM_COL32(255, 255, 0, 180)
+                : IM_COL32(255, 255, 0, 120);
+
+            dl->AddRectFilled(pMin, pMax, col);
+        }
+
         // ---- ボタン類 ----
         ImGui::SetCursorScreenPos(ImVec2(origin.x + 4, origin.y + size.y - 28));
         if (ImGui::Button("攻撃側ヒットボックス追加"))
+        {
+            PushUndo();
             action.attackBoxKeyframes.push_back({ HitboxKeyframe{0, HitboxRect{}} });
+        }
         ImGui::SameLine();
         if (ImGui::Button("やられ側ヒットボックス追加"))
+        {
+            PushUndo();
             action.hurtBoxKeyframes.push_back({ HitboxKeyframe{0, HitboxRect{0,0,bodyBox.w,bodyBox.h}} });
+        }
         ImGui::SameLine();
         if (ImGui::Button("弾発射追加"))
+        {
+            PushUndo();
             action.projectile.enabled = true;
+        }
 
         ImGuiIO& io = ImGui::GetIO();
         bool gizmoBusy = ImGuizmo::IsOver() || ImGuizmo::IsUsing();
@@ -187,6 +218,9 @@ namespace EGGEngine
             }
         }
 
+
+        bool hitSomething = false;
+
         // ---- 攻撃側ヒットボックス描画・選択（複数選択時はここではドラッグ開始のみ判定） ----
         int attackIdx = 0;
         for (auto& kfs : action.attackBoxKeyframes)
@@ -202,11 +236,39 @@ namespace EGGEngine
             ImVec2 rMax(charOrigin.x + box.x + box.w, charOrigin.y + box.y + box.h);
             dl->AddRectFilled(rMin, rMax, col);
 
-            if (canSelect && !clickedInsideSelection && HitTestBox(mousePos, rMin, rMax))
+            if (canSelect &&
+                !clickedInsideSelection &&
+                HitTestBox(mousePos, rMin, rMax))
+            {
                 ToggleSelect(ref, io.KeyCtrl);
+                hitSomething = true;
+            }
 
             attackIdx++;
         }
+
+        if (action.projectile.enabled)
+        {
+            HitboxRect& box = action.projectile.box;
+
+            ImVec2 rMin(
+                charOrigin.x + box.x,
+                charOrigin.y + box.y);
+
+            ImVec2 rMax(
+                rMin.x + box.w,
+                rMin.y + box.h);
+
+            if (canSelect &&
+                !clickedInsideSelection &&
+                !hitSomething &&
+                HitTestBox(mousePos, rMin, rMax))
+            {
+                ToggleSelect({ BoxKind::Projectile, 0 }, io.KeyCtrl);
+                hitSomething = true;
+            }
+        }
+
 
         // ---- やられ側ヒットボックス描画・選択 ----
         int hurtIdx = 0;
@@ -223,28 +285,56 @@ namespace EGGEngine
             ImVec2 rMax(charOrigin.x + box.x + box.w, charOrigin.y + box.y + box.h);
             dl->AddRectFilled(rMin, rMax, col);
 
-            if (canSelect && !clickedInsideSelection && HitTestBox(mousePos, rMin, rMax))
+            if (canSelect &&
+                !clickedInsideSelection &&
+                !hitSomething &&
+                HitTestBox(mousePos, rMin, rMax))
+            {
                 ToggleSelect(ref, io.KeyCtrl);
+                hitSomething = true;
+            }
 
             hurtIdx++;
         }
 
         // ---- 本体のクリック選択（他のボックスより手前判定にしたくないので最後に判定） ----
-        if (canSelect && !clickedInsideSelection && HitTestBox(mousePos, bodyMin, bodyMax))
-            ToggleSelect(BoxRef{ BoxKind::Body, 0 }, io.KeyCtrl);
+        if (canSelect &&
+            !clickedInsideSelection &&
+            !hitSomething &&
+            HitTestBox(mousePos, bodyMin, bodyMax))
+        {
+            ToggleSelect(BoxRef{ BoxKind::Body,0 }, io.KeyCtrl);
+        }
 
         // ---- 弾パラメータ調整UI ----
         if (action.projectile.enabled)
         {
             ImGui::Text("弾速: %.1f", action.projectile.speed);
             ImGui::SliderFloat("弾速##proj", &action.projectile.speed, 0.0f, 50.0f);
-            ImGui::SliderFloat2("射出位置(オフセット)##proj", &action.projectile.spawnOffsetX, -100.0f, 100.0f);
-            ImGui::SliderFloat2("サイズ##proj", &action.projectile.sizeW, 1.0f, 100.0f);
+            ImGui::SliderFloat2("射出位置(オフセット)##proj", &action.projectile.box.x, -100.0f, 100.0f);
+            ImGui::SliderFloat2("サイズ##proj", &action.projectile.box.w, 1.0f, 100.0f);
             ImGui::SliderInt("弾強度##proj", &action.projectile.strength, 0, 10);
             ImGui::SliderInt("ヒット回数##proj", &action.projectile.hitCount, 1, 10);
         }
 
         HandleCopyPaste(action);
+
+        // Ctrl + Z
+        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z))
+        {
+            Undo();
+        }
+
+        if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Y))
+        {
+            Redo();
+        }
+
+        if (ImGui::IsKeyPressed(ImGuiKey_Delete))
+        {
+            PushUndo();
+            DeleteSelectedBoxes(action);
+        }
 
         // ---- 選択数に応じて操作方法を分岐 ----
         if (selectedBoxes_.size() == 1)
@@ -291,6 +381,15 @@ namespace EGGEngine
                     ? ImGuizmo::TRANSLATE
                     : (ImGuizmo::OPERATION)(ImGuizmo::TRANSLATE | ImGuizmo::SCALE_X | ImGuizmo::SCALE_Y);
 
+                bool usingNow = ImGuizmo::IsUsing();
+
+                if (usingNow && !wasUsingLastFrame_)
+                {
+                    PushUndo();
+                }
+
+                wasUsingLastFrame_ = usingNow;
+
                 ImGuizmo::Manipulate(view, proj, op, ImGuizmo::LOCAL, model);
 
                 box.w = model[0] * 2.0f;
@@ -307,6 +406,9 @@ namespace EGGEngine
                     box.x = model[12] - charOriginLocal.x - box.w * 0.5f;
                     box.y = model[13] - charOriginLocal.y - box.h * 0.5f;
                 }
+
+                box.w = std::max(box.w, 4.0f);
+                box.h = std::max(box.h, 4.0f);
 
                 box.w = std::max(box.w, 4.0f);
                 box.h = std::max(box.h, 4.0f);
@@ -361,19 +463,30 @@ namespace EGGEngine
         switch (ref.kind)
         {
         case BoxKind::Body:
-            if (action.bodyKeyframes.empty()) return nullptr;
+            if (action.bodyKeyframes.empty())
+                return nullptr;
             return &action.bodyKeyframes.front().box;
 
         case BoxKind::Attack:
-            if (ref.index < 0 || ref.index >= (int)action.attackBoxKeyframes.size()) return nullptr;
-            if (action.attackBoxKeyframes[ref.index].empty()) return nullptr;
+            if (ref.index < 0 || ref.index >= (int)action.attackBoxKeyframes.size())
+                return nullptr;
+            if (action.attackBoxKeyframes[ref.index].empty())
+                return nullptr;
             return &action.attackBoxKeyframes[ref.index].front().box;
 
         case BoxKind::Hurt:
-            if (ref.index < 0 || ref.index >= (int)action.hurtBoxKeyframes.size()) return nullptr;
-            if (action.hurtBoxKeyframes[ref.index].empty()) return nullptr;
+            if (ref.index < 0 || ref.index >= (int)action.hurtBoxKeyframes.size())
+                return nullptr;
+            if (action.hurtBoxKeyframes[ref.index].empty())
+                return nullptr;
             return &action.hurtBoxKeyframes[ref.index].front().box;
+
+        case BoxKind::Projectile:
+            if (!action.projectile.enabled)
+                return nullptr;
+            return &action.projectile.box;
         }
+
         return nullptr;
     }
 
@@ -449,5 +562,99 @@ namespace EGGEngine
         // ここに ImSequencer (ImGuizmo同梱) を使ったタイムラインを実装する想定
         ImGui::Text("キーフレームタイムライン (現在フレーム: %d)", currentPreviewFrame_);
         ImGui::SliderInt("フレーム位置", &currentPreviewFrame_, 0, 60);
+    }
+
+    void CharacterEditorWindow::DeleteSelectedBoxes(ActionData& action)
+    {
+        for (auto& ref : selectedBoxes_)
+        {
+            switch (ref.kind)
+            {
+            case BoxKind::Attack:
+                if (ref.index >= 0 &&
+                    ref.index < (int)action.attackBoxKeyframes.size())
+                {
+                    action.attackBoxKeyframes.erase(
+                        action.attackBoxKeyframes.begin() + ref.index);
+                }
+                break;
+
+            case BoxKind::Hurt:
+                if (ref.index >= 0 &&
+                    ref.index < (int)action.hurtBoxKeyframes.size())
+                {
+                    action.hurtBoxKeyframes.erase(
+                        action.hurtBoxKeyframes.begin() + ref.index);
+                }
+                break;
+
+            case BoxKind::Projectile:
+                action.projectile.enabled = false;
+                action.projectile.box = HitboxRect{};
+                action.projectile.speed = 10.0f;
+                action.projectile.strength = 1;
+                action.projectile.hitCount = 1;
+                break;
+
+            case BoxKind::Body:
+            default:
+                // 本体は削除不可
+                break;
+            }
+        }
+
+        selectedBoxes_.clear();
+    }
+
+
+    void CharacterEditorWindow::PushUndo()
+    {
+        UndoState state;
+        state.actions = actions_;
+
+        undoStack_.push_back(state);
+
+        if (undoStack_.size() > kMaxUndoCount)
+        {
+            undoStack_.erase(undoStack_.begin());
+        }
+
+        redoStack_.clear();
+    }
+
+    void CharacterEditorWindow::Undo()
+    {
+        if (undoStack_.empty())
+        {
+            return;
+        }
+
+        redoStack_.push_back({ actions_ });
+
+        actions_ = undoStack_.back().actions;
+        undoStack_.pop_back();
+
+        selectedBoxes_.clear();
+
+        if (selectedActionIndex_ >= (int)actions_.size())
+        {
+            selectedActionIndex_ = (int)actions_.size() - 1;
+        }
+    }
+
+    void CharacterEditorWindow::Redo()
+    {
+        if (redoStack_.empty())
+            return;
+
+        undoStack_.push_back({ actions_ });
+
+        actions_ = redoStack_.back().actions;
+        redoStack_.pop_back();
+
+        selectedBoxes_.clear();
+
+        if (selectedActionIndex_ >= (int)actions_.size())
+            selectedActionIndex_ = (int)actions_.size() - 1;
     }
 }

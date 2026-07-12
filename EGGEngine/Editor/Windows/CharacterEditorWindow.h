@@ -10,13 +10,13 @@
 namespace EGGEngine
 {
 
-    enum class SelectedBoxKind {
-        None, 
-        Attack, 
-        Hurt 
+    enum class BoxKind 
+    {
+        Body,
+        Attack,
+        Hurt,
+        Projectile,
     };
-
-    enum class BoxKind { Body, Attack, Hurt };
 
     struct BoxRef
     {
@@ -42,12 +42,15 @@ namespace EGGEngine
 
     struct ProjectileData
     {
-        bool  enabled = false;
-        float speed = 0.0f;
-        float spawnOffsetX = 0.0f, spawnOffsetY = 0.0f;
-        float sizeW = 20.0f, sizeH = 20.0f;
-        int   strength = 0;
-        int   hitCount = 1;
+        bool enabled = false;
+
+        HitboxRect box;
+
+        float speed = 10;
+
+        int strength = 1;
+
+        int hitCount = 1;
     };
 
     struct ActionData
@@ -82,6 +85,11 @@ namespace EGGEngine
         bool isDefaultButton = false; // GG準拠5ボタンの初期項目かどうか
     };
 
+    struct UndoState
+    {
+        std::vector<ActionData> actions;
+    };
+
 
     class CharacterEditorWindow : public EditorWindow
     {
@@ -101,6 +109,14 @@ namespace EGGEngine
         void ToggleSelect(const BoxRef& ref, bool additive);
         void HandleCopyPaste(ActionData& action);
 
+		void DeleteSelectedBoxes(ActionData& action);
+
+        void PushUndo();
+        void Undo();
+
+        void Redo();
+
+
         bool creationStarted_ = false;
         std::vector<ActionData> actions_;
         int selectedActionIndex_ = -1;
@@ -109,12 +125,16 @@ namespace EGGEngine
         // ImGuizmo操作用のワーク行列（選択中ボックスの現在値をここに変換して渡す）
         float gizmoMatrix_[16] = {};
 
-        SelectedBoxKind selectedBoxKind_ = SelectedBoxKind::None;
         int selectedBoxIndex_ = -1;
 
         std::vector<BoxRef> selectedBoxes_;                 // 複数選択リスト
         std::vector<std::pair<BoxKind, HitboxRect>> clipboard_; // コピペ用
         bool multiDragActive_ = false;                      // 複数選択の同時ドラッグ中フラグ
+
+        std::vector<UndoState> undoStack_;
+        std::vector<UndoState> redoStack_;
+        static constexpr size_t kMaxUndoCount = 30;
+        bool wasUsingLastFrame_ = false;
 
     };
 }
