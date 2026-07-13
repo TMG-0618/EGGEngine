@@ -6,6 +6,7 @@
 #include <memory>
 #include<utility>
 #include "EGGEngine/Editor/EditorWindow.h" // 推定パス。実際のパスに合わせて
+#include"EGGEngine/Math/Vector/Vector3/Vector3.h"
 
 namespace EGGEngine
 {
@@ -31,6 +32,28 @@ namespace EGGEngine
     struct HitboxRect
     {
         float x = 0, y = 0, w = 50, h = 50; // キャラクター基準座標
+    };
+
+    struct BoneKeyframe
+    {
+        int frame = 0;
+
+        Vector3 position{};
+        Vector3 rotation{};
+        Vector3 scale{ 1,1,1 };
+    };
+
+    struct BoneAnimation
+    {
+        std::string name;
+
+        int parentIndex = -1;
+
+        Vector3 defaultPosition{};
+        Vector3 defaultRotation{};
+        Vector3 defaultScale{ 1,1,1 };
+
+        std::vector<BoneKeyframe> keyframes;
     };
 
     // ImGuizmoで動かすキーフレーム1つ分
@@ -85,6 +108,15 @@ namespace EGGEngine
         bool isDefaultButton = false; // GG準拠5ボタンの初期項目かどうか
     };
 
+    struct CharacterData
+    {
+        std::string name;
+
+        std::vector<BoneAnimation> skeleton;
+
+        std::vector<ActionData> actions;
+    };
+
     struct UndoState
     {
         std::vector<ActionData> actions;
@@ -103,22 +135,26 @@ namespace EGGEngine
         void DrawCommandAddPopup();
         void DrawHitboxPreviewPanel(ImVec2 canvasPos, ImVec2 canvasSize);
         void DrawKeyframeTimeline(); // ImGuizmo + タイムラインUI
+        void DrawStartMenu();
+
+        void ReturnToStartMenu();
 
         HitboxRect* GetBoxPtr(ActionData& action, const BoxRef& ref);
         bool IsSelected(const BoxRef& ref) const;
         void ToggleSelect(const BoxRef& ref, bool additive);
         void HandleCopyPaste(ActionData& action);
-
 		void DeleteSelectedBoxes(ActionData& action);
-
         void PushUndo();
         void Undo();
-
         void Redo();
 
+        void SaveCharacter(const std::string& path);
+        void LoadCharacter(const std::string& path);
+        void RefreshCharacterList();
+
+        CharacterData character_;
 
         bool creationStarted_ = false;
-        std::vector<ActionData> actions_;
         int selectedActionIndex_ = -1;
         int currentPreviewFrame_ = 0; // タイムライン上の再生位置
 
@@ -135,6 +171,9 @@ namespace EGGEngine
         std::vector<UndoState> redoStack_;
         static constexpr size_t kMaxUndoCount = 30;
         bool wasUsingLastFrame_ = false;
+
+        char characterName_[64] = "TestCharacter";
+        std::vector<std::string> characterFiles_;
 
     };
 }

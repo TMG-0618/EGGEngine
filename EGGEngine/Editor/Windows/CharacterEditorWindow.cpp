@@ -2,6 +2,12 @@
 #include "CharacterEditorWindow.h"
 #include "externals/imgui/imgui.h"
 #include "externals/ImGuizmo/ImGuizmo.h"
+#include <fstream>
+#include <externals/nlohmann/json.hpp>
+#include <filesystem>
+
+namespace fs = std::filesystem;
+using json = nlohmann::json;
 
 namespace EGGEngine
 {
@@ -11,7 +17,7 @@ namespace EGGEngine
 
         if (!creationStarted_)
         {
-            DrawStartButton();
+            DrawStartMenu();
         } else
         {
             ImGui::BeginChild("ActionList", ImVec2(220, 0), true);
@@ -39,20 +45,97 @@ namespace EGGEngine
         ImGui::End();
     }
 
+    void CharacterEditorWindow::DrawStartMenu()
+    {
+        if (characterFiles_.empty())
+        {
+            RefreshCharacterList();
+        }
+
+        ImGui::Text("格ゲーキャラメーカー");
+        ImGui::Separator();
+
+        //------------------------------------
+        // 新規作成
+        //------------------------------------
+
+        if (ImGui::Button("新規作成"))
+        {
+            creationStarted_ = true;
+
+            character_.actions.clear();
+
+            const char* defaults[] =
+            {
+                "A","B","C","D"
+            };
+
+            for (auto b : defaults)
+            {
+                ActionData a;
+                a.name = b;
+                a.isDefaultButton = true;
+                a.bodyKeyframes.push_back(
+                    {
+                        0,
+                        HitboxRect{0,0,100,200}
+                    });
+
+                character_.actions.push_back(a);
+            }
+
+            strcpy_s(characterName_, "NewCharacter");
+        }
+
+        ImGui::SameLine();
+
+        //------------------------------------
+        // キャラ一覧更新
+        //------------------------------------
+
+        if (ImGui::Button("更新"))
+        {
+            RefreshCharacterList();
+        }
+
+        ImGui::Separator();
+
+        ImGui::Text("Character一覧");
+
+        //------------------------------------
+        // Character一覧
+        //------------------------------------
+
+        for (const auto& file : characterFiles_)
+        {
+            if (ImGui::Selectable(file.c_str()))
+            {
+                LoadCharacter("resources/Character/" + file);
+
+                std::string name =
+                    fs::path(file).stem().string();
+
+                strcpy_s(characterName_, name.c_str());
+
+                creationStarted_ = true;
+            }
+        }
+    }
+
     void CharacterEditorWindow::DrawStartButton()
     {
         if (ImGui::Button("製作開始"))
         {
             creationStarted_ = true;
 
-            const char* defaultButtons[] = { "P", "K", "S", "HS", "D" };
+            const char* defaultButtons[] = { "A", "B", "C", "D" };
             for (auto& b : defaultButtons)
             {
                 ActionData a;
                 a.bodyKeyframes.push_back({ 0, HitboxRect{0, 0, 100, 200} });
                 a.name = b;
                 a.isDefaultButton = true;
-                actions_.push_back(a);
+                character_.actions.push_back(a);
             }
             selectedActionIndex_ = 0;
         }
@@ -60,10 +143,10 @@ namespace EGGEngine
 
     void CharacterEditorWindow::DrawActionList()
     {
-        for (int i = 0; i < (int)actions_.size(); i++)
+        for (int i = 0; i < (int)character_.actions.size(); i++)
         {
             ImGui::PushID(i);
-            if (ImGui::Selectable(actions_[i].name.c_str(), selectedActionIndex_ == i))
+            if (ImGui::Selectable(character_.actions[i].name.c_str(), selectedActionIndex_ == i))
                 selectedActionIndex_ = i;
             ImGui::PopID();
         }
@@ -74,6 +157,34 @@ namespace EGGEngine
             ImGui::OpenPopup("CommandAddPopup");
 
         DrawCommandAddPopup();
+
+        ImGui::Separator();
+
+        ImGui::InputText("Character Name",
+            characterName_,
+            IM_ARRAYSIZE(characterName_));
+
+        if (ImGui::Button("Save"))
+        {
+            std::string path =
+                "resources/Character/" +
+                std::string(characterName_) +
+                ".json";
+
+            SaveCharacter(path);
+        }
+
+        if (ImGui::Button("Load"))
+        {
+            LoadCharacter("resources/Character/TestCharacter.json");
+        }
+
+        ImGui::Separator();
+
+        if (ImGui::Button("スタートメニューに戻る"))
+        {
+            ReturnToStartMenu();
+        }
     }
 
     void CharacterEditorWindow::DrawCommandAddPopup()
@@ -86,24 +197,24 @@ namespace EGGEngine
 
             ImGui::Combo("方向入力パターン", &patternIdx, patterns, IM_ARRAYSIZE(patterns));
 
-            ImGui::CheckboxFlags("P", &buttonMask, 1 << 0);
+            ImGui::CheckboxFlags("A", &buttonMask, 1 << 0);
             ImGui::SameLine();
-            ImGui::CheckboxFlags("K", &buttonMask, 1 << 1);
+            ImGui::CheckboxFlags("B", &buttonMask, 1 << 1);
             ImGui::SameLine();
-            ImGui::CheckboxFlags("S", &buttonMask, 1 << 2);
+            ImGui::CheckboxFlags("C", &buttonMask, 1 << 2);
             ImGui::SameLine();
-            ImGui::CheckboxFlags("HS", &buttonMask, 1 << 3);
+            ImGui::CheckboxFlags("D", &buttonMask, 1 << 3);
 
             if (ImGui::Button("追加"))
             {
                 PushUndo();
                 ActionData a;
-                a.name = std::string(patterns[patternIdx]) + "_技" + std::to_string(actions_.size());
+                a.name = std::string(patterns[patternIdx]) + "_技" + std::to_string(character_.actions.size());
                 a.pattern = static_cast<ActionData::InputPattern>(patternIdx);
                 a.buttonMask = buttonMask;
                 a.bodyKeyframes.push_back({ 0, HitboxRect{0, 0, 100, 200} });
-                actions_.push_back(a);
-                selectedActionIndex_ = (int)actions_.size() - 1;
+                character_.actions.push_back(a);
+                selectedActionIndex_ = (int)character_.actions.size() - 1;
                 ImGui::CloseCurrentPopup();
             }
             ImGui::EndPopup();
@@ -122,7 +233,7 @@ namespace EGGEngine
     void CharacterEditorWindow::DrawHitboxPreviewPanel(ImVec2 canvasPos, ImVec2 canvasSize)
     {
         if (selectedActionIndex_ < 0) return;
-        ActionData& action = actions_[selectedActionIndex_];
+        ActionData& action = character_.actions[selectedActionIndex_];
 
         if (action.bodyKeyframes.empty())
             action.bodyKeyframes.push_back({ 0, HitboxRect{0, 0, 100, 200} });
@@ -457,7 +568,62 @@ namespace EGGEngine
         }
     }
 
+    void CharacterEditorWindow::ReturnToStartMenu()
+    {
+        //----------------------------------------
+        // 画面状態
+        //----------------------------------------
+        creationStarted_ = false;
 
+        //----------------------------------------
+        // 編集対象
+        //----------------------------------------
+        character_ = CharacterData{};
+
+        //----------------------------------------
+        // 選択状態
+        //----------------------------------------
+        selectedBoxes_.clear();
+        selectedActionIndex_ = -1;
+        selectedBoxIndex_ = -1;
+
+        //----------------------------------------
+        // プレビュー
+        //----------------------------------------
+        currentPreviewFrame_ = 0;
+
+        //----------------------------------------
+        // Undo / Redo
+        //----------------------------------------
+        undoStack_.clear();
+        redoStack_.clear();
+
+        //----------------------------------------
+        // コピー＆貼り付け
+        //----------------------------------------
+        clipboard_.clear();
+
+        //----------------------------------------
+        // ImGuizmo
+        //----------------------------------------
+        multiDragActive_ = false;
+        wasUsingLastFrame_ = false;
+
+        for (float& m : gizmoMatrix_)
+        {
+            m = 0.0f;
+        }
+
+        //----------------------------------------
+        // キャラクター名
+        //----------------------------------------
+        strcpy_s(characterName_, "TestCharacter");
+
+        //----------------------------------------
+        // Character一覧更新
+        //----------------------------------------
+        RefreshCharacterList();
+    }
     HitboxRect* CharacterEditorWindow::GetBoxPtr(ActionData& action, const BoxRef& ref)
     {
         switch (ref.kind)
@@ -610,7 +776,7 @@ namespace EGGEngine
     void CharacterEditorWindow::PushUndo()
     {
         UndoState state;
-        state.actions = actions_;
+        state.actions = character_.actions;
 
         undoStack_.push_back(state);
 
@@ -629,16 +795,16 @@ namespace EGGEngine
             return;
         }
 
-        redoStack_.push_back({ actions_ });
+        redoStack_.push_back({ character_.actions });
 
-        actions_ = undoStack_.back().actions;
+        character_.actions = undoStack_.back().actions;
         undoStack_.pop_back();
 
         selectedBoxes_.clear();
 
-        if (selectedActionIndex_ >= (int)actions_.size())
+        if (selectedActionIndex_ >= (int)character_.actions.size())
         {
-            selectedActionIndex_ = (int)actions_.size() - 1;
+            selectedActionIndex_ = (int)character_.actions.size() - 1;
         }
     }
 
@@ -647,14 +813,361 @@ namespace EGGEngine
         if (redoStack_.empty())
             return;
 
-        undoStack_.push_back({ actions_ });
+        undoStack_.push_back({ character_.actions });
 
-        actions_ = redoStack_.back().actions;
+        character_.actions = redoStack_.back().actions;
         redoStack_.pop_back();
 
         selectedBoxes_.clear();
 
-        if (selectedActionIndex_ >= (int)actions_.size())
-            selectedActionIndex_ = (int)actions_.size() - 1;
+        if (selectedActionIndex_ >= (int)character_.actions.size())
+            selectedActionIndex_ = (int)character_.actions.size() - 1;
+    }
+
+    void CharacterEditorWindow::SaveCharacter(const std::string& path)
+    {
+        json root;
+
+        root["ActionCount"] = character_.actions.size();
+
+        json actionsJson = json::array();
+
+        for (const auto& action : character_.actions)
+        {
+            json jAction;
+
+            jAction["Name"] = action.name;
+            jAction["Pattern"] = static_cast<int>(action.pattern);
+            jAction["ButtonMask"] = action.buttonMask;
+
+            jAction["Startup"] = action.startupFrames;
+            jAction["Active"] = action.activeFrames;
+            jAction["Recovery"] = action.recoveryFrames;
+            jAction["Damage"] = action.damage;
+
+            jAction["IsDefaultButton"] = action.isDefaultButton;
+
+            json bodyArray = json::array();
+
+            for (const auto& keyframe : action.bodyKeyframes)
+            {
+                json jKey;
+
+                jKey["Frame"] = keyframe.frame;
+
+                jKey["Rect"] =
+                {
+                    {"X", keyframe.box.x},
+                    {"Y", keyframe.box.y},
+                    {"W", keyframe.box.w},
+                    {"H", keyframe.box.h}
+                };
+
+                bodyArray.push_back(jKey);
+            }
+
+            jAction["Body"] = bodyArray;
+
+            //-----------------------------
+            // AttackBox
+            //-----------------------------
+            json attackArray = json::array();
+
+            for (const auto& attackBox : action.attackBoxKeyframes)
+            {
+                json keyframeArray = json::array();
+
+                for (const auto& keyframe : attackBox)
+                {
+                    json jKey;
+
+                    jKey["Frame"] = keyframe.frame;
+
+                    jKey["Rect"] =
+                    {
+                    {"X", keyframe.box.x},
+                    {"Y", keyframe.box.y},
+                    {"W", keyframe.box.w},
+                    {"H", keyframe.box.h}
+                    };
+
+                    keyframeArray.push_back(jKey);
+                }
+
+                attackArray.push_back(keyframeArray);
+            }
+
+            jAction["AttackBoxes"] = attackArray;
+
+            //-----------------------------
+            // HurtBox
+            //-----------------------------
+            json hurtArray = json::array();
+
+            for (const auto& hurtBox : action.hurtBoxKeyframes )
+            {
+                json keyframeArray = json::array();
+
+                for (const auto& keyframe : hurtBox)
+                {
+                    json jKey;
+
+                    jKey["Frame"] = keyframe.frame;
+
+                    jKey["Rect"] =
+                    {
+                    {"X", keyframe.box.x},
+                    {"Y", keyframe.box.y},
+                    {"W", keyframe.box.w},
+                    {"H", keyframe.box.h}
+                    };
+
+                    keyframeArray.push_back(jKey);
+                }
+
+                hurtArray.push_back(keyframeArray);
+            }
+
+            jAction["HurtBoxes"] = hurtArray;
+
+            //-----------------------------
+            // Projectile
+            //-----------------------------
+            json projectile;
+
+            projectile["Enabled"] = action.projectile.enabled;
+
+            projectile["Box"] =
+            {
+                {"X", action.projectile.box.x},
+                {"Y", action.projectile.box.y},
+                {"W", action.projectile.box.w},
+                {"H", action.projectile.box.h}
+            };
+
+            projectile["Speed"] = action.projectile.speed;
+            projectile["Strength"] = action.projectile.strength;
+            projectile["HitCount"] = action.projectile.hitCount;
+
+            jAction["Projectile"] = projectile;
+
+            actionsJson.push_back(jAction);
+        }
+
+        root["Actions"] = actionsJson;
+
+        std::ofstream file(path);
+
+        if (!file.is_open())
+        {
+            return;
+        }
+
+        file << root.dump(4);
+
+        file.close();
+    }
+
+    void CharacterEditorWindow::LoadCharacter(const std::string& path)
+    {
+        std::ifstream file(path);
+
+        if (!file.is_open())
+        {
+            return;
+        }
+
+        json root;
+        file >> root;
+        file.close();
+
+        character_.actions.clear();
+
+        if (!root.contains("Actions"))
+        {
+            return;
+        }
+
+        for (const auto& jAction : root["Actions"])
+        {
+            ActionData action;
+
+            //-----------------------------------
+            // 基本情報
+            //-----------------------------------
+
+            action.name = jAction.value("Name", "");
+
+            action.pattern =
+                static_cast<ActionData::InputPattern>(
+                    jAction.value("Pattern", 0));
+
+            action.buttonMask =
+                jAction.value("ButtonMask", 0);
+
+            action.startupFrames =
+                jAction.value("Startup", 0);
+
+            action.activeFrames =
+                jAction.value("Active", 0);
+
+            action.recoveryFrames =
+                jAction.value("Recovery", 0);
+
+            action.damage =
+                jAction.value("Damage", 0);
+
+            action.isDefaultButton =
+                jAction.value("IsDefaultButton", false);
+
+            //-----------------------------------
+            // Body
+            //-----------------------------------
+
+            if (jAction.contains("Body"))
+            {
+                for (const auto& jKey : jAction["Body"])
+                {
+                    HitboxKeyframe key;
+
+                    key.frame = jKey["Frame"];
+
+                    auto rect = jKey["Rect"];
+
+                    key.box.x = rect["X"];
+                    key.box.y = rect["Y"];
+                    key.box.w = rect["W"];
+                    key.box.h = rect["H"];
+
+                    action.bodyKeyframes.push_back(key);
+                }
+            }
+
+            //-----------------------------------
+            // AttackBoxes
+            //-----------------------------------
+
+            if (jAction.contains("AttackBoxes"))
+            {
+                for (const auto& jBox : jAction["AttackBoxes"])
+                {
+                    std::vector<HitboxKeyframe> box;
+
+                    for (const auto& jKey : jBox)
+                    {
+                        HitboxKeyframe key;
+
+                        key.frame = jKey["Frame"];
+
+                        auto rect = jKey["Rect"];
+
+                        key.box.x = rect["X"];
+                        key.box.y = rect["Y"];
+                        key.box.w = rect["W"];
+                        key.box.h = rect["H"];
+
+                        box.push_back(key);
+                    }
+
+                    action.attackBoxKeyframes.push_back(box);
+                }
+            }
+
+            //-----------------------------------
+            // HurtBoxes
+            //-----------------------------------
+
+            if (jAction.contains("HurtBoxes"))
+            {
+                for (const auto& jBox : jAction["HurtBoxes"])
+                {
+                    std::vector<HitboxKeyframe> box;
+
+                    for (const auto& jKey : jBox)
+                    {
+                        HitboxKeyframe key;
+
+                        key.frame = jKey["Frame"];
+
+                        auto rect = jKey["Rect"];
+
+                        key.box.x = rect["X"];
+                        key.box.y = rect["Y"];
+                        key.box.w = rect["W"];
+                        key.box.h = rect["H"];
+
+                        box.push_back(key);
+                    }
+
+                    action.hurtBoxKeyframes.push_back(box);
+                }
+            }
+
+            //-----------------------------------
+            // Projectile
+            //-----------------------------------
+
+            if (jAction.contains("Projectile"))
+            {
+                auto p = jAction["Projectile"];
+
+                action.projectile.enabled =
+                    p.value("Enabled", false);
+
+                if (p.contains("Box"))
+                {
+                    auto rect = p["Box"];
+
+                    action.projectile.box.x = rect["X"];
+                    action.projectile.box.y = rect["Y"];
+                    action.projectile.box.w = rect["W"];
+                    action.projectile.box.h = rect["H"];
+                }
+
+                action.projectile.speed =
+                    p.value("Speed", 10.0f);
+
+                action.projectile.strength =
+                    p.value("Strength", 1);
+
+                action.projectile.hitCount =
+                    p.value("HitCount", 1);
+            }
+
+            character_.actions.push_back(action);
+        }
+
+        selectedBoxes_.clear();
+
+        if (!character_.actions.empty())
+        {
+            selectedActionIndex_ = 0;
+        } else
+        {
+            selectedActionIndex_ = -1;
+        }
+    }
+
+    void CharacterEditorWindow::RefreshCharacterList()
+    {
+        characterFiles_.clear();
+
+        const std::string folder = "resources/Character";
+
+        if (!fs::exists(folder))
+            return;
+
+        for (const auto& entry : fs::directory_iterator(folder))
+        {
+            if (!entry.is_regular_file())
+                continue;
+
+            if (entry.path().extension() != ".json")
+                continue;
+
+            characterFiles_.push_back(entry.path().filename().string());
+        }
+
+        std::sort(characterFiles_.begin(), characterFiles_.end());
     }
 }

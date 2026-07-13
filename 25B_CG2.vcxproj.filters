@@ -133,6 +133,9 @@
     <Filter Include="ImGuizmo">
       <UniqueIdentifier>{3a9ca06d-93d0-4b6e-af14-ccf3dc898121}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\Editor\Windows\CharacterEditorWindow">
+      <UniqueIdentifier>{ad0d29ed-be81-4dcd-b9fd-a27106216c66}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -265,9 +268,6 @@
     <ClCompile Include="EGGEngine\SceneManager\SceneManager.cpp">
       <Filter>EGGEngine\SceneManager</Filter>
     </ClCompile>
-    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow.cpp">
-      <Filter>EGGEngine\Editor\Windows</Filter>
-    </ClCompile>
     <ClCompile Include="externals\ImGuizmo\ImCurveEdit.cpp">
       <Filter>ImGuizmo</Filter>
     </ClCompile>
@@ -276,6 +276,9 @@
     </ClCompile>
     <ClCompile Include="externals\ImGuizmo\ImSequencer.cpp">
       <Filter>ImGuizmo</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow.cpp">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -443,9 +446,6 @@
     <ClInclude Include="EGGEngine\SceneManager\SceneManager.h">
       <Filter>EGGEngine\SceneManager</Filter>
     </ClInclude>
-    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow.h">
-      <Filter>EGGEngine\Editor\Windows</Filter>
-    </ClInclude>
     <ClInclude Include="externals\ImGuizmo\ImCurveEdit.h">
       <Filter>ImGuizmo</Filter>
     </ClInclude>
@@ -454,6 +454,9 @@
     </ClInclude>
     <ClInclude Include="externals\ImGuizmo\ImSequencer.h">
       <Filter>ImGuizmo</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
