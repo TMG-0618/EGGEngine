@@ -1,0 +1,49 @@
+#pragma once
+#include "Datas/TimelineData.h"
+#include"Datas/HitBoxData.h"
+#include"externals/imgui/imgui.h"
+
+class TimelineEditor
+{
+public:
+
+    void Draw(
+        std::vector<HitboxTimelineTrack>& tracks,
+        int& currentFrame);
+
+private:
+
+    void DrawTrack(
+        HitboxTimelineTrack& track,
+        int& currentFrame);
+
+    void DrawCurrentFrameLine();
+
+    void DrawKey(
+        HitboxTimelineTrack& track,
+        TimelineKey& key,
+        const ImVec2& trackMin,
+        float centerY);
+
+    void DrawContextMenu(
+        TimelineTrack& track);
+
+    TimelineKey* HitTestKey(
+        TimelineTrack& track);
+
+    float FrameToX(int frame) const;
+    int XToFrame(float x) const;
+
+    void DrawInterpolationMenu(
+        TimelineKey& key);
+
+private:
+
+    std::vector<TimelineKey*> selectedKeys_;
+
+    bool draggingKey_ = false;
+
+    float frameWidth_ = 12.0f;
+
+    int visibleStartFrame_ = 0;
+};

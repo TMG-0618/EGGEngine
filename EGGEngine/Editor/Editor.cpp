@@ -2,7 +2,7 @@
 
 #include "EditorWindow.h"
 #include "EGGEngine/Editor/Windows/GameViewWindow.h"
-#include "EGGEngine/Editor/Windows/CharacterEditorWindow.h"
+#include "EGGEngine/Editor/Windows/CharacterEditorWindow/CharacterEditorWindow.h"
 
 namespace EGGEngine
 {

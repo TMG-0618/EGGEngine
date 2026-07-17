@@ -20,14 +20,19 @@ namespace EGGEngine {
     }
 
     void WorldTransform::TransferMatrix() {
+        ComputeLocalToWorld();
+
+        assert(constMap);
+        constMap->matWorld = matWorld_;
+    }
+
+    void WorldTransform::ComputeLocalToWorld()
+    {
         matWorld_ = Matrix4x4::MakeAffinMatrix(scale_, rotate_, translate_);
 
         if (parent_) {
             matWorld_ = Matrix4x4::Multiply(matWorld_, parent_->matWorld_);
         }
-
-        assert(constMap);
-        constMap->matWorld = matWorld_;
     }
 
 }

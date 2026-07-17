@@ -136,6 +136,9 @@
     <Filter Include="EGGEngine\Editor\Windows\CharacterEditorWindow">
       <UniqueIdentifier>{ad0d29ed-be81-4dcd-b9fd-a27106216c66}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas">
+      <UniqueIdentifier>{daf3eca4-11b4-492d-9375-e3f2adb9ca52}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -277,7 +280,16 @@
     <ClCompile Include="externals\ImGuizmo\ImSequencer.cpp">
       <Filter>ImGuizmo</Filter>
     </ClCompile>
-    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow.cpp">
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterEditorWindow.cpp">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\HitBoxEditor.cpp">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\AnimationEditor.cpp">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\TimelineEditor.cpp">
       <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
     </ClCompile>
   </ItemGroup>
@@ -455,7 +467,34 @@
     <ClInclude Include="externals\ImGuizmo\ImSequencer.h">
       <Filter>ImGuizmo</Filter>
     </ClInclude>
-    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow.h">
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\HitBoxEditor.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\AnimationEditor.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\TimelineEditor.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\ActionData.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow\Datas</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\BoneData.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow\Datas</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\CharacterData.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow\Datas</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\HitBoxData.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow\Datas</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterEditorWindow.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\TimelineData.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow\Datas</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterDataUtility.h">
       <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
     </ClInclude>
   </ItemGroup>
