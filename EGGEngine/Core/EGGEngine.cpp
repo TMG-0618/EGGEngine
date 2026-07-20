@@ -7,10 +7,6 @@
 #include <strsafe.h>
 #pragma comment(lib, "Dbghelp.lib")
 
-WindowApp              window_;
-EGGEngine::ImGuiManager  imguiManager_;
-EGGEngine::Renderer renderer_;
-
 // ============================================================
 // クラッシュダンプ出力 (エンジン内部に隠蔽)
 // ============================================================
@@ -39,13 +35,13 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 	std::filesystem::create_directory("logs");
 
 	// ウィンドウ
-	window_.Initialize(title, width, height);
+	WindowApp::GetInstance()->Initialize(title, width, height);
 
 	// DirectX
-	DirectXCommon::GetInstance()->Initialize(&window_);
+	DirectXCommon::GetInstance()->Initialize(WindowApp::GetInstance());
 
 	// Input
-	Input::GetInstance()->Initialize(window_.GetHInstance(), window_.GetHwnd());
+	Input::GetInstance()->Initialize(WindowApp::GetInstance()->GetHInstance(), WindowApp::GetInstance()->GetHwnd());
 
 	// Audio
 	Audio::GetInstance()->Initialize();
@@ -54,24 +50,24 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 	AxisIndicator::GetInstance()->Initialize();
 
 	// ImGui（DirectXCommon の後）
-	imguiManager_.Initialize();
+	ImGuiManager::GetInstance()->Initialize();
 
 	// Renderer
-	renderer_.Initialize(
+	Renderer::GetInstance()->Initialize(
 		DirectXCommon::GetInstance()->GetBackBufferWidth(),
 		DirectXCommon::GetInstance()->GetBackBufferHeight(),
 		Editor::GetInstance(),
-		&imguiManager_);
+		ImGuiManager::GetInstance());
 
 	// Editor
 	Editor::GetInstance()->Initialize(
-		imguiManager_,
-		renderer_.GetSceneTexture());
+		ImGuiManager::GetInstance(),
+		Renderer::GetInstance()->GetSceneTexture());
 }
 
 bool EGGEngine::Update()
 {
-	if (window_.ProcessMessage())
+	if (WindowApp::GetInstance()->ProcessMessage())
 	{
 		return true;
 	}
@@ -103,11 +99,11 @@ void EGGEngine::Run()
 {
 	SceneManager::GetInstance()->Update();
 
-	renderer_.BeginFrame();
+	Renderer::GetInstance()->BeginFrame();
 
 	SceneManager::GetInstance()->Draw();
 
-	renderer_.EndFrame();
+	Renderer::GetInstance()->EndFrame();
 
 #ifdef _DEBUG
 
@@ -123,19 +119,19 @@ void EGGEngine::Run()
 
 #endif
 
-	renderer_.Present();
+	Renderer::GetInstance()->Present();
 }
 
 void EGGEngine::Finalize() {
 	AxisIndicator::GetInstance()->Finalize();
-	imguiManager_.Finalize();  // DirectXCommon::Finalize() より前
-	renderer_.Finalize();
+	ImGuiManager::GetInstance()->Finalize();  // DirectXCommon::Finalize() より前
+	Renderer::GetInstance()->Finalize();
 	Model::StaticFinalize();
 	DirectXCommon::GetInstance()->Finalize();
-	window_.Finalize();
+	WindowApp::GetInstance()->Finalize();
 	CoUninitialize();
 }
 
-EGGEngine::ImGuiManager& EGGEngine::GetImGuiManager() { return imguiManager_; }
-EGGEngine::RenderTexture& EGGEngine::GetRenderTexture() { return renderer_.GetSceneTexture(); }
+EGGEngine::ImGuiManager& EGGEngine::GetImGuiManager() { return *ImGuiManager::GetInstance(); }
+EGGEngine::RenderTexture& EGGEngine::GetRenderTexture() { return Renderer::GetInstance()->GetSceneTexture(); }
 EGGEngine::Editor& EGGEngine::GetEditor(){return *Editor::GetInstance();}

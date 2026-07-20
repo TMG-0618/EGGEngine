@@ -7,9 +7,12 @@ class TimelineEditor
 {
 public:
 
-    void Draw(
-        std::vector<HitboxTimelineTrack>& tracks,
-        int& currentFrame);
+        void Draw(
+            std::vector<HitboxTimelineTrack>& tracks,
+            int& currentFrame,
+            int startupFrames,  
+            int activeFrames,
+            int recoveryFrames);
 
 private:
 
@@ -31,11 +34,15 @@ private:
     TimelineKey* HitTestKey(
         TimelineTrack& track);
 
+    void DrawPhaseBands(int startupFrames, int activeFrames, int recoveryFrames);
+
     float FrameToX(int frame) const;
     int XToFrame(float x) const;
 
     void DrawInterpolationMenu(
         TimelineKey& key);
+
+    void RebuildKeyPointers(HitboxTimelineTrack& track);
 
 private:
 
@@ -46,4 +53,6 @@ private:
     float frameWidth_ = 12.0f;
 
     int visibleStartFrame_ = 0;
+
+    bool deleteRequested_ = false;
 };

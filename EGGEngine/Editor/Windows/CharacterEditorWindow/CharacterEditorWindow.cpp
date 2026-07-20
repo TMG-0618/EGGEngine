@@ -67,7 +67,7 @@ namespace EGGEngine
 				ActionData a;
 				a.name = b;
 				a.isDefaultButton = true;
-				a.bodyKeyframes.push_back({MakeDefaultBodyKeyframe()});
+				a.rootKeyframes.push_back(MakeDefaultRootKeyframe());
 
 				character_.actions.push_back(a);
 			}
@@ -120,7 +120,7 @@ namespace EGGEngine
 			for (auto& b : defaultButtons)
 			{
 				ActionData a;
-				a.bodyKeyframes.push_back(MakeDefaultBodyKeyframe());
+				a.rootKeyframes.push_back(MakeDefaultRootKeyframe());
 				a.name = b;
 				a.isDefaultButton = true;
 				character_.actions.push_back(a);
@@ -200,7 +200,7 @@ namespace EGGEngine
 				a.name = std::string(patterns[patternIdx]) + "_技" + std::to_string(character_.actions.size());
 				a.pattern = static_cast<ActionData::InputPattern>(patternIdx);
 				a.buttonMask = buttonMask;
-				a.bodyKeyframes.push_back(MakeDefaultBodyKeyframe());
+				a.rootKeyframes.push_back(MakeDefaultRootKeyframe());
 				character_.actions.push_back(a);
 				selectedActionIndex_ = (int)character_.actions.size() - 1;
 				ImGui::CloseCurrentPopup();
@@ -301,7 +301,7 @@ namespace EGGEngine
 
 			json bodyArray = json::array();
 
-			for (const auto& keyframe : action.bodyKeyframes)
+			for (const auto& keyframe : action.rootKeyframes)
 			{
 				json jKey;
 
@@ -325,11 +325,16 @@ namespace EGGEngine
 			//-----------------------------
 			json attackArray = json::array();
 
-			for (const auto& attackBox : action.attackBoxKeyframes)
+			for (const auto& entry : action.attackBoxKeyframes) // ← attackBox → entry
 			{
+				json jEntry;
+
+				jEntry["StartFrame"] = entry.startFrame; // ← 追加
+				jEntry["EndFrame"] = entry.endFrame;     // ← 追加
+
 				json keyframeArray = json::array();
 
-				for (const auto& keyframe : attackBox)
+				for (const auto& keyframe : entry.keyframes) // ← .keyframes を追加
 				{
 					json jKey;
 
@@ -337,16 +342,18 @@ namespace EGGEngine
 
 					jKey["Rect"] =
 					{
-					{"X", keyframe.box.x},
-					{"Y", keyframe.box.y},
-					{"W", keyframe.box.w},
-					{"H", keyframe.box.h}
+						{"X", keyframe.box.x},
+						{"Y", keyframe.box.y},
+						{"W", keyframe.box.w},
+						{"H", keyframe.box.h}
 					};
 
 					keyframeArray.push_back(jKey);
 				}
 
-				attackArray.push_back(keyframeArray);
+				jEntry["Keyframes"] = keyframeArray; // ← 名前を"Keyframes"に（配列の直置きをやめる）
+
+				attackArray.push_back(jEntry);
 			}
 
 			jAction["AttackBoxes"] = attackArray;
@@ -356,11 +363,16 @@ namespace EGGEngine
 			//-----------------------------
 			json hurtArray = json::array();
 
-			for (const auto& hurtBox : action.hurtBoxKeyframes)
+			for (const auto& entry : action.hurtBoxKeyframes) // ← hurtBox → entry
 			{
+				json jEntry;
+
+				jEntry["StartFrame"] = entry.startFrame; // ← 追加
+				jEntry["EndFrame"] = entry.endFrame;     // ← 追加
+
 				json keyframeArray = json::array();
 
-				for (const auto& keyframe : hurtBox)
+				for (const auto& keyframe : entry.keyframes) // ← .keyframes を追加
 				{
 					json jKey;
 
@@ -368,16 +380,18 @@ namespace EGGEngine
 
 					jKey["Rect"] =
 					{
-					{"X", keyframe.box.x},
-					{"Y", keyframe.box.y},
-					{"W", keyframe.box.w},
-					{"H", keyframe.box.h}
+						{"X", keyframe.box.x},
+						{"Y", keyframe.box.y},
+						{"W", keyframe.box.w},
+						{"H", keyframe.box.h}
 					};
 
 					keyframeArray.push_back(jKey);
 				}
 
-				hurtArray.push_back(keyframeArray);
+				jEntry["Keyframes"] = keyframeArray;
+
+				hurtArray.push_back(jEntry);
 			}
 
 			jAction["HurtBoxes"] = hurtArray;
@@ -491,7 +505,7 @@ namespace EGGEngine
 					key.box.w = rect["W"];
 					key.box.h = rect["H"];
 
-					action.bodyKeyframes.push_back(key);
+					action.rootKeyframes.push_back(key);
 				}
 			}
 
@@ -501,27 +515,33 @@ namespace EGGEngine
 
 			if (jAction.contains("AttackBoxes"))
 			{
-				for (const auto& jBox : jAction["AttackBoxes"])
+				for (const auto& jEntry : jAction["AttackBoxes"]) // ← jBox → jEntry
 				{
-					std::vector<HitboxKeyframe> box;
+					HitboxEntry entry; // ← vector<HitboxKeyframe> box; から変更
 
-					for (const auto& jKey : jBox)
+					entry.startFrame = jEntry.value("StartFrame", 0); // ← 追加
+					entry.endFrame = jEntry.value("EndFrame", 3);     // ← 追加
+
+					if (jEntry.contains("Keyframes"))
 					{
-						HitboxKeyframe key;
+						for (const auto& jKey : jEntry["Keyframes"]) // ← .keyframes配列を読む
+						{
+							HitboxKeyframe key;
 
-						key.timeline.frame = jKey["Frame"];
+							key.timeline.frame = jKey["Frame"];
 
-						auto rect = jKey["Rect"];
+							auto rect = jKey["Rect"];
 
-						key.box.x = rect["X"];
-						key.box.y = rect["Y"];
-						key.box.w = rect["W"];
-						key.box.h = rect["H"];
+							key.box.x = rect["X"];
+							key.box.y = rect["Y"];
+							key.box.w = rect["W"];
+							key.box.h = rect["H"];
 
-						box.push_back(key);
+							entry.keyframes.push_back(key); // ← .keyframesに追加
+						}
 					}
 
-					action.attackBoxKeyframes.push_back(box);
+					action.attackBoxKeyframes.push_back(entry); // ← entryごとpush_back
 				}
 			}
 
@@ -531,27 +551,33 @@ namespace EGGEngine
 
 			if (jAction.contains("HurtBoxes"))
 			{
-				for (const auto& jBox : jAction["HurtBoxes"])
+				for (const auto& jEntry : jAction["HurtBoxes"]) // ← jBox → jEntry
 				{
-					std::vector<HitboxKeyframe> box;
+					HitboxEntry entry;
 
-					for (const auto& jKey : jBox)
+					entry.startFrame = jEntry.value("StartFrame", 0);
+					entry.endFrame = jEntry.value("EndFrame", 999);
+
+					if (jEntry.contains("Keyframes"))
 					{
-						HitboxKeyframe key;
+						for (const auto& jKey : jEntry["Keyframes"])
+						{
+							HitboxKeyframe key;
 
-						key.timeline.frame = jKey["Frame"];
+							key.timeline.frame = jKey["Frame"];
 
-						auto rect = jKey["Rect"];
+							auto rect = jKey["Rect"];
 
-						key.box.x = rect["X"];
-						key.box.y = rect["Y"];
-						key.box.w = rect["W"];
-						key.box.h = rect["H"];
+							key.box.x = rect["X"];
+							key.box.y = rect["Y"];
+							key.box.w = rect["W"];
+							key.box.h = rect["H"];
 
-						box.push_back(key);
+							entry.keyframes.push_back(key);
+						}
 					}
 
-					action.hurtBoxKeyframes.push_back(box);
+					action.hurtBoxKeyframes.push_back(entry);
 				}
 			}
 

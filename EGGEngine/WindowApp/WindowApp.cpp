@@ -1,13 +1,9 @@
 #include "WindowApp.h"
 #include <cassert>
 
-
-WindowApp* WindowApp::instance_ = nullptr;
-
 void WindowApp::Initialize(const wchar_t* title, int32_t width, int32_t height) {
 	width_ = width;
 	height_ = height;
-	instance_ = this;
 	wc_.lpfnWndProc = WindowProc;
 	wc_.lpszClassName = L"MyEngineWindowClass";
 	wc_.hInstance = GetModuleHandle(nullptr);
@@ -77,5 +73,6 @@ LRESULT CALLBACK WindowApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARA
 
 WindowApp* WindowApp::GetInstance()
 {
-	return instance_;
+	static WindowApp instance;
+	return &instance;
 }

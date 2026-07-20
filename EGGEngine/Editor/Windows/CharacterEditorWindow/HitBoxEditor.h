@@ -56,6 +56,12 @@ private:
         ActionData& action,
         std::vector<HitboxTimelineTrack>& tracks);
 
+    HitboxEntry* GetEntry(ActionData& action, const BoxRef& ref);
+
+    void DrawBodyPartControls(ActionData& action);
+
+    HitboxRect* GetOrCreateBoxPtr(ActionData& action, const BoxRef& ref);
+
 private:
 
     TimelineEditor timelineEditor_;

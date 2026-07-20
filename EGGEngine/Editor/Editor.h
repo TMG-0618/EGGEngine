@@ -23,7 +23,7 @@ class GameViewWindow;
 		Editor& operator=(const Editor&) = delete;
 
 		void Initialize(
-			ImGuiManager& imgui,
+			ImGuiManager* imgui,
 			RenderTexture& renderTexture);
 
 		void Draw();

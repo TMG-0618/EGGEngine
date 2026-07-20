@@ -10,64 +10,82 @@ namespace
 
 void TimelineEditor::Draw(
     std::vector<HitboxTimelineTrack>& tracks,
-    int& currentFrame)
+    int& currentFrame,
+    int startupFrames,
+    int activeFrames,
+    int recoveryFrames)
 {
-    ImGui::BeginChild("Timeline", ImVec2(0, 180), true);
+    ImGui::BeginChild("Timeline", ImVec2(0, 200), true); // 帯の分、高さを少し増やしても良い
+
+    int totalFrames = startupFrames + activeFrames + recoveryFrames;
 
     ImGui::Text("Track Count : %d", (int)tracks.size());
 
-    //--------------------------------------------------
-    // 現在フレーム
-    //--------------------------------------------------
-
-    ImGui::SliderInt("Current Frame", &currentFrame, 0, 300);
+    ImGui::SliderInt("Current Frame", &currentFrame, 0, totalFrames); // ← 300固定から変更
 
     ImGui::Separator();
 
-    //--------------------------------------------------
-    // 各トラック描画
-    //--------------------------------------------------
+    // ---- フェーズ帯（発生前/攻撃持続/後隙）を描画 ----
+    DrawPhaseBands(startupFrames, activeFrames, recoveryFrames);
+
+    ImGui::Separator();
 
     for (auto& track : tracks)
     {
-        DrawTrack(track,currentFrame);
-        //DrawContextMenu(track);
+        DrawTrack(track, currentFrame);
     }
 
     DrawCurrentFrameLine();
 
-    if (ImGui::IsKeyPressed(ImGuiKey_Delete))
+    if (deleteRequested_)
     {
         for (auto& track : tracks)
         {
-
-            if (!track.source)
-                continue;
-
+            if (!track.source) continue;
             auto& src = *track.source;
 
             src.erase(
-                std::remove_if(
-                    src.begin(),
-                    src.end(),
-                    [](const HitboxKeyframe& key)
-                    {
-                        return key.timeline.selected;
-                    }),
+                std::remove_if(src.begin(), src.end(),
+                    [](const HitboxKeyframe& key) { return key.timeline.selected; }),
                 src.end());
 
-            track.track.keys.clear();
-
-            for (auto& key : src)
-            {
-                track.track.keys.push_back(&key.timeline);
-            }
+            RebuildKeyPointers(track);
         }
-
         selectedKeys_.clear();
+        deleteRequested_ = false;
     }
 
     ImGui::EndChild();
+}
+
+void TimelineEditor::DrawPhaseBands(int startupFrames, int activeFrames, int recoveryFrames)
+{
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    ImVec2 pos = ImGui::GetCursorScreenPos();
+    const float bandHeight = 20.0f;
+
+    int startupEnd = startupFrames;                    // [0, startupEnd) 発生前
+    int activeEnd = startupFrames + activeFrames;      // [startupEnd, activeEnd) 攻撃持続
+    int recoveryEnd = activeEnd + recoveryFrames;         // [activeEnd, recoveryEnd) 後隙
+
+    auto drawBand = [&](int from, int to, ImU32 col)
+        {
+            float x0 = FrameToX(from);
+            float x1 = FrameToX(to);
+            dl->AddRectFilled(ImVec2(x0, pos.y), ImVec2(x1, pos.y + bandHeight), col);
+        };
+
+    drawBand(0, startupEnd, IM_COL32(90, 90, 90, 150));            // 発生前：グレー
+    drawBand(startupEnd, activeEnd, IM_COL32(200, 60, 60, 150));   // 攻撃持続：赤
+    drawBand(activeEnd, recoveryEnd, IM_COL32(60, 90, 200, 150));  // 後隙：青
+
+    // 区切り線
+    dl->AddLine(ImVec2(FrameToX(startupEnd), pos.y), ImVec2(FrameToX(startupEnd), pos.y + bandHeight), IM_COL32(255, 255, 255, 200), 1.5f);
+    dl->AddLine(ImVec2(FrameToX(activeEnd), pos.y), ImVec2(FrameToX(activeEnd), pos.y + bandHeight), IM_COL32(255, 255, 255, 200), 1.5f);
+
+    ImGui::Dummy(ImVec2(0, bandHeight));
+
+    ImGui::TextDisabled("発生前(灰) / 攻撃持続(赤) / 後隙(青)");
 }
 
 void TimelineEditor::DrawTrack(HitboxTimelineTrack& track,int& currentFrame)
@@ -86,6 +104,8 @@ void TimelineEditor::DrawTrack(HitboxTimelineTrack& track,int& currentFrame)
     //---------------------------------------
 
     ImGui::PushID(track.track.name.c_str());
+
+    ImGui::SetNextItemAllowOverlap();
 
     ImGui::InvisibleButton(
         "Track",
@@ -139,49 +159,31 @@ void TimelineEditor::DrawTrack(HitboxTimelineTrack& track,int& currentFrame)
         if (ImGui::MenuItem("キー追加"))
         {
             HitboxKeyframe newKey;
-
             newKey.timeline.frame = currentFrame;
             newKey.timeline.selected = false;
-            newKey.timeline.interpolation =
-                TimelineInterpolation::Step;
-
-            //-------------------------------------------------
-            // 一つ前のキーをコピー
-            //-------------------------------------------------
+            newKey.timeline.interpolation = TimelineInterpolation::Step;
 
             if (!track.source->empty())
             {
                 HitboxKeyframe* prev = nullptr;
-
                 for (auto& key : *track.source)
                 {
                     if (key.timeline.frame <= currentFrame)
-                    {
                         prev = &key;
-                    }
                 }
-
                 if (prev)
-                {
                     newKey.box = prev->box;
-                }
             }
 
             track.source->push_back(newKey);
 
-            //-------------------------------------------------
-            // frame順に並べる
-            //-------------------------------------------------
-
             std::sort(
                 track.source->begin(),
                 track.source->end(),
-                [](const HitboxKeyframe& a,
-                    const HitboxKeyframe& b)
-                {
-                    return a.timeline.frame <
-                        b.timeline.frame;
-                });
+                [](const HitboxKeyframe& a, const HitboxKeyframe& b)
+                { return a.timeline.frame < b.timeline.frame; });
+
+            RebuildKeyPointers(track); // ← これが無かったのが2つ目のバグの根本原因
         }
 
         ImGui::EndPopup();
@@ -250,26 +252,22 @@ void TimelineEditor::DrawKey(
                 (int)((mouseX - trackMin.x) / frameWidth_ + 0.5f));
     }
 
-    //if (ImGui::IsItemDeactivatedAfterEdit())
-    //{
-    //    std::sort(
-    //        track.source->begin(),
-    //        track.source->end(),
-    //        [](const HitboxKeyframe& a,
-    //            const HitboxKeyframe& b)
-    //        {
-    //            return a.timeline.frame <
-    //                b.timeline.frame;
-    //        });
+    if (ImGui::IsItemDeactivated())
+    {
+        std::sort(
+            track.source->begin(),
+            track.source->end(),
+            [](const HitboxKeyframe& a, const HitboxKeyframe& b)
+            { return a.timeline.frame < b.timeline.frame; });
 
-    //    // TimelineKey* を張り直す
-    //    track.track.keys.clear();
+        RebuildKeyPointers(track);
 
-    //    for (auto& key : *track.source)
-    //    {
-    //        track.track.keys.push_back(&key.timeline);
-    //    }
-    //}
+        key.selected = false;
+
+        auto it = std::find(selectedKeys_.begin(), selectedKeys_.end(), &key);
+        if (it != selectedKeys_.end())
+            selectedKeys_.erase(it);
+    }
 
     if (ImGui::BeginPopupContextItem())
     {
@@ -279,7 +277,15 @@ void TimelineEditor::DrawKey(
 
         if (ImGui::MenuItem("削除"))
         {
+            // 単一選択に切り替えてから削除リクエストを立てる
+            for (TimelineKey* k : selectedKeys_)
+                k->selected = false;
+            selectedKeys_.clear();
+
             key.selected = true;
+            selectedKeys_.push_back(&key);
+
+            deleteRequested_ = true; // 実削除はDraw()側でまとめて行う
         }
 
         ImGui::EndPopup();
@@ -377,4 +383,15 @@ void TimelineEditor::DrawInterpolationMenu(
         key.interpolation =
             TimelineInterpolation::Bezier;
     }
+}
+
+// TimelineEditor.cpp に追加
+void TimelineEditor::RebuildKeyPointers(HitboxTimelineTrack& track)
+{
+    if (!track.source)
+        return;
+
+    track.track.keys.clear();
+    for (auto& key : *track.source)
+        track.track.keys.push_back(&key.timeline);
 }

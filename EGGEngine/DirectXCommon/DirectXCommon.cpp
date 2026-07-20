@@ -1,5 +1,5 @@
 #include "DirectXCommon.h"
-#include "EGGEngine/WindowAPP/WindowApp.h"
+#include "EGGEngine/WindowApp/WindowApp.h"
 #include <cassert>
 #include <format>
 

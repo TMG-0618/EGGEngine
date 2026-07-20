@@ -17,10 +17,10 @@ namespace EGGEngine
 
 
     void Editor::Initialize(
-        ImGuiManager& imgui,
+        ImGuiManager* imgui,
         RenderTexture& renderTexture)
     {
-        imgui_ = &imgui;
+        imgui_ = imgui;
         renderTexture_ = &renderTexture;
 
         auto gameView = std::make_unique<GameViewWindow>();
