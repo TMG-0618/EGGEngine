@@ -109,6 +109,9 @@
     <Filter Include="Game\Enemy">
       <UniqueIdentifier>{f63bf19f-9b68-49dc-bbd9-98e0367a0ead}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Game\Enemy\EnemyBullet">
+      <UniqueIdentifier>{c937233c-6bcd-4937-a4ba-bcbad5202cab}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -213,6 +216,9 @@
     </ClCompile>
     <ClCompile Include="Enemy.cpp">
       <Filter>Game\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="EnemyBullet.cpp">
+      <Filter>Game\Enemy\EnemyBullet</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -343,6 +349,9 @@
     </ClInclude>
     <ClInclude Include="Enemy.h">
       <Filter>Game\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="EnemyBullet.h">
+      <Filter>Game\Enemy\EnemyBullet</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

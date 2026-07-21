@@ -97,6 +97,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\AxisIndicator\AxisIndicator.cpp" />
     <ClCompile Include="EGGEngine\TextureManager\TextureManager.cpp" />
     <ClCompile Include="Enemy.cpp" />
+    <ClCompile Include="EnemyBullet.cpp" />
     <ClCompile Include="Player.cpp" />
     <ClCompile Include="CG3Scene.cpp" />
     <ClCompile Include="EGGEngine\Audio\Audio.cpp" />
@@ -166,6 +167,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\AxisIndicator\AxisIndicator.h" />
     <ClInclude Include="EGGEngine\TextureManager\TextureManager.h" />
     <ClInclude Include="Enemy.h" />
+    <ClInclude Include="EnemyBullet.h" />
     <ClInclude Include="Player.h" />
     <ClInclude Include="CG3Scene.h" />
     <ClInclude Include="EGGEngine\Audio\Audio.h" />

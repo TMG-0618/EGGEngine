@@ -1,5 +1,7 @@
 #pragma once
 #include"EGGengine/Core/EGGEngine.h"
+#include"EnemyBullet.h"
+#include<list>
 
 enum class Phase {
 	Approach,
@@ -17,12 +19,19 @@ public:
 	void Update();
 	void Draw(EGGEngine::Camera& camera);
 
+	void InitializeApproach();
+
 private:
+	void Fire();
 
 	EGGEngine::WorldTransform worldTransform_;
 	EGGEngine::Model* model_ = nullptr;
 	uint32_t textureHandle_ = 0u;
 	Phase phase_ = Phase::Approach;
+
+	std::list<EnemyBullet*> bullets_;
+	static const int kFireInterval = 60;
+	int fireTimer_ = 0;
 
 	void UpdateApproach();
 	void UpdateLeave();
