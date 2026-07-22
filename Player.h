@@ -29,5 +29,11 @@ public:
 	void Move();
 
 	void Attack();
+
+	///================================
+	/// Getter/Setter
+	///================================
+	
+	Vector3 GetWorldPosition();
 };
 

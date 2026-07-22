@@ -1,4 +1,5 @@
 #include "Enemy.h"
+#include"Player.h"
 #include<cassert>
 
 Enemy::~Enemy() {
@@ -89,12 +90,27 @@ void Enemy::UpdateLeave() {
 }
 
 void Enemy::Fire() {
-	const float kBulletSpeed = -1.0f;
-	Vector3 velocity(0, 0, kBulletSpeed);
 
-	velocity = Matrix4x4::TransformNormal(velocity, worldTransform_.matWorld_);
+	assert(player_);
+
+	const float kBulletSpeed = 1.0f;
+
+	Vector3 targetPos = player_->GetWorldPosition();
+	Vector3 c = targetPos - worldTransform_.translate_;
+
+	Vector3 velocity = kBulletSpeed * Vector3::Normalize(c);
 
 	EnemyBullet* newBullet = new EnemyBullet();
 	newBullet->Initialize(model_, worldTransform_.translate_, velocity);
 	bullets_.push_back(newBullet);
+}
+
+Vector3 Enemy::GetWorldPosition() {
+	Vector3 worldPos;
+
+	worldPos.x = worldTransform_.matWorld_.m[3][0];
+	worldPos.y = worldTransform_.matWorld_.m[3][1];
+	worldPos.z = worldTransform_.matWorld_.m[3][2];
+
+	return worldPos;
 }

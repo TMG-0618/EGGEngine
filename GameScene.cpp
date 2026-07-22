@@ -31,6 +31,7 @@ void GameScene::Initialize() {
 	enemyTextureHandle_ = TextureManager::Load("resources/uvChecker.png");
 	enemy_ = new Enemy();
 	enemy_->Initialize(modelEnemy_, enemyTextureHandle_);
+	enemy_->SetPlayer(player_);
 
 	AxisIndicator::GetInstance()->SetVisible(true);
 	AxisIndicator::GetInstance()->SetTargetCamera(camera_);

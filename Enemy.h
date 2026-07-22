@@ -3,6 +3,8 @@
 #include"EnemyBullet.h"
 #include<list>
 
+class Player;
+
 enum class Phase {
 	Approach,
 	Leave,
@@ -21,6 +23,13 @@ public:
 
 	void InitializeApproach();
 
+	///========================================
+	/// Getter/Setter
+	///========================================
+	Vector3 GetWorldPosition();
+
+	void SetPlayer(Player* player) { player_ = player; }
+
 private:
 	void Fire();
 
@@ -32,6 +41,8 @@ private:
 	std::list<EnemyBullet*> bullets_;
 	static const int kFireInterval = 60;
 	int fireTimer_ = 0;
+
+	Player* player_ = nullptr;
 
 	void UpdateApproach();
 	void UpdateLeave();
