@@ -15,6 +15,7 @@ private:
 
 	std::list<PlayerBullet*> bullets_;
 
+	const float collisionRadius_ = 0.5f;
 public:
 
 	Player() = default;
@@ -30,10 +31,15 @@ public:
 
 	void Attack();
 
+	void OnCollision();
+
 	///================================
 	/// Getter/Setter
 	///================================
 	
 	Vector3 GetWorldPosition();
+	const float GetCollisionRadius() { return collisionRadius_; }
+
+	const std::list<PlayerBullet*>& GetBullets()const { return bullets_; }
 };
 

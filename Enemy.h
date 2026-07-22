@@ -23,10 +23,14 @@ public:
 
 	void InitializeApproach();
 
+	void OnCollision();
+
 	///========================================
 	/// Getter/Setter
 	///========================================
 	Vector3 GetWorldPosition();
+	const std::list<EnemyBullet*>& GetBullets()const { return bullets_; }
+	const float GetCollisionRadius() { return collisionRadius_; }
 
 	void SetPlayer(Player* player) { player_ = player; }
 
@@ -48,5 +52,7 @@ private:
 	void UpdateLeave();
 
 	static void (Enemy::* enemyFuncTable[])();
+
+	const float collisionRadius_ = 0.5f;
 };
 

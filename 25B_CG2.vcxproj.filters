@@ -112,6 +112,9 @@
     <Filter Include="Game\Enemy\EnemyBullet">
       <UniqueIdentifier>{c937233c-6bcd-4937-a4ba-bcbad5202cab}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\Collision">
+      <UniqueIdentifier>{5cb278e2-8f3d-4b30-828d-e14d7c11173d}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -219,6 +222,9 @@
     </ClCompile>
     <ClCompile Include="EnemyBullet.cpp">
       <Filter>Game\Enemy\EnemyBullet</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Collision\Collision.cpp">
+      <Filter>EGGEngine\Collision</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -352,6 +358,12 @@
     </ClInclude>
     <ClInclude Include="EnemyBullet.h">
       <Filter>Game\Enemy\EnemyBullet</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Collision\Collision.h">
+      <Filter>EGGEngine\Collision</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Collision\Shape.h">
+      <Filter>EGGEngine\Collision</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

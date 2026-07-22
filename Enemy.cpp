@@ -13,7 +13,7 @@ void Enemy::Initialize(EGGEngine::Model* model, uint32_t textureHandle) {
 	model_ = model;
 	textureHandle_ = textureHandle;
 	worldTransform_.Initialize();
-	worldTransform_.translate_ = { 0.0f,1.0f,40.0f };
+	worldTransform_.translate_ = { 19.0f,1.0f,40.0f };
 	worldTransform_.TransferMatrix();
 
 	InitializeApproach();
@@ -113,4 +113,8 @@ Vector3 Enemy::GetWorldPosition() {
 	worldPos.z = worldTransform_.matWorld_.m[3][2];
 
 	return worldPos;
+}
+
+void Enemy::OnCollision() {
+
 }

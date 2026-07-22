@@ -13,7 +13,14 @@ public:
 
 	void Draw(EGGEngine::Camera& camera);
 
+	void OnCollision();
+
+	///===================================
+	/// Getter/Setter
+	///===================================
 	bool IsDead()const { return isDead_; }
+	Vector3 GetWorldPosition();
+	const float GetCollisionRadius() { return collisionRadius_; }
 
 private:
 
@@ -27,5 +34,7 @@ private:
 
 	int32_t deathTimer_ = kLifeTime;
 	bool isDead_ = false;
+
+	const float collisionRadius_ = 0.5f;
 };
 

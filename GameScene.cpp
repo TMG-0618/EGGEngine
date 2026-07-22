@@ -78,6 +78,8 @@ void GameScene::Update() {
 	if (enemy_) {
 		enemy_->Update();
 	}
+
+	CheckAllCollision();
 }
 
 void GameScene::Draw() {
@@ -90,3 +92,76 @@ void GameScene::Draw() {
 }
 
 void GameScene::Finalize() {}
+
+void GameScene::CheckAllCollision() {
+
+	Vector3 posA, posB;
+
+	const std::list<PlayerBullet*>& playerBullets = player_->GetBullets();
+	const std::list<EnemyBullet*>& enemyBullets = enemy_->GetBullets();
+
+#pragma region
+
+	posA = player_->GetWorldPosition();
+
+	for (EnemyBullet* bullet : enemyBullets) {
+
+		posB = bullet->GetWorldPosition();
+
+		float length = Vector3::Length(posA - posB);
+
+		if (length <= player_->GetCollisionRadius() + bullet->GetCollisionRadius()) {
+
+			player_->OnCollision();
+			bullet->OnCollision();
+
+		}
+
+	}
+
+#pragma endregion
+
+#pragma region
+
+	posA = enemy_->GetWorldPosition();
+
+	for (PlayerBullet* bullet : playerBullets) {
+
+		posB = bullet->GetWorldPosition();
+
+		float length = Vector3::Length(posA - posB);
+
+		if (length <= player_->GetCollisionRadius() + bullet->GetCollisionRadius()) {
+
+			player_->OnCollision();
+			bullet->OnCollision();
+
+		}
+
+	}
+
+#pragma endregion
+
+#pragma region
+	for (PlayerBullet* playerBullet : playerBullets) {
+		posA = playerBullet->GetWorldPosition();
+
+		for (EnemyBullet* enemyBullet : enemyBullets) {
+
+			posB = enemyBullet->GetWorldPosition();
+
+			float length = Vector3::Length(posA - posB);
+
+			if (length <= playerBullet->GetCollisionRadius() + enemyBullet->GetCollisionRadius()) {
+
+				playerBullet->OnCollision();
+				enemyBullet->OnCollision();
+
+			}
+
+		}
+	}
+
+#pragma endregion
+
+}

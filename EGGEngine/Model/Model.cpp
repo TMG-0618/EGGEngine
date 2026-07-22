@@ -285,7 +285,6 @@ namespace EGGEngine {
 		cmd->DrawInstanced(36, 1, 0, 0);
 	}
 
-
 	ModelData Model::LoadObjFile(const std::string& directoryPath, const std::string& filename) {
 		ModelData modelData;
 		std::vector<Vector4> positions;
