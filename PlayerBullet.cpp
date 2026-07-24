@@ -2,7 +2,7 @@
 
 using namespace EGGEngine;
 
-void PlayerBullet::Initialize(Model* model, const Vector3& position, const Vector3 velocity) {
+void PlayerBullet::Initialize(Model* model, const Vector3& position, const Vector3 velocity, const Vector3& radianAngle) {
 
 	assert(model);
 
@@ -10,6 +10,7 @@ void PlayerBullet::Initialize(Model* model, const Vector3& position, const Vecto
 
 	worldTransform_.Initialize();
 	worldTransform_.translate_ = position;
+	worldTransform_.rotate_ = radianAngle;
 	velocity_ = velocity;
 }
 

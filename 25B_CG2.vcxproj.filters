@@ -124,6 +124,9 @@
     <Filter Include="Game\Scene\RailShooting\Ground">
       <UniqueIdentifier>{0daae01d-891e-41ce-baaf-2df0798762ed}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Game\Scene\RailShooting\RailCameraController">
+      <UniqueIdentifier>{58abdaad-8127-42f8-a67b-7449dffb52f3}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -240,6 +243,9 @@
     </ClCompile>
     <ClCompile Include="Ground.cpp">
       <Filter>Game\Scene\RailShooting\Ground</Filter>
+    </ClCompile>
+    <ClCompile Include="RailCameraController.cpp">
+      <Filter>Game\Scene\RailShooting\RailCameraController</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -385,6 +391,21 @@
     </ClInclude>
     <ClInclude Include="Ground.h">
       <Filter>Game\Scene\RailShooting\Ground</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Camera\CameraIncludeFile.h">
+      <Filter>EGGEngine\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Math\Vector\VectorIncludeFile.h">
+      <Filter>EGGEngine\Math\Vector</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Math\Matrix\MatrixIncludeFile.h">
+      <Filter>EGGEngine\Math\Matrix</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Math\MathIncludeFile.h">
+      <Filter>EGGEngine\Math</Filter>
+    </ClInclude>
+    <ClInclude Include="RailCameraController.h">
+      <Filter>Game\Scene\RailShooting\RailCameraController</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

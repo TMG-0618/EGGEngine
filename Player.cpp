@@ -9,14 +9,14 @@ Player::~Player() {
 	}
 }
 
-void Player::Initialize(Model* model,Model* modelBullet) {
+void Player::Initialize(Model* model,Model* modelBullet,Vector3 pos) {
 
 	assert(model);
 	assert(modelBullet);
 	model_ = model;
 	modelBullet_ = modelBullet;
 	input_ = Input::GetInstance();
-
+	worldTransform_.translate_ += pos;
 	worldTransform_.Initialize();
 
 	worldTransform_.TransferMatrix();
@@ -47,20 +47,20 @@ void Player::Update() {
 
 	Move();
 
-	Attack();
+	worldTransform_.TransferMatrix();
 
+	Attack();
 	for (PlayerBullet* bullet : bullets_) {
 		bullet->Update();
 	}
 
-	worldTransform_.TransferMatrix();
 }
 
 void Player::Draw(Camera& camera) {
-	model_->Draw(worldTransform_, camera);
 	for (PlayerBullet* bullet : bullets_) {
 		bullet->Draw(camera);
 	}
+	model_->Draw(worldTransform_, camera);
 
 
 }
@@ -109,12 +109,28 @@ void Player::Attack() {
 	if (input_->IsKeyTriggered(DIK_SPACE)) {
 
 		const float kBulletSpeed = 1.0f;
-		Vector3 velocity(0, 0, kBulletSpeed);
 
-		velocity = Matrix4x4::TransformNormal(velocity, worldTransform_.matWorld_);
+		Vector3 localVelocity(0.0f, 0.0f, kBulletSpeed);
+
+		Vector3 worldVelocity = Matrix4x4::TransformNormal(localVelocity, worldTransform_.matWorld_);
+
+		Vector3 forword = {
+			worldTransform_.matWorld_.m[2][0],
+			worldTransform_.matWorld_.m[2][1],
+			worldTransform_.matWorld_.m[2][2]
+		};
+
+		Vector3 worldRotation = worldTransform_.rotate_;
+
+		if (worldTransform_.parent_) {
+			worldRotation.x = worldTransform_.parent_->rotate_.x;
+			worldRotation.y = worldTransform_.parent_->rotate_.y;
+			worldRotation.z = worldTransform_.parent_->rotate_.z;
+		}
+
 
 		PlayerBullet* newBullet = new PlayerBullet();
-		newBullet->Initialize(modelBullet_, worldTransform_.translate_, velocity);
+		newBullet->Initialize(modelBullet_,GetWorldPosition(), worldVelocity,worldRotation);
 		bullets_.push_back(newBullet);
 	}
 }
@@ -131,4 +147,19 @@ Vector3 Player::GetWorldPosition() {
 
 void Player::OnCollision() {
 
+}
+
+void Player::SetParent(const WorldTransform* parent) {
+	worldTransform_.parent_ = parent;
+}
+
+Vector3 Player::GetWorldRotation() {
+	Vector3 worldRot = worldTransform_.rotate_;
+	// 親（レールカメラ）が存在する場合は親の回転も加算する
+	if (worldTransform_.parent_) {
+		worldRot.x += worldTransform_.parent_->rotate_.x;
+		worldRot.y += worldTransform_.parent_->rotate_.y;
+		worldRot.z += worldTransform_.parent_->rotate_.z;
+	}
+	return worldRot;
 }

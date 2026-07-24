@@ -7,7 +7,7 @@ public:
 	PlayerBullet() = default;
 	~PlayerBullet() = default;
 
-	void Initialize(EGGEngine::Model* model, const Vector3& position,const Vector3 velocity);
+	void Initialize(EGGEngine::Model* model, const Vector3& position,const Vector3 velocity,const Vector3& radian);
 
 	void Update();
 

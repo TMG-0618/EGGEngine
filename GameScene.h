@@ -5,6 +5,7 @@
 #include"Enemy.h"
 #include"Skydome.h"
 #include"Ground.h"
+#include"RailCameraController.h"
 #include<memory>
 
 class GameScene : public IScene {
@@ -24,6 +25,7 @@ private:
 
     std::unique_ptr<EGGEngine::Camera> camera_ = nullptr;
     std::unique_ptr<EGGEngine::DebugCamera> debugCamera_ = nullptr;
+    std::unique_ptr<EGGEngine::RailCameraController> railCameraController_ = nullptr;
 
     DirectionalLight light_;
 
@@ -41,6 +43,7 @@ private:
 
     std::unique_ptr<Ground> ground_ = nullptr;
     EGGEngine::Model* modelGround_ = nullptr;
+
 
     bool debugCameraActive_ = false;
 

@@ -10,7 +10,7 @@ public:
 	Player() = default;
 	~Player();
 
-	void Initialize(EGGEngine::Model* model,EGGEngine::Model* modelBullet);
+	void Initialize(EGGEngine::Model* model,EGGEngine::Model* modelBullet,Vector3 pos);
 	void Update();
 	void Draw(EGGEngine::Camera& camera);
 
@@ -27,9 +27,11 @@ public:
 	///================================
 	
 	Vector3 GetWorldPosition();
+	Vector3 GetWorldRotation();
 	const float GetCollisionRadius() { return collisionRadius_; }
-
 	const std::list<PlayerBullet*>& GetBullets()const { return bullets_; }
+
+	void SetParent(const EGGEngine::WorldTransform* parent);
 
 private:
 

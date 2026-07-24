@@ -21,11 +21,18 @@ void GameScene::Initialize() {
 	debugCamera_ = std::make_unique<DebugCamera>();
 	debugCamera_->Initialize();
 
+	railCameraController_ = std::make_unique<RailCameraController>();
+	railCameraController_->Initialize(camera_->translate,camera_->rotate);
+
 
 	modelPlayer_ = Model::CreateFromOBJ("railShootingPlayer.obj", "resources/railShooting");
 	modelPlayerBullet_ = Model::CreateFromOBJ("railShootingPlayerBullet.obj", "resources/railShooting");
 	player_ = std::make_unique<Player>();
-	player_->Initialize(modelPlayer_, modelPlayerBullet_);
+	Vector3 playerPosition(0, 0, 50.0f);
+	player_->Initialize(modelPlayer_, modelPlayerBullet_,playerPosition);
+
+	//自キャラとレールカメラの親子関係を結ぶ
+	player_->SetParent(&railCameraController_->GetWorldTransform());
 
 	modelEnemy_ = Model::CreateFromOBJ("railShootingEnemy.obj", "resources/railShooting");
 	modelEnemyBullet_ = Model::CreateFromOBJ("railShootingEnemyBullet.obj", "resources/railShooting");
@@ -65,7 +72,9 @@ void GameScene::Update() {
 		camera_->TransferMatrix();
 
 	} else {
-		camera_->UpdateMatrix();
+		railCameraController_->Update();
+		camera_->viewMatrix = railCameraController_->GetCamera().GetViewMatrix();
+		camera_->projectionMatrix = railCameraController_->GetCamera().GetProjectionMatrix();
 		camera_->TransferMatrix();
 	}
 
@@ -98,12 +107,12 @@ void GameScene::Draw() {
 	skydome_->Draw(*camera_.get());
 
 	ground_->Draw(*camera_.get());
-
 	player_->Draw(*camera_.get());
-
 	if (enemy_) {
 		enemy_->Draw(*camera_.get());
 	}
+
+
 }
 
 void GameScene::Finalize() {}

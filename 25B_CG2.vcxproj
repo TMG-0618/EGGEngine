@@ -145,6 +145,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="GameScene.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="PlayerBullet.cpp" />
+    <ClCompile Include="RailCameraController.cpp" />
     <ClCompile Include="SceneManager.cpp" />
     <ClCompile Include="Skydome.cpp" />
   </ItemGroup>
@@ -168,8 +169,12 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="EGGEngine\AxisIndicator\AxisIndicator.h" />
+    <ClInclude Include="EGGEngine\Camera\CameraIncludeFile.h" />
     <ClInclude Include="EGGEngine\Collision\Collision.h" />
     <ClInclude Include="EGGEngine\Collision\Shape.h" />
+    <ClInclude Include="EGGEngine\Math\MathIncludeFile.h" />
+    <ClInclude Include="EGGEngine\Math\Matrix\MatrixIncludeFile.h" />
+    <ClInclude Include="EGGEngine\Math\Vector\VectorIncludeFile.h" />
     <ClInclude Include="EGGEngine\TextureManager\TextureManager.h" />
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="EnemyBullet.h" />
@@ -207,6 +212,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="GameScene.h" />
     <ClInclude Include="IScene.h" />
     <ClInclude Include="PlayerBullet.h" />
+    <ClInclude Include="RailCameraController.h" />
     <ClInclude Include="SceneId.h" />
     <ClInclude Include="SceneManager.h" />
     <ClInclude Include="Skydome.h" />
