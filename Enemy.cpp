@@ -2,16 +2,19 @@
 #include"Player.h"
 #include<cassert>
 
+using namespace EGGEngine;
+
 Enemy::~Enemy() {
 	for (EnemyBullet* bullet : bullets_) {
 		delete bullet;
 	}
 }
 
-void Enemy::Initialize(EGGEngine::Model* model, uint32_t textureHandle) {
+void Enemy::Initialize(Model* model, Model* modelBullet) {
 	assert(model);
+	assert(modelBullet);
 	model_ = model;
-	textureHandle_ = textureHandle;
+	modelBullet_ = modelBullet;
 	worldTransform_.Initialize();
 	worldTransform_.translate_ = { 19.0f,1.0f,40.0f };
 	worldTransform_.TransferMatrix();
@@ -54,7 +57,7 @@ void Enemy::Update() {
 }
 
 void Enemy::Draw(EGGEngine::Camera& camera) {
-	model_->Draw(worldTransform_, camera, textureHandle_);
+	model_->Draw(worldTransform_, camera);
 	for (EnemyBullet* bullet : bullets_) {
 		bullet->Draw(camera);
 	}
@@ -101,7 +104,7 @@ void Enemy::Fire() {
 	Vector3 velocity = kBulletSpeed * Vector3::Normalize(c);
 
 	EnemyBullet* newBullet = new EnemyBullet();
-	newBullet->Initialize(model_, worldTransform_.translate_, velocity);
+	newBullet->Initialize(modelBullet_, worldTransform_.translate_, velocity);
 	bullets_.push_back(newBullet);
 }
 

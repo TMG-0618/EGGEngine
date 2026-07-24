@@ -3,6 +3,9 @@
 #include "IScene.h"
 #include "Player.h"
 #include"Enemy.h"
+#include"Skydome.h"
+#include"Ground.h"
+#include<memory>
 
 class GameScene : public IScene {
 public:
@@ -19,18 +22,25 @@ public:
 private:
 
 
-    EGGEngine::Camera* camera_ = nullptr;
-    EGGEngine::DebugCamera* debugCamera_ = nullptr;
+    std::unique_ptr<EGGEngine::Camera> camera_ = nullptr;
+    std::unique_ptr<EGGEngine::DebugCamera> debugCamera_ = nullptr;
 
     DirectionalLight light_;
 
-    Player* player_ = nullptr;
-    uint32_t playerTextureHandle_ = 0u;
+    std::unique_ptr<Player> player_ = nullptr;
     EGGEngine::Model* modelPlayer_ = nullptr;
+    EGGEngine::Model* modelPlayerBullet_ = nullptr;
 
-    Enemy* enemy_ = nullptr;
-    uint32_t enemyTextureHandle_ = 0u;
+
+    std::unique_ptr<Enemy> enemy_ = nullptr;
     EGGEngine::Model* modelEnemy_ = nullptr;
+    EGGEngine::Model* modelEnemyBullet_ = nullptr;
+
+    std::unique_ptr<Skydome> skydome_ = nullptr;
+    EGGEngine::Model* modelSkydome_ = nullptr;
+
+    std::unique_ptr<Ground> ground_ = nullptr;
+    EGGEngine::Model* modelGround_ = nullptr;
 
     bool debugCameraActive_ = false;
 

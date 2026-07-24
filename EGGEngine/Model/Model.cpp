@@ -47,9 +47,9 @@ namespace EGGEngine {
 		return model;
 	}
 
-	Model* Model::CreateFromOBJ(const std::string& filename) {
+	Model* Model::CreateFromOBJ(const std::string& filename, const std::string& directoryPath) {
 		Model* model = new Model();
-		model->CreateObject(filename);
+		model->CreateObject(filename, directoryPath);
 		return model;
 	}
 
@@ -72,9 +72,9 @@ namespace EGGEngine {
 	// ============================================================
 	// CreateObject
 	// ============================================================
-	void Model::CreateObject(const std::string& filename)
+	void Model::CreateObject(const std::string& filename, const std::string& directoryPath)
 	{
-		modelData_ = LoadObjFile("resources", filename);
+		modelData_ = LoadObjFile(directoryPath, filename);
 
 		// --- 頂点バッファ生成 ---
 		for (auto& mesh : modelData_.meshes) {

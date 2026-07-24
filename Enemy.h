@@ -17,7 +17,7 @@ public:
 	Enemy() = default;
 	~Enemy();
 
-	void Initialize(EGGEngine::Model* model, uint32_t textureHandle);
+	void Initialize(EGGEngine::Model* model, EGGEngine::Model* modelBullet);
 	void Update();
 	void Draw(EGGEngine::Camera& camera);
 
@@ -37,9 +37,13 @@ public:
 private:
 	void Fire();
 
+	void UpdateApproach();
+	void UpdateLeave();
+
+private:
 	EGGEngine::WorldTransform worldTransform_;
 	EGGEngine::Model* model_ = nullptr;
-	uint32_t textureHandle_ = 0u;
+	EGGEngine::Model* modelBullet_ = nullptr;
 	Phase phase_ = Phase::Approach;
 
 	std::list<EnemyBullet*> bullets_;
@@ -48,8 +52,6 @@ private:
 
 	Player* player_ = nullptr;
 
-	void UpdateApproach();
-	void UpdateLeave();
 
 	static void (Enemy::* enemyFuncTable[])();
 

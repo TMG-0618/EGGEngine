@@ -9,11 +9,12 @@ Player::~Player() {
 	}
 }
 
-void Player::Initialize(Model* model, uint32_t textureHandle) {
+void Player::Initialize(Model* model,Model* modelBullet) {
 
 	assert(model);
+	assert(modelBullet);
 	model_ = model;
-	textureHandle_ = textureHandle;
+	modelBullet_ = modelBullet;
 	input_ = Input::GetInstance();
 
 	worldTransform_.Initialize();
@@ -56,7 +57,7 @@ void Player::Update() {
 }
 
 void Player::Draw(Camera& camera) {
-	model_->Draw(worldTransform_, camera, textureHandle_);
+	model_->Draw(worldTransform_, camera);
 	for (PlayerBullet* bullet : bullets_) {
 		bullet->Draw(camera);
 	}
@@ -113,7 +114,7 @@ void Player::Attack() {
 		velocity = Matrix4x4::TransformNormal(velocity, worldTransform_.matWorld_);
 
 		PlayerBullet* newBullet = new PlayerBullet();
-		newBullet->Initialize(model_, worldTransform_.translate_, velocity);
+		newBullet->Initialize(modelBullet_, worldTransform_.translate_, velocity);
 		bullets_.push_back(newBullet);
 	}
 }

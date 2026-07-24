@@ -26,7 +26,6 @@ private:
 
 	EGGEngine::WorldTransform worldTransform_;
 	EGGEngine::Model* model_ = nullptr;
-	uint32_t textureHandle_ = 0u;
 
 	Vector3 velocity_;
 

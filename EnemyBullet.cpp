@@ -8,8 +8,6 @@ void EnemyBullet::Initialize(Model* model, const Vector3& position, const Vector
 
 	model_ = model;
 
-	textureHandle_ = TextureManager::Load("resources/red8x8.png");
-
 	worldTransform_.Initialize();
 	worldTransform_.translate_ = position;
 	velocity_ = velocity;
@@ -30,7 +28,7 @@ void EnemyBullet::Update() {
 
 void EnemyBullet::Draw(Camera& camera) {
 
-	model_->Draw(worldTransform_, camera, textureHandle_);
+	model_->Draw(worldTransform_, camera);
 
 }
 

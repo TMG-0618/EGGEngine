@@ -3,38 +3,46 @@
 using namespace EGGEngine;
 
 GameScene::~GameScene() {
-
-	delete camera_;
-	delete debugCamera_;
 	delete modelPlayer_;
-	delete player_;
+	delete modelPlayerBullet_;
 	delete modelEnemy_;
-	delete enemy_;
+	delete modelEnemyBullet_;
+	delete modelSkydome_;
+	delete modelGround_;
 }
 
 void GameScene::Initialize() {
 
-	camera_ = new Camera();
+	camera_ = std::make_unique<Camera>();
+	camera_->farZ = 1000.0f;
 	camera_->Initialize();
 	camera_->translate = { 0.0f,0.0f,-50.0f };
 
-	debugCamera_ = new DebugCamera();
+	debugCamera_ = std::make_unique<DebugCamera>();
 	debugCamera_->Initialize();
 
 
-	modelPlayer_ = Model::Create();
-	playerTextureHandle_ = TextureManager::Load("resources/MHbrk.jpg");
-	player_ = new Player();
-	player_->Initialize(modelPlayer_, playerTextureHandle_);
+	modelPlayer_ = Model::CreateFromOBJ("railShootingPlayer.obj", "resources/railShooting");
+	modelPlayerBullet_ = Model::CreateFromOBJ("railShootingPlayerBullet.obj", "resources/railShooting");
+	player_ = std::make_unique<Player>();
+	player_->Initialize(modelPlayer_, modelPlayerBullet_);
 
-	modelEnemy_ = Model::Create();
-	enemyTextureHandle_ = TextureManager::Load("resources/uvChecker.png");
-	enemy_ = new Enemy();
-	enemy_->Initialize(modelEnemy_, enemyTextureHandle_);
-	enemy_->SetPlayer(player_);
+	modelEnemy_ = Model::CreateFromOBJ("railShootingEnemy.obj", "resources/railShooting");
+	modelEnemyBullet_ = Model::CreateFromOBJ("railShootingEnemyBullet.obj", "resources/railShooting");
+	enemy_ = std::make_unique<Enemy>();
+	enemy_->Initialize(modelEnemy_, modelEnemyBullet_);
+	enemy_->SetPlayer(player_.get());
+
+	modelSkydome_ = Model::CreateFromOBJ("skydome.obj");
+	skydome_ = std::make_unique<Skydome>();
+	skydome_->Initialize(modelSkydome_);
+
+	modelGround_ = Model::CreateFromOBJ("railShootingGround.obj", "resources/railShooting");
+	ground_ = std::make_unique<Ground>();
+	ground_->Initialize(modelGround_);
 
 	AxisIndicator::GetInstance()->SetVisible(true);
-	AxisIndicator::GetInstance()->SetTargetCamera(camera_);
+	AxisIndicator::GetInstance()->SetTargetCamera(camera_.get());
 
 }
 
@@ -79,15 +87,22 @@ void GameScene::Update() {
 		enemy_->Update();
 	}
 
+	skydome_->Update();
+	ground_->Update();
+
 	CheckAllCollision();
 }
 
 void GameScene::Draw() {
 
-	player_->Draw(*camera_);
+	skydome_->Draw(*camera_.get());
+
+	ground_->Draw(*camera_.get());
+
+	player_->Draw(*camera_.get());
 
 	if (enemy_) {
-		enemy_->Draw(*camera_);
+		enemy_->Draw(*camera_.get());
 	}
 }
 

@@ -8,8 +8,6 @@ void PlayerBullet::Initialize(Model* model, const Vector3& position, const Vecto
 
 	model_ = model;
 
-	textureHandle_ = TextureManager::Load("resources/black.png");
-
 	worldTransform_.Initialize();
 	worldTransform_.translate_ = position;
 	velocity_ = velocity;
@@ -29,7 +27,7 @@ void PlayerBullet::Update() {
 
 void PlayerBullet::Draw(Camera& camera) {
 
-	model_->Draw(worldTransform_, camera, textureHandle_);
+	model_->Draw(worldTransform_, camera);
 
 }
 
