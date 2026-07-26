@@ -16,8 +16,7 @@ namespace EGGEngine {
 	}
 
 	void RailCameraController::Update() {
-		//worldTransform_.translate_.z -= 0.2f;
-		worldTransform_.rotate_.y += 0.001f;
+		worldTransform_.translate_.z += 0.05f;
 
 		worldTransform_.matWorld_ = Matrix4x4::MakeAffinMatrix(worldTransform_.scale_, worldTransform_.rotate_, worldTransform_.translate_);
 

@@ -3,6 +3,8 @@
 #include"PlayerBullet.h"
 #include<list>
 
+class GameScene;
+
 class Player{
 
 public:
@@ -29,9 +31,9 @@ public:
 	Vector3 GetWorldPosition();
 	Vector3 GetWorldRotation();
 	const float GetCollisionRadius() { return collisionRadius_; }
-	const std::list<PlayerBullet*>& GetBullets()const { return bullets_; }
 
 	void SetParent(const EGGEngine::WorldTransform* parent);
+	void SetGameScene(GameScene* gameScene) { gameScene_ = gameScene; }
 
 private:
 
@@ -40,7 +42,7 @@ private:
 	EGGEngine::Model* modelBullet_ = nullptr;
 	EGGEngine::Input* input_ = nullptr;
 
-	std::list<PlayerBullet*> bullets_;
+	GameScene* gameScene_ = nullptr;
 
 	const float collisionRadius_ = 0.5f;
 };

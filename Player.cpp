@@ -1,12 +1,11 @@
 #include "Player.h"
 #include<algorithm>
+#include"GameScene.h"
 
 using namespace EGGEngine;
 
 Player::~Player() {
-	for (PlayerBullet* bullet : bullets_) {
-		delete bullet;
-	}
+
 }
 
 void Player::Initialize(Model* model,Model* modelBullet,Vector3 pos) {
@@ -35,13 +34,7 @@ void Player::Update() {
 
 #endif
 
-	bullets_.remove_if([](PlayerBullet* bullet) {
-		if (bullet->IsDead()) {
-			delete bullet;
-			return true;
-		}
-		return false;
-	});
+
 
 	 Rotate();
 
@@ -50,16 +43,12 @@ void Player::Update() {
 	worldTransform_.TransferMatrix();
 
 	Attack();
-	for (PlayerBullet* bullet : bullets_) {
-		bullet->Update();
-	}
+
 
 }
 
 void Player::Draw(Camera& camera) {
-	for (PlayerBullet* bullet : bullets_) {
-		bullet->Draw(camera);
-	}
+
 	model_->Draw(worldTransform_, camera);
 
 
@@ -129,9 +118,9 @@ void Player::Attack() {
 		}
 
 
-		PlayerBullet* newBullet = new PlayerBullet();
+		std::unique_ptr<PlayerBullet> newBullet = std::make_unique<PlayerBullet>();
 		newBullet->Initialize(modelBullet_,GetWorldPosition(), worldVelocity,worldRotation);
-		bullets_.push_back(newBullet);
+		gameScene_->AddPlayerBullet(std::move(newBullet));
 	}
 }
 

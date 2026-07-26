@@ -13,6 +13,8 @@ GameScene::~GameScene() {
 
 void GameScene::Initialize() {
 
+	LoadEnemyPopData();
+
 	camera_ = std::make_unique<Camera>();
 	camera_->farZ = 1000.0f;
 	camera_->Initialize();
@@ -22,23 +24,21 @@ void GameScene::Initialize() {
 	debugCamera_->Initialize();
 
 	railCameraController_ = std::make_unique<RailCameraController>();
-	railCameraController_->Initialize(camera_->translate,camera_->rotate);
+	railCameraController_->Initialize(camera_->translate, camera_->rotate);
 
 
 	modelPlayer_ = Model::CreateFromOBJ("railShootingPlayer.obj", "resources/railShooting");
 	modelPlayerBullet_ = Model::CreateFromOBJ("railShootingPlayerBullet.obj", "resources/railShooting");
 	player_ = std::make_unique<Player>();
 	Vector3 playerPosition(0, 0, 50.0f);
-	player_->Initialize(modelPlayer_, modelPlayerBullet_,playerPosition);
+	player_->Initialize(modelPlayer_, modelPlayerBullet_, playerPosition);
+	player_->SetGameScene(this);
 
 	//自キャラとレールカメラの親子関係を結ぶ
 	player_->SetParent(&railCameraController_->GetWorldTransform());
 
 	modelEnemy_ = Model::CreateFromOBJ("railShootingEnemy.obj", "resources/railShooting");
 	modelEnemyBullet_ = Model::CreateFromOBJ("railShootingEnemyBullet.obj", "resources/railShooting");
-	enemy_ = std::make_unique<Enemy>();
-	enemy_->Initialize(modelEnemy_, modelEnemyBullet_);
-	enemy_->SetPlayer(player_.get());
 
 	modelSkydome_ = Model::CreateFromOBJ("skydome.obj");
 	skydome_ = std::make_unique<Skydome>();
@@ -92,8 +92,32 @@ void GameScene::Update() {
 
 	player_->Update();
 
-	if (enemy_) {
-		enemy_->Update();
+	playerBullets_.remove_if([](const auto& bullet) {
+		return bullet->IsDead();
+		});
+
+	for (auto& bullet : playerBullets_) {
+		bullet->Update();
+	}
+
+	UpdateEnemyPopCommands();
+
+	enemies_.remove_if([](const auto& enemy) {
+
+		return enemy->IsDead();
+		});
+
+	for (auto& enemy : enemies_) {
+		enemy->Update();
+	}
+
+	enemyBullets_.remove_if([](const auto& enemyBullet) {
+		return enemyBullet->IsDead();
+	
+		});
+
+	for (auto& enemyBullet : enemyBullets_) {
+		enemyBullet->Update();
 	}
 
 	skydome_->Update();
@@ -108,11 +132,17 @@ void GameScene::Draw() {
 
 	ground_->Draw(*camera_.get());
 	player_->Draw(*camera_.get());
-	if (enemy_) {
-		enemy_->Draw(*camera_.get());
+	for (auto& bullet : playerBullets_) {
+		bullet->Draw(*camera_.get());
 	}
 
+	for (auto& enemy : enemies_) {
+		enemy->Draw(*camera_.get());
+	}
 
+	for (auto& enemyBullet : enemyBullets_) {
+		enemyBullet->Draw(*camera_.get());
+	}
 }
 
 void GameScene::Finalize() {}
@@ -121,14 +151,11 @@ void GameScene::CheckAllCollision() {
 
 	Vector3 posA, posB;
 
-	const std::list<PlayerBullet*>& playerBullets = player_->GetBullets();
-	const std::list<EnemyBullet*>& enemyBullets = enemy_->GetBullets();
-
 #pragma region
 
 	posA = player_->GetWorldPosition();
 
-	for (EnemyBullet* bullet : enemyBullets) {
+	for (auto& bullet : enemyBullets_) {
 
 		posB = bullet->GetWorldPosition();
 
@@ -147,30 +174,32 @@ void GameScene::CheckAllCollision() {
 
 #pragma region
 
-	posA = enemy_->GetWorldPosition();
+	for (auto& enemy : enemies_) {
+		posA = enemy->GetWorldPosition();
 
-	for (PlayerBullet* bullet : playerBullets) {
+		for (auto& bullet : playerBullets_) {
 
-		posB = bullet->GetWorldPosition();
+			posB = bullet->GetWorldPosition();
 
-		float length = Vector3::Length(posA - posB);
+			float length = Vector3::Length(posA - posB);
 
-		if (length <= player_->GetCollisionRadius() + bullet->GetCollisionRadius()) {
+			if (length <= enemy->GetCollisionRadius() + bullet->GetCollisionRadius()) {
 
-			player_->OnCollision();
-			bullet->OnCollision();
+				enemy->OnCollision();
+				bullet->OnCollision();
+
+			}
 
 		}
 
 	}
-
 #pragma endregion
 
 #pragma region
-	for (PlayerBullet* playerBullet : playerBullets) {
+	for (auto& playerBullet : playerBullets_) {
 		posA = playerBullet->GetWorldPosition();
 
-		for (EnemyBullet* enemyBullet : enemyBullets) {
+		for (auto& enemyBullet : enemyBullets_) {
 
 			posB = enemyBullet->GetWorldPosition();
 
@@ -187,5 +216,87 @@ void GameScene::CheckAllCollision() {
 	}
 
 #pragma endregion
+
+}
+
+void GameScene::AddEnemyBullet(std::unique_ptr<EnemyBullet> enemyBullet) {
+	enemyBullets_.push_back(std::move(enemyBullet));
+}
+void GameScene::AddPlayerBullet(std::unique_ptr<PlayerBullet> playerBullet) {
+	playerBullets_.push_back(std::move(playerBullet));
+
+}
+
+void GameScene::SpawnEnemy(const Vector3& pos)
+{
+	auto enemy = std::make_unique<Enemy>();
+
+	enemy->Initialize(modelEnemy_, modelEnemyBullet_, pos);
+	enemy->SetPlayer(player_.get());
+	enemy->SetGameScene(this);
+
+	enemies_.push_back(std::move(enemy));
+}
+
+void GameScene::LoadEnemyPopData() {
+	std::ifstream file;
+	file.open("resources/railShooting/enemyPop.csv");
+	assert(file.is_open());
+
+	enemyPopCommands << file.rdbuf();
+
+	file.close();
+}
+
+void GameScene::UpdateEnemyPopCommands() {
+
+	if (isWaitEnemyPopCommands_) {
+		enemyPopCommandsWaitTime_--;
+		if (enemyPopCommandsWaitTime_ <= 0) {
+
+			isWaitEnemyPopCommands_ = false;
+		}
+		return;
+	}
+
+	std::string line;
+
+	while (getline(enemyPopCommands, line)) {
+		std::istringstream line_stream(line);
+
+		std::string word;
+
+		getline(line_stream, word, ',');
+
+		if (word.find("//") == 0) {
+			continue;
+		}
+
+		if (word.find("POP") == 0) {
+
+			getline(line_stream, word, ',');
+			float x = (float)std::atof(word.c_str());
+
+			getline(line_stream, word, ',');
+			float y = (float)std::atof(word.c_str());
+
+			getline(line_stream, word, ',');
+			float z = (float)std::atof(word.c_str());
+
+
+			SpawnEnemy(Vector3(x, y, z));
+
+		} else if (word.find("WAIT") == 0) {
+			getline(line_stream, word, ',');
+
+			int32_t waitTime = atoi(word.c_str());
+
+			isWaitEnemyPopCommands_ = true;
+			enemyPopCommandsWaitTime_ = waitTime;
+
+			break;
+		}
+
+	}
 
 }

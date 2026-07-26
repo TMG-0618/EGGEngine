@@ -1,24 +1,24 @@
 #include "Enemy.h"
 #include"Player.h"
+#include"GameScene.h"
 #include<cassert>
+#include<memory>
 
 using namespace EGGEngine;
 
 Enemy::~Enemy() {
-	for (EnemyBullet* bullet : bullets_) {
-		delete bullet;
-	}
+
 }
 
-void Enemy::Initialize(Model* model, Model* modelBullet) {
+void Enemy::Initialize(Model* model,Model* modelBullet, const Vector3& pos) {
 	assert(model);
 	assert(modelBullet);
 	model_ = model;
 	modelBullet_ = modelBullet;
 	worldTransform_.Initialize();
-	worldTransform_.translate_ = { 19.0f,1.0f,40.0f };
+	worldTransform_.translate_ = pos;
 	worldTransform_.TransferMatrix();
-
+	isDead_ = false;
 	InitializeApproach();
 }
 
@@ -41,26 +41,13 @@ void Enemy::Update() {
 
 	(this->*enemyFuncTable[static_cast<size_t>(phase_)])();
 
-	bullets_.remove_if([](EnemyBullet* bullet) {
-		if (bullet->IsDead()) {
-			delete bullet;
-			return true;
-		}
-		return false;
-		});
 
-	for (EnemyBullet* bullet : bullets_) {
-		bullet->Update();
-	}
 
 	worldTransform_.TransferMatrix();
 }
 
 void Enemy::Draw(EGGEngine::Camera& camera) {
 	model_->Draw(worldTransform_, camera);
-	for (EnemyBullet* bullet : bullets_) {
-		bullet->Draw(camera);
-	}
 }
 
 void Enemy::InitializeApproach() {
@@ -82,7 +69,7 @@ void Enemy::UpdateApproach() {
 	float kMoveSpeed = 0.05f;
 	worldTransform_.translate_ += {0.0f, 0.0f, -kMoveSpeed};
 
-	if (worldTransform_.translate_.z <= 0.0f) {
+	if (worldTransform_.translate_.z <= player_->GetWorldPosition().z) {
 		phase_ = Phase::Leave;
 	}
 }
@@ -103,9 +90,9 @@ void Enemy::Fire() {
 
 	Vector3 velocity = kBulletSpeed * Vector3::Normalize(c);
 
-	EnemyBullet* newBullet = new EnemyBullet();
+	std::unique_ptr<EnemyBullet> newBullet = std::make_unique<EnemyBullet>();
 	newBullet->Initialize(modelBullet_, worldTransform_.translate_, velocity);
-	bullets_.push_back(newBullet);
+	gameScene_->AddEnemyBullet(std::move(newBullet));
 }
 
 Vector3 Enemy::GetWorldPosition() {
@@ -119,5 +106,5 @@ Vector3 Enemy::GetWorldPosition() {
 }
 
 void Enemy::OnCollision() {
-
+	isDead_ = true;
 }

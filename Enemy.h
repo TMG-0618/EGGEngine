@@ -4,6 +4,7 @@
 #include<list>
 
 class Player;
+class GameScene;
 
 enum class Phase {
 	Approach,
@@ -17,7 +18,7 @@ public:
 	Enemy() = default;
 	~Enemy();
 
-	void Initialize(EGGEngine::Model* model, EGGEngine::Model* modelBullet);
+	void Initialize(EGGEngine::Model* model,EGGEngine::Model* modelBullet,const Vector3& pos);
 	void Update();
 	void Draw(EGGEngine::Camera& camera);
 
@@ -29,10 +30,11 @@ public:
 	/// Getter/Setter
 	///========================================
 	Vector3 GetWorldPosition();
-	const std::list<EnemyBullet*>& GetBullets()const { return bullets_; }
 	const float GetCollisionRadius() { return collisionRadius_; }
+	bool IsDead() { return isDead_; }
 
 	void SetPlayer(Player* player) { player_ = player; }
+	void SetGameScene(GameScene* gameScene) { gameScene_ = gameScene; }
 
 private:
 	void Fire();
@@ -46,15 +48,16 @@ private:
 	EGGEngine::Model* modelBullet_ = nullptr;
 	Phase phase_ = Phase::Approach;
 
-	std::list<EnemyBullet*> bullets_;
 	static const int kFireInterval = 60;
 	int fireTimer_ = 0;
 
 	Player* player_ = nullptr;
-
+	GameScene* gameScene_ = nullptr;
 
 	static void (Enemy::* enemyFuncTable[])();
 
 	const float collisionRadius_ = 0.5f;
+
+	bool isDead_ = true;
 };
 
