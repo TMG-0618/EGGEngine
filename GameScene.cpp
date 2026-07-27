@@ -5,6 +5,7 @@ using namespace EGGEngine;
 GameScene::~GameScene() {
 	delete modelPlayer_;
 	delete modelPlayerBullet_;
+	delete modelPlayer3DReticle_;
 	delete modelEnemy_;
 	delete modelEnemyBullet_;
 	delete modelSkydome_;
@@ -29,9 +30,11 @@ void GameScene::Initialize() {
 
 	modelPlayer_ = Model::CreateFromOBJ("railShootingPlayer.obj", "resources/railShooting");
 	modelPlayerBullet_ = Model::CreateFromOBJ("railShootingPlayerBullet.obj", "resources/railShooting");
+	modelPlayer3DReticle_ = Model::CreateFromOBJ("railShootingPlayerReticle3D.obj", "resources/railShooting");
+
 	player_ = std::make_unique<Player>();
 	Vector3 playerPosition(0, 0, 50.0f);
-	player_->Initialize(modelPlayer_, modelPlayerBullet_, playerPosition);
+	player_->Initialize(modelPlayer_,modelPlayerBullet_, modelPlayer3DReticle_, playerPosition);
 	player_->SetGameScene(this);
 
 	//自キャラとレールカメラの親子関係を結ぶ
@@ -47,10 +50,11 @@ void GameScene::Initialize() {
 	modelGround_ = Model::CreateFromOBJ("railShootingGround.obj", "resources/railShooting");
 	ground_ = std::make_unique<Ground>();
 	ground_->Initialize(modelGround_);
-
+	
+#ifdef _DEBUG
 	AxisIndicator::GetInstance()->SetVisible(true);
 	AxisIndicator::GetInstance()->SetTargetCamera(camera_.get());
-
+#endif
 }
 
 void GameScene::Update() {
@@ -71,12 +75,7 @@ void GameScene::Update() {
 		camera_->projectionMatrix = debugCamera_->GetCamera().GetProjectionMatrix();
 		camera_->TransferMatrix();
 
-	} else {
-		railCameraController_->Update();
-		camera_->viewMatrix = railCameraController_->GetCamera().GetViewMatrix();
-		camera_->projectionMatrix = railCameraController_->GetCamera().GetProjectionMatrix();
-		camera_->TransferMatrix();
-	}
+	} 
 
 #ifdef USE_IMGUI
 	ImGui::Begin("Light");
@@ -89,6 +88,12 @@ void GameScene::Update() {
 
 #endif
 
+	if (!debugCameraActive_) {
+		railCameraController_->Update();
+		camera_->viewMatrix = railCameraController_->GetCamera().GetViewMatrix();
+		camera_->projectionMatrix = railCameraController_->GetCamera().GetProjectionMatrix();
+		camera_->TransferMatrix();
+	}
 
 	player_->Update();
 

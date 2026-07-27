@@ -12,7 +12,7 @@ public:
 	Player() = default;
 	~Player();
 
-	void Initialize(EGGEngine::Model* model,EGGEngine::Model* modelBullet,Vector3 pos);
+	void Initialize(EGGEngine::Model* model,EGGEngine::Model* modelBullet,EGGEngine::Model* model3DReticle,Vector3 pos);
 	void Update();
 	void Draw(EGGEngine::Camera& camera);
 
@@ -30,10 +30,12 @@ public:
 	
 	Vector3 GetWorldPosition();
 	Vector3 GetWorldRotation();
-	const float GetCollisionRadius() { return collisionRadius_; }
+	const float GetCollisionRadius() { return kCollisionRadius_; }
 
 	void SetParent(const EGGEngine::WorldTransform* parent);
 	void SetGameScene(GameScene* gameScene) { gameScene_ = gameScene; }
+
+	void ReticleUpdate();
 
 private:
 
@@ -42,8 +44,13 @@ private:
 	EGGEngine::Model* modelBullet_ = nullptr;
 	EGGEngine::Input* input_ = nullptr;
 
+	EGGEngine::WorldTransform worldTransform3DReticle_;
+	EGGEngine::Model* model3DReticle_ = nullptr;
+
+	EGGEngine::Sprite* sprite2DReticle_ = nullptr;
+
 	GameScene* gameScene_ = nullptr;
 
-	const float collisionRadius_ = 0.5f;
+	const float kCollisionRadius_ = 0.5f;
 };
 

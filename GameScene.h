@@ -46,6 +46,7 @@ private:
     std::list< std::unique_ptr<PlayerBullet>> playerBullets_;
     EGGEngine::Model* modelPlayer_ = nullptr;
     EGGEngine::Model* modelPlayerBullet_ = nullptr;
+    EGGEngine::Model* modelPlayer3DReticle_ = nullptr;
 
 
     std::list<std::unique_ptr<Enemy>> enemies_;

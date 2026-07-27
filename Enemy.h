@@ -30,7 +30,7 @@ public:
 	/// Getter/Setter
 	///========================================
 	Vector3 GetWorldPosition();
-	const float GetCollisionRadius() { return collisionRadius_; }
+	const float GetCollisionRadius() { return kCollisionRadius_; }
 	bool IsDead() { return isDead_; }
 
 	void SetPlayer(Player* player) { player_ = player; }
@@ -56,7 +56,7 @@ private:
 
 	static void (Enemy::* enemyFuncTable[])();
 
-	const float collisionRadius_ = 0.5f;
+	const float kCollisionRadius_ = 0.5f;
 
 	bool isDead_ = true;
 };

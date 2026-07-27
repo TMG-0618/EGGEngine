@@ -8,7 +8,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
     // スタック変数にすることで、関数を抜ける際に必ず最後に破棄される
     DirectXCommon::LeakChecker check;
 
-    EGGEngine::Initialize(L"LE2A_14_タナカ_ミヅキ_CG2", 1280, 720);
+    EGGEngine::Initialize(L"LE2A_14_タナカ_ミヅキ_AL3", 1280, 720);
     DirectXCommon* dxCommon = DirectXCommon::GetInstance();
 
     // 最初に起動するシーンを指定

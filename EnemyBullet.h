@@ -18,7 +18,7 @@ public:
 	///==================================
 	bool IsDead()const { return isDead_; }
 	Vector3 GetWorldPosition();
-	const float GetCollisionRadius() { return collisionRadius_; }
+	const float GetCollisionRadius() { return kCollisionRadius_; }
 
 private:
 
@@ -32,6 +32,6 @@ private:
 	int32_t deathTimer_ = kLifeTime;
 	bool isDead_ = false;
 
-	const float collisionRadius_ = 0.5f;
+	const float kCollisionRadius_ = 0.5f;
 };
 

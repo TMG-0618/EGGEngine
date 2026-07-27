@@ -8,17 +8,23 @@ Player::~Player() {
 
 }
 
-void Player::Initialize(Model* model,Model* modelBullet,Vector3 pos) {
+void Player::Initialize(Model* model,Model* modelBullet ,Model* model3DReticle, Vector3 pos) {
 
 	assert(model);
 	assert(modelBullet);
+	assert(model3DReticle);
 	model_ = model;
 	modelBullet_ = modelBullet;
+	model3DReticle_ = model3DReticle;
 	input_ = Input::GetInstance();
 	worldTransform_.translate_ += pos;
 	worldTransform_.Initialize();
-
+	worldTransform3DReticle_.Initialize();
 	worldTransform_.TransferMatrix();
+
+	//sprite2DReticle_->Initialize();
+
+	//sprite2DReticle_->LoadTexture("");
 
 }
 
@@ -34,24 +40,22 @@ void Player::Update() {
 
 #endif
 
-
-
 	 Rotate();
 
 	Move();
 
 	worldTransform_.TransferMatrix();
 
+	ReticleUpdate();
+
 	Attack();
-
-
 }
 
 void Player::Draw(Camera& camera) {
 
 	model_->Draw(worldTransform_, camera);
 
-
+	model3DReticle_->Draw(worldTransform3DReticle_, camera);
 }
 
 void Player::Rotate() {
@@ -122,6 +126,22 @@ void Player::Attack() {
 		newBullet->Initialize(modelBullet_,GetWorldPosition(), worldVelocity,worldRotation);
 		gameScene_->AddPlayerBullet(std::move(newBullet));
 	}
+}
+
+void Player::ReticleUpdate() {
+
+	const float kDistancePlayerTo3DReticle = 50.0f;
+
+	Vector3 offset = { 0,0,1.0f };
+
+	offset = Matrix4x4::TransformNormal(offset, worldTransform_.matWorld_);
+
+	offset = Vector3::Normalize(offset) * kDistancePlayerTo3DReticle;
+
+	worldTransform3DReticle_.translate_
+		= worldTransform_.translate_ + offset;
+	worldTransform3DReticle_.TransferMatrix();
+
 }
 
 Vector3 Player::GetWorldPosition() {
