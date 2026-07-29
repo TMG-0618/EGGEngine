@@ -49,9 +49,9 @@ namespace EGGEngine {
 		return model;
 	}
 
-	Model* Model::CreateFromOBJ(const std::string& filename) {
+	Model* Model::CreateFromOBJ(const std::string& filename, const std::string& directoryPath) {
 		Model* model = new Model();
-		model->CreateObject(filename);
+		model->CreateObject(filename, directoryPath);
 		return model;
 	}
 
@@ -74,9 +74,9 @@ namespace EGGEngine {
 	// ============================================================
 	// CreateObject
 	// ============================================================
-	void Model::CreateObject(const std::string& filename)
+	void Model::CreateObject(const std::string& filename, const std::string& directoryPath)
 	{
-		modelData_ = LoadObjFile("resources", filename);
+		modelData_ = LoadObjFile(directoryPath, filename);
 
 		// --- 頂点バッファ生成 ---
 		for (auto& mesh : modelData_.meshes) {
@@ -292,7 +292,6 @@ namespace EGGEngine {
 		cmd->IASetVertexBuffers(0, 1, &cubeVertexBufferView_);
 		cmd->DrawInstanced(36, 1, 0, 0);
 	}
-
 
 	ModelData Model::LoadObjFile(const std::string& directoryPath, const std::string& filename) {
 		ModelData modelData;

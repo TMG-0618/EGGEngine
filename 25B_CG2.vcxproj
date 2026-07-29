@@ -96,6 +96,11 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   <ItemGroup>
     <ClCompile Include="CG2ExamScene.cpp" />
     <ClCompile Include="EGGEngine\AxisIndicator\AxisIndicator.cpp" />
+    <ClCompile Include="EGGEngine\Collision\Collision.cpp" />
+    <ClCompile Include="EGGEngine\TextureManager\TextureManager.cpp" />
+    <ClCompile Include="Enemy.cpp" />
+    <ClCompile Include="EnemyBullet.cpp" />
+    <ClCompile Include="Ground.cpp" />
     <ClCompile Include="EGGEngine\DirectXCommon\Descriptor\DescriptorManager.cpp" />
     <ClCompile Include="EGGEngine\DirectXCommon\Descriptor\RTVManager.cpp" />
     <ClCompile Include="EGGEngine\DirectXCommon\Descriptor\SRVManager.cpp" />
@@ -111,7 +116,6 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Renderer\Renderer.cpp" />
     <ClCompile Include="EGGEngine\RenderTexture\RenderTexture.cpp" />
     <ClCompile Include="EGGEngine\SceneManager\SceneManager.cpp" />
-    <ClCompile Include="EGGEngine\TextureManager\TextureManager.cpp" />
     <ClCompile Include="externals\ImGuizmo\ImCurveEdit.cpp" />
     <ClCompile Include="externals\ImGuizmo\ImGuizmo.cpp" />
     <ClCompile Include="externals\ImGuizmo\ImSequencer.cpp" />
@@ -159,6 +163,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="GameScene.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="PlayerBullet.cpp" />
+    <ClCompile Include="RailCameraController.cpp" />
+    <ClCompile Include="SceneManager.cpp" />
+    <ClCompile Include="Skydome.cpp" />
     <ClCompile Include="TRScene.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -194,6 +201,15 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   <ItemGroup>
     <ClInclude Include="CG2ExamScene.h" />
     <ClInclude Include="EGGEngine\AxisIndicator\AxisIndicator.h" />
+    <ClInclude Include="EGGEngine\Camera\CameraIncludeFile.h" />
+    <ClInclude Include="EGGEngine\Collision\Collision.h" />
+    <ClInclude Include="EGGEngine\Collision\Shape.h" />
+    <ClInclude Include="EGGEngine\Math\MathIncludeFile.h" />
+    <ClInclude Include="EGGEngine\Math\Matrix\MatrixIncludeFile.h" />
+    <ClInclude Include="EGGEngine\Math\Vector\VectorIncludeFile.h" />
+    <ClInclude Include="Enemy.h" />
+    <ClInclude Include="EnemyBullet.h" />
+    <ClInclude Include="Ground.h" />
     <ClInclude Include="EGGEngine\DirectXCommon\Descriptor\DescriptorManager.h" />
     <ClInclude Include="EGGEngine\DirectXCommon\Descriptor\RTVManager.h" />
     <ClInclude Include="EGGEngine\DirectXCommon\Descriptor\SRVManager.h" />
@@ -252,7 +268,10 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="externals\imgui\imstb_truetype.h" />
     <ClInclude Include="GameScene.h" />
     <ClInclude Include="PlayerBullet.h" />
+    <ClInclude Include="RailCameraController.h" />
     <ClInclude Include="SceneId.h" />
+    <ClInclude Include="SceneManager.h" />
+    <ClInclude Include="Skydome.h" />
     <ClInclude Include="TRScene.h" />
   </ItemGroup>
   <ItemGroup>

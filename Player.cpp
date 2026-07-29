@@ -1,24 +1,30 @@
 #include "Player.h"
 #include<algorithm>
+#include"GameScene.h"
 
 using namespace EGGEngine;
 
 Player::~Player() {
-	for (PlayerBullet* bullet : bullets_) {
-		delete bullet;
-	}
+
 }
 
-void Player::Initialize(Model* model, uint32_t textureHandle) {
+void Player::Initialize(Model* model,Model* modelBullet ,Model* model3DReticle, Vector3 pos) {
 
 	assert(model);
+	assert(modelBullet);
+	assert(model3DReticle);
 	model_ = model;
-	textureHandle_ = textureHandle;
+	modelBullet_ = modelBullet;
+	model3DReticle_ = model3DReticle;
 	input_ = Input::GetInstance();
-
+	worldTransform_.translate_ += pos;
 	worldTransform_.Initialize();
-
+	worldTransform3DReticle_.Initialize();
 	worldTransform_.TransferMatrix();
+
+	//sprite2DReticle_->Initialize();
+
+	//sprite2DReticle_->LoadTexture("");
 
 }
 
@@ -28,22 +34,18 @@ void Player::Update() {
 
 	Move();
 
-	Attack();
-
-	for (PlayerBullet* bullet : bullets_) {
-		bullet->Update();
-	}
-
 	worldTransform_.TransferMatrix();
+
+	ReticleUpdate();
+
+	Attack();
 }
 
 void Player::Draw(Camera& camera) {
-	model_->Draw(worldTransform_, camera, textureHandle_);
-	for (PlayerBullet* bullet : bullets_) {
-		bullet->Draw(camera);
-	}
 
+	model_->Draw(worldTransform_, camera);
 
+	model3DReticle_->Draw(worldTransform3DReticle_, camera);
 }
 
 void Player::Rotate() {
@@ -89,11 +91,74 @@ void Player::Attack() {
 
 	if (input_->IsKeyTriggered(DIK_SPACE)) {
 
-		PlayerBullet* newBullet = new PlayerBullet();
+		const float kBulletSpeed = 1.0f;
 
-		newBullet->Initialize(model_, worldTransform_.translate_);
+		Vector3 localVelocity(0.0f, 0.0f, kBulletSpeed);
 
-		bullets_.push_back(newBullet);
+		Vector3 worldVelocity = Matrix4x4::TransformNormal(localVelocity, worldTransform_.matWorld_);
+
+		Vector3 forword = {
+			worldTransform_.matWorld_.m[2][0],
+			worldTransform_.matWorld_.m[2][1],
+			worldTransform_.matWorld_.m[2][2]
+		};
+
+		Vector3 worldRotation = worldTransform_.rotate_;
+
+		if (worldTransform_.parent_) {
+			worldRotation.x = worldTransform_.parent_->rotate_.x;
+			worldRotation.y = worldTransform_.parent_->rotate_.y;
+			worldRotation.z = worldTransform_.parent_->rotate_.z;
+		}
+
+
+		std::unique_ptr<PlayerBullet> newBullet = std::make_unique<PlayerBullet>();
+		newBullet->Initialize(modelBullet_,GetWorldPosition(), worldVelocity,worldRotation);
+		gameScene_->AddPlayerBullet(std::move(newBullet));
 	}
+}
 
+void Player::ReticleUpdate() {
+
+	const float kDistancePlayerTo3DReticle = 50.0f;
+
+	Vector3 offset = { 0,0,1.0f };
+
+	offset = Matrix4x4::TransformNormal(offset, worldTransform_.matWorld_);
+
+	offset = Vector3::Normalize(offset) * kDistancePlayerTo3DReticle;
+
+	worldTransform3DReticle_.translate_
+		= worldTransform_.translate_ + offset;
+	worldTransform3DReticle_.TransferMatrix();
+
+}
+
+Vector3 Player::GetWorldPosition() {
+	Vector3 worldPos;
+
+	worldPos.x = worldTransform_.matWorld_.m[3][0];
+	worldPos.y = worldTransform_.matWorld_.m[3][1];
+	worldPos.z = worldTransform_.matWorld_.m[3][2];
+
+	return worldPos;
+}
+
+void Player::OnCollision() {
+
+}
+
+void Player::SetParent(const WorldTransform* parent) {
+	worldTransform_.parent_ = parent;
+}
+
+Vector3 Player::GetWorldRotation() {
+	Vector3 worldRot = worldTransform_.rotate_;
+	// 親（レールカメラ）が存在する場合は親の回転も加算する
+	if (worldTransform_.parent_) {
+		worldRot.x += worldTransform_.parent_->rotate_.x;
+		worldRot.y += worldTransform_.parent_->rotate_.y;
+		worldRot.z += worldTransform_.parent_->rotate_.z;
+	}
+	return worldRot;
 }

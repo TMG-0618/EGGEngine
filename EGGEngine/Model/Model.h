@@ -44,7 +44,7 @@ namespace EGGEngine {
 		/// OBJファイルを読み込んでモデルを生成する。
 		/// </summary>
 		/// <param name="filename">OBJファイル名 (例: "myModel.obj")</param>
-		static Model* CreateFromOBJ(const std::string& filename);
+		static Model* CreateFromOBJ(const std::string& filename, const std::string& directoryPath = "resources");
 
 		/// <summary>
 		/// EGGEngine::Finalize() の直前に呼ぶ。
@@ -66,7 +66,7 @@ namespace EGGEngine {
 		// -----------------------------------------------
 
 		/// <summary>OBJファイルを読み込み、GPUリソースを生成する (CreateFromOBJ の内部実装)</summary>
-		void CreateObject(const std::string& filename);
+		void CreateObject(const std::string& filename,const std::string& directoryPath);
 
 		/// <summary>
 		/// モデルを描画する。

@@ -9,7 +9,7 @@ namespace EGGEngine {
         camera_.fovY = 0.45f;
         camera_.aspectRatio = 16.0f / 9.0f;
         camera_.nearZ = 0.1f;
-        camera_.farZ = 100.0f;
+        camera_.farZ = 2000.0f;
         camera_.Initialize();
     }
 

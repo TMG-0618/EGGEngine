@@ -85,8 +85,8 @@
     <Filter Include="Game\Scene\CG3">
       <UniqueIdentifier>{88dfffcd-c37a-4152-9bfe-563881140ee1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Game\Player">
-      <UniqueIdentifier>{440334d5-3f40-4618-8ffb-1313f86f359a}</UniqueIdentifier>
+    <Filter Include="Game\Scene\AL3">
+      <UniqueIdentifier>{02e00ad0-dcd8-403d-8f40-f02dc9c62885}</UniqueIdentifier>
     </Filter>
     <Filter Include="EGGEngine\TextureManager">
       <UniqueIdentifier>{ae4d70db-f9bb-4c17-8add-08db467eaa04}</UniqueIdentifier>
@@ -94,8 +94,35 @@
     <Filter Include="EGGEngine\AxisIndicator">
       <UniqueIdentifier>{a9fd71ca-0e65-4626-8c50-779932154542}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Game\Player\PlayerBullet">
+    <Filter Include="EGGEngine\Collision">
+      <UniqueIdentifier>{5cb278e2-8f3d-4b30-828d-e14d7c11173d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene\RailShooting">
+      <UniqueIdentifier>{6ec7edf5-9370-447d-a095-6a5d334e0634}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene\RailShooting\GameScene">
+      <UniqueIdentifier>{dc60652b-1b59-4687-9aed-aa8d4ad5bd47}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene\RailShooting\Skydome">
+      <UniqueIdentifier>{307db049-3b93-4f6a-b848-2cb8714f293e}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene\RailShooting\Enemy">
+      <UniqueIdentifier>{f63bf19f-9b68-49dc-bbd9-98e0367a0ead}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene\RailShooting\Enemy\EnemyBullet">
+      <UniqueIdentifier>{c937233c-6bcd-4937-a4ba-bcbad5202cab}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene\RailShooting\Player">
+      <UniqueIdentifier>{440334d5-3f40-4618-8ffb-1313f86f359a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene\RailShooting\Player\PlayerBullet">
       <UniqueIdentifier>{760bc72d-57c7-44b8-afd0-f4fd9811a844}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene\RailShooting\Ground">
+      <UniqueIdentifier>{0daae01d-891e-41ce-baaf-2df0798762ed}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene\RailShooting\RailCameraController">
+      <UniqueIdentifier>{58abdaad-8127-42f8-a67b-7449dffb52f3}</UniqueIdentifier>
     </Filter>
     <Filter Include="Game\Scene\TR">
       <UniqueIdentifier>{e6ba66a7-9450-439d-885b-c792069952ab}</UniqueIdentifier>
@@ -221,13 +248,13 @@
     </ClCompile>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="GameScene.cpp">
-      <Filter>Game\Scene\GameScene</Filter>
+      <Filter>Game\Scene\RailShooting\GameScene</Filter>
     </ClCompile>
     <ClCompile Include="CG3Scene.cpp">
       <Filter>Game\Scene\CG3</Filter>
     </ClCompile>
     <ClCompile Include="Player.cpp">
-      <Filter>Game\Player</Filter>
+      <Filter>Game\Scene\RailShooting\Player</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\TextureManager\TextureManager.cpp">
       <Filter>EGGEngine\TextureManager</Filter>
@@ -236,7 +263,25 @@
       <Filter>EGGEngine\AxisIndicator</Filter>
     </ClCompile>
     <ClCompile Include="PlayerBullet.cpp">
-      <Filter>Game\Player\PlayerBullet</Filter>
+      <Filter>Game\Scene\RailShooting\Player\PlayerBullet</Filter>
+    </ClCompile>
+    <ClCompile Include="Enemy.cpp">
+      <Filter>Game\Scene\RailShooting\Enemy</Filter>
+    </ClCompile>
+    <ClCompile Include="EnemyBullet.cpp">
+      <Filter>Game\Scene\RailShooting\Enemy\EnemyBullet</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Collision\Collision.cpp">
+      <Filter>EGGEngine\Collision</Filter>
+    </ClCompile>
+    <ClCompile Include="Skydome.cpp">
+      <Filter>Game\Scene\RailShooting\Skydome</Filter>
+    </ClCompile>
+    <ClCompile Include="Ground.cpp">
+      <Filter>Game\Scene\RailShooting\Ground</Filter>
+    </ClCompile>
+    <ClCompile Include="RailCameraController.cpp">
+      <Filter>Game\Scene\RailShooting\RailCameraController</Filter>
     </ClCompile>
     <ClCompile Include="TRScene.cpp">
       <Filter>Game\Scene\TR</Filter>
@@ -402,7 +447,7 @@
       <Filter>EGGEngine\Core</Filter>
     </ClInclude>
     <ClInclude Include="GameScene.h">
-      <Filter>Game\Scene\GameScene</Filter>
+      <Filter>Game\Scene\RailShooting\GameScene</Filter>
     </ClInclude>
     <ClInclude Include="SceneId.h">
       <Filter>Game\Scene</Filter>
@@ -411,7 +456,7 @@
       <Filter>Game\Scene\CG3</Filter>
     </ClInclude>
     <ClInclude Include="Player.h">
-      <Filter>Game\Player</Filter>
+      <Filter>Game\Scene\RailShooting\Player</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\TextureManager\TextureManager.h">
       <Filter>EGGEngine\TextureManager</Filter>
@@ -420,7 +465,40 @@
       <Filter>EGGEngine\AxisIndicator</Filter>
     </ClInclude>
     <ClInclude Include="PlayerBullet.h">
-      <Filter>Game\Player\PlayerBullet</Filter>
+      <Filter>Game\Scene\RailShooting\Player\PlayerBullet</Filter>
+    </ClInclude>
+    <ClInclude Include="Enemy.h">
+      <Filter>Game\Scene\RailShooting\Enemy</Filter>
+    </ClInclude>
+    <ClInclude Include="EnemyBullet.h">
+      <Filter>Game\Scene\RailShooting\Enemy\EnemyBullet</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Collision\Collision.h">
+      <Filter>EGGEngine\Collision</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Collision\Shape.h">
+      <Filter>EGGEngine\Collision</Filter>
+    </ClInclude>
+    <ClInclude Include="Skydome.h">
+      <Filter>Game\Scene\RailShooting\Skydome</Filter>
+    </ClInclude>
+    <ClInclude Include="Ground.h">
+      <Filter>Game\Scene\RailShooting\Ground</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Camera\CameraIncludeFile.h">
+      <Filter>EGGEngine\Camera</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Math\Vector\VectorIncludeFile.h">
+      <Filter>EGGEngine\Math\Vector</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Math\Matrix\MatrixIncludeFile.h">
+      <Filter>EGGEngine\Math\Matrix</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Math\MathIncludeFile.h">
+      <Filter>EGGEngine\Math</Filter>
+    </ClInclude>
+    <ClInclude Include="RailCameraController.h">
+      <Filter>Game\Scene\RailShooting\RailCameraController</Filter>
     </ClInclude>
     <ClInclude Include="TRScene.h">
       <Filter>Game\Scene\TR</Filter>

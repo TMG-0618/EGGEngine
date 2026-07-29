@@ -6,15 +6,12 @@ class Matrix4x4 {
 
 public:
 
-	float m[4][4] = {};
+	float m[4][4]{};
 
 	static const int kRowHeight = 20;
 	static const int kColumnWidth = 60;
 
 public:
-
-
-	Matrix4x4();
 
 	static Matrix4x4 Add(const Matrix4x4& m1, const Matrix4x4& m2);
 	static Matrix4x4 Subtract(const Matrix4x4& m1, const Matrix4x4& m2);
@@ -38,7 +35,18 @@ public:
 	static Matrix4x4 MakeOrthographicMatrix(float left, float top, float right, float bottom, float nearClip, float farClip);
 	static Matrix4x4 MakeViewportMatrix(float left, float top, float width, float height, float minDepth, float maxDepth);
 
-	static void MatrixScreenPrintf(int x, int y, const Matrix4x4& matrix, const char* label);
+	/// <summary>
+	/// OBBのWorldMatrix生成以外で使わないこと
+	/// </summary>
+	/// <param name="obbCenter">OBBの中心</param>
+	/// <param name="obbOrientations">OBBの軸</param>
+	/// <returns></returns>
+	static Matrix4x4 MakeOBBWorldMatrix(const Vector3& obbCenter, const Vector3 obbOrientations[3]);
 
+	static Vector3 TransformNormal(const Vector3& v, const Matrix4x4& m);
 };
 
+
+Matrix4x4 operator+(const Matrix4x4& m1, const Matrix4x4& m2);
+Matrix4x4 operator-(const Matrix4x4& m1, const Matrix4x4& m2);
+Matrix4x4 operator*(const Matrix4x4& m1, const Matrix4x4& m2);
