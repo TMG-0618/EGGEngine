@@ -32,9 +32,7 @@ private:
 
     void DrawKeyframeTimeline(ActionData& action,int& currentPreviewFrame);
 
-    HitboxRect* GetBoxPtr(
-        ActionData& action,
-        const BoxRef& ref);
+    bool TryGetDisplayBox(ActionData& action, const BoxRef& ref, int frame, HitboxRect& outBox); // ← 新規
     bool IsSelected(const BoxRef&) const;
     void ToggleSelect(const BoxRef&, bool);
     void HandleCopyPaste(ActionData&);
@@ -61,6 +59,8 @@ private:
     void DrawBodyPartControls(ActionData& action);
 
     HitboxRect* GetOrCreateBoxPtr(ActionData& action, const BoxRef& ref);
+
+    void ResetBodyPartsToDefault(ActionData& action);
 
 private:
 

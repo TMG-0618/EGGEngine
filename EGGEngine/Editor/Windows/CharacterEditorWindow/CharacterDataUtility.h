@@ -24,15 +24,6 @@ inline NamedHitboxEntry MakeBodyPart(const std::string& name, const HitboxRect& 
     return part;
 }
 
-// 頭・胴・脚に3分割したデフォルト構成（100x200の目安を踏襲）
-inline std::vector<NamedHitboxEntry> MakeDefaultBodyParts()
-{
-    std::vector<NamedHitboxEntry> parts;
-    parts.push_back(MakeBodyPart("Head", { -60, -95,   120, 40 }));
-    parts.push_back(MakeBodyPart("Torso", { -60,  -55,  120, 110 }));
-    parts.push_back(MakeBodyPart("Legs", { -60, 55, 120,  75 }));
-    return parts;
-}
 
 inline HitboxKeyframe MakeDefaultAttackKeyframe()
 {
@@ -60,4 +51,95 @@ inline HitboxEntry MakeDefaultHurtEntry(int currentFrame)
     entry.startFrame = 0;
     entry.endFrame = 999;
     return entry;
+}
+
+// スタンスごとのボディパーツ調整（しゃがみ/ジャンプは縦に小さく横にわずかに広く）
+inline std::vector<NamedHitboxEntry> MakeDefaultBodyPartsForStance(Stance stance)
+{
+    float shrinkY = 1.0f;
+    float growX = 1.0f;
+
+    switch (stance)
+    {
+    case Stance::Crouch:
+        shrinkY = 0.75f;
+        growX = 1.15f;
+        break;
+    case Stance::Jump:
+        shrinkY = 0.85f;
+        growX = 1.10f;
+        break;
+    default:
+        break;
+    }
+
+    // 幅方向のスケール（中心軸x=0を維持したまま拡縮）
+    auto scaleWidth = [&](float w)
+        {
+            return w * growX;
+        };
+
+    // ---- 1. 胴体（基準となるパーツ） ----
+    float torsoBaseW = 120.0f;
+    float torsoBaseH = 110.0f;
+
+    float torsoW = scaleWidth(torsoBaseW);
+    float torsoH = torsoBaseH * shrinkY;
+
+    HitboxRect torso;
+    torso.w = torsoW;
+    torso.h = torsoH;
+    torso.x = -torsoW * 0.5f;
+    torso.y = -torsoH * 0.5f; // 胴の中心をy=0に置く（元の-55+110/2=0と対応）
+
+    // ---- 2. 頭（胴の上端からのオフセット） ----
+    float headBaseW = 120.0f;
+    float headBaseH = 40.0f;
+    float headGap = 0.0f; // 胴の上端に直接隣接させる場合は0。隙間を作りたければここを変える
+
+    float headW = scaleWidth(headBaseW);
+    float headH = headBaseH * shrinkY;
+
+    HitboxRect head;
+    head.w = headW;
+    head.h = headH;
+    head.x = -headW * 0.5f;
+    head.y = torso.y - headGap - headH; // 胴の上端(torso.y)から、頭の高さ分だけ上に配置
+
+    // ---- 3. 脚（胴の下端からのオフセット） ----
+    float legsBaseW = 120.0f;
+    float legsBaseH = 75.0f;
+    float legsGap = 0.0f;
+
+    float legsW = scaleWidth(legsBaseW);
+    float legsH = legsBaseH * shrinkY;
+
+    HitboxRect legs;
+    legs.w = legsW;
+    legs.h = legsH;
+    legs.x = -legsW * 0.5f;
+    legs.y = torso.y + torso.h + legsGap; // 胴の下端(torso.y + torso.h)から、脚を配置
+
+    std::vector<NamedHitboxEntry> parts;
+    parts.push_back(MakeBodyPart("Head", head));
+    parts.push_back(MakeBodyPart("Torso", torso));
+    parts.push_back(MakeBodyPart("Legs", legs));
+    return parts;
+}
+
+// 頭・胴・脚に3分割したデフォルト構成（100x200の目安を踏襲）
+inline std::vector<NamedHitboxEntry> MakeDefaultBodyParts()
+{
+    return MakeDefaultBodyPartsForStance(Stance::Stand); // Standはshrink/grow=1.0fなので同じ結果になる
+}
+
+// スタンス+ボタン名からラベルを生成（A, 2A, JAなど）
+inline std::string MakeButtonLabel(Stance stance, char button)
+{
+    switch (stance)
+    {
+    case Stance::Crouch: return std::string("2") + button;
+    case Stance::Jump:   return std::string("J") + button;
+    default:             return std::string(1, button);
+    }
 }

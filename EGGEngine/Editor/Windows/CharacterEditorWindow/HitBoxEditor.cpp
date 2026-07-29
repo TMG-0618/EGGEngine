@@ -19,17 +19,47 @@ void HitBoxEditor::Draw(
     ActionData& action = character.actions[selectedActionIndex];
 
     ImVec2 avail = ImGui::GetContentRegionAvail();
-    avail.y *= 0.6f;
+    avail.y *= 0.5f; // ← ボタン分の余白が要らなくなった分、少し縮めても良い
 
     ImGui::BeginChild("PreviewCanvas", avail, true);
     ImVec2 canvasPos = ImGui::GetCursorScreenPos();
     ImVec2 canvasSize = ImGui::GetContentRegionAvail();
-    DrawHitboxPreviewPanel(action, canvasPos, canvasSize);
+    DrawHitboxPreviewPanel(action, canvasPos, canvasSize); // ← ボタン呼び出しをここから削除
     ImGui::EndChild();
 
-    ImGui::Separator();
+    // ---- ボタン類をキャンバスの外、通常のレイアウトに移動 ----
+    DrawBodyPartControls(action);
 
-    // ---- フレームデータ編集（新規追加） ----
+    if (ImGui::Button("攻撃側ヒットボックス追加"))
+    {
+        PushUndo(action);
+        action.attackBoxKeyframes.push_back(MakeDefaultAttackEntry(currentPreviewFrame_));
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("やられ側ヒットボックス追加"))
+    {
+        PushUndo(action);
+        action.hurtBoxKeyframes.push_back(MakeDefaultHurtEntry(currentPreviewFrame_));
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Bodyパーツをやられ判定にコピー"))
+    {
+        PushUndo(action);
+        for (auto& part : action.bodyParts)
+        {
+            HitboxEntry copy = part.entry;
+            action.hurtBoxKeyframes.push_back(copy);
+        }
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("弾発射追加"))
+    {
+        PushUndo(action);
+        action.projectile.enabled = true;
+    }
+
+    ImGui::Separator();
+    // ---- フレームデータ編集（変更なし） ----
     ImGui::Text("フレームデータ");
     ImGui::SetNextItemWidth(80);
     ImGui::DragInt("発生##startup", &action.startupFrames, 1.0f, 1, 300);
@@ -58,22 +88,44 @@ void HitBoxEditor::Draw(
             if (entry)
             {
                 PushUndo(action);
-                // startup=3, active=3 なら frame 3,4,5 が攻撃判定存在期間（0-indexed）
                 entry->startFrame = action.startupFrames;
                 entry->endFrame = action.startupFrames + action.activeFrames - 1;
             }
-        } else
-        {
-            // 攻撃判定が選択されていない場合のガイド表示用フラグ等、必要なら後で追加
         }
     }
+
+    // ---- ここから新規追加：選択中の判定の存在期間を手動調整 ----
+    if (selectedBoxes_.size() == 1)
+    {
+        HitboxEntry* selectedEntry = GetEntry(action, selectedBoxes_[0]); // Body/Projectileはnullptr
+
+        if (selectedEntry)
+        {
+            ImGui::Separator();
+            ImGui::Text("選択中判定の存在期間");
+            ImGui::SetNextItemWidth(80);
+            if (ImGui::DragInt("出現フレーム##entryStart", &selectedEntry->startFrame, 1.0f, 0, 300))
+            {
+                if (selectedEntry->endFrame < selectedEntry->startFrame)
+                    selectedEntry->endFrame = selectedEntry->startFrame;
+            }
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(80);
+            if (ImGui::DragInt("消滅フレーム##entryEnd", &selectedEntry->endFrame, 1.0f, 0, 300))
+            {
+                if (selectedEntry->startFrame > selectedEntry->endFrame)
+                    selectedEntry->startFrame = selectedEntry->endFrame;
+            }
+            ImGui::Text("持続: %dフレーム", selectedEntry->endFrame - selectedEntry->startFrame + 1);
+        }
+    }
+    // ---- ここまで新規追加 ----
 
     ImGui::Separator();
 
     std::vector<HitboxTimelineTrack> tracks;
     CreateTimelineTracks(action, tracks);
 
-    // ---- タイムラインに全体フレーム・フェーズ情報を渡す ----
     timelineEditor_.Draw(
         tracks,
         currentPreviewFrame,
@@ -131,22 +183,27 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
     ImVec2 bodyMax(charOrigin.x + kRootHandleRadius, charOrigin.y + kRootHandleRadius);
 
     // ---- ボディパーツ描画（頭・胴・脚など、複数） ----
-    for (int i = 0; i < (int)action.bodyParts.size(); i++)
+    int bodyPartDrawIdx = 0;
+    for (auto& part : action.bodyParts)
     {
-        NamedHitboxEntry& part = action.bodyParts[i];
-        if (!IsHitboxActiveAtFrame(part.entry, currentPreviewFrame_)) continue;
-        if (part.entry.keyframes.empty()) continue;
+        BoxRef ref{ BoxKind::BodyPart, bodyPartDrawIdx };
 
-        HitboxRect box = GetCurrentKeyframe(part.entry.keyframes, currentPreviewFrame_)->box;
+        HitboxRect box;
+        if (!TryGetDisplayBox(action, ref, currentPreviewFrame_, box))
+        {
+            bodyPartDrawIdx++;
+            continue;
+        }
 
-        BoxRef ref{ BoxKind::BodyPart, i };
         bool isSelected = IsSelected(ref);
         ImU32 col = isSelected ? IM_COL32(80, 255, 80, 170) : IM_COL32(0, 200, 0, 100);
 
         ImVec2 rMin(charOrigin.x + box.x, charOrigin.y + box.y);
         ImVec2 rMax(charOrigin.x + box.x + box.w, charOrigin.y + box.y + box.h);
         dl->AddRectFilled(rMin, rMax, col);
-        dl->AddRect(rMin, rMax, IM_COL32(0, 255, 0, 200)); // 輪郭を出してパーツの境界を分かりやすく
+        dl->AddRect(rMin, rMax, IM_COL32(0, 255, 0, 200));
+
+        bodyPartDrawIdx++;
     }
 
     if (action.projectile.enabled)
@@ -170,47 +227,6 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
         dl->AddRectFilled(pMin, pMax, col);
     }
 
-    
-    // ---- ボタン類 ----
-    
-    ImGui::SetCursorScreenPos(ImVec2(origin.x + 4, origin.y + size.y - 50));
-    DrawBodyPartControls(action); // ← 新規：パーツ追加ボタン群
-    ImGui::SetCursorScreenPos(ImVec2(origin.x + 4, origin.y + size.y - 28));
-
-    if (ImGui::Button("攻撃側ヒットボックス追加"))
-    {
-        PushUndo(action);
-        action.attackBoxKeyframes.push_back(MakeDefaultAttackEntry(currentPreviewFrame_));
-    }
-
-    ImGui::SameLine();
-
-    if (ImGui::Button("やられ側ヒットボックス追加"))
-    {
-        PushUndo(action);
-        action.hurtBoxKeyframes.push_back(MakeDefaultHurtEntry(currentPreviewFrame_)); 
-    }
-
-    ImGui::SameLine();
-
-    if (ImGui::Button("Bodyパーツをやられ判定にコピー"))
-    {
-        PushUndo(action);
-        for (auto& part : action.bodyParts)
-        {
-            HitboxEntry copy = part.entry; // キーフレーム・存在期間ごと複製
-            action.hurtBoxKeyframes.push_back(copy);
-        }
-    }
-
-    ImGui::SameLine();
-
-    if (ImGui::Button("弾発射追加"))
-    {
-        PushUndo(action);
-        action.projectile.enabled = true;
-    }
-
     ImGuiIO& io = ImGui::GetIO();
     bool gizmoBusy = ImGuizmo::IsOver() || ImGuizmo::IsUsing();
     bool clickedNow = ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
@@ -218,14 +234,14 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
     ImVec2 mousePos = ImGui::GetMousePos();
 
     // クリックした瞬間、選択中ボックスの「内側」を押したかどうかを先に調べておく
-    // (複数選択のドラッグ開始判定に使う。ギズモが単独選択時に処理を奪うのでその場合はここに来ない)
     bool clickedInsideSelection = false;
     if (clickedNow && !gizmoBusy && selectedBoxes_.size() > 1)
     {
         for (auto& ref : selectedBoxes_)
         {
-            HitboxRect* b = GetBoxPtr(action, ref);
-            if (!b) continue;
+            HitboxRect b; // ← ポインタではなく値として持つ（未初期化ポインタのバグを避ける）
+            if (!TryGetDisplayBox(action, ref, currentPreviewFrame_, b)) continue;
+
             ImVec2 rMin, rMax;
             if (ref.kind == BoxKind::Body)
             {
@@ -233,8 +249,8 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
                 rMax = ImVec2(charOrigin.x + kRootHandleRadius, charOrigin.y + kRootHandleRadius);
             } else
             {
-                rMin = ImVec2(charOrigin.x + b->x, charOrigin.y + b->y);
-                rMax = ImVec2(rMin.x + b->w, rMin.y + b->h);
+                rMin = ImVec2(charOrigin.x + b.x, charOrigin.y + b.y);
+                rMax = ImVec2(rMin.x + b.w, rMin.y + b.h);
             }
             if (HitTestBox(mousePos, rMin, rMax)) { clickedInsideSelection = true; break; }
         }
@@ -243,15 +259,18 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
 
     bool hitSomething = false;
 
-    // ---- クリック選択判定：ボディパーツ用のループを追加 ----
+    // ---- クリック選択判定：ボディパーツ用のループ ----
     int partIdx = 0;
     for (auto& part : action.bodyParts)
     {
-        if (!IsHitboxActiveAtFrame(part.entry, currentPreviewFrame_)) { partIdx++; continue; }
-        if (part.entry.keyframes.empty()) { partIdx++; continue; }
-
-        HitboxRect box = GetCurrentKeyframe(part.entry.keyframes, currentPreviewFrame_)->box;
         BoxRef ref{ BoxKind::BodyPart, partIdx };
+
+        HitboxRect box;
+        if (!TryGetDisplayBox(action, ref, currentPreviewFrame_, box))
+        {
+            partIdx++;
+            continue;
+        }
 
         ImVec2 rMin(charOrigin.x + box.x, charOrigin.y + box.y);
         ImVec2 rMax(charOrigin.x + box.x + box.w, charOrigin.y + box.y + box.h);
@@ -264,20 +283,18 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
         partIdx++;
     }
 
-    // ---- 攻撃側ヒットボックス描画・選択（複数選択時はここではドラッグ開始のみ判定） ----
+    // ---- 攻撃側ヒットボックス描画・選択 ----
     int attackIdx = 0;
-    for (auto& entry : action.attackBoxKeyframes) // ← kfs → entry に変更
+    for (auto& entry : action.attackBoxKeyframes)
     {
         BoxRef ref{ BoxKind::Attack, attackIdx };
 
-        if (!IsHitboxActiveAtFrame(entry, currentPreviewFrame_)) // ← 追加
+        HitboxRect box;
+        if (!TryGetDisplayBox(action, ref, currentPreviewFrame_, box))
         {
             attackIdx++;
             continue;
         }
-
-        if (entry.keyframes.empty()) { attackIdx++; continue; }
-        auto& box = GetCurrentKeyframe(entry.keyframes, currentPreviewFrame_)->box; // ← .keyframes追加
 
         bool isSelected = IsSelected(ref);
         ImU32 col = isSelected ? IM_COL32(255, 80, 80, 180) : IM_COL32(255, 0, 0, 120);
@@ -320,18 +337,16 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
 
     // ---- やられ側ヒットボックス描画・選択 ----
     int hurtIdx = 0;
-    for (auto& entry : action.hurtBoxKeyframes) // ← kfs → entry
+    for (auto& entry : action.hurtBoxKeyframes)
     {
         BoxRef ref{ BoxKind::Hurt, hurtIdx };
 
-        if (!IsHitboxActiveAtFrame(entry, currentPreviewFrame_)) // ← 追加
+        HitboxRect box;
+        if (!TryGetDisplayBox(action, ref, currentPreviewFrame_, box))
         {
             hurtIdx++;
             continue;
         }
-
-        if (entry.keyframes.empty()) { hurtIdx++; continue; }
-        auto& box = GetCurrentKeyframe(entry.keyframes, currentPreviewFrame_)->box; // ← .keyframes追加
 
         bool isSelected = IsSelected(ref);
         ImU32 col = isSelected ? IM_COL32(80, 160, 255, 180) : IM_COL32(0, 100, 255, 120);
@@ -372,17 +387,17 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
     HandleCopyPaste(action);
 
     // Ctrl + Z
-    if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z))
+    if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z) && !ImGuizmo::IsUsing())
     {
         Undo(action);
     }
 
-    if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Y))
+    if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Y) && !ImGuizmo::IsUsing())
     {
         Redo(action);
     }
 
-    if (ImGui::IsKeyPressed(ImGuiKey_Delete))
+    if (ImGui::IsKeyPressed(ImGuiKey_Delete) && !ImGuizmo::IsUsing())
     {
         PushUndo(action);
         DeleteSelectedBoxes(action);
@@ -393,12 +408,11 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
     {
         BoxRef ref = selectedBoxes_[0];
 
-        HitboxEntry* entry = GetEntry(action, ref);
-        bool activeNow = (entry == nullptr) || IsHitboxActiveAtFrame(*entry, currentPreviewFrame_);
+        // ↓ ここを置き換え
+        HitboxRect box;
+        bool hasBox = TryGetDisplayBox(action, ref, currentPreviewFrame_, box);
 
-        HitboxRect* displayBox = activeNow ? GetBoxPtr(action, ref) : nullptr; // ← 読み取り専用に変更
-
-        if (displayBox != nullptr)
+        if (hasBox)
         {
             ImGuizmo::SetDrawlist(dl);
             ImGuizmo::SetRect(origin.x, origin.y, size.x, size.y);
@@ -412,7 +426,7 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
                 -1, 1, 0, 1
             };
 
-            HitboxRect box = *displayBox; // ← コピーして使う。まだ書き込まない
+            // HitboxRect box = *displayBox; ← この行は不要（TryGetDisplayBoxが直接boxに書き込むため）
             bool isRoot = (ref.kind == BoxKind::Body);
 
             ImGuizmo::OPERATION op = isRoot
@@ -440,14 +454,14 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
                 centerX, centerY, 0, 1
             };
 
-            bool manipulated = ImGuizmo::Manipulate(view, proj, op, ImGuizmo::LOCAL, model); // ← 戻り値を使う
+            bool manipulated = ImGuizmo::Manipulate(view, proj, op, ImGuizmo::LOCAL, model);
 
             if (manipulated)
             {
                 if (!wasUsingLastFrame_)
-                    PushUndo(action); // ← キーフレーム新規作成より前にUndoを積む
+                    PushUndo(action);
 
-                HitboxRect* editBox = GetOrCreateBoxPtr(action, ref); // ← ここで初めて実キーフレームを取得/作成
+                HitboxRect* editBox = GetOrCreateBoxPtr(action, ref); // ← これは変更なし。書き込みは今まで通り
                 if (editBox)
                 {
                     if (isRoot)
@@ -517,35 +531,38 @@ void HitBoxEditor::DrawKeyframeTimeline(ActionData& action, int& currentPreviewF
     ImGui::SliderInt("フレーム位置", &currentPreviewFrame, 0, 60);
 }
 
-HitboxRect* HitBoxEditor::GetBoxPtr(ActionData& action, const BoxRef& ref)
+bool HitBoxEditor::TryGetDisplayBox(ActionData& action, const BoxRef& ref, int frame, HitboxRect& outBox)
 {
     switch (ref.kind)
     {
     case BoxKind::Body:
-    {
-        HitboxKeyframe* key = GetCurrentKeyframe(action.rootKeyframes, currentPreviewFrame_);
-        return key ? &key->box : nullptr;
-    }
+        outBox = EvaluateHitboxKeyframes(action.rootKeyframes, frame);
+        return true;
 
     case BoxKind::BodyPart:
-    {
-        if (ref.index < 0 || ref.index >= (int)action.bodyParts.size()) return nullptr;
-        HitboxKeyframe* key = GetCurrentKeyframe(action.bodyParts[ref.index].entry.keyframes, currentPreviewFrame_);
-        return key ? &key->box : nullptr;
-    }
+        if (ref.index < 0 || ref.index >= (int)action.bodyParts.size()) return false;
+        if (!IsHitboxActiveAtFrame(action.bodyParts[ref.index].entry, frame)) return false;
+        outBox = EvaluateHitboxKeyframes(action.bodyParts[ref.index].entry.keyframes, frame);
+        return true;
 
     case BoxKind::Attack:
-        if (ref.index < 0 || ref.index >= (int)action.attackBoxKeyframes.size()) return nullptr;
-        return &GetCurrentKeyframe(action.attackBoxKeyframes[ref.index].keyframes, currentPreviewFrame_)->box;
+        if (ref.index < 0 || ref.index >= (int)action.attackBoxKeyframes.size()) return false;
+        if (!IsHitboxActiveAtFrame(action.attackBoxKeyframes[ref.index], frame)) return false;
+        outBox = EvaluateHitboxKeyframes(action.attackBoxKeyframes[ref.index].keyframes, frame);
+        return true;
 
     case BoxKind::Hurt:
-        if (ref.index < 0 || ref.index >= (int)action.hurtBoxKeyframes.size()) return nullptr;
-        return &GetCurrentKeyframe(action.hurtBoxKeyframes[ref.index].keyframes, currentPreviewFrame_)->box;
+        if (ref.index < 0 || ref.index >= (int)action.hurtBoxKeyframes.size()) return false;
+        if (!IsHitboxActiveAtFrame(action.hurtBoxKeyframes[ref.index], frame)) return false;
+        outBox = EvaluateHitboxKeyframes(action.hurtBoxKeyframes[ref.index].keyframes, frame);
+        return true;
 
     case BoxKind::Projectile:
-        return action.projectile.enabled ? &action.projectile.box : nullptr;
+        if (!action.projectile.enabled) return false;
+        outBox = action.projectile.box;
+        return true;
     }
-    return nullptr;
+    return false;
 }
 
 bool HitBoxEditor::IsSelected(const BoxRef& ref) const
@@ -587,8 +604,9 @@ void HitBoxEditor::HandleCopyPaste(ActionData& action)
         for (auto& ref : selectedBoxes_)
         {
             if (ref.kind == BoxKind::Body) continue;
-            HitboxRect* box = GetBoxPtr(action, ref);
-            if (box) clipboard_.push_back({ ref.kind, *box });
+            HitboxRect box;
+            if (TryGetDisplayBox(action, ref, currentPreviewFrame_, box))
+                clipboard_.push_back({ ref.kind, box });
         }
     }
 
@@ -887,6 +905,11 @@ void HitBoxEditor::DrawBodyPartControls(ActionData& action)
 
     }
 
+    ImGui::SameLine();
+    if (ImGui::Button("ヒットボックスリセット(現フレームを通常姿勢に戻す)")) // ← 新規
+    {
+        ResetBodyPartsToDefault(action);
+    }
 
 }
 
@@ -914,4 +937,34 @@ HitboxRect* HitBoxEditor::GetOrCreateBoxPtr(ActionData& action, const BoxRef& re
         return action.projectile.enabled ? &action.projectile.box : nullptr;
     }
     return nullptr;
+}
+
+// HitBoxEditor.cpp に追加
+void HitBoxEditor::ResetBodyPartsToDefault(ActionData& action)
+{
+    PushUndo(action);
+
+    std::vector<NamedHitboxEntry> defaults = MakeDefaultBodyPartsForStance(action.stance);
+
+    for (auto& def : defaults)
+    {
+        NamedHitboxEntry* target = nullptr;
+        for (auto& part : action.bodyParts)
+        {
+            if (part.name == def.name) { target = &part; break; }
+        }
+
+        if (!target)
+        {
+            action.bodyParts.push_back(def);
+            target = &action.bodyParts.back();
+        }
+
+        if (!def.entry.keyframes.empty())
+        {
+            HitboxKeyframe* kf = GetOrCreateKeyframe(target->entry.keyframes, currentPreviewFrame_);
+            if (kf)
+                kf->box = def.entry.keyframes.front().box;
+        }
+    }
 }

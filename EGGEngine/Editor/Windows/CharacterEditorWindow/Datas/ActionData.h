@@ -11,6 +11,9 @@ struct ActionData
     {
         Neutral, HadoukenFwd, Tatsumaki, Shoryuken, ChargeBack, ChargeDown, Count
     };
+
+    Stance stance = Stance::Stand;
+
     InputPattern pattern = InputPattern::Neutral;
     int buttonMask = 0;
 

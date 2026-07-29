@@ -36,6 +36,8 @@ private:
 
     void DrawPhaseBands(int startupFrames, int activeFrames, int recoveryFrames);
 
+    void UpdateFrameWidth(int totalFrames);
+
     float FrameToX(int frame) const;
     int XToFrame(float x) const;
 
@@ -51,8 +53,11 @@ private:
     bool draggingKey_ = false;
 
     float frameWidth_ = 12.0f;
-
+    static constexpr float kLeftMargin = 100.0f;
     int visibleStartFrame_ = 0;
 
     bool deleteRequested_ = false;
+    int totalFrames_ = 60;
+
+    ImVec2 timelineOrigin_{ 0.0f, 0.0f };
 };

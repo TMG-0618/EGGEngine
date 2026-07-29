@@ -16,8 +16,11 @@ void TimelineEditor::Draw(
     int recoveryFrames)
 {
     ImGui::BeginChild("Timeline", ImVec2(0, 200), true); // 帯の分、高さを少し増やしても良い
+    timelineOrigin_ = ImGui::GetCursorScreenPos();
 
     int totalFrames = startupFrames + activeFrames + recoveryFrames;
+
+    UpdateFrameWidth(totalFrames);
 
     ImGui::Text("Track Count : %d", (int)tracks.size());
 
@@ -109,7 +112,7 @@ void TimelineEditor::DrawTrack(HitboxTimelineTrack& track,int& currentFrame)
 
     ImGui::InvisibleButton(
         "Track",
-        ImVec2(frameWidth_ * 60.0f, kTrackHeight));
+        ImVec2(frameWidth_ * (float)totalFrames_, kTrackHeight));
     
     ImVec2 min = ImGui::GetItemRectMin();
     ImVec2 max = ImGui::GetItemRectMax();
@@ -201,9 +204,7 @@ void TimelineEditor::DrawKey(
     ImDrawList* drawList =
         ImGui::GetWindowDrawList();
 
-    float x =
-        trackMin.x +
-        key.frame * frameWidth_;
+    float x = FrameToX(key.frame);
 
     ImVec2 center(x, centerY);
 
@@ -338,17 +339,14 @@ TimelineKey* TimelineEditor::HitTestKey(
     return nullptr;
 }
 
-float TimelineEditor::FrameToX(int frame) const {
-    return 120.0f +
-        (frame - visibleStartFrame_) * frameWidth_;
+float TimelineEditor::FrameToX(int frame) const
+{
+    return timelineOrigin_.x + kLeftMargin + (frame - visibleStartFrame_) * frameWidth_;
 }
 
-int TimelineEditor::XToFrame(float x) const {
-
-    return
-        visibleStartFrame_ +
-        static_cast<int>((x - 120.0f) / frameWidth_ + 0.5f);
-
+int TimelineEditor::XToFrame(float x) const
+{
+    return visibleStartFrame_ + static_cast<int>((x - timelineOrigin_.x - kLeftMargin) / frameWidth_ + 0.5f);
 }
 
 void TimelineEditor::DrawInterpolationMenu(
@@ -394,4 +392,22 @@ void TimelineEditor::RebuildKeyPointers(HitboxTimelineTrack& track)
     track.track.keys.clear();
     for (auto& key : *track.source)
         track.track.keys.push_back(&key.timeline);
+}
+
+void TimelineEditor::UpdateFrameWidth(int totalFrames)
+{
+    totalFrames_ = std::max(totalFrames, 1);
+
+    float availWidth = ImGui::GetContentRegionAvail().x;
+    float usableWidth = availWidth - kLeftMargin;
+
+    constexpr float kMinFrameWidth = 2.0f; // 下限だけ残す
+
+    if (usableWidth > 0.0f)
+    {
+        frameWidth_ = std::max(usableWidth / (float)totalFrames_, kMinFrameWidth);
+    } else
+    {
+        frameWidth_ = kMinFrameWidth;
+    }
 }

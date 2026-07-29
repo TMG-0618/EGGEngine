@@ -57,19 +57,22 @@ namespace EGGEngine
 
 			character_.actions.clear();
 
-			const char* defaults[] =
-			{
-				"A","B","C","D"
-			};
+			const char buttons[] = { 'A', 'B', 'C', 'D' };
+			const Stance stances[] = { Stance::Stand, Stance::Crouch, Stance::Jump };
 
-			for (auto b : defaults)
+			for (Stance stance : stances)
 			{
-				ActionData a;
-				a.name = b;
-				a.isDefaultButton = true;
-				a.rootKeyframes.push_back(MakeDefaultRootKeyframe());
+				for (char b : buttons)
+				{
+					ActionData a;
+					a.name = MakeButtonLabel(stance, b);
+					a.isDefaultButton = true;
+					a.stance = stance;
+					a.rootKeyframes.push_back(MakeDefaultRootKeyframe());
+					a.bodyParts = MakeDefaultBodyPartsForStance(stance);
 
-				character_.actions.push_back(a);
+					character_.actions.push_back(a);
+				}
 			}
 
 			strcpy_s(characterName_, "NewCharacter");
@@ -131,10 +134,27 @@ namespace EGGEngine
 
 	void CharacterEditorWindow::DrawActionList()
 	{
+		// ---- スタンス選択 ----
+		static const char* stanceNames[] = { "立ち", "しゃがみ", "ジャンプ" };
+		int stanceIdx = (int)selectedStance_;
+		if (ImGui::Combo("スタンス", &stanceIdx, stanceNames, IM_ARRAYSIZE(stanceNames)))
+		{
+			selectedStance_ = (Stance)stanceIdx;
+		}
+
+		ImGui::Separator();
+
 		for (int i = 0; i < (int)character_.actions.size(); i++)
 		{
+			ActionData& a = character_.actions[i];
+
+			// デフォルトボタン(A/2A/JAなど)は選択中スタンスのものだけ表示
+			// コマンド技は常時表示
+			if (a.isDefaultButton && a.stance != selectedStance_)
+				continue;
+
 			ImGui::PushID(i);
-			if (ImGui::Selectable(character_.actions[i].name.c_str(), selectedActionIndex_ == i))
+			if (ImGui::Selectable(a.name.c_str(), selectedActionIndex_ == i))
 				selectedActionIndex_ = i;
 			ImGui::PopID();
 		}

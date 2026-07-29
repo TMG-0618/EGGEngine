@@ -63,6 +63,7 @@ namespace EGGEngine
         char characterName_[64] = "TestCharacter";
         std::vector<std::string> characterFiles_;
 
+        Stance selectedStance_ = Stance::Stand;
 
          HitBoxEditor hitBoxEditor_;
 
