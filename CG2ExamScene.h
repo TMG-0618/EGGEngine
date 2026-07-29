@@ -16,14 +16,12 @@ private:
 
 
     EGGEngine::Camera* camera_ = nullptr;
+
     EGGEngine::DebugCamera* debugCamera_ = nullptr;
 
-    EGGEngine::Model* modelPlayer_ = nullptr;
     DirectionalLight light_;
-
-    Player* player_ = nullptr;
-
-    uint32_t textureHandle_ = 0;
+    EGGEngine::Tetrahedron* tetra_ = nullptr;
+    EGGEngine::WorldTransform tetraWorldTransform_;
 
     bool debugCameraActive_ = false;
 
