@@ -8,7 +8,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
     DirectXCommon::LeakChecker check;
 
     EGGEngine::Initialize(
-        L"LE2A_14_タナカ_ミヅキ_マスタ版だけど大丈夫？",
+        L"LE2A_14_タナカ_ミヅキ_EGGEngine",
         1280,
         720);
 
