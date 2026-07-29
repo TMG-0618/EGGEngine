@@ -38,7 +38,7 @@ private:
 
     std::unique_ptr<EGGEngine::Camera> camera_ = nullptr;
     std::unique_ptr<EGGEngine::DebugCamera> debugCamera_ = nullptr;
-    std::unique_ptr<EGGEngine::RailCameraController> railCameraController_ = nullptr;
+    std::unique_ptr<RailCameraController> railCameraController_ = nullptr;
 
     DirectionalLight light_;
 

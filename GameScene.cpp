@@ -149,8 +149,6 @@ void GameScene::Draw() {
 	}
 }
 
-void GameScene::Finalize() {}
-
 void GameScene::CheckAllCollision() {
 
 	Vector3 posA, posB;
@@ -315,7 +313,7 @@ void GameScene::DrawImGui() {
 	ImGui::DragFloat("Intensity", &light_.intensity, 0.01f, 0.0f, 10.0f);
 	ImGui::End();
 
-
+	railCameraController_->DrawImGui();
 #endif
 
 }

@@ -11,7 +11,6 @@
 #include"EGGEngine/Triangle/Triangle.h"
 #include"EGGEngine/Tetrahedron/Tetrahedron.h"
 #include"EGGEngine/Sprite/Sprite.h"
-#include"EGGEngine/PostEffect/PostEffect.h"
 #include"EGGEngine/TextureManager/TextureManager.h"
 #include "EGGEngine/AxisIndicator/AxisIndicator.h"
 #include"EGGEngine/Collision/Collision.h"

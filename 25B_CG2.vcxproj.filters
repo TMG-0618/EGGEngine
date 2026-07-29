@@ -79,9 +79,6 @@
     <Filter Include="EGGEngine\Posteffect">
       <UniqueIdentifier>{ec3b7dfd-2b54-43d5-9d77-6972033e5371}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Game\Scene\GameScene">
-      <UniqueIdentifier>{dc60652b-1b59-4687-9aed-aa8d4ad5bd47}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Game\Scene\CG3">
       <UniqueIdentifier>{88dfffcd-c37a-4152-9bfe-563881140ee1}</UniqueIdentifier>
     </Filter>

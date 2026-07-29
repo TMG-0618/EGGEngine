@@ -3,7 +3,6 @@
 #include"EGGEngine/WorldTransform/WorldTransform.h"
 #include"EGGEngine/Math/Vector/Vector3/Vector3.h"
 
-namespace EGGEngine {
 
 	class RailCameraController {
 
@@ -15,8 +14,10 @@ namespace EGGEngine {
 		void Initialize(Vector3 worldPos, Vector3 rotateRadian);
 		void Update();
 
-		const Camera& GetCamera() const { return camera_; }
-		const WorldTransform& GetWorldTransform() { return worldTransform_; }
+		void DrawImGui();
+
+		const EGGEngine::Camera& GetCamera() const { return camera_; }
+		const EGGEngine::WorldTransform& GetWorldTransform() { return worldTransform_; }
 
 	private:
 
@@ -24,4 +25,3 @@ namespace EGGEngine {
 		EGGEngine::Camera camera_;
 
 	};
-}

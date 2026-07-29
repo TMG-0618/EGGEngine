@@ -164,7 +164,6 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="main.cpp" />
     <ClCompile Include="PlayerBullet.cpp" />
     <ClCompile Include="RailCameraController.cpp" />
-    <ClCompile Include="SceneManager.cpp" />
     <ClCompile Include="Skydome.cpp" />
     <ClCompile Include="TRScene.cpp" />
   </ItemGroup>
@@ -270,7 +269,6 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="PlayerBullet.h" />
     <ClInclude Include="RailCameraController.h" />
     <ClInclude Include="SceneId.h" />
-    <ClInclude Include="SceneManager.h" />
     <ClInclude Include="Skydome.h" />
     <ClInclude Include="TRScene.h" />
   </ItemGroup>

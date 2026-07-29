@@ -29,16 +29,6 @@ void (Enemy::* Enemy::enemyFuncTable[])() = {
 
 void Enemy::Update() {
 
-#ifdef _DEBUG
-
-	ImGui::Begin("enemy window");
-
-	ImGui::Text("fireTimer_ = %d", fireTimer_);
-
-	ImGui::End();
-
-#endif
-
 	(this->*enemyFuncTable[static_cast<size_t>(phase_)])();
 
 
