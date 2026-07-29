@@ -139,6 +139,9 @@
     <Filter Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas">
       <UniqueIdentifier>{daf3eca4-11b4-492d-9375-e3f2adb9ca52}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Game\Scene\CG2Exam3">
+      <UniqueIdentifier>{a24e747c-a46c-4c8b-95ff-533213568f24}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -291,6 +294,9 @@
     </ClCompile>
     <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\TimelineEditor.cpp">
       <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="CG2ExamScene.cpp">
+      <Filter>Game\Scene\CG2Exam3</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -496,6 +502,9 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterDataUtility.h">
       <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="CG2ExamScene.h">
+      <Filter>Game\Scene\CG2Exam3</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

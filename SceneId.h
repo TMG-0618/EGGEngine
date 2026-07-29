@@ -7,4 +7,5 @@ enum class SceneID {
     EngineDebug,
     CG3,
     TR,
+    CG2Exam
 };
