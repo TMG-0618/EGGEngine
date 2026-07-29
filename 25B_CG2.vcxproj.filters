@@ -10,9 +10,6 @@
     <Filter Include="EGGEngine">
       <UniqueIdentifier>{537f2fb3-d33a-440a-969b-769733af89ba}</UniqueIdentifier>
     </Filter>
-    <Filter Include="EGGEngine\WindowApp">
-      <UniqueIdentifier>{94c742d6-7fb6-4c3b-8a5a-d68a533be3fb}</UniqueIdentifier>
-    </Filter>
     <Filter Include="EGGEngine\DirectXCommon">
       <UniqueIdentifier>{fab9941d-1636-4d1c-90ac-649459bf8fdc}</UniqueIdentifier>
     </Filter>
@@ -82,8 +79,8 @@
     <Filter Include="EGGEngine\Posteffect">
       <UniqueIdentifier>{ec3b7dfd-2b54-43d5-9d77-6972033e5371}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Game\Scene\SceneManager">
-      <UniqueIdentifier>{36e296b2-d2b7-4aae-a038-9eb4736ee8c5}</UniqueIdentifier>
+    <Filter Include="Game\Scene\GameScene">
+      <UniqueIdentifier>{dc60652b-1b59-4687-9aed-aa8d4ad5bd47}</UniqueIdentifier>
     </Filter>
     <Filter Include="Game\Scene\CG3">
       <UniqueIdentifier>{88dfffcd-c37a-4152-9bfe-563881140ee1}</UniqueIdentifier>
@@ -126,6 +123,51 @@
     </Filter>
     <Filter Include="Game\Scene\RailShooting\RailCameraController">
       <UniqueIdentifier>{58abdaad-8127-42f8-a67b-7449dffb52f3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene\TR">
+      <UniqueIdentifier>{e6ba66a7-9450-439d-885b-c792069952ab}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\ImGuiManager">
+      <UniqueIdentifier>{34e6c5d9-3d22-4acc-b350-fdc3d46f4ba8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\RenderTexture">
+      <UniqueIdentifier>{fbbe7bc8-8dac-4702-bc64-c38f96b9ae87}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\WindowApp">
+      <UniqueIdentifier>{94c742d6-7fb6-4c3b-8a5a-d68a533be3fb}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Editor">
+      <UniqueIdentifier>{2e1cad7f-2beb-4b47-bb50-9650a482d363}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Editor\Windows">
+      <UniqueIdentifier>{46de2171-a1d8-4f48-90a8-e522e02c606f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\DirectXCommon\DescriptorManager">
+      <UniqueIdentifier>{2a74a9d7-442c-4d9b-86a3-2b0c19983b89}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Renderer">
+      <UniqueIdentifier>{4728b627-400a-4762-b7f2-e065681eae2f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\FullScreenQuad">
+      <UniqueIdentifier>{f78c9ae0-7dcf-43db-82d2-7c7459f90d68}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\GraphicsPipeline">
+      <UniqueIdentifier>{b883a895-e346-4abf-ab8c-a542a02e5fd8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\SceneManager">
+      <UniqueIdentifier>{36e296b2-d2b7-4aae-a038-9eb4736ee8c5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ImGuizmo">
+      <UniqueIdentifier>{3a9ca06d-93d0-4b6e-af14-ccf3dc898121}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Editor\Windows\CharacterEditorWindow">
+      <UniqueIdentifier>{ad0d29ed-be81-4dcd-b9fd-a27106216c66}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas">
+      <UniqueIdentifier>{daf3eca4-11b4-492d-9375-e3f2adb9ca52}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene\CG2Exam3">
+      <UniqueIdentifier>{a24e747c-a46c-4c8b-95ff-533213568f24}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -205,12 +247,6 @@
       <Filter>EGGEngine\Core</Filter>
     </ClCompile>
     <ClCompile Include="main.cpp" />
-    <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp">
-      <Filter>EGGEngine\Posteffect</Filter>
-    </ClCompile>
-    <ClCompile Include="SceneManager.cpp">
-      <Filter>Game\Scene\SceneManager</Filter>
-    </ClCompile>
     <ClCompile Include="GameScene.cpp">
       <Filter>Game\Scene\RailShooting\GameScene</Filter>
     </ClCompile>
@@ -247,6 +283,66 @@
     <ClCompile Include="RailCameraController.cpp">
       <Filter>Game\Scene\RailShooting\RailCameraController</Filter>
     </ClCompile>
+    <ClCompile Include="TRScene.cpp">
+      <Filter>Game\Scene\TR</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\RenderTexture\RenderTexture.cpp">
+      <Filter>EGGEngine\RenderTexture</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\ImGuiManager\ImGuiManager.cpp">
+      <Filter>EGGEngine\ImGuiManager</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\Editor.cpp">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\Windows\GameViewWindow.cpp">
+      <Filter>EGGEngine\Editor\Windows</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\DirectXCommon\Descriptor\SRVManager.cpp">
+      <Filter>EGGEngine\DirectXCommon\DescriptorManager</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\DirectXCommon\Descriptor\DescriptorManager.cpp">
+      <Filter>EGGEngine\DirectXCommon\DescriptorManager</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\DirectXCommon\Descriptor\RTVManager.cpp">
+      <Filter>EGGEngine\DirectXCommon\DescriptorManager</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Renderer\Renderer.cpp">
+      <Filter>EGGEngine\Renderer</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\FullScreenQuad\FullScreenQuad.cpp">
+      <Filter>EGGEngine\FullScreenQuad</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\GraphicsPipeline\GraphicsPipeline.cpp">
+      <Filter>EGGEngine\GraphicsPipeline</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\SceneManager\SceneManager.cpp">
+      <Filter>EGGEngine\SceneManager</Filter>
+    </ClCompile>
+    <ClCompile Include="externals\ImGuizmo\ImCurveEdit.cpp">
+      <Filter>ImGuizmo</Filter>
+    </ClCompile>
+    <ClCompile Include="externals\ImGuizmo\ImGuizmo.cpp">
+      <Filter>ImGuizmo</Filter>
+    </ClCompile>
+    <ClCompile Include="externals\ImGuizmo\ImSequencer.cpp">
+      <Filter>ImGuizmo</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterEditorWindow.cpp">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\HitBoxEditor.cpp">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\AnimationEditor.cpp">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\TimelineEditor.cpp">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="CG2ExamScene.cpp">
+      <Filter>Game\Scene\CG2Exam3</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="EGGEngine\Shader\Object3d.PS.hlsl">
@@ -259,6 +355,12 @@
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
     <FxCompile Include="EGGEngine\Shader\Blur.VS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\FullScreenQuad.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\FullScreenQuad.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
   </ItemGroup>
@@ -344,15 +446,6 @@
     <ClInclude Include="EGGEngine\Core\MyEnginetypes.h">
       <Filter>EGGEngine\Core</Filter>
     </ClInclude>
-    <ClInclude Include="EGGEngine\PostEffect\PostEffect.h">
-      <Filter>EGGEngine\Posteffect</Filter>
-    </ClInclude>
-    <ClInclude Include="SceneManager.h">
-      <Filter>Game\Scene\SceneManager</Filter>
-    </ClInclude>
-    <ClInclude Include="IScene.h">
-      <Filter>Game\Scene</Filter>
-    </ClInclude>
     <ClInclude Include="GameScene.h">
       <Filter>Game\Scene\RailShooting\GameScene</Filter>
     </ClInclude>
@@ -406,6 +499,90 @@
     </ClInclude>
     <ClInclude Include="RailCameraController.h">
       <Filter>Game\Scene\RailShooting\RailCameraController</Filter>
+    </ClInclude>
+    <ClInclude Include="TRScene.h">
+      <Filter>Game\Scene\TR</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\RenderTexture\RenderTexture.h">
+      <Filter>EGGEngine\RenderTexture</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\ImGuiManager\ImGuiManager.h">
+      <Filter>EGGEngine\ImGuiManager</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Editor.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\EditorWindow.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\GameViewWindow.h">
+      <Filter>EGGEngine\Editor\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\DirectXCommon\Descriptor\SRVManager.h">
+      <Filter>EGGEngine\DirectXCommon\DescriptorManager</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\DirectXCommon\Descriptor\DescriptorManager.h">
+      <Filter>EGGEngine\DirectXCommon\DescriptorManager</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\DirectXCommon\Descriptor\RTVManager.h">
+      <Filter>EGGEngine\DirectXCommon\DescriptorManager</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Renderer\Renderer.h">
+      <Filter>EGGEngine\Renderer</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\FullScreenQuad\FullScreenQuad.h">
+      <Filter>EGGEngine\FullScreenQuad</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\GraphicsPipeline\GraphicsPipeline.h">
+      <Filter>EGGEngine\GraphicsPipeline</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\SceneManager\IScene.h">
+      <Filter>EGGEngine\SceneManager</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\SceneManager\SceneManager.h">
+      <Filter>EGGEngine\SceneManager</Filter>
+    </ClInclude>
+    <ClInclude Include="externals\ImGuizmo\ImCurveEdit.h">
+      <Filter>ImGuizmo</Filter>
+    </ClInclude>
+    <ClInclude Include="externals\ImGuizmo\ImGuizmo.h">
+      <Filter>ImGuizmo</Filter>
+    </ClInclude>
+    <ClInclude Include="externals\ImGuizmo\ImSequencer.h">
+      <Filter>ImGuizmo</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\HitBoxEditor.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\AnimationEditor.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\TimelineEditor.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\ActionData.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow\Datas</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\BoneData.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow\Datas</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\CharacterData.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow\Datas</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\HitBoxData.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow\Datas</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterEditorWindow.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\TimelineData.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow\Datas</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterDataUtility.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="CG2ExamScene.h">
+      <Filter>Game\Scene\CG2Exam3</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

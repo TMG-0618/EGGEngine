@@ -21,7 +21,11 @@ namespace EGGEngine {
     class Tetrahedron {
     public:
         Tetrahedron() = default;
-        ~Tetrahedron() = default;
+        ~Tetrahedron() {
+            if (vertexResource_)  vertexResource_->Unmap(0, nullptr);
+            if (materialResource_) materialResource_->Unmap(0, nullptr);
+            if (lightResource_)   lightResource_->Unmap(0, nullptr);
+        }
 
         /// <summary>GPU リソースを初期化する。使用前に必ず呼ぶこと。</summary>
         void Initialize();
@@ -54,9 +58,6 @@ namespace EGGEngine {
         // -------------------------------------------------------
         Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
         Material* materialData_ = nullptr;
-
-        Microsoft::WRL::ComPtr<ID3D12Resource> wvpResource_;
-        TransformationMatrix* wvpData_ = nullptr;
 
         Microsoft::WRL::ComPtr<ID3D12Resource> lightResource_;
         DirectionalLight* lightData_ = nullptr;

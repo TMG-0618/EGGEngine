@@ -1,0 +1,20 @@
+{
+    "Scenes": {
+        "1": {
+            "Game View": true,
+            "格ゲーキャラメーカー": false
+        },
+        "3": {
+            "Game View": true,
+            "格ゲーキャラメーカー": false
+        },
+        "4": {
+            "Game View": true,
+            "格ゲーキャラメーカー": true
+        },
+        "5": {
+            "Game View": true,
+            "格ゲーキャラメーカー": false
+        }
+    }
+}

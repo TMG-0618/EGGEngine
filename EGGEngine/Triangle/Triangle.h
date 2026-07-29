@@ -11,7 +11,11 @@ namespace EGGEngine {
     class Triangle {
     public:
         Triangle() = default;
-        ~Triangle() = default;
+        ~Triangle() {
+            if (vertexResource_)   vertexResource_->Unmap(0, nullptr);
+            if (materialResource_) materialResource_->Unmap(0, nullptr);
+            if (lightResource_)    lightResource_->Unmap(0, nullptr);
+        }
 
         /// <summary>GPUリソースを初期化する</summary>
         void Initialize();
@@ -44,10 +48,6 @@ namespace EGGEngine {
         // --- マテリアル定数バッファ ---
         Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
         Material* materialData_ = nullptr;
-
-        // --- WVP定数バッファ ---
-        Microsoft::WRL::ComPtr<ID3D12Resource> wvpResource_;
-        TransformationMatrix* wvpData_ = nullptr;
 
         // --- 平行光源定数バッファ ---
         Microsoft::WRL::ComPtr<ID3D12Resource> lightResource_;

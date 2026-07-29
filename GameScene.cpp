@@ -1,5 +1,4 @@
 #include "GameScene.h"
-#include"SceneManager.h"
 using namespace EGGEngine;
 
 GameScene::~GameScene() {
@@ -61,8 +60,16 @@ void GameScene::Update() {
 
 #ifdef _DEBUG
 
-	if (Input::GetInstance()->IsKeyTriggered(DIK_F3)) {
+	if (Input::GetInstance()->IsKeyTriggered(DIK_F1)) {
 		SceneManager::GetInstance()->RequestChange(SceneID::CG3);
+	}
+
+	if (Input::GetInstance()->IsKeyTriggered(DIK_F3)) {
+		SceneManager::GetInstance()->RequestChange(SceneID::TR);
+	}
+
+	if (Input::GetInstance()->IsKeyTriggered(DIK_F4)) {
+		SceneManager::GetInstance()->RequestChange(SceneID::CG2Exam);
 	}
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_C)) {
@@ -77,14 +84,6 @@ void GameScene::Update() {
 
 	} 
 
-#ifdef USE_IMGUI
-	ImGui::Begin("Light");
-	ImGui::DragFloat3("Direction", &light_.direction.x, 0.01f, -1.0f, 1.0f);
-	light_.direction = Vector3::Normalize(light_.direction);
-	ImGui::ColorEdit4("Color", &light_.color.x);
-	ImGui::DragFloat("Intensity", &light_.intensity, 0.01f, 0.0f, 10.0f);
-	ImGui::End();
-#endif
 
 #endif
 
@@ -305,3 +304,20 @@ void GameScene::UpdateEnemyPopCommands() {
 	}
 
 }
+void GameScene::DrawImGui() {
+
+#ifdef USE_IMGUI
+
+	ImGui::Begin("Light");
+	ImGui::DragFloat3("Direction", &light_.direction.x, 0.01f, -1.0f, 1.0f);
+	light_.direction = Vector3::Normalize(light_.direction);
+	ImGui::ColorEdit4("Color", &light_.color.x);
+	ImGui::DragFloat("Intensity", &light_.intensity, 0.01f, 0.0f, 10.0f);
+	ImGui::End();
+
+
+#endif
+
+}
+
+void GameScene::Finalize() {}

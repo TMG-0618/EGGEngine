@@ -16,6 +16,7 @@ namespace EGGEngine {
         // --- 頂点バッファ (3頂点固定) ---
         vertexResource_ = dx->CreateBufferResource(sizeof(VertexData) * 3);
         vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
+		vertexResource_->SetName(L"TriangleVertexBuffer");
 
         for (int i = 0; i < 3; ++i) {
             vertexData_[i].position = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -30,19 +31,15 @@ namespace EGGEngine {
         // --- マテリアル定数バッファ ---
         materialResource_ = dx->CreateBufferResource(sizeof(Material));
         materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
+		materialResource_->SetName(L"TriangleMaterialBuffer");
         materialData_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
         materialData_->enableLighting = true;
         materialData_->uvTransform = Matrix4x4::MakeIdentity();
 
-        // --- WVP定数バッファ ---
-        wvpResource_ = dx->CreateBufferResource(sizeof(TransformationMatrix));
-        wvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&wvpData_));
-        wvpData_->WVP = Matrix4x4::MakeIdentity();
-        wvpData_->World = Matrix4x4::MakeIdentity();
-
         // --- 平行光源定数バッファ ---
         lightResource_ = dx->CreateBufferResource(sizeof(DirectionalLight));
         lightResource_->Map(0, nullptr, reinterpret_cast<void**>(&lightData_));
+		lightResource_->SetName(L"TriangleLightBuffer");
         *lightData_ = DirectionalLight{};
 
         // --- ダミーテクスチャ (白 1x1) ---
@@ -154,19 +151,16 @@ namespace EGGEngine {
             vertexData_[i].normal = { 0.0f, 0.0f, -1.0f };
         }
 
-        // WVP 更新
-        wvpData_->World = worldTransform.matWorld_;
-        wvpData_->WVP = Matrix4x4::Multiply(worldTransform.matWorld_, camera.GetViewProjectionMatrix());
-
         // 光源更新
         *lightData_ = light;
 
         auto cmd = DirectXCommon::GetInstance()->GetCommandList();
         cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
-        cmd->SetGraphicsRootConstantBufferView(1, wvpResource_->GetGPUVirtualAddress());
+        cmd->SetGraphicsRootConstantBufferView(1, worldTransform.GetConstBuffer()->GetGPUVirtualAddress());
         cmd->SetGraphicsRootDescriptorTable(2, dummyTextureSrvHandleGPU_);
         cmd->SetGraphicsRootConstantBufferView(3, lightResource_->GetGPUVirtualAddress());
+        cmd->SetGraphicsRootConstantBufferView(4, camera.GetConstBuffer()->GetGPUVirtualAddress());
         cmd->IASetVertexBuffers(0, 1, &vertexBufferView_);
         cmd->DrawInstanced(3, 1, 0, 0);
     }

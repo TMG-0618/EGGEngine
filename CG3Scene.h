@@ -1,6 +1,5 @@
 #pragma once
 #include "EGGEngine/Core/EGGEngine.h"
-#include "IScene.h"
 
 class CG3Scene : public IScene {
 public:
@@ -10,6 +9,7 @@ public:
     void Initialize() override;
     void Update()     override;
     void Draw()       override;
+	void DrawImGui() override;
     void Finalize()   override;
 
 private:

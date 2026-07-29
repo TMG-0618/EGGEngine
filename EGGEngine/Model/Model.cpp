@@ -35,12 +35,14 @@ namespace EGGEngine {
 		auto* dx = DirectXCommon::GetInstance();
 
 		model->materialResource_ = dx->CreateBufferResource(sizeof(Material));
+		model->materialResource_->SetName(L"ModelMaterialConstBuffer");
 		model->materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&model->materialData_));
 		model->materialData_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		model->materialData_->enableLighting = true;
 		model->materialData_->uvTransform = Matrix4x4::MakeIdentity();
 
 		model->lightResource_ = dx->CreateBufferResource(sizeof(DirectionalLight));
+		model->lightResource_->SetName(L"ModelLightConstBuffer");
 		model->lightResource_->Map(0, nullptr, reinterpret_cast<void**>(&model->lightData_));
 		*model->lightData_ = DirectionalLight{};
 
@@ -80,6 +82,7 @@ namespace EGGEngine {
 		for (auto& mesh : modelData_.meshes) {
 			size_t size = sizeof(VertexData) * mesh.vertices.size();
 			auto vb = DirectXCommon::GetInstance()->CreateBufferResource(size);
+			vb->SetName(L"ModelVertexBuffer");
 
 			VertexData* mapped = nullptr;
 			vb->Map(0, nullptr, reinterpret_cast<void**>(&mapped));
@@ -96,6 +99,7 @@ namespace EGGEngine {
 
 		// --- マテリアル定数バッファ ---
 		materialResource_ = DirectXCommon::GetInstance()->CreateBufferResource(sizeof(Material));
+		materialResource_->SetName(L"ModelMaterialConstBuffer");
 		materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
 		materialData_->color = modelData_.meshes.back().material.color;
 		materialData_->enableLighting = true;
@@ -103,6 +107,7 @@ namespace EGGEngine {
 
 		// --- 平行光源定数バッファ ---
 		lightResource_ = DirectXCommon::GetInstance()->CreateBufferResource(sizeof(DirectionalLight));
+		lightResource_->SetName(L"ModelLightConstBuffer");
 		lightResource_->Map(0, nullptr, reinterpret_cast<void**>(&lightData_));
 		*lightData_ = DirectionalLight{};
 
@@ -189,6 +194,7 @@ namespace EGGEngine {
 		// WVP用バッファの遅延生成は不要になった (World/ViewProjectionはWorldTransform/Camera側が保持)
 		if (!materialResource_) {
 			materialResource_ = DirectXCommon::GetInstance()->CreateBufferResource(sizeof(Material));
+			materialResource_->SetName(L"ModelMaterialConstBuffer");
 			materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
 			materialData_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
 			materialData_->enableLighting = true;
@@ -196,6 +202,7 @@ namespace EGGEngine {
 		}
 		if (!lightResource_) {
 			lightResource_ = DirectXCommon::GetInstance()->CreateBufferResource(sizeof(DirectionalLight));
+			lightResource_->SetName(L"ModelLightConstBuffer");
 			lightResource_->Map(0, nullptr, reinterpret_cast<void**>(&lightData_));
 			*lightData_ = DirectionalLight{};
 		}
@@ -255,6 +262,7 @@ namespace EGGEngine {
 			const size_t size = sizeof(VertexData) * kVertexCount;
 
 			cubeVertexResource_ = DirectXCommon::GetInstance()->CreateBufferResource(size);
+			cubeVertexResource_->SetName(L"ModelVertexBuffer");
 			VertexData* mapped = nullptr;
 			cubeVertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&mapped));
 			std::memcpy(mapped, verts, size);

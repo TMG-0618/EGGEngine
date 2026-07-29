@@ -1,0 +1,145 @@
+{
+    "ActionCount": 4,
+    "Actions": [
+        {
+            "Active": 1,
+            "AttackBoxes": [],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 200.0,
+                        "W": 100.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "A",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 0,
+            "Startup": 1
+        },
+        {
+            "Active": 1,
+            "AttackBoxes": [],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 200.0,
+                        "W": 100.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "B",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 0,
+            "Startup": 1
+        },
+        {
+            "Active": 0,
+            "AttackBoxes": [],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 200.0,
+                        "W": 100.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "C",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 0,
+            "Startup": 0
+        },
+        {
+            "Active": 0,
+            "AttackBoxes": [],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 200.0,
+                        "W": 100.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "D",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 0,
+            "Startup": 0
+        }
+    ]
+}

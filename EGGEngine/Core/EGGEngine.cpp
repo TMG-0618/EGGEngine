@@ -7,8 +7,6 @@
 #include <strsafe.h>
 #pragma comment(lib, "Dbghelp.lib")
 
-WindowApp     window_;
-
 // ============================================================
 // クラッシュダンプ出力 (エンジン内部に隠蔽)
 // ============================================================
@@ -37,28 +35,106 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 	std::filesystem::create_directory("logs");
 
 	// ウィンドウ
-	window_.Initialize(title, width, height);
+	WindowApp::GetInstance()->Initialize(title, width, height);
 
 	// DirectX
-	DirectXCommon::GetInstance()->Initialize(&window_);
+	DirectXCommon::GetInstance()->Initialize(WindowApp::GetInstance());
 
 	// Input
-	Input::GetInstance()->Initialize(window_.GetHInstance(), window_.GetHwnd());
+	Input::GetInstance()->Initialize(WindowApp::GetInstance()->GetHInstance(), WindowApp::GetInstance()->GetHwnd());
 
 	// Audio
 	Audio::GetInstance()->Initialize();
+
+	// AxisIndicator
 	AxisIndicator::GetInstance()->Initialize();
+
+	// ImGui（DirectXCommon の後）
+	ImGuiManager::GetInstance()->Initialize();
+
+	// Renderer
+	Renderer::GetInstance()->Initialize(
+		DirectXCommon::GetInstance()->GetBackBufferWidth(),
+		DirectXCommon::GetInstance()->GetBackBufferHeight(),
+		Editor::GetInstance(),
+		ImGuiManager::GetInstance());
+
+	// Editor
+	Editor::GetInstance()->Initialize(
+		ImGuiManager::GetInstance(),
+		Renderer::GetInstance()->GetSceneTexture());
 }
 
-bool EGGEngine::Update() {
+bool EGGEngine::Update()
+{
+	if (WindowApp::GetInstance()->ProcessMessage())
+	{
+		return true;
+	}
+
 	Input::GetInstance()->Update();
-	DirectXCommon::GetInstance()->UpdateImGui();
 	AxisIndicator::GetInstance()->Update();
-	return window_.ProcessMessage();
+
+	auto* window = WindowApp::GetInstance();
+
+	if (window->IsResized())
+	{
+		DirectXCommon::GetInstance()->Resize(
+			window->GetWidth(),
+			window->GetHeight());
+
+		GetRenderTexture().Resize(
+			window->GetWidth(),
+			window->GetHeight());
+
+		Editor::GetInstance()->OnRenderTextureResized();
+
+		window->ResetResized();
+	}
+
+	return false;
+}
+
+void EGGEngine::Run()
+{
+	SceneManager::GetInstance()->Update();
+
+	Renderer::GetInstance()->BeginFrame();
+
+	SceneManager::GetInstance()->Draw();
+
+	Renderer::GetInstance()->EndFrame();
+
+#ifdef _DEBUG
+
+	Editor::GetInstance()->Begin();
+
+	SceneManager::GetInstance()->DrawImGui();
+
+	Editor::GetInstance()->End();
+
+#else
+
+	renderer_.Composite();
+
+#endif
+
+	Renderer::GetInstance()->Present();
 }
 
 void EGGEngine::Finalize() {
+	AxisIndicator::GetInstance()->Finalize();
+#ifdef _DEBUG
+	Editor::GetInstance()->Finalize(); //ImGuiManagerより前に呼んでおく
+#endif
+	ImGuiManager::GetInstance()->Finalize();  // DirectXCommon::Finalize() より前
+	Renderer::GetInstance()->Finalize();
+	Model::StaticFinalize();
 	DirectXCommon::GetInstance()->Finalize();
-	window_.Finalize();
+	WindowApp::GetInstance()->Finalize();
 	CoUninitialize();
 }
+
+EGGEngine::ImGuiManager& EGGEngine::GetImGuiManager() { return *ImGuiManager::GetInstance(); }
+EGGEngine::RenderTexture& EGGEngine::GetRenderTexture() { return Renderer::GetInstance()->GetSceneTexture(); }
+EGGEngine::Editor& EGGEngine::GetEditor(){return *Editor::GetInstance();}

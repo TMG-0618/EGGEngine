@@ -4,7 +4,6 @@
 void WindowApp::Initialize(const wchar_t* title, int32_t width, int32_t height) {
 	width_ = width;
 	height_ = height;
-
 	wc_.lpfnWndProc = WindowProc;
 	wc_.lpszClassName = L"MyEngineWindowClass";
 	wc_.hInstance = GetModuleHandle(nullptr);
@@ -53,6 +52,27 @@ LRESULT CALLBACK WindowApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARA
 	case WM_DESTROY:
 		PostQuitMessage(0);
 		return 0;
+
+	case WM_SIZE:
+	{
+		auto* window = WindowApp::GetInstance();
+
+		if (window)
+		{
+			window->SetSize(
+				LOWORD(lparam),
+				HIWORD(lparam));
+		}
+
+		break;
+	}
+
 	}
 	return DefWindowProc(hwnd, msg, wparam, lparam);
+}
+
+WindowApp* WindowApp::GetInstance()
+{
+	static WindowApp instance;
+	return &instance;
 }

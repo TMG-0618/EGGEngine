@@ -1,6 +1,5 @@
 #pragma once
 #include "EGGEngine/Core/EGGEngine.h"
-#include "IScene.h"
 #include "Player.h"
 #include "PlayerBullet.h"
 #include"Enemy.h"
@@ -20,6 +19,7 @@ public:
     void Initialize() override;
     void Update()     override;
     void Draw()       override;
+	void DrawImGui() override;
     void Finalize()   override;
 
     void CheckAllCollision();
