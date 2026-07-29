@@ -1,5 +1,6 @@
 #pragma once
 #include"EGGEngine/Core/EGGEngine.h"
+#include<memory>
 
 class CG2ExamScene : public IScene {
 public:
@@ -14,14 +15,12 @@ public:
 
 private:
 
-
     EGGEngine::Camera* camera_ = nullptr;
-
     EGGEngine::DebugCamera* debugCamera_ = nullptr;
-
     DirectionalLight light_;
-    EGGEngine::Tetrahedron* tetra_ = nullptr;
-    EGGEngine::WorldTransform tetraWorldTransform_;
+
+    std::unique_ptr<EGGEngine::Sprite> sprite_;
+
 
     bool debugCameraActive_ = false;
 

@@ -4,7 +4,6 @@ using namespace EGGEngine;
 CG2ExamScene::~CG2ExamScene() {
 
 	delete camera_;
-	delete tetra_;
 	delete debugCamera_;
 
 }
@@ -18,10 +17,6 @@ void CG2ExamScene::Initialize() {
 	debugCamera_ = new DebugCamera();
 	debugCamera_->Initialize();
 
-	tetra_ = new Tetrahedron();
-	tetra_->Initialize();
-
-	tetraWorldTransform_.Initialize();
 
 }
 
@@ -61,12 +56,10 @@ void CG2ExamScene::Update() {
 
 #endif
 
-	tetraWorldTransform_.TransferMatrix();
 }
 
 void CG2ExamScene::Draw() {
 
-	tetra_->Draw(tetraWorldTransform_, *camera_, light_);
 
 }
 
