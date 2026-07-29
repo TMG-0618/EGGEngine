@@ -34,7 +34,7 @@ namespace EGGEngine {
 		/// </summary>
 		/// <param name="hInstance">アプリのインスタンスハンドル</param>
 		/// <param name="hwnd">ウィンドウハンドル</param>
-		void Initialize(HINSTANCE hInstance, HWND hwnd);
+		void Initialize(const HINSTANCE& hInstance, HWND hwnd);
 
 		/// <summary>
 		/// 毎フレーム呼ぶ更新処理

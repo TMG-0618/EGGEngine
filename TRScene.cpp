@@ -1,12 +1,12 @@
 #include "TRScene.h"
-#include"SceneManager.h"
+#include<format>
 using namespace EGGEngine;
 
 TRScene::~TRScene() {
 
 	delete camera_;
 	delete debugCamera_;
-
+	delete tetrahedron_;
 }
 
 void TRScene::Initialize() {
@@ -17,6 +17,10 @@ void TRScene::Initialize() {
 
 	debugCamera_ = new DebugCamera();
 	debugCamera_->Initialize();
+
+	tetrahedron_ = new Tetrahedron();
+	tetrahedron_->Initialize();
+	tetraWorldTransform_.Initialize();
 
 }
 
@@ -47,23 +51,43 @@ void TRScene::Update() {
 
 	}
 
-#ifdef USE_IMGUI
-	ImGui::Begin("Light");
-	ImGui::DragFloat3("Direction", &light_.direction.x, 0.01f, -1.0f, 1.0f);
-	light_.direction = Vector3::Normalize(light_.direction);
-	ImGui::ColorEdit4("Color", &light_.color.x);
-	ImGui::DragFloat("Intensity", &light_.intensity, 0.01f, 0.0f, 10.0f);
-	ImGui::End();
 #endif
 
-#endif
+	tetraWorldTransform_.TransferMatrix();
 
 }
 
 void TRScene::Draw() {
 
+	tetrahedron_->Draw(tetraWorldTransform_, *camera_, light_);
+
+}
+
+void TRScene::DrawImGui() {
+#ifdef USE_IMGUI
 
 
+
+	ImGui::Begin("Inspector");
+
+	ImGui::DragFloat3(
+		"Position",
+		&tetraWorldTransform_.translate_.x,
+		0.1f);
+
+	ImGui::DragFloat3(
+		"Rotation",
+		&tetraWorldTransform_.rotate_.x,
+		0.01f);
+
+	ImGui::DragFloat3(
+		"Scale",
+		&tetraWorldTransform_.scale_.x,
+		0.01f);
+
+	ImGui::End();
+
+#endif
 }
 
 void TRScene::Finalize() {}

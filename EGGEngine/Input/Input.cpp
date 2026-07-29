@@ -5,7 +5,7 @@
 namespace EGGEngine {
 
 
-	void Input::Initialize(HINSTANCE hInstance, HWND hwnd) {
+	void Input::Initialize(const HINSTANCE& hInstance, HWND hwnd) {
 		HRESULT hr;
 
 		//------------------------------

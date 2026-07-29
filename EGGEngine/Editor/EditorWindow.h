@@ -1,0 +1,19 @@
+#pragma once
+
+namespace EGGEngine {
+
+    class EditorWindow
+    {
+    public:
+        virtual ~EditorWindow() = default;
+
+        virtual void Draw() = 0;
+
+        bool IsOpen() const { return isOpen_; }
+        void SetOpen(bool open) { isOpen_ = open; }
+
+    protected:
+        bool isOpen_ = true;
+    };
+
+}

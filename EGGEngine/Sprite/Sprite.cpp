@@ -15,6 +15,7 @@ namespace EGGEngine {
 
         // --- 頂点バッファ (4頂点) ---
         vertexResource_ = dx->CreateBufferResource(sizeof(VertexData) * 4);
+		vertexResource_->SetName(L"SpriteVertexBuffer");
         vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
 
         vertexBufferView_.BufferLocation = vertexResource_->GetGPUVirtualAddress();
@@ -26,6 +27,7 @@ namespace EGGEngine {
         //            |   |
         //            2---3
         indexResource_ = dx->CreateBufferResource(sizeof(uint16_t) * 6);
+		indexResource_->SetName(L"SpriteIndexBuffer");
         uint16_t* indexData = nullptr;
         indexResource_->Map(0, nullptr, reinterpret_cast<void**>(&indexData));
         indexData[0] = 0; indexData[1] = 1; indexData[2] = 2;
@@ -38,6 +40,7 @@ namespace EGGEngine {
 
         // --- マテリアル定数バッファ ---
         materialResource_ = dx->CreateBufferResource(sizeof(Material));
+		materialResource_->SetName(L"SpriteMaterialBuffer");
         materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
         materialData_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
         materialData_->enableLighting = false;
@@ -45,6 +48,7 @@ namespace EGGEngine {
 
         // --- トランスフォーム定数バッファ ---
         transformResource_ = dx->CreateBufferResource(sizeof(TransformationMatrix));
+        transformResource_->SetName(L"SpriteTransformBuffer");
         transformResource_->Map(0, nullptr, reinterpret_cast<void**>(&transformData_));
         transformData_->WVP = Matrix4x4::MakeIdentity();
         transformData_->World = Matrix4x4::MakeIdentity();

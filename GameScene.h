@@ -1,6 +1,5 @@
 #pragma once
 #include "EGGEngine/Core/EGGEngine.h"
-#include "IScene.h"
 #include "Player.h"
 
 class GameScene : public IScene {
@@ -11,6 +10,7 @@ public:
     void Initialize() override;
     void Update()     override;
     void Draw()       override;
+	void DrawImGui() override;
     void Finalize()   override;
 
 private:

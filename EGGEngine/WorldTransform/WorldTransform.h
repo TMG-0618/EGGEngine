@@ -47,6 +47,8 @@ namespace EGGEngine {
 		/// 行列を転送する
 		/// </summary>
 		void TransferMatrix();
+
+		void ComputeLocalToWorld();
 		/// <summary>
 		/// 定数バッファの取得
 		/// </summary>

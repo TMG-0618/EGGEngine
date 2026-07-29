@@ -1,5 +1,6 @@
 #include "DebugCamera.h"
 #include "EGGEngine/Input/Input.h"
+#include"EGGEngine/Editor/Editor.h"
 
 namespace EGGEngine {
 
@@ -13,6 +14,14 @@ namespace EGGEngine {
     }
 
     void DebugCamera::Update() {
+#ifdef _DEBUG
+        if (!Editor::GetInstance()->IsGameViewActive())
+            return; // Game Viewにマウスが乗っていない/フォーカスされてない時は動かさない
+
+        if (ImGui::GetIO().WantCaptureMouse && !Editor::GetInstance()->IsGameViewActive())
+            return; // 念のため二重チェック
+#endif
+
         if (Input::GetInstance()->IsMouseButtonDown(Input::MouseButton::Left)) {
             const float speed = 0.005f;
 

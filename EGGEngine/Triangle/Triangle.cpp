@@ -16,6 +16,7 @@ namespace EGGEngine {
         // --- 頂点バッファ (3頂点固定) ---
         vertexResource_ = dx->CreateBufferResource(sizeof(VertexData) * 3);
         vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
+		vertexResource_->SetName(L"TriangleVertexBuffer");
 
         for (int i = 0; i < 3; ++i) {
             vertexData_[i].position = { 0.0f, 0.0f, 0.0f, 1.0f };
@@ -30,6 +31,7 @@ namespace EGGEngine {
         // --- マテリアル定数バッファ ---
         materialResource_ = dx->CreateBufferResource(sizeof(Material));
         materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
+		materialResource_->SetName(L"TriangleMaterialBuffer");
         materialData_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
         materialData_->enableLighting = true;
         materialData_->uvTransform = Matrix4x4::MakeIdentity();
@@ -37,6 +39,7 @@ namespace EGGEngine {
         // --- 平行光源定数バッファ ---
         lightResource_ = dx->CreateBufferResource(sizeof(DirectionalLight));
         lightResource_->Map(0, nullptr, reinterpret_cast<void**>(&lightData_));
+		lightResource_->SetName(L"TriangleLightBuffer");
         *lightData_ = DirectionalLight{};
 
         // --- ダミーテクスチャ (白 1x1) ---

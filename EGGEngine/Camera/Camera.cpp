@@ -13,6 +13,7 @@ namespace EGGEngine {
 
 	void Camera::CreateConstBuffer() {
 		constBuffer_ = DirectXCommon::GetInstance()->CreateBufferResource(sizeof(ConstBufferDataCamera));
+		constBuffer_->SetName(L"CameraConstBuffer");
 	}
 
 	void Camera::Map() {
