@@ -10,46 +10,49 @@
 /// 2Dスプライトの GPU リソース管理・描画クラス
 ///
 /// 使い方:
-///   Sprite sprite;
-///   sprite.Initialize();
-///   sprite.LoadTexture("resources/texture.png");
+///   uint32_t texHandle = TextureManager::GetInstance()->Load("resources/MHbrk.jpg");
+///   Sprite* sprite = Sprite::Create(texHandle, { 100.0f, 50.0f });
 ///
 ///   // 毎フレーム
-///   sprite.Draw({ 100.0f, 200.0f }, 0.0f, { 1.0f, 1.0f }, { 1,1,1,1 });
+///   sprite->Draw();
 ///
 ///   // テクスチャ貼り替え
-///   sprite.LoadTexture("resources/other.png");
+///   sprite->SetTextureHandle(otherTexHandle);
+///
+///   // 使い終わったら
+///   delete sprite;
 /// </summary>
 namespace EGGEngine {
 
     class Sprite {
     public:
-        Sprite() = default;
-        ~Sprite() = default;
-
-        /// <summary>GPU リソースを初期化する。使用前に必ず呼ぶこと。</summary>
-        void Initialize();
-
         /// <summary>
-        /// テクスチャを読み込む。複数回呼ぶと貼り替えられる。
-        /// Initialize() の後ならいつでも呼べる。
+        /// スプライトを生成する。生成・GPUリソース初期化・テクスチャ設定を
+        /// まとめて行う。テクスチャは事前に TextureManager::Load() で
+        /// 読み込んでおいたハンドルを渡すこと。
         /// </summary>
-        /// <param name="textureFilePath">テクスチャのファイルパス ("resources/..." など)</param>
-        void LoadTexture(const std::string& textureFilePath);
+        /// <param name="textureHandle">TextureManager::Load() で取得したハンドル</param>
+        /// <param name="position">スクリーン座標 (アンカーポイントが置かれる位置、ピクセル)</param>
+        /// <param name="color">乗算カラー (RGBA 0.0～1.0)</param>
+        /// <param name="anchorPoint">アンカーポイント (0.0～1.0、{0.5,0.5}で中心)</param>
+        /// <returns>生成されたスプライト（不要になったら呼び出し側で delete すること）</returns>
+        static Sprite* Create(
+            uint32_t       textureHandle,
+            const Vector2& position,
+            const Vector4& color = { 1.0f, 1.0f, 1.0f, 1.0f },
+            const Vector2& anchorPoint = { 0.0f, 0.0f });
+
+        ~Sprite() = default;
 
         /// <summary>
         /// スプライトを描画する (引数で全パラメータを指定)。
         /// BeginFrame() ～ EndFrame() の間で呼ぶ。
         /// </summary>
-        /// <param name="position">スクリーン座標 (左上原点・ピクセル)</param>
-        /// <param name="rotation">回転角 (ラジアン)</param>
-        /// <param name="scale">スケール (1.0f で等倍)</param>
-        /// <param name="color">乗算カラー (RGBA 0.0～1.0)</param>
         void Draw(
             const Vector2& position,
-            float          rotation = 0.0f,
-            const Vector2& scale = { 1.0f, 1.0f },
-            const Vector4& color = { 1.0f, 1.0f, 1.0f, 1.0f });
+            float          rotation,
+            const Vector2& scale,
+            const Vector4& color);
 
         /// <summary>
         /// スプライトを描画する (セッターで設定した状態をそのまま使う)。
@@ -59,20 +62,29 @@ namespace EGGEngine {
         // -----------------------------------------------
         // セッター
         // -----------------------------------------------
-        /// <summary>スクリーン座標 (左上原点・ピクセル) を設定する</summary>
+        /// <summary>テクスチャを貼り替える (TextureManager のハンドルで指定)</summary>
+        void SetTextureHandle(uint32_t textureHandle);
+
+        /// <summary>ファイルパスから直接テクスチャを貼り替える (内部で TextureManager::Load を使用)</summary>
+        void LoadTexture(const std::string& textureFilePath);
+
+        /// <summary>スクリーン座標 (アンカーポイントが置かれる位置、ピクセル) を設定する</summary>
         void SetPosition(const Vector2& position) { position_ = position; isDirty_ = true; }
 
         /// <summary>サイズ (ピクセル) を直接指定する</summary>
         void SetSize(const Vector2& size) { size_ = size;         isDirty_ = true; }
 
-        /// <summary>スケールを設定する (LoadTexture後のテクスチャサイズ基準)</summary>
+        /// <summary>スケールを設定する (テクスチャサイズ基準)</summary>
         void SetScale(const Vector2& scale) { scale_ = scale;       isDirty_ = true; }
 
-        /// <summary>回転角 (ラジアン) を設定する</summary>
+        /// <summary>回転角 (ラジアン) を設定する。アンカーポイントを軸に回転する</summary>
         void SetRotation(float rotation) { rotation_ = rotation; isDirty_ = true; }
 
         /// <summary>乗算カラー (RGBA 0.0～1.0) を設定する</summary>
         void SetColor(const Vector4& color);
+
+        /// <summary>アンカーポイントを設定する (0.0～1.0、{0,0}=左上、{0.5,0.5}=中心、{1,1}=右下)</summary>
+        void SetAnchorPoint(const Vector2& anchorPoint) { anchorPoint_ = anchorPoint; isDirty_ = true; }
 
         /// <summary>テクスチャ UV 左上を設定する (ピクセル単位)</summary>
         void SetTextureLeftTop(const Vector2& leftTop) { texLeftTop_ = leftTop; isDirty_ = true; }
@@ -83,12 +95,21 @@ namespace EGGEngine {
         // -----------------------------------------------
         // ゲッター
         // -----------------------------------------------
-        const Vector2& GetPosition() const { return position_; }
-        const Vector2& GetSize()     const { return size_; }
-        const Vector2& GetScale()    const { return scale_; }
-        float          GetRotation() const { return rotation_; }
+        const Vector2& GetPosition()      const { return position_; }
+        const Vector2& GetSize()          const { return size_; }
+        const Vector2& GetScale()         const { return scale_; }
+        float          GetRotation()      const { return rotation_; }
+        const Vector4& GetColor()         const { return materialData_->color; }
+        const Vector2& GetAnchorPoint()   const { return anchorPoint_; }
+        uint32_t       GetTextureHandle() const { return textureHandle_; }
 
     private:
+        // Create() 以外からの生成を禁止する
+        Sprite() = default;
+
+        /// <summary>GPU リソースを初期化する (Create() 内部から呼ばれる)</summary>
+        void Initialize();
+
         void UpdateVertices();
 
         // -----------------------------------------------
@@ -111,11 +132,11 @@ namespace EGGEngine {
         TransformationMatrix* transformData_ = nullptr;
 
         // -----------------------------------------------
-        // テクスチャ
+        // テクスチャ (実体は TextureManager が保持。ここはハンドルと参照値のみ持つ)
         // -----------------------------------------------
-        Microsoft::WRL::ComPtr<ID3D12Resource> textureResource_;
-        D3D12_GPU_DESCRIPTOR_HANDLE            textureSrvHandleGPU_ = {};
-        Vector2                                textureSizeActual_ = { 1.0f, 1.0f };
+        uint32_t                    textureHandle_ = 0;
+        D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU_ = {};
+        Vector2                     textureSizeActual_ = { 1.0f, 1.0f };
 
         // -----------------------------------------------
         // トランスフォームパラメータ
@@ -125,12 +146,15 @@ namespace EGGEngine {
         Vector2 scale_ = { 1.0f, 1.0f };
         float   rotation_ = 0.0f;
 
+        /// <summary>アンカーポイント (0.0～1.0、{0,0}=左上、{0.5,0.5}=中心)</summary>
+        Vector2 anchorPoint_ = { 0.0f, 0.0f };
+
         // UV
         Vector2 texLeftTop_ = { 0.0f, 0.0f };
         Vector2 texSize_ = { 0.0f, 0.0f }; // {0,0} = テクスチャ全体
 
         bool isDirty_ = true;
-        bool textureReady_ = false; // LoadTexture() 済みかどうか
+        bool textureReady_ = false; // SetTextureHandle() 済みかどうか
     };
 
 } // namespace EGGEngine

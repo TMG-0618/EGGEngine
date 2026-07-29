@@ -1,4 +1,5 @@
 #include "Sprite.h"
+#include "EGGEngine/TextureManager/TextureManager.h"
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include "EGGEngine/Math/Matrix/Matrix4x4/Matrix4x4.h"
 #include <cassert>
@@ -7,7 +8,28 @@
 namespace EGGEngine {
 
     // ============================================================
-    // Initialize  ― GPUリソースだけ確保、テクスチャはまだ読まない
+    // Create ― new + Initialize + テクスチャ設定をまとめて行う
+    // ============================================================
+    Sprite* Sprite::Create(
+        uint32_t       textureHandle,
+        const Vector2& position,
+        const Vector4& color,
+        const Vector2& anchorPoint)
+    {
+        Sprite* sprite = new Sprite();
+        sprite->Initialize();
+        sprite->SetTextureHandle(textureHandle);
+
+        sprite->position_ = position;
+        sprite->anchorPoint_ = anchorPoint;
+        sprite->SetColor(color);
+        sprite->isDirty_ = true;
+
+        return sprite;
+    }
+
+    // ============================================================
+    // Initialize  ― GPUリソースだけ確保、テクスチャはまだ設定しない
     // ============================================================
     void Sprite::Initialize()
     {
@@ -15,7 +37,6 @@ namespace EGGEngine {
 
         // --- 頂点バッファ (4頂点) ---
         vertexResource_ = dx->CreateBufferResource(sizeof(VertexData) * 4);
-		vertexResource_->SetName(L"SpriteVertexBuffer");
         vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
 
         vertexBufferView_.BufferLocation = vertexResource_->GetGPUVirtualAddress();
@@ -27,7 +48,6 @@ namespace EGGEngine {
         //            |   |
         //            2---3
         indexResource_ = dx->CreateBufferResource(sizeof(uint16_t) * 6);
-		indexResource_->SetName(L"SpriteIndexBuffer");
         uint16_t* indexData = nullptr;
         indexResource_->Map(0, nullptr, reinterpret_cast<void**>(&indexData));
         indexData[0] = 0; indexData[1] = 1; indexData[2] = 2;
@@ -40,7 +60,6 @@ namespace EGGEngine {
 
         // --- マテリアル定数バッファ ---
         materialResource_ = dx->CreateBufferResource(sizeof(Material));
-		materialResource_->SetName(L"SpriteMaterialBuffer");
         materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
         materialData_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
         materialData_->enableLighting = false;
@@ -48,33 +67,29 @@ namespace EGGEngine {
 
         // --- トランスフォーム定数バッファ ---
         transformResource_ = dx->CreateBufferResource(sizeof(TransformationMatrix));
-        transformResource_->SetName(L"SpriteTransformBuffer");
         transformResource_->Map(0, nullptr, reinterpret_cast<void**>(&transformData_));
         transformData_->WVP = Matrix4x4::MakeIdentity();
         transformData_->World = Matrix4x4::MakeIdentity();
     }
 
     // ============================================================
-    // LoadTexture  ― 複数回呼ぶと貼り替えられる
+    // SetTextureHandle  ― TextureManager からハンドルでテクスチャを貼り替える
     // ============================================================
-    void Sprite::LoadTexture(const std::string& textureFilePath)
+    void Sprite::SetTextureHandle(uint32_t textureHandle)
     {
-        assert(vertexData_ && "LoadTexture() の前に Initialize() を呼んでください");
+        assert(vertexData_ && "SetTextureHandle() は Sprite::Create() で生成した後に呼んでください");
 
-        auto* dx = DirectXCommon::GetInstance();
+        auto* tm = TextureManager::GetInstance();
 
-        DirectX::ScratchImage mipImages = dx->LoadTexture(textureFilePath);
-        const DirectX::TexMetadata& meta = mipImages.GetMetadata();
+        textureHandle_ = textureHandle;
+        textureSrvHandleGPU_ = tm->GetGPUSRVHandle(textureHandle);
 
-        // テクスチャリソースを新しく作り直す（貼り替え対応）
-        textureResource_ = dx->CreateTextureResource(meta);
-        auto intermediate = dx->UploadTextureData(textureResource_, mipImages);
-        textureSrvHandleGPU_ = dx->CreateTextureSRV(textureResource_, meta);
-        dx->ExecuteCommandsImmediately();
-
+        // TextureManager にサイズ専用ゲッターが無いため、
+        // リソースデスクリプタの Width / Height から実サイズを求める
+        D3D12_RESOURCE_DESC desc = tm->GetResourceDesc(textureHandle);
         textureSizeActual_ = {
-            static_cast<float>(meta.width),
-            static_cast<float>(meta.height)
+            static_cast<float>(desc.Width),
+            static_cast<float>(desc.Height)
         };
 
         // サイズをテクスチャに合わせてリセット
@@ -85,7 +100,16 @@ namespace EGGEngine {
 
         textureReady_ = true;
         isDirty_ = true;
-        UpdateVertices();
+    }
+
+    // ============================================================
+    // LoadTexture  ― ファイルパスから直接貼り替える（内部で TextureManager を使用）
+    // ============================================================
+    void Sprite::LoadTexture(const std::string& textureFilePath)
+    {
+        // TextureManager::Load は静的関数 (内部で GetInstance() を使う)
+        uint32_t handle = TextureManager::Load(textureFilePath);
+        SetTextureHandle(handle);
     }
 
     // ============================================================
@@ -110,8 +134,8 @@ namespace EGGEngine {
     // ============================================================
     void Sprite::Draw()
     {
-        assert(vertexData_ && "Initialize() を先に呼んでください");
-        assert(textureReady_ && "LoadTexture() を先に呼んでください");
+        assert(vertexData_ && "Sprite::Create() で生成してください");
+        assert(textureReady_ && "SetTextureHandle() を先に呼んでください");
 
         UpdateVertices();
 
@@ -150,17 +174,18 @@ namespace EGGEngine {
             ? Vector2{ 1.0f, 1.0f }
         : Vector2{ texSize_.x / textureSizeActual_.x, texSize_.y / textureSizeActual_.y };
 
-        // ローカル空間 (中心原点)
-        float left = -drawW * 0.5f;
-        float right = drawW * 0.5f;
-        float top = -drawH * 0.5f;
-        float bottom = drawH * 0.5f;
+        // ローカル空間 (アンカーポイントを原点とする)
+        // anchorPoint_ = {0,0} なら左上原点、{0.5,0.5} なら中心、{1,1} なら右下が原点になる
+        float left = -drawW * anchorPoint_.x;
+        float right = drawW * (1.0f - anchorPoint_.x);
+        float top = -drawH * anchorPoint_.y;
+        float bottom = drawH * (1.0f - anchorPoint_.y);
 
-        // 回転してスクリーン座標へ (ピボット = スプライト中心)
+        // 回転してスクリーン座標へ (ピボット = アンカーポイント = position_ そのもの)
         float cosR = std::cos(rotation_);
         float sinR = std::sin(rotation_);
-        float pivotX = position_.x + drawW * 0.5f;
-        float pivotY = position_.y + drawH * 0.5f;
+        float pivotX = position_.x;
+        float pivotY = position_.y;
 
         auto Rotate = [&](float lx, float ly) -> Vector2 {
             return {
@@ -198,7 +223,7 @@ namespace EGGEngine {
     // ============================================================
     void Sprite::SetColor(const Vector4& color)
     {
-        assert(materialData_ && "Initialize() を先に呼んでください");
+        assert(materialData_ && "Sprite::Create() で生成してください");
         materialData_->color = color;
     }
 

@@ -15,12 +15,12 @@ public:
 
 private:
 
-    EGGEngine::Camera* camera_ = nullptr;
-    EGGEngine::DebugCamera* debugCamera_ = nullptr;
+    std::unique_ptr<EGGEngine::Camera> camera_;
+    std::unique_ptr<EGGEngine::DebugCamera> debugCamera_;
     DirectionalLight light_;
 
     std::unique_ptr<EGGEngine::Sprite> sprite_;
-
+    std::unique_ptr<EGGEngine::Model> modelPlane_;
 
     bool debugCameraActive_ = false;
 
