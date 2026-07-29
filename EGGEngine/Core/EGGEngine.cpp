@@ -124,6 +124,9 @@ void EGGEngine::Run()
 
 void EGGEngine::Finalize() {
 	AxisIndicator::GetInstance()->Finalize();
+#ifdef _DEBUG
+	Editor::GetInstance()->Finalize(); //ImGuiManagerより前に呼んでおく
+#endif
 	ImGuiManager::GetInstance()->Finalize();  // DirectXCommon::Finalize() より前
 	Renderer::GetInstance()->Finalize();
 	Model::StaticFinalize();

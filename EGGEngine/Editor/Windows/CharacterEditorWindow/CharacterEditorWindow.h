@@ -22,6 +22,8 @@ namespace EGGEngine
     public:
         void Draw() override;
 
+        // CharacterEditorWindow.h に追加
+        const char* GetName() const override { return "格ゲーキャラメーカー"; }
 
     private:
         void DrawStartButton();

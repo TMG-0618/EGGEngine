@@ -28,6 +28,12 @@ void CG2ExamScene::Initialize() {
 void CG2ExamScene::Update() {
 
 #ifdef _DEBUG
+
+	if (Input::GetInstance()->IsKeyTriggered(DIK_F1)) {
+		SceneManager::GetInstance()->RequestChange(SceneID::CG3);
+	}
+
+
 	if (Input::GetInstance()->IsKeyTriggered(DIK_F2)) {
 		SceneManager::GetInstance()->RequestChange(SceneID::Game);
 	}

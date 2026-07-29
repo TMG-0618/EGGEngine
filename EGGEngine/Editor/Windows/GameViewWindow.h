@@ -14,6 +14,8 @@ namespace EGGEngine
 
         void Draw() override;
 
+        const char* GetName() const override { return "Game View"; }
+
         bool IsHovered() const { return isHovered_; }
         bool IsFocused() const { return isFocused_; }
 

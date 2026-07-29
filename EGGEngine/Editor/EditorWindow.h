@@ -9,6 +9,8 @@ namespace EGGEngine {
 
         virtual void Draw() = 0;
 
+        virtual const char* GetName() const = 0;
+
         bool IsOpen() const { return isOpen_; }
         void SetOpen(bool open) { isOpen_ = open; }
 

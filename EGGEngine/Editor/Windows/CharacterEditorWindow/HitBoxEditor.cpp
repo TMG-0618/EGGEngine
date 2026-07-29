@@ -19,12 +19,14 @@ void HitBoxEditor::Draw(
     ActionData& action = character.actions[selectedActionIndex];
 
     ImVec2 avail = ImGui::GetContentRegionAvail();
-    avail.y *= 0.5f; // ← ボタン分の余白が要らなくなった分、少し縮めても良い
 
-    ImGui::BeginChild("PreviewCanvas", avail, true);
+    constexpr float kCanvasHeight = 320.0f; // ← 割合ではなく固定値にする
+    ImVec2 canvasSize(avail.x, kCanvasHeight);
+
+    ImGui::BeginChild("PreviewCanvas", canvasSize, true);
     ImVec2 canvasPos = ImGui::GetCursorScreenPos();
-    ImVec2 canvasSize = ImGui::GetContentRegionAvail();
-    DrawHitboxPreviewPanel(action, canvasPos, canvasSize); // ← ボタン呼び出しをここから削除
+    ImVec2 innerCanvasSize = ImGui::GetContentRegionAvail();
+    DrawHitboxPreviewPanel(action, canvasPos, innerCanvasSize);
     ImGui::EndChild();
 
     // ---- ボタン類をキャンバスの外、通常のレイアウトに移動 ----

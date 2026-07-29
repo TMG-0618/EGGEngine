@@ -1,4 +1,5 @@
 #include "SceneManager.h"
+#include"EGGEngine/Editor/Editor.h"
 
 // ---- シーンのインクルードはここにまとめる ----
 #include "GameScene.h"
@@ -17,6 +18,10 @@ using namespace EGGEngine;
     void SceneManager::Initialize(SceneID initialScene) {
         currentScene_ = CreateScene(initialScene);
         currentScene_->Initialize();
+
+#ifdef _DEBUG
+        Editor::GetInstance()->OnSceneChanged(initialScene); // ← 追加
+#endif
     }
 
     void SceneManager::Update() {
@@ -25,6 +30,9 @@ using namespace EGGEngine;
             currentScene_->Finalize();
             currentScene_ = CreateScene(nextScene_);
             currentScene_->Initialize();
+#ifdef _DEBUG
+            Editor::GetInstance()->OnSceneChanged(nextScene_); // ← 追加
+#endif
             nextScene_ = SceneID::None;
         }
         // ────────────────────────────────────────────────────────
