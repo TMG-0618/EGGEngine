@@ -6,6 +6,7 @@
 #include <d3d12.h>
 #include "EGGEngine/Core/MyEngineTypes.h"
 #include"EGGEngine/Math/Vector/Vector4/Vector4.h"
+#include "EGGEngine/Light/Light.h"
 
 /// <summary>
 /// 3Dモデル (OBJ) の読み込み・GPU リソース管理・描画クラス
@@ -76,7 +77,7 @@ namespace EGGEngine {
 		/// <param name="light">平行光源データ</param>
 		void Draw(const WorldTransform& worldTransform,
 			const Camera& camera,
-			const DirectionalLight& light = {});
+			const Light& light);
 
 		/// <summary>
 		/// 指定したテクスチャハンドルを全面に貼り付けた立方体を描画する。
@@ -90,8 +91,8 @@ namespace EGGEngine {
 		void Draw(const WorldTransform& worldTransform,
 			const Camera& camera,
 			uint32_t textureHandle,
-			float halfExtent = 0.5f,
-			const DirectionalLight& light = {});
+			const Light& light,
+			float halfExtent = 0.5f);
 
 		//ゲッター/セッター
 		const D3D12_VERTEX_BUFFER_VIEW& GetVertexBufferView(size_t index) const { return vertexBufferViews_[index]; }
@@ -114,10 +115,6 @@ namespace EGGEngine {
 		// マテリアル定数バッファ
 		Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
 		Material* materialData_ = nullptr;
-
-		// 平行光源定数バッファ
-		Microsoft::WRL::ComPtr<ID3D12Resource> lightResource_;
-		DirectionalLight* lightData_ = nullptr;
 
 		// テクスチャ SRV の GPU ハンドル
 		D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU_ = {};

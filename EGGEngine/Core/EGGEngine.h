@@ -13,8 +13,6 @@
 #include"EGGEngine/Sprite/Sprite.h"
 #include"EGGEngine/TextureManager/TextureManager.h"
 #include "EGGEngine/AxisIndicator/AxisIndicator.h"
-#include"EGGEngine/Collision/Collision.h"
-#include"EGGEngine/Collision/Shape.h"
 #include "EGGEngine/Math/Vector/Vector3/Vector3.h"
 #include "EGGEngine/Math/Matrix/Matrix4x4/Matrix4x4.h"
 #include "EGGEngine/Camera/DebugCamera/DebugCamera.h"
@@ -31,6 +29,8 @@
 #include"EGGEngine/Renderer/Renderer.h"
 #include"EGGEngine/SceneManager/SceneManager.h"
 #include"EGGEngine/SceneManager/IScene.h"
+#include"EGGEngine/Sphere/Sphere.h"
+#include"EGGEngine/PostEffect/PostEffect.h"
 
 namespace EGGEngine {
 

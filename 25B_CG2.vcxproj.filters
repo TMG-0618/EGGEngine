@@ -166,6 +166,12 @@
     <Filter Include="Game\Scene\CG2Exam3">
       <UniqueIdentifier>{a24e747c-a46c-4c8b-95ff-533213568f24}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\Sphere">
+      <UniqueIdentifier>{18009003-52fd-411f-b21e-3df98d0087dc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Light">
+      <UniqueIdentifier>{4a5e3253-388a-4da3-aade-a8fbd7a15920}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -268,9 +274,6 @@
     <ClCompile Include="EnemyBullet.cpp">
       <Filter>Game\Scene\RailShooting\Enemy\EnemyBullet</Filter>
     </ClCompile>
-    <ClCompile Include="EGGEngine\Collision\Collision.cpp">
-      <Filter>EGGEngine\Collision</Filter>
-    </ClCompile>
     <ClCompile Include="Skydome.cpp">
       <Filter>Game\Scene\RailShooting\Skydome</Filter>
     </ClCompile>
@@ -340,6 +343,15 @@
     <ClCompile Include="CG2ExamScene.cpp">
       <Filter>Game\Scene\CG2Exam3</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Sphere\Sphere.cpp">
+      <Filter>EGGEngine\Sphere</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Light\Light.cpp">
+      <Filter>EGGEngine\Light</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp">
+      <Filter>EGGEngine\Posteffect</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="EGGEngine\Shader\Object3d.PS.hlsl">
@@ -358,6 +370,12 @@
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
     <FxCompile Include="EGGEngine\Shader\FullScreenQuad.VS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\VBlur.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\HBlur.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
   </ItemGroup>
@@ -470,12 +488,6 @@
     <ClInclude Include="EnemyBullet.h">
       <Filter>Game\Scene\RailShooting\Enemy\EnemyBullet</Filter>
     </ClInclude>
-    <ClInclude Include="EGGEngine\Collision\Collision.h">
-      <Filter>EGGEngine\Collision</Filter>
-    </ClInclude>
-    <ClInclude Include="EGGEngine\Collision\Shape.h">
-      <Filter>EGGEngine\Collision</Filter>
-    </ClInclude>
     <ClInclude Include="Skydome.h">
       <Filter>Game\Scene\RailShooting\Skydome</Filter>
     </ClInclude>
@@ -580,6 +592,15 @@
     </ClInclude>
     <ClInclude Include="CG2ExamScene.h">
       <Filter>Game\Scene\CG2Exam3</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Sphere\Sphere.h">
+      <Filter>EGGEngine\Sphere</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Light\Light.h">
+      <Filter>EGGEngine\Light</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\PostEffect\PostEffect.h">
+      <Filter>EGGEngine\Posteffect</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

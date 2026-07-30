@@ -10,7 +10,7 @@ public:
 
 	void Update();
 
-	void Draw(EGGEngine::Camera& camera);
+	void Draw(EGGEngine::Camera& camera, EGGEngine::Light& light);
 	void OnCollision();
 
 	///==================================

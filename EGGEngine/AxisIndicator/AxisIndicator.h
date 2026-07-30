@@ -3,6 +3,7 @@
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include "EGGEngine/Model/Model.h"
 #include "EGGEngine/WorldTransform/WorldTransform.h"
+#include"EGGEngine/Light/Light.h"
 #include <memory>
 #include <string>
 
@@ -44,6 +45,7 @@ namespace EGGEngine {
         std::unique_ptr<Model> model_;
         Camera camera_;
         WorldTransform worldTransform_;
+        Light light_;
         const Camera* targetCamera_ = nullptr;
         bool isVisible_ = false;
     };

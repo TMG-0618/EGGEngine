@@ -70,6 +70,15 @@ namespace EGGEngine {
         transformResource_->Map(0, nullptr, reinterpret_cast<void**>(&transformData_));
         transformData_->WVP = Matrix4x4::MakeIdentity();
         transformData_->World = Matrix4x4::MakeIdentity();
+
+        // --- ライト定数バッファ ---
+        // Object3D用 RootSignature の param[3] (PS b1: Light) がバインド必須のため用意する。
+        // Sprite自体はライティングを使わない (materialData_->enableLighting = false) が、
+        // シェーダのcbuffer宣言自体は常に読まれるため、有効なCBVが無いと
+        // GPUベース検証で ROOT_ARGUMENT_UNINITIALIZED になる。
+        lightResource_ = dx->CreateBufferResource(sizeof(DirectionalLight));
+        lightResource_->Map(0, nullptr, reinterpret_cast<void**>(&lightData_));
+        *lightData_ = DirectionalLight{};
     }
 
     // ============================================================
@@ -144,6 +153,9 @@ namespace EGGEngine {
         cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
         cmd->SetGraphicsRootConstantBufferView(1, transformResource_->GetGPUVirtualAddress());
         cmd->SetGraphicsRootDescriptorTable(2, textureSrvHandleGPU_);
+        cmd->SetGraphicsRootConstantBufferView(3, lightResource_->GetGPUVirtualAddress());
+        // param[4] (ViewProjection) は 2D描画では単位行列でよいので transformResource_ を使い回す
+        cmd->SetGraphicsRootConstantBufferView(4, transformResource_->GetGPUVirtualAddress());
         cmd->IASetVertexBuffers(0, 1, &vertexBufferView_);
         cmd->IASetIndexBuffer(&indexBufferView_);
         cmd->DrawIndexedInstanced(6, 1, 0, 0, 0);
@@ -225,6 +237,45 @@ namespace EGGEngine {
     {
         assert(materialData_ && "Sprite::Create() で生成してください");
         materialData_->color = color;
+    }
+
+    void Sprite::SetUVScale(const Vector2& scale)
+    {
+        uvScale_ = scale;
+        UpdateUVTransform();
+    }
+
+    void Sprite::SetUVRotation(float rotation)
+    {
+        uvRotation_ = rotation;
+        UpdateUVTransform();
+    }
+
+    void Sprite::SetUVTranslate(const Vector2& translate)
+    {
+        uvTranslate_ = translate;
+        UpdateUVTransform();
+    }
+
+    void Sprite::SetUVTransform(
+        const Vector2& scale,
+        float rotation,
+        const Vector2& translate)
+    {
+        uvScale_ = scale;
+        uvRotation_ = rotation;
+        uvTranslate_ = translate;
+
+        UpdateUVTransform();
+    }
+
+    void Sprite::UpdateUVTransform()
+    {
+        materialData_->uvTransform = Matrix4x4::MakeAffinMatrix(
+            { uvScale_.x, uvScale_.y, 1.0f },
+            { 0.0f, 0.0f, uvRotation_ },
+            { uvTranslate_.x, uvTranslate_.y, 0.0f }
+        );
     }
 
 } // namespace EGGEngine

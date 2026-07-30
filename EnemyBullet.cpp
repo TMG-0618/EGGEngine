@@ -26,9 +26,9 @@ void EnemyBullet::Update() {
 
 }
 
-void EnemyBullet::Draw(Camera& camera) {
+void EnemyBullet::Draw(Camera& camera, Light& light) {
 
-	model_->Draw(worldTransform_, camera);
+	model_->Draw(worldTransform_, camera,light);
 
 }
 

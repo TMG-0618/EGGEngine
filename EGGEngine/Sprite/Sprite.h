@@ -92,6 +92,14 @@ namespace EGGEngine {
         /// <summary>テクスチャ UV サイズを設定する (ピクセル単位、{0,0} でテクスチャ全体)</summary>
         void SetTextureSize(const Vector2& size) { texSize_ = size;       isDirty_ = true; }
 
+        void SetUVScale(const Vector2& scale);
+        void SetUVRotation(float rotation);
+        void SetUVTranslate(const Vector2& translate);
+        void SetUVTransform(
+            const Vector2& scale,
+            float rotation,
+            const Vector2& translate);
+
         // -----------------------------------------------
         // ゲッター
         // -----------------------------------------------
@@ -103,6 +111,10 @@ namespace EGGEngine {
         const Vector2& GetAnchorPoint()   const { return anchorPoint_; }
         uint32_t       GetTextureHandle() const { return textureHandle_; }
 
+        const Vector2& GetUVScale() const { return uvScale_; }
+        float GetUVRotation() const { return uvRotation_; }
+        const Vector2& GetUVTranslate() const { return uvTranslate_; }
+
     private:
         // Create() 以外からの生成を禁止する
         Sprite() = default;
@@ -112,6 +124,8 @@ namespace EGGEngine {
 
         void UpdateVertices();
 
+        void UpdateUVTransform();
+        
         // -----------------------------------------------
         // 頂点 / インデックスバッファ
         // -----------------------------------------------
@@ -130,6 +144,13 @@ namespace EGGEngine {
 
         Microsoft::WRL::ComPtr<ID3D12Resource> transformResource_;
         TransformationMatrix* transformData_ = nullptr;
+
+        // Object3D用 RootSignature (Material, World, Texture, Light, ViewProjection の
+        // 5パラメータ構成) を間借りして描画しているため、Spriteでは使わないが
+        // param[3] (PS b1: Light) 用の CBV も用意しておく必要がある。
+        // param[4] (VS b1: ViewProjection) は transformResource_ (単位行列) を使い回す。
+        Microsoft::WRL::ComPtr<ID3D12Resource> lightResource_;
+        DirectionalLight* lightData_ = nullptr;
 
         // -----------------------------------------------
         // テクスチャ (実体は TextureManager が保持。ここはハンドルと参照値のみ持つ)
@@ -155,6 +176,10 @@ namespace EGGEngine {
 
         bool isDirty_ = true;
         bool textureReady_ = false; // SetTextureHandle() 済みかどうか
+
+        Vector2 uvScale_ = { 1.0f, 1.0f };
+        float   uvRotation_ = 0.0f;
+        Vector2 uvTranslate_ = { 0.0f, 0.0f };
     };
 
 } // namespace EGGEngine

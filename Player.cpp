@@ -41,11 +41,11 @@ void Player::Update() {
 	Attack();
 }
 
-void Player::Draw(Camera& camera) {
+void Player::Draw(Camera& camera, EGGEngine::Light& light) {
 
-	model_->Draw(worldTransform_, camera);
+	model_->Draw(worldTransform_, camera,light);
 
-	model3DReticle_->Draw(worldTransform3DReticle_, camera);
+	model3DReticle_->Draw(worldTransform3DReticle_, camera,light);
 }
 
 void Player::Rotate() {

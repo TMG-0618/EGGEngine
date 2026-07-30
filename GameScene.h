@@ -40,7 +40,7 @@ private:
     std::unique_ptr<EGGEngine::DebugCamera> debugCamera_ = nullptr;
     std::unique_ptr<RailCameraController> railCameraController_ = nullptr;
 
-    DirectionalLight light_;
+    std::unique_ptr<EGGEngine::Light> light_ = nullptr;
 
     std::unique_ptr<Player> player_ = nullptr;
     std::list< std::unique_ptr<PlayerBullet>> playerBullets_;

@@ -21,6 +21,6 @@ void Skydome::Update() {
 }
 
 
-void Skydome::Draw(Camera& camera) {
-	model_->Draw(worldTransform_, camera);
+void Skydome::Draw(Camera& camera, Light& light) {
+	model_->Draw(worldTransform_, camera,light);
 }

@@ -20,7 +20,7 @@ public:
 
 	void Initialize(EGGEngine::Model* model,EGGEngine::Model* modelBullet,const Vector3& pos);
 	void Update();
-	void Draw(EGGEngine::Camera& camera);
+	void Draw(EGGEngine::Camera& camera,EGGEngine::Light& light);
 
 	void InitializeApproach();
 

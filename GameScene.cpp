@@ -23,6 +23,9 @@ void GameScene::Initialize() {
 	debugCamera_ = std::make_unique<DebugCamera>();
 	debugCamera_->Initialize();
 
+	light_ = std::make_unique<Light>();
+	light_->Initialize();
+
 	railCameraController_ = std::make_unique<RailCameraController>();
 	railCameraController_->Initialize(camera_->translate, camera_->rotate);
 
@@ -132,20 +135,20 @@ void GameScene::Update() {
 
 void GameScene::Draw() {
 
-	skydome_->Draw(*camera_.get());
+	skydome_->Draw(*camera_.get(),*light_.get());
 
-	ground_->Draw(*camera_.get());
-	player_->Draw(*camera_.get());
+	ground_->Draw(*camera_.get() ,*light_.get());
+	player_->Draw(*camera_.get(),*light_.get());
 	for (auto& bullet : playerBullets_) {
-		bullet->Draw(*camera_.get());
+		bullet->Draw(*camera_.get(),*light_.get());
 	}
 
 	for (auto& enemy : enemies_) {
-		enemy->Draw(*camera_.get());
+		enemy->Draw(*camera_.get(), *light_.get());
 	}
 
 	for (auto& enemyBullet : enemyBullets_) {
-		enemyBullet->Draw(*camera_.get());
+		enemyBullet->Draw(*camera_.get(), *light_.get());
 	}
 }
 
@@ -305,14 +308,6 @@ void GameScene::UpdateEnemyPopCommands() {
 void GameScene::DrawImGui() {
 
 #ifdef USE_IMGUI
-
-	ImGui::Begin("Light");
-	ImGui::DragFloat3("Direction", &light_.direction.x, 0.01f, -1.0f, 1.0f);
-	light_.direction = Vector3::Normalize(light_.direction);
-	ImGui::ColorEdit4("Color", &light_.color.x);
-	ImGui::DragFloat("Intensity", &light_.intensity, 0.01f, 0.0f, 10.0f);
-	ImGui::End();
-
 	railCameraController_->DrawImGui();
 #endif
 

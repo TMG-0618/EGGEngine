@@ -14,7 +14,7 @@ public:
 
 	void Initialize(EGGEngine::Model* model);
 	void Update();
-	void Draw(EGGEngine::Camera& camera);
+	void Draw(EGGEngine::Camera& camera, EGGEngine::Light& light);
 
 };
 

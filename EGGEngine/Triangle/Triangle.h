@@ -2,6 +2,7 @@
 #include <wrl.h>
 #include <d3d12.h>
 #include "EGGEngine/Core/MyEngineTypes.h"
+#include "EGGEngine/Light/Light.h"
 
 namespace EGGEngine {
 
@@ -14,7 +15,6 @@ namespace EGGEngine {
         ~Triangle() {
             if (vertexResource_)   vertexResource_->Unmap(0, nullptr);
             if (materialResource_) materialResource_->Unmap(0, nullptr);
-            if (lightResource_)    lightResource_->Unmap(0, nullptr);
         }
 
         /// <summary>GPUリソースを初期化する</summary>
@@ -34,7 +34,7 @@ namespace EGGEngine {
             const Vector3& p1,
             const Vector3& p2,
             const Camera& camera,
-            const DirectionalLight& light = {});
+            const EGGEngine::Light& light);
 
         /// <summary>頂点カラーを設定する</summary>
         void SetColor(const Vector4& color);
@@ -48,10 +48,6 @@ namespace EGGEngine {
         // --- マテリアル定数バッファ ---
         Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
         Material* materialData_ = nullptr;
-
-        // --- 平行光源定数バッファ ---
-        Microsoft::WRL::ComPtr<ID3D12Resource> lightResource_;
-        DirectionalLight* lightData_ = nullptr;
 
         // --- ダミーテクスチャ (static をやめてインスタンスメンバに変更) ---
         // static にすると DirectXCommon::Finalize() より後に ComPtr が解放され

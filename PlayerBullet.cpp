@@ -26,9 +26,9 @@ void PlayerBullet::Update() {
 
 }
 
-void PlayerBullet::Draw(Camera& camera) {
+void PlayerBullet::Draw(Camera& camera, Light& light) {
 
-	model_->Draw(worldTransform_, camera);
+	model_->Draw(worldTransform_, camera,light);
 
 }
 

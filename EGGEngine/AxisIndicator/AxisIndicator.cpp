@@ -28,6 +28,8 @@ namespace EGGEngine {
         camera_.projectionMatrix = Matrix4x4::MakePerspectiveFovMatrix(
             camera_.fovY, camera_.aspectRatio, camera_.nearZ, camera_.farZ);
         camera_.TransferMatrix(); // GPU側バッファへ反映
+
+        light_.Initialize();
     }
 
     void AxisIndicator::Draw() {
@@ -59,7 +61,7 @@ namespace EGGEngine {
         scissor.bottom = LONG(vpHeight);
         cmd->RSSetScissorRects(1, &scissor);
 
-        model_->Draw(worldTransform_, camera_);
+        model_->Draw(worldTransform_, camera_, light_);
 
         // フル解像度に戻す
         D3D12_VIEWPORT fullVp{};

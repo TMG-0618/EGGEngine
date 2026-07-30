@@ -36,8 +36,8 @@ void Enemy::Update() {
 	worldTransform_.TransferMatrix();
 }
 
-void Enemy::Draw(EGGEngine::Camera& camera) {
-	model_->Draw(worldTransform_, camera);
+void Enemy::Draw(EGGEngine::Camera& camera, Light& light) {
+	model_->Draw(worldTransform_, camera,light);
 }
 
 void Enemy::InitializeApproach() {
