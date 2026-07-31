@@ -1,6 +1,8 @@
 #include "TimelineEditor.h"
+#ifdef _DEBUG
 #include<cmath>
 #include<algorithm>
+#include"externals/imgui/imgui.h"
 
 namespace
 {
@@ -411,3 +413,4 @@ void TimelineEditor::UpdateFrameWidth(int totalFrames)
         frameWidth_ = kMinFrameWidth;
     }
 }
+#endif

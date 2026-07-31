@@ -249,7 +249,7 @@ namespace EGGEngine {
     // ============================================================
     // DrawBlur2Pass
     // ============================================================
-    void PostEffect::DrawBlur2Pass(float sigma)
+    void PostEffect::DrawBlur2Pass(float sigma, D3D12_CPU_DESCRIPTOR_HANDLE targetRtv)
     {
         auto* dxc = DirectXCommon::GetInstance();
         auto  cmd = dxc->GetCommandList();
@@ -281,9 +281,10 @@ namespace EGGEngine {
         toSRV.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
         cmd->ResourceBarrier(1, &toSRV);
 
-        // ---- pass2: pingPong → バックバッファ (縦ブラー) ----
-        UINT backBufferIndex = dxc->GetSwapChain()->GetCurrentBackBufferIndex();
-        cmd->OMSetRenderTargets(1, &dxc->rtvHandles_[backBufferIndex], false, nullptr);
+        // ---- pass2: pingPong → targetRtv (縦ブラー) ----
+        // targetRtv は呼び出し側 (Renderer::GetSceneTexture() など) が既に
+        // RENDER_TARGET 状態にしてある前提。ここではバリアを張らない。
+        cmd->OMSetRenderTargets(1, &targetRtv, false, nullptr);
 
         vBlurParamData_->sigma = sigma;
         vBlurParamData_->texelW = 1.0f / static_cast<float>(width_);
@@ -311,9 +312,9 @@ namespace EGGEngine {
     // そのままサンプルするだけになるので、sigma=0 で2パスを回せば
     // 「ブラーなし転写」と同じ結果になる。
     // ============================================================
-    void PostEffect::DrawNoBlur()
+    void PostEffect::DrawNoBlur(D3D12_CPU_DESCRIPTOR_HANDLE targetRtv)
     {
-        DrawBlur2Pass(0.0f);
+        DrawBlur2Pass(0.0f, targetRtv);
     }
 
 } // namespace EGGEngine

@@ -1,9 +1,11 @@
 #include "ImGuiManager.h"
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
+#ifdef _DEBUG
 #include "externals/imgui/imgui.h"
 #include "externals/imgui/imgui_impl_dx12.h"
 #include "externals/imgui/imgui_impl_win32.h"
 #include"externals/ImGuizmo/ImGuizmo.h"
+#endif
 #include <cassert>
 
 namespace EGGEngine {
@@ -197,11 +199,11 @@ namespace EGGEngine {
 #endif
 	}
 
+#ifdef _DEBUG
 	ImTextureID ImGuiManager::RegisterTexture(
 		ID3D12Resource* resource,
 		const D3D12_SHADER_RESOURCE_VIEW_DESC& srvDesc)
 	{
-#ifdef _DEBUG
 		assert(resource);
 
 		assert(!freeSrvSlots_.empty());
@@ -235,14 +237,14 @@ namespace EGGEngine {
 		};
 
 		return id;
-#else
+
 		return 0;
-#endif
 	}
+
 
 	void ImGuiManager::UnregisterTexture(ImTextureID texture)
 	{
-#ifdef _DEBUG
+
 		auto it = textures_.find(texture);
 
 		if (it == textures_.end())
@@ -251,7 +253,7 @@ namespace EGGEngine {
 		freeSrvSlots_.push_back(it->second.slot);
 
 		textures_.erase(it);
-#endif
 	}
+#endif
 
 } // namespace EGGEngine

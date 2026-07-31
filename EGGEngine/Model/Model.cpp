@@ -107,40 +107,14 @@ namespace EGGEngine {
 		}
 
 		if (texPath.empty()) {
-			// テクスチャなしの場合はダミーを使う (既存ロジック流用)
 			if (!dummyTextureInitialized_) {
-				auto* dx = DirectXCommon::GetInstance();
-
-				D3D12_HEAP_PROPERTIES heapProps{};
-				heapProps.Type = D3D12_HEAP_TYPE_DEFAULT;
-
-				D3D12_RESOURCE_DESC desc{};
-				desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
-				desc.Width = 1;
-				desc.Height = 1;
-				desc.DepthOrArraySize = 1;
-				desc.MipLevels = 1;
-				desc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
-				desc.SampleDesc.Count = 1;
-
-				dx->GetDevice()->CreateCommittedResource(
-					&heapProps,
-					D3D12_HEAP_FLAG_NONE,
-					&desc,
-					D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
-					nullptr,
-					IID_PPV_ARGS(&dummyTextureResource_));
-
-				dummyTextureSrvHandleGPU_ = dx->AllocateSRV(
-					dummyTextureResource_, DXGI_FORMAT_R8G8B8A8_UNORM);
-
+				InitializeDummyTexture();
 				dummyTextureInitialized_ = true;
 			}
+
 			textureSrvHandleGPU_ = dummyTextureSrvHandleGPU_;
 		}
 	}
-
-
 
 	// ============================================================
 	// Draw
@@ -314,10 +288,38 @@ namespace EGGEngine {
 					std::istringstream v(vdef);
 					uint32_t idx[3]{};
 					for (int32_t el = 0; el < 3; ++el) {
-						std::string i; std::getline(v, i, '/');
-						idx[el] = std::stoi(i);
+
+						std::string i;
+
+						if (std::getline(v, i, '/')) {
+
+							if (!i.empty()) {
+								idx[el] = std::stoi(i);
+							} else {
+								idx[el] = 0;
+							}
+
+						} else {
+							idx[el] = 0;
+						}
 					}
-					triangle[fv] = { positions[idx[0] - 1], texcoords[idx[1] - 1], normals[idx[2] - 1] };
+					VertexData vertex{};
+
+					vertex.position = positions[idx[0] - 1];
+
+					if (idx[1] != 0) {
+						vertex.texcoord = texcoords[idx[1] - 1];
+					} else {
+						vertex.texcoord = { 0.0f, 0.0f };
+					}
+
+					if (idx[2] != 0) {
+						vertex.normal = normals[idx[2] - 1];
+					} else {
+						vertex.normal = { 0.0f, 1.0f, 0.0f };
+					}
+
+					triangle[fv] = vertex;
 				}
 				// 頂点順反転 (右手→左手座標系)
 				modelData.meshes.back().vertices.push_back(triangle[2]);
@@ -359,5 +361,106 @@ namespace EGGEngine {
 	void Model::SetColor(const Vector4& color) {
 		assert(materialData_); // CreateObject() 前に呼ぶと落ちる
 		materialData_->color = color;
+	}
+
+	void Model::InitializeDummyTexture()
+	{
+		auto* dx = DirectXCommon::GetInstance();
+
+		D3D12_HEAP_PROPERTIES defaultHeap{};
+		defaultHeap.Type = D3D12_HEAP_TYPE_DEFAULT;
+
+		D3D12_RESOURCE_DESC texDesc{};
+		texDesc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+		texDesc.Width = 1;
+		texDesc.Height = 1;
+		texDesc.DepthOrArraySize = 1;
+		texDesc.MipLevels = 1;
+		texDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+		texDesc.SampleDesc.Count = 1;
+		texDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+
+		HRESULT hr = dx->GetDevice()->CreateCommittedResource(
+			&defaultHeap,
+			D3D12_HEAP_FLAG_NONE,
+			&texDesc,
+			D3D12_RESOURCE_STATE_COPY_DEST,   // コピー先として作成
+			nullptr,
+			IID_PPV_ARGS(&dummyTextureResource_));
+		assert(SUCCEEDED(hr));
+
+		// --- UPLOAD ヒープに白ピクセルデータを用意 ---
+		// GetRequiredIntermediateSize で必要サイズを取得
+		UINT64 uploadSize = 0;
+		dx->GetDevice()->GetCopyableFootprints(&texDesc, 0, 1, 0, nullptr, nullptr, nullptr, &uploadSize);
+
+		D3D12_HEAP_PROPERTIES uploadHeap{};
+		uploadHeap.Type = D3D12_HEAP_TYPE_UPLOAD;
+
+		D3D12_RESOURCE_DESC uploadDesc{};
+		uploadDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+		uploadDesc.Width = uploadSize;
+		uploadDesc.Height = 1;
+		uploadDesc.DepthOrArraySize = 1;
+		uploadDesc.MipLevels = 1;
+		uploadDesc.SampleDesc.Count = 1;
+		uploadDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+
+		Microsoft::WRL::ComPtr<ID3D12Resource> uploadResource;
+		hr = dx->GetDevice()->CreateCommittedResource(
+			&uploadHeap,
+			D3D12_HEAP_FLAG_NONE,
+			&uploadDesc,
+			D3D12_RESOURCE_STATE_GENERIC_READ,
+			nullptr,
+			IID_PPV_ARGS(&uploadResource));
+		assert(SUCCEEDED(hr));
+
+		// 白ピクセル (R=255, G=255, B=255, A=255) を書き込む
+		uint8_t whitePixel[4] = { 255, 255, 255, 255 };
+		D3D12_SUBRESOURCE_DATA subresource{};
+		subresource.pData = whitePixel;
+		subresource.RowPitch = 4;
+		subresource.SlicePitch = 4;
+
+		// コマンドリストにコピーコマンドを積む
+		auto cmd = dx->GetCommandList();
+		UpdateSubresources(cmd.Get(), dummyTextureResource_.Get(), uploadResource.Get(),
+			0, 0, 1, &subresource);
+
+		// COPY_DEST → PIXEL_SHADER_RESOURCE にバリア
+		D3D12_RESOURCE_BARRIER barrier{};
+		barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+		barrier.Transition.pResource = dummyTextureResource_.Get();
+		barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+		barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
+		barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+		cmd->ResourceBarrier(1, &barrier);
+
+		// GPU に即時実行させて完了を待つ (uploadResource の生存を保証)
+		dx->ExecuteCommandsImmediately();
+		// uploadResource はここでスコープを抜けて自動解放される
+
+		// --- SRV を登録 ---
+		dummyTextureSrvHandleGPU_ = dx->AllocateSRV(
+			dummyTextureResource_, DXGI_FORMAT_R8G8B8A8_UNORM);
+	}
+
+	void Model::SetUVTransform(
+		const Vector2& scale,
+		float rotate,
+		const Vector2& translate)
+	{
+		uvScale_ = scale;
+		uvRotate_ = rotate;
+		uvTranslate_ = translate;
+
+		Matrix4x4 uvMatrix =
+			Matrix4x4::MakeAffinMatrix(
+				{ scale.x, scale.y, 1.0f },
+				{ 0.0f,0.0f,rotate },
+				{ translate.x,translate.y,0.0f });
+
+		materialData_->uvTransform = uvMatrix;
 	}
 }

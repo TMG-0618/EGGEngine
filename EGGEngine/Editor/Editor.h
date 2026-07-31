@@ -4,15 +4,20 @@
 #include <vector>
 #include <unordered_map>
 #include <string>
-#include "EGGEngine/ImGuiManager/ImGuiManager.h"
-#include "EGGEngine/RenderTexture/RenderTexture.h"
+#ifdef _DEBUG
+#include"externals/imgui/imgui.h"
+#endif
+
 #include "SceneID.h"
 
 namespace EGGEngine
 {
 class EditorWindow;
+#ifdef _DEBUG
 class GameViewWindow;
-
+#endif
+class ImGuiManager;
+class RenderTexture;
 
 	class Editor
 	{
@@ -32,7 +37,9 @@ class GameViewWindow;
 		void Begin();
 		void End();
 		void Draw();
+#ifdef _DEBUG
 		bool IsGameViewActive() const;
+#endif
 		void OnRenderTextureResized();
 
 		void OnSceneChanged(SceneID newScene);
@@ -55,12 +62,14 @@ class GameViewWindow;
 	private:
 
 		std::vector<std::unique_ptr<EditorWindow>> windows_;
+#ifdef _DEBUG
 		GameViewWindow* gameViewWindow_ = nullptr;
-		
+#endif
 		ImGuiManager* imgui_ = nullptr;
 		RenderTexture* renderTexture_ = nullptr;
+#ifdef _DEBUG
 		ImTextureID gameTextureID_ = 0;
-
+#endif
 
 		std::unordered_map<SceneID, std::unordered_map<std::string, bool>> sceneWindowStates_;
 

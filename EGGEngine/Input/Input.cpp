@@ -65,6 +65,19 @@ namespace EGGEngine {
 
 		mouse_->Acquire();
 		mouse_->GetDeviceState(sizeof(DIMOUSESTATE2), &mouseState_);
+
+		//-------------------------------
+		// ゲームパッド更新
+		//-------------------------------
+		prePadState_ = padState_;
+
+		DWORD result = XInputGetState(0, &padState_);
+
+		gamePadConnected_ = (result == ERROR_SUCCESS);
+
+		if (!gamePadConnected_) {
+			ZeroMemory(&padState_, sizeof(XINPUT_STATE));
+		}
 	}
 
 	bool Input::IsKeyDown(uint8_t keyCode) const {
@@ -100,4 +113,27 @@ namespace EGGEngine {
 			&& (preMouseState_.rgbButtons[idx] & 0x80) != 0;
 	}
 
+	///=======================================
+	/// ゲームパッド
+	///=======================================
+	
+	//ボタン類
+	bool Input::IsGamePadButtonDown(GamePadButton button) const {
+		return (padState_.Gamepad.wButtons &
+			static_cast<WORD>(button)) != 0;
+	}
+
+	bool Input::IsGamePadButtonTriggered(GamePadButton button) const {
+		WORD b = static_cast<WORD>(button);
+
+		return (padState_.Gamepad.wButtons & b) &&
+			!(prePadState_.Gamepad.wButtons & b);
+	}
+
+	bool Input::IsGamePadButtonReleased(GamePadButton button) const {
+		WORD b = static_cast<WORD>(button);
+
+		return !(padState_.Gamepad.wButtons & b) &&
+			(prePadState_.Gamepad.wButtons & b);
+	}
 }

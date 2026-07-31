@@ -3,6 +3,9 @@
 #include <cstdint>
 #define DIRECTINPUT_VERSION 0x0800
 #include <dinput.h>
+#include <Xinput.h>
+#include<algorithm>
+#pragma comment(lib,"xinput.lib")
 #pragma comment(lib, "dinput8.lib")
 #pragma comment(lib, "dxguid.lib")
 
@@ -24,11 +27,37 @@ namespace EGGEngine {
 			Side1 = 3,  // サイドボタン1 (戻る)
 			Side2 = 4,  // サイドボタン2 (進む)
 		};
+
+		/// <summary>
+		/// ゲームパッドのボタン
+		/// </summary>
+		enum class GamePadButton : uint16_t {
+			DPadUp = XINPUT_GAMEPAD_DPAD_UP,
+			DPadDown = XINPUT_GAMEPAD_DPAD_DOWN,
+			DPadLeft = XINPUT_GAMEPAD_DPAD_LEFT,
+			DPadRight = XINPUT_GAMEPAD_DPAD_RIGHT,
+
+			Start = XINPUT_GAMEPAD_START,
+			Back = XINPUT_GAMEPAD_BACK,
+
+			LeftThumb = XINPUT_GAMEPAD_LEFT_THUMB,
+			RightThumb = XINPUT_GAMEPAD_RIGHT_THUMB,
+
+			LeftShoulder = XINPUT_GAMEPAD_LEFT_SHOULDER,
+			RightShoulder = XINPUT_GAMEPAD_RIGHT_SHOULDER,
+
+			A = XINPUT_GAMEPAD_A,
+			B = XINPUT_GAMEPAD_B,
+			X = XINPUT_GAMEPAD_X,
+			Y = XINPUT_GAMEPAD_Y,
+		};
+
 		/// <summary>シングルトンインスタンスを取得する</summary>
 		static Input* GetInstance() {
 			static Input instance;
 			return &instance;
 		}
+
 		/// <summary>
 		/// 初期化
 		/// </summary>
@@ -80,6 +109,75 @@ namespace EGGEngine {
 		/// <summary>ホイールの回転量 (上スクロールが正)</summary>
 		int32_t GetMouseWheelDelta() const { return mouseState_.lZ; }
 
+
+		//--------------------------------
+		// ゲームパッド
+		//--------------------------------
+		
+		/// <summary>
+		/// 接続確認
+		/// </summary>
+		/// <returns></returns>
+		bool IsGamePadConnected() const {
+			return gamePadConnected_;
+		}
+
+		/// ボタン入力各種
+		bool IsGamePadButtonDown(GamePadButton button) const;
+		bool IsGamePadButtonTriggered(GamePadButton button) const;
+		bool IsGamePadButtonReleased(GamePadButton button) const;
+
+		// スティック入力各種
+		float GetLeftStickX() const {
+			return std::clamp(
+				padState_.Gamepad.sThumbLX / 32767.0f,
+				-1.0f,
+				1.0f);
+		}
+
+		float GetLeftStickY() const {
+			return std::clamp(
+				padState_.Gamepad.sThumbLY / 32767.0f,
+				-1.0f,
+				1.0f);
+		}
+
+		float GetRightStickX() const {
+			return std::clamp(
+				padState_.Gamepad.sThumbRX / 32767.0f,
+				-1.0f,
+				1.0f);
+		}
+
+		float GetRightStickY() const {
+			return std::clamp(
+				padState_.Gamepad.sThumbRY / 32767.0f,
+				-1.0f,
+				1.0f);
+		}
+
+		float GetLeftTrigger() const {
+			return padState_.Gamepad.bLeftTrigger / 255.0f;
+		}
+
+		float GetRightTrigger() const {
+			return padState_.Gamepad.bRightTrigger / 255.0f;
+		}
+
+		//振動
+		void SetVibration(float left, float right)
+		{
+			XINPUT_VIBRATION vibration{};
+
+			vibration.wLeftMotorSpeed =
+				static_cast<WORD>(left * 65535);
+
+			vibration.wRightMotorSpeed =
+				static_cast<WORD>(right * 65535);
+
+			XInputSetState(0, &vibration);
+		}
+
 	private:
 		// キーボード
 		IDirectInput8* directInput_ = nullptr;
@@ -91,5 +189,11 @@ namespace EGGEngine {
 		IDirectInputDevice8* mouse_ = nullptr;
 		DIMOUSESTATE2        mouseState_ = {};  // DIMOUSESTATE2 で最大8ボタン対応
 		DIMOUSESTATE2        preMouseState_ = {};
+
+		//ゲームパッド
+		XINPUT_STATE padState_ = {};
+		XINPUT_STATE prePadState_ = {};
+
+		bool gamePadConnected_ = false;
 	};
 }

@@ -1,7 +1,10 @@
 #pragma once
+#ifdef _DEBUG
+#include"externals/imgui/imgui.h"
 #include "Datas/TimelineData.h"
 #include"Datas/HitBoxData.h"
-#include"externals/imgui/imgui.h"
+
+
 
 class TimelineEditor
 {
@@ -61,3 +64,5 @@ private:
 
     ImVec2 timelineOrigin_{ 0.0f, 0.0f };
 };
+
+#endif

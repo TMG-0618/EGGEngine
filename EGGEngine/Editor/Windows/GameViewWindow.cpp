@@ -1,5 +1,6 @@
 #include "GameViewWindow.h"
 
+#ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
 #include"EGGEngine/RenderTexture/RenderTexture.h"
 
@@ -13,7 +14,6 @@ namespace EGGEngine
 
     void GameViewWindow::Draw()
     {
-#ifdef USE_IMGUI
         ImGui::Begin("Game View");
 
         isHovered_ = ImGui::IsWindowHovered();
@@ -51,6 +51,6 @@ namespace EGGEngine
         }
 
         ImGui::End();
-#endif
     }
 }
+#endif

@@ -47,6 +47,13 @@ namespace EGGEngine {
 		/// <summary>ImGui::Image() に渡す GPU ハンドルを返す</summary>
 		D3D12_GPU_DESCRIPTOR_HANDLE GetSRVHandle() const { return srvHandle_; }
 
+		/// <summary>
+		/// このテクスチャの RTV (CPU ハンドル) を返す。
+		/// PostEffect 等、このテクスチャに直接描き込みたい処理から使う。
+		/// BeginRender()～EndRender() の間 (RENDER_TARGET 状態の間) に使うこと。
+		/// </summary>
+		D3D12_CPU_DESCRIPTOR_HANDLE GetRTVHandle() const { return rtvHandle_; }
+
 		uint32_t GetWidth()  const { return width_; }
 		uint32_t GetHeight() const { return height_; }
 		ID3D12Resource* GetResource() const { return resource_.Get(); }

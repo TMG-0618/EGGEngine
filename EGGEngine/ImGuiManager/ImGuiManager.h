@@ -1,14 +1,14 @@
 #pragma once
 #include "EGGEngine/RenderTexture/RenderTexture.h"
-#include "externals/imgui/imgui.h"
 #include <d3d12.h>
 #include <wrl.h>
 #include <vector>
 #include <unordered_map>
+#ifdef _DEBUG
+#include "externals/imgui/imgui.h"
+#endif
 
-struct ImVec2;
 struct ImGui_ImplDX12_InitInfo;
-
 namespace EGGEngine {
 
     struct RegisteredTexture
@@ -40,11 +40,13 @@ namespace EGGEngine {
         void Render();
         void Finalize();
 
+#ifdef _DEBUG
         ImTextureID RegisterTexture(
             ID3D12Resource* resource,
             const D3D12_SHADER_RESOURCE_VIEW_DESC& srvDesc);
-
         void UnregisterTexture(ImTextureID texture);
+#endif
+
 
     private:
         // SRV ヒープ（ImGui専用）
@@ -65,7 +67,9 @@ namespace EGGEngine {
 
         bool dockspaceOpen_ = true;
 
+#ifdef _DEBUG
         std::unordered_map<ImTextureID, RegisteredTexture> textures_;
+#endif
     };
 
 } // namespace EGGEngine

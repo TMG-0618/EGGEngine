@@ -2,6 +2,8 @@
 #include "EditorWindow.h"
 #include "EGGEngine/Editor/Windows/GameViewWindow.h"
 #include "EGGEngine/Editor/Windows/CharacterEditorWindow/CharacterEditorWindow.h"
+#include"EGGEngine/ImGuiManager/ImGuiManager.h"
+#include"EGGEngine/RenderTexture/RenderTexture.h"
 #include <externals/nlohmann/json.hpp>
 #include <fstream>
 #include <filesystem>
@@ -27,6 +29,7 @@ namespace EGGEngine
         imgui_ = imgui;
         renderTexture_ = &renderTexture;
 
+#ifdef _DEBUG
         auto gameView = std::make_unique<GameViewWindow>();
 
         gameViewWindow_ = gameView.get();
@@ -34,9 +37,8 @@ namespace EGGEngine
         RegisterGameTexture();
 
         windows_.push_back(std::move(gameView));
-
         windows_.push_back(std::make_unique<CharacterEditorWindow>());
-
+#endif
         for (auto& window : windows_)
         {
             if (std::string(window->GetName()) != "Game View")
@@ -140,22 +142,26 @@ namespace EGGEngine
 
     void Editor::RegisterGameTexture()
     {
+#ifdef _DEBUG
         gameTextureID_ =
             imgui_->RegisterTexture(
                 renderTexture_->GetResource(),
                 renderTexture_->GetSRVDesc());
 
         gameViewWindow_->SetTexture(gameTextureID_);
+#endif
     }
 
     void Editor::ReleaseGameTexture()
     {
+#ifdef _DEBUG
         if (gameTextureID_ == 0)
             return;
 
         imgui_->UnregisterTexture(gameTextureID_);
 
         gameTextureID_ = 0;
+#endif
     }
 
     void Editor::Begin()
@@ -183,10 +189,12 @@ namespace EGGEngine
 #endif
     }
 
+#ifdef _DEBUG
     bool Editor::IsGameViewActive() const {
         return gameViewWindow_ && gameViewWindow_->IsHovered() && gameViewWindow_->IsFocused();
     }
 
+#endif
     void Editor::SaveWindowStatesToFile()
     {
         json root;

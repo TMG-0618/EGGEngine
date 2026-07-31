@@ -1,6 +1,7 @@
 // CharacterEditorWindow.h
 #pragma once
-#include "externals/imgui/imgui.h"
+
+#ifdef _DEBUG
 #include <string>
 #include <vector>
 #include <memory>
@@ -71,3 +72,4 @@ namespace EGGEngine
 
     };
 }
+#endif

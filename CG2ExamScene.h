@@ -33,7 +33,7 @@ private:
     Vector2 uvTranslate_{};
     Vector2 uvScale_ = { 1.0f,1.0 };
     float uvRotate_= 0.0f;
-    uint32_t isVisibleSprite_ = true;
+    bool isVisibleSprite_ = true;
 
     EGGEngine::Model* modelPlane_ = nullptr;
     EGGEngine::WorldTransform worldTransformPlane_;
@@ -57,4 +57,34 @@ private:
     //UtahTeapot
     EGGEngine::Model* modelUtahTeapot_ = nullptr;
     EGGEngine::WorldTransform worldTransformUtahTeapot_;
+
+
+    //StanfordBunny
+    EGGEngine::Model* modelStanfordBunny_ = nullptr;
+    EGGEngine::WorldTransform worldTransformStanfordBunny_;
+
+    //MultiMesh
+    EGGEngine::Model* modelMultiMesh_ = nullptr;
+    EGGEngine::WorldTransform worldTransformMultiMesh_;
+
+    //MultiMaterial
+    EGGEngine::Model* modelMultiMaterial_ = nullptr;
+    EGGEngine::WorldTransform worldTransformMultiMaterial_;
+
+    //スザンヌ
+    EGGEngine::Model* modelSuzanne_ = nullptr;
+    EGGEngine::WorldTransform worldTransformSuzanne_;
+
+    //Blur
+    bool isBlurOn_ = false;
+    EGGEngine::PostEffect* postEffect_ = nullptr;
+
+    // 描画ON/OFF
+    bool isVisiblePlane_ = true;
+    bool isVisibleSphere_ = true;
+    bool isVisibleTeapot_ = true;
+    bool isVisibleBunny_ = true;
+    bool isVisibleMultiMesh_ = true;
+    bool isVisibleMultiMaterial_ = true;
+    bool isVisibleSuzanne_ = true;
 };

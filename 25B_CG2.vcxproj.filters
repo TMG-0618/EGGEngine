@@ -343,14 +343,14 @@
     <ClCompile Include="CG2ExamScene.cpp">
       <Filter>Game\Scene\CG2Exam3</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp">
+      <Filter>EGGEngine\Posteffect</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Sphere\Sphere.cpp">
       <Filter>EGGEngine\Sphere</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Light\Light.cpp">
       <Filter>EGGEngine\Light</Filter>
-    </ClCompile>
-    <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp">
-      <Filter>EGGEngine\Posteffect</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -370,12 +370,6 @@
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
     <FxCompile Include="EGGEngine\Shader\FullScreenQuad.VS.hlsl">
-      <Filter>EGGEngine\Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="EGGEngine\Shader\VBlur.PS.hlsl">
-      <Filter>EGGEngine\Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="EGGEngine\Shader\HBlur.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
   </ItemGroup>
@@ -593,14 +587,15 @@
     <ClInclude Include="CG2ExamScene.h">
       <Filter>Game\Scene\CG2Exam3</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\Collision\Shape.h" />
+    <ClInclude Include="EGGEngine\PostEffect\PostEffect.h">
+      <Filter>EGGEngine\Posteffect</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Sphere\Sphere.h">
       <Filter>EGGEngine\Sphere</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Light\Light.h">
       <Filter>EGGEngine\Light</Filter>
-    </ClInclude>
-    <ClInclude Include="EGGEngine\PostEffect\PostEffect.h">
-      <Filter>EGGEngine\Posteffect</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

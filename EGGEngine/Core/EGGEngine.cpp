@@ -55,9 +55,12 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 	// Renderer
 	Renderer::GetInstance()->Initialize(
 		DirectXCommon::GetInstance()->GetBackBufferWidth(),
-		DirectXCommon::GetInstance()->GetBackBufferHeight(),
-		Editor::GetInstance(),
-		ImGuiManager::GetInstance());
+		DirectXCommon::GetInstance()->GetBackBufferHeight()
+#ifdef _DEBUG
+		,Editor::GetInstance(),
+		ImGuiManager::GetInstance()
+#endif
+	);
 
 	// Editor
 	Editor::GetInstance()->Initialize(
@@ -115,7 +118,7 @@ void EGGEngine::Run()
 
 #else
 
-	renderer_.Composite();
+	Renderer::GetInstance()->Composite();
 
 #endif
 

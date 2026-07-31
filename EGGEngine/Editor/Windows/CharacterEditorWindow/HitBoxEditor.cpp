@@ -1,5 +1,8 @@
 #include "HitBoxEditor.h"
+#ifdef _DEBUG
 #include "externals/ImGuizmo/ImGuizmo.h"
+#include "externals/imgui/imgui.h"
+
 #include<algorithm>
 #include"CharacterDataUtility.h"
 
@@ -970,3 +973,4 @@ void HitBoxEditor::ResetBodyPartsToDefault(ActionData& action)
         }
     }
 }
+#endif

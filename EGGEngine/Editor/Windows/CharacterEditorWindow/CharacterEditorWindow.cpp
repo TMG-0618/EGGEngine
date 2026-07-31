@@ -1,6 +1,9 @@
 // CharacterEditorWindow.cpp
 #include "CharacterEditorWindow.h"
+#ifdef _DEBUG
 #include "externals/ImGuizmo/ImGuizmo.h"
+#include "externals/imgui/imgui.h"
+
 #include <fstream>
 #include <externals/nlohmann/json.hpp>
 #include <filesystem>
@@ -725,3 +728,5 @@ namespace EGGEngine
 		RefreshSelection();
 	}
 }
+
+#endif

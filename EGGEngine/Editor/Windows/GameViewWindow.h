@@ -1,8 +1,8 @@
 #pragma once
 
+#ifdef _DEBUG
 #include "EGGEngine/Editor/EditorWindow.h"
 #include "externals/imgui/imgui.h"
-
 namespace EGGEngine
 {
 
@@ -29,3 +29,4 @@ namespace EGGEngine
     };
 
 }
+#endif

@@ -100,11 +100,18 @@ namespace EGGEngine {
 		D3D12_GPU_DESCRIPTOR_HANDLE GetTextureSrvHandle() const { return textureSrvHandleGPU_; }
 		void SetColor(const Vector4& color);
 
+		void SetUVTransform(
+			const Vector2& scale,
+			float rotate,
+			const Vector2& translate);
+
 	private:
 		// OBJ / MTLパーサ
 		static ModelData         LoadObjFile(const std::string& directoryPath, const std::string& filename);
 		static std::map<std::string, MaterialData>
 			LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename);
+
+		static void InitializeDummyTexture();
 
 		ModelData modelData_;
 
@@ -129,6 +136,10 @@ namespace EGGEngine {
 		static D3D12_GPU_DESCRIPTOR_HANDLE dummyTextureSrvHandleGPU_;
 		static Microsoft::WRL::ComPtr<ID3D12Resource>  dummyTextureResource_;
 		static bool dummyTextureInitialized_;
+
+		Vector2 uvTranslate_ = { 0.0f,0.0f };
+		Vector2 uvScale_ = { 1.0f,1.0f };
+		float uvRotate_ = 0.0f;
 	};
 
 }

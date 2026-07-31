@@ -1,5 +1,5 @@
 #pragma once
-#include "externals/imgui/imgui.h"
+#ifdef _DEBUG
 #include <string>
 #include <vector>
 #include <memory>
@@ -78,3 +78,4 @@ private:
 
     int currentPreviewFrame_ = 0;
 };
+#endif

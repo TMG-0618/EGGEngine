@@ -20,9 +20,12 @@ Renderer* Renderer::GetInstance()
     return &instance;
 }
 
-void Renderer::Initialize(uint32_t width, uint32_t height,
-    Editor* editor,
-    ImGuiManager* imgui)
+void Renderer::Initialize(uint32_t width, uint32_t height
+#ifdef _DEBUG
+    ,Editor* editor,
+    ImGuiManager* imgui
+#endif
+)
 {
     sceneTexture_.Initialize(width, height);
 
@@ -31,10 +34,10 @@ void Renderer::Initialize(uint32_t width, uint32_t height,
     compositePipeline_.Create(
         L"EGGEngine/Shader/FullscreenQuad.VS.hlsl",
         L"EGGEngine/Shader/FullscreenQuad.PS.hlsl");
-
+#ifdef _DEBUG
 	imgui_ = imgui;
 	editor_ = editor;
-
+#endif
     assert(sceneTexture_.GetResource());
 }
 

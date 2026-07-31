@@ -35,13 +35,19 @@ namespace EGGEngine {
 		void EndScene();
 
 		/// <summary>
-		/// 2パス(横→縦)ガウシアンブラーをかけてバックバッファへ転写する。
+		/// 2パス(横→縦)ガウシアンブラーをかけて targetRtv へ転写する。
 		/// sigma が大きいほど強くぼける。
 		/// </summary>
-		void DrawBlur2Pass(float sigma);
+		/// <param name="sigma">ブラー強度</param>
+		/// <param name="targetRtv">
+		/// 最終的な描画先のRTV。Debugビルドでは生のバックバッファではなく、
+		/// Renderer::GetSceneTexture().GetRTVHandle() を渡すこと
+		/// (バックバッファに書いてもImGuiのGame Viewには映らないため)。
+		/// </param>
+		void DrawBlur2Pass(float sigma, D3D12_CPU_DESCRIPTOR_HANDLE targetRtv);
 
-		/// <summary>ブラーなしでバックバッファへ転写する (DrawBlur2Pass(0.0f) と同じ)</summary>
-		void DrawNoBlur();
+		/// <summary>ブラーなしで targetRtv へ転写する (DrawBlur2Pass(0.0f, targetRtv) と同じ)</summary>
+		void DrawNoBlur(D3D12_CPU_DESCRIPTOR_HANDLE targetRtv);
 
 		D3D12_CPU_DESCRIPTOR_HANDLE GetDSVHandle() const;
 

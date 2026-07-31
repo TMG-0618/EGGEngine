@@ -26,7 +26,7 @@ private:
 
 
     static constexpr uint32_t kSRVCount = 128;
-    static constexpr uint32_t kRTVCount = 4;
+    static constexpr uint32_t kRTVCount = 8;
     static constexpr uint32_t kDSVCount = 1;
 
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvHeap_;

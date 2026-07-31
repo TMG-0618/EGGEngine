@@ -8,16 +8,25 @@ CG2ExamScene::~CG2ExamScene() {
 	delete spriteUVChecker_;
 	delete modelPlane_;
 	delete modelUtahTeapot_;
+	delete modelStanfordBunny_;
+	delete modelMultiMesh_;
+	delete modelMultiMaterial_;
+	delete modelSuzanne_;
+	delete postEffect_;
 }
 
 void CG2ExamScene::Initialize() {
 
 	camera_ = std::make_unique<Camera>();
 	camera_->Initialize();
-	camera_->translate = { 0.0f,0.0f,-10.0f };
+	camera_->translate = { 0.0f,4.0f,-20.0f };
+	camera_->rotate = {0.3f,0.0f,0.0f};
 
 	debugCamera_ = std::make_unique<DebugCamera>();
 	debugCamera_->Initialize();
+
+	postEffect_ = new PostEffect();
+	postEffect_->Initialize();
 
 	light_ = std::make_unique<Light>();
 	light_->Initialize();
@@ -32,7 +41,7 @@ void CG2ExamScene::Initialize() {
 	textureHandleUVChecker_ = TextureManager::Load("resources/uvChecker.png");
 	spritePosition_ = { 0.0f,0.0f };
 	spriteRotate_ = 0.0f;
-	spriteScale_ = { 1.0f,1.0f };
+	spriteScale_ = { 0.5f,0.5f };
 	spriteAnchorPoint_ = { 0.0f,0.0f };
 	spriteUVChecker_ = Sprite::Create(textureHandleUVChecker_, spritePosition_);
 	spriteUVChecker_->SetRotation(spriteRotate_);
@@ -42,13 +51,38 @@ void CG2ExamScene::Initialize() {
 	modelPlane_ = Model::CreateFromOBJ("plane.obj");
 	worldTransformPlane_.Initialize();
 	worldTransformPlane_.rotate_.y = std::numbers::pi_v<float>;
+	worldTransformPlane_.translate_ = { -8.0f,0.0f,0.0f };
 
 	sphere_ = std::make_unique<Sphere>();
 	sphere_->Initialize();
 	worldTransformSphere_.Initialize();
+	worldTransformSphere_.translate_ = { 0.0f,0.0f,0.0f };
 
 	modelUtahTeapot_ = Model::CreateFromOBJ("teapot.obj");
 	worldTransformUtahTeapot_.Initialize();
+	worldTransformUtahTeapot_.rotate_.y = std::numbers::pi_v<float>;
+	worldTransformUtahTeapot_.translate_ = { 8.0f,0.0f,0.0f };
+
+	modelStanfordBunny_ = Model::CreateFromOBJ("bunny.obj");
+	worldTransformStanfordBunny_.Initialize();
+	worldTransformStanfordBunny_.rotate_.y = std::numbers::pi_v<float>;
+	worldTransformStanfordBunny_.translate_ = { 0.0f,0.0f,8.0f };
+
+
+	modelMultiMesh_ = Model::CreateFromOBJ("multiMesh.obj");
+	worldTransformMultiMesh_.Initialize();
+	worldTransformMultiMesh_.rotate_.y = std::numbers::pi_v<float>;
+	worldTransformMultiMesh_.translate_ = { -8.0f,0.0f,8.0f };
+
+	modelMultiMaterial_ = Model::CreateFromOBJ("multiMaterial.obj");
+	worldTransformMultiMaterial_.Initialize();
+	worldTransformMultiMaterial_.rotate_.y = std::numbers::pi_v<float>;
+	worldTransformMultiMaterial_.translate_ = { 8.0f,0.0f,8.0f };
+
+	modelSuzanne_ = Model::CreateFromOBJ("suzanne.obj");
+	worldTransformSuzanne_.Initialize();
+	worldTransformSuzanne_.rotate_.y = std::numbers::pi_v<float>;
+	worldTransformSuzanne_.translate_ = { 0.0f,0.0f,16.0f };
 
 	Audio::GetInstance()->Initialize();
 	Audio::GetInstance()->SoundLoadWave("resources/se_suc03.wav", "pinpon");
@@ -75,8 +109,12 @@ void CG2ExamScene::Update() {
 		debugCameraActive_ = !debugCameraActive_;
 	}
 
-	if (Input::GetInstance()->IsKeyTriggered(DIK_P)) {
+	if (Input::GetInstance()->IsKeyTriggered(DIK_P) || Input::GetInstance()->IsGamePadButtonTriggered(Input::GamePadButton::A)) {
 		Audio::GetInstance()->SoundPlayWave("pinpon");
+	}
+
+	if (Input::GetInstance()->IsKeyTriggered(DIK_B)) {
+		isBlurOn_ = !isBlurOn_;
 	}
 
 	if (debugCameraActive_) {
@@ -95,24 +133,83 @@ void CG2ExamScene::Update() {
 	worldTransformSphere_.TransferMatrix();
 	worldTransformPlane_.TransferMatrix();
 	worldTransformUtahTeapot_.TransferMatrix();
-
+	worldTransformStanfordBunny_.TransferMatrix();
+	worldTransformMultiMesh_.TransferMatrix();
+	worldTransformMultiMaterial_.TransferMatrix();
+	worldTransformSuzanne_.TransferMatrix();
 }
 
 void CG2ExamScene::Draw() {
+
+
+	if (isBlurOn_) {
+		postEffect_->BeginScene();
+	}
+	if (isVisibleSprite_) {
+		spriteUVChecker_->Draw();
+	}
 
 	if (isVisibleSprite_) {
 		spriteUVChecker_->Draw();
 	}
 
-	sphere_->Draw(worldTransformSphere_, 1.0f, Vector4(1.0f, 1.0f, 1.0f, 1.0f), *camera_, *light_, textureHandleUVChecker_);
+	if (isVisibleSphere_) {
+		sphere_->Draw(worldTransformSphere_, 1.0f,
+			Vector4(1, 1, 1, 1), *camera_, *light_, textureHandleUVChecker_);
+	}
 
-	modelPlane_->Draw(worldTransformPlane_, *camera_, *light_);
-	modelUtahTeapot_->Draw(worldTransformUtahTeapot_, *camera_, *light_);
+	if (isVisiblePlane_) {
+		modelPlane_->Draw(worldTransformPlane_, *camera_, *light_);
+	}
+
+	if (isVisibleTeapot_) {
+		modelUtahTeapot_->Draw(worldTransformUtahTeapot_, *camera_, *light_);
+	}
+
+	if (isVisibleBunny_) {
+		modelStanfordBunny_->Draw(worldTransformStanfordBunny_, *camera_, *light_);
+	}
+
+	if (isVisibleMultiMesh_) {
+		modelMultiMesh_->Draw(worldTransformMultiMesh_, *camera_, *light_);
+	}
+
+	if (isVisibleMultiMaterial_) {
+		modelMultiMaterial_->Draw(worldTransformMultiMaterial_, *camera_, *light_);
+	}
+	
+	if (isVisibleSuzanne_) {
+		modelSuzanne_->Draw(worldTransformSuzanne_, *camera_, *light_);
+	}
+
+	if (isBlurOn_) {
+		postEffect_->EndScene();
+	}
+
+	if (isBlurOn_) {
+		postEffect_->DrawBlur2Pass(camera_->CalcBlurSigma(),
+			Renderer::GetInstance()->GetSceneTexture().GetRTVHandle());
+	}
+
 }
 
 void CG2ExamScene::DrawImGui() {
 
 #ifdef USE_IMGUI
+
+	ImGui::Begin("Visible");
+
+	ImGui::Checkbox("Sprite", &isVisibleSprite_);
+	ImGui::Checkbox("Sphere", &isVisibleSphere_);
+	ImGui::Checkbox("Plane", &isVisiblePlane_);
+	ImGui::Checkbox("Teapot", &isVisibleTeapot_);
+	ImGui::Checkbox("Bunny", &isVisibleBunny_);
+	ImGui::Checkbox("MultiMesh", &isVisibleMultiMesh_);
+	ImGui::Checkbox("MultiMaterial", &isVisibleMultiMaterial_);
+	ImGui::Checkbox("Suzanne", &isVisibleSuzanne_);
+
+	ImGui::End();
+
 	ImGui::Begin("Light");
 
 	ImGui::DragFloat3("Direction", &lightDirection_.x, 0.01f, -1.0f, 1.0f);
@@ -146,58 +243,206 @@ void CG2ExamScene::DrawImGui() {
 	light_->SetIntensity(lightIntensity_);
 	light_->SetLightingMode(lightingMode_);
 
-	ImGui::Begin("Sprite");
+	if (isVisibleSprite_) {
+		ImGui::Begin("Sprite");
 
-	ImGui::CheckboxFlags("isVisible", &isVisibleSprite_,1);
-	ImGui::DragFloat2("Position", &spritePosition_.x, 1.0f, -100.0f, 1280.0f);
-	ImGui::DragFloat("Rotate", &spriteRotate_, 0.01f, -100.0f, 1280.0f);
-	ImGui::DragFloat2("Scale", &spriteScale_.x, 0.01f, -100.0f, 1280.0f);
-	ImGui::DragFloat2("anchorPoint", &spriteAnchorPoint_.x, 0.01f, -1.0f, 1.0f);
+		ImGui::DragFloat2("Position", &spritePosition_.x, 1.0f, -100.0f, 1280.0f);
+		ImGui::DragFloat("Rotate", &spriteRotate_, 0.01f, -100.0f, 1280.0f);
+		ImGui::DragFloat2("Scale", &spriteScale_.x, 0.01f, -100.0f, 1280.0f);
+		ImGui::DragFloat2("anchorPoint", &spriteAnchorPoint_.x, 0.01f, -1.0f, 1.0f);
 
-	spriteUVChecker_->SetPosition(spritePosition_);
-	spriteUVChecker_->SetRotation(spriteRotate_);
-	spriteUVChecker_->SetScale(spriteScale_);
-	spriteUVChecker_->SetAnchorPoint(spriteAnchorPoint_);
+		spriteUVChecker_->SetPosition(spritePosition_);
+		spriteUVChecker_->SetRotation(spriteRotate_);
+		spriteUVChecker_->SetScale(spriteScale_);
+		spriteUVChecker_->SetAnchorPoint(spriteAnchorPoint_);
 
-	ImGui::SeparatorText("uvTransform");
+		ImGui::SeparatorText("uvTransform");
 
-	ImGui::DragFloat2("uvTranslate", &uvTranslate_.x, 0.1f, -100.0f, 100.0f);
-	ImGui::DragFloat("uvRotate", &uvRotate_, 0.01f, -3.14f, 3.14f);
-	ImGui::DragFloat2("uvScale", &uvScale_.x, 0.01f, -100.0f, 100.0f);
+		ImGui::DragFloat2("uvTranslate", &uvTranslate_.x, 0.1f, -100.0f, 100.0f);
+		ImGui::DragFloat("uvRotate", &uvRotate_, 0.01f, -3.14f, 3.14f);
+		ImGui::DragFloat2("uvScale", &uvScale_.x, 0.01f, -100.0f, 100.0f);
 
-	spriteUVChecker_->SetUVTransform(uvScale_, uvRotate_, uvTranslate_);
+		spriteUVChecker_->SetUVTransform(uvScale_, uvRotate_, uvTranslate_);
 
-	ImGui::End();
+		ImGui::End();
 
-	ImGui::Begin("plane");
+	}
 
-	ImGui::DragFloat3("Translate", &worldTransformPlane_.translate_.x, 0.1f, -100.0f, 100.0f);
-	ImGui::DragFloat3("Rotate", &worldTransformPlane_.rotate_.x, 0.01f, -100.0f, 100.0f);
-	ImGui::DragFloat3("Scale", &worldTransformPlane_.scale_.x, 0.1f, -100.0f, 100.0f);
+	if (isVisiblePlane_) {
 
-	ImGui::End();
+		ImGui::Begin("plane");
 
-	ImGui::Begin("teapot");
+		ImGui::DragFloat3("Translate", &worldTransformPlane_.translate_.x, 0.1f, -100.0f, 100.0f);
+		ImGui::DragFloat3("Rotate", &worldTransformPlane_.rotate_.x, 0.01f, -100.0f, 100.0f);
+		ImGui::DragFloat3("Scale", &worldTransformPlane_.scale_.x, 0.1f, -100.0f, 100.0f);
 
-	ImGui::DragFloat3("Translate", &worldTransformUtahTeapot_.translate_.x, 0.1f, -100.0f, 100.0f);
-	ImGui::DragFloat3("Rotate", &worldTransformUtahTeapot_.rotate_.x, 0.01f, -100.0f, 100.0f);
-	ImGui::DragFloat3("Scale", &worldTransformUtahTeapot_.scale_.x, 0.1f, -100.0f, 100.0f);
+		static Vector2 uvScale = { 1,1 };
+		static Vector2 uvTranslate = { 0,0 };
+		static float uvRotate = 0;
 
-	ImGui::End();
+		ImGui::DragFloat2("UV Scale", &uvScale.x, 0.01f);
+		ImGui::DragFloat("UV Rotate", &uvRotate, 0.01f);
+		ImGui::DragFloat2("UV Translate", &uvTranslate.x, 0.01f);
 
-	ImGui::Begin("sphere");
+		modelPlane_->SetUVTransform(
+			uvScale,
+			uvRotate,
+			uvTranslate);
 
-	ImGui::DragFloat3("Translate", &worldTransformSphere_.translate_.x, 0.1f, -100.0f, 100.0f);
-	ImGui::DragFloat3("Rotate", &worldTransformSphere_.rotate_.x, 0.01f, -100.0f, 100.0f);
-	ImGui::DragFloat3("Scale", &worldTransformSphere_.scale_.x, 0.1f, -100.0f, 100.0f);
+		ImGui::End();
 
-	ImGui::End();
+	}
 
-	ImGui::Begin("DebugKey");
+	if (isVisibleTeapot_) {
+		ImGui::Begin("teapot");
+
+		ImGui::DragFloat3("Translate", &worldTransformUtahTeapot_.translate_.x, 0.1f, -100.0f, 100.0f);
+		ImGui::DragFloat3("Rotate", &worldTransformUtahTeapot_.rotate_.x, 0.01f, -100.0f, 100.0f);
+		ImGui::DragFloat3("Scale", &worldTransformUtahTeapot_.scale_.x, 0.1f, -100.0f, 100.0f);
+
+		static Vector2 uvScale = { 1,1 };
+		static Vector2 uvTranslate = { 0,0 };
+		static float uvRotate = 0;
+
+		ImGui::DragFloat2("UV Scale", &uvScale.x, 0.01f);
+		ImGui::DragFloat("UV Rotate", &uvRotate, 0.01f);
+		ImGui::DragFloat2("UV Translate", &uvTranslate.x, 0.01f);
+
+		modelUtahTeapot_->SetUVTransform(
+			uvScale,
+			uvRotate,
+			uvTranslate);
+
+		ImGui::End();
+	}
+
+	if (isVisibleBunny_) {
+		ImGui::Begin("bunny");
+
+		ImGui::DragFloat3("Translate", &worldTransformStanfordBunny_.translate_.x, 0.1f, -100.0f, 100.0f);
+		ImGui::DragFloat3("Rotate", &worldTransformStanfordBunny_.rotate_.x, 0.01f, -100.0f, 100.0f);
+		ImGui::DragFloat3("Scale", &worldTransformStanfordBunny_.scale_.x, 0.1f, -100.0f, 100.0f);
+
+		static Vector2 uvScale = { 1,1 };
+		static Vector2 uvTranslate = { 0,0 };
+		static float uvRotate = 0;
+
+		ImGui::DragFloat2("UV Scale", &uvScale.x, 0.01f);
+		ImGui::DragFloat("UV Rotate", &uvRotate, 0.01f);
+		ImGui::DragFloat2("UV Translate", &uvTranslate.x, 0.01f);
+
+		modelStanfordBunny_->SetUVTransform(
+			uvScale,
+			uvRotate,
+			uvTranslate);
+
+		ImGui::End();
+	}
+
+	if (isVisibleMultiMesh_) {
+		ImGui::Begin("multiMesh");
+
+		ImGui::DragFloat3("Translate", &worldTransformMultiMesh_.translate_.x, 0.1f, -100.0f, 100.0f);
+		ImGui::DragFloat3("Rotate", &worldTransformMultiMesh_.rotate_.x, 0.01f, -100.0f, 100.0f);
+		ImGui::DragFloat3("Scale", &worldTransformMultiMesh_.scale_.x, 0.1f, -100.0f, 100.0f);
+
+		static Vector2 uvScale = { 1,1 };
+		static Vector2 uvTranslate = { 0,0 };
+		static float uvRotate = 0;
+
+		ImGui::DragFloat2("UV Scale", &uvScale.x, 0.01f);
+		ImGui::DragFloat("UV Rotate", &uvRotate, 0.01f);
+		ImGui::DragFloat2("UV Translate", &uvTranslate.x, 0.01f);
+
+		modelMultiMesh_->SetUVTransform(
+			uvScale,
+			uvRotate,
+			uvTranslate);
+
+		ImGui::End();
+	}
+
+	if (isVisibleMultiMaterial_) {
+		ImGui::Begin("multiMaterial");
+
+		ImGui::DragFloat3("Translate", &worldTransformMultiMaterial_.translate_.x, 0.1f, -100.0f, 100.0f);
+		ImGui::DragFloat3("Rotate", &worldTransformMultiMaterial_.rotate_.x, 0.01f, -100.0f, 100.0f);
+		ImGui::DragFloat3("Scale", &worldTransformMultiMaterial_.scale_.x, 0.1f, -100.0f, 100.0f);
+
+		static Vector2 uvScale = { 1,1 };
+		static Vector2 uvTranslate = { 0,0 };
+		static float uvRotate = 0;
+
+		ImGui::DragFloat2("UV Scale", &uvScale.x, 0.01f);
+		ImGui::DragFloat("UV Rotate", &uvRotate, 0.01f);
+		ImGui::DragFloat2("UV Translate", &uvTranslate.x, 0.01f);
+
+		modelMultiMaterial_->SetUVTransform(
+			uvScale,
+			uvRotate,
+			uvTranslate);
+
+		ImGui::End();
+	}
+
+	if (isVisibleSuzanne_) {
+		ImGui::Begin("Suzanne");
+
+		ImGui::DragFloat3("Translate", &worldTransformSuzanne_.translate_.x, 0.1f, -100.0f, 100.0f);
+		ImGui::DragFloat3("Rotate", &worldTransformSuzanne_.rotate_.x, 0.01f, -100.0f, 100.0f);
+		ImGui::DragFloat3("Scale", &worldTransformSuzanne_.scale_.x, 0.1f, -100.0f, 100.0f);
+
+		static Vector2 uvScale = { 1,1 };
+		static Vector2 uvTranslate = { 0,0 };
+		static float uvRotate = 0;
+
+		ImGui::DragFloat2("UV Scale", &uvScale.x, 0.01f);
+		ImGui::DragFloat("UV Rotate", &uvRotate, 0.01f);
+		ImGui::DragFloat2("UV Translate", &uvTranslate.x, 0.01f);
+
+		modelSuzanne_->SetUVTransform(
+			uvScale,
+			uvRotate,
+			uvTranslate);
+
+		ImGui::End();
+	}
+
+	if (isVisibleSphere_) {
+		ImGui::Begin("sphere");
+
+		ImGui::DragFloat3("Translate", &worldTransformSphere_.translate_.x, 0.1f, -100.0f, 100.0f);
+		ImGui::DragFloat3("Rotate", &worldTransformSphere_.rotate_.x, 0.01f, -100.0f, 100.0f);
+		ImGui::DragFloat3("Scale", &worldTransformSphere_.scale_.x, 0.1f, -100.0f, 100.0f);
+
+		ImGui::End();
+	}
+
+	ImGui::Begin("Debug Input");
 
 	ImGui::Text("press Space DebugCamera on/off");
 	ImGui::Text("press P sound play");
+	ImGui::Text("press B Blur on/off");
+	ImGui::Text("デバッグカメラ中の操作\n・右クリックしながら、マウス移動で回り込みカメラ\n・マウスホイールでズームイン/アウト\n・ホイールクリックしながらマウス移動で、カメラ移動");
 
+	ImGui::End();
+
+	ImGui::Begin("GamePad Debug");
+
+	ImGui::Text("Connected : %d", Input::GetInstance()->IsGamePadConnected());
+	ImGui::Text("A Button Check : %d", Input::GetInstance()->IsGamePadButtonDown(Input::GamePadButton::A));
+	ImGui::Text("B Button Check : %d", Input::GetInstance()->IsGamePadButtonDown(Input::GamePadButton::B));
+	ImGui::Text("X Button Check : %d", Input::GetInstance()->IsGamePadButtonDown(Input::GamePadButton::X));
+	ImGui::Text("Y Button Check : %d", Input::GetInstance()->IsGamePadButtonDown(Input::GamePadButton::Y));
+	ImGui::Text("R Stick Check : x = %f , y = %f", Input::GetInstance()->GetRightStickX(),Input::GetInstance()->GetRightStickY());
+	ImGui::Text("L Stick Check : x = %f , y = %f", Input::GetInstance()->GetLeftStickX(),Input::GetInstance()->GetLeftStickY());
+
+	ImGui::End();
+
+	ImGui::Begin("Vision");
+	ImGui::SliderFloat("visionValue", &camera_->visionValue, 0.1f, 3.0f);
+	float sigma = camera_->CalcBlurSigma();
+	ImGui::Text("sigma = %.3f", sigma);
 	ImGui::End();
 #endif
 }
