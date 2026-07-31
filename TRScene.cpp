@@ -27,17 +27,6 @@ void TRScene::Initialize() {
 void TRScene::Update() {
 
 #ifdef _DEBUG
-	if (Input::GetInstance()->IsKeyTriggered(DIK_F1)) {
-		SceneManager::GetInstance()->RequestChange(SceneID::CG3);
-	}
-
-	if (Input::GetInstance()->IsKeyTriggered(DIK_F2)) {
-		SceneManager::GetInstance()->RequestChange(SceneID::Game);
-	}
-
-	if (Input::GetInstance()->IsKeyTriggered(DIK_F4)) {
-		SceneManager::GetInstance()->RequestChange(SceneID::CG2Exam);
-	}
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
 		debugCameraActive_ = !debugCameraActive_;

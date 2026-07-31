@@ -63,18 +63,6 @@ void GameScene::Update() {
 
 #ifdef _DEBUG
 
-	if (Input::GetInstance()->IsKeyTriggered(DIK_F1)) {
-		SceneManager::GetInstance()->RequestChange(SceneID::CG3);
-	}
-
-	if (Input::GetInstance()->IsKeyTriggered(DIK_F3)) {
-		SceneManager::GetInstance()->RequestChange(SceneID::TR);
-	}
-
-	if (Input::GetInstance()->IsKeyTriggered(DIK_F4)) {
-		SceneManager::GetInstance()->RequestChange(SceneID::CG2Exam);
-	}
-
 	if (Input::GetInstance()->IsKeyTriggered(DIK_C)) {
 		debugCameraActive_ = !debugCameraActive_;
 	}

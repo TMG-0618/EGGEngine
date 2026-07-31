@@ -28,16 +28,6 @@ void CG3Scene::Initialize() {
 void CG3Scene::Update() {
 
 #ifdef _DEBUG
-	if (Input::GetInstance()->IsKeyTriggered(DIK_F2)) {
-		SceneManager::GetInstance()->RequestChange(SceneID::Game);
-	}
-	if (Input::GetInstance()->IsKeyTriggered(DIK_F3)) {
-		SceneManager::GetInstance()->RequestChange(SceneID::TR);
-	}
-
-	if (Input::GetInstance()->IsKeyTriggered(DIK_F4)) {
-		SceneManager::GetInstance()->RequestChange(SceneID::CG2Exam);
-	}
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
 		debugCameraActive_ = !debugCameraActive_;

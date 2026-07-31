@@ -93,18 +93,6 @@ void CG2ExamScene::Update() {
 
 #ifdef _DEBUG
 
-	if (Input::GetInstance()->IsKeyTriggered(DIK_F1)) {
-		SceneManager::GetInstance()->RequestChange(SceneID::CG3);
-	}
-
-
-	if (Input::GetInstance()->IsKeyTriggered(DIK_F2)) {
-		SceneManager::GetInstance()->RequestChange(SceneID::Game);
-	}
-	if (Input::GetInstance()->IsKeyTriggered(DIK_F3)) {
-		SceneManager::GetInstance()->RequestChange(SceneID::TR);
-	}
-
 	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
 		debugCameraActive_ = !debugCameraActive_;
 	}
@@ -420,9 +408,9 @@ void CG2ExamScene::DrawImGui() {
 
 	ImGui::Begin("Debug Input");
 
-	ImGui::Text("press Space DebugCamera on/off");
-	ImGui::Text("press P sound play");
-	ImGui::Text("press B Blur on/off");
+	ImGui::Text("press Space : DebugCamera on/off");
+	ImGui::Text("press P Key or GamePad A button : sound play");
+	ImGui::Text("press B Blur : on/off");
 	ImGui::Text("デバッグカメラ中の操作\n・右クリックしながら、マウス移動で回り込みカメラ\n・マウスホイールでズームイン/アウト\n・ホイールクリックしながらマウス移動で、カメラ移動");
 
 	ImGui::End();
