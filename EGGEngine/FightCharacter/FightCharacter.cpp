@@ -160,17 +160,16 @@ const ActionData* FightCharacter::GetCurrentAction() const
 
 bool FightCharacter::PlayAction(const std::string& actionName)
 {
-    // Neutralへの遷移、またはNeutral中からの技出しは常に許可
     bool isGoingToNeutral = (actionName == kNeutralActionName);
     if (!isGoingToNeutral && !IsInNeutral())
-        return false; // 技再生中は割り込み不可
+        return false;
 
     for (int i = 0; i < (int)data_.actions.size(); i++)
     {
         if (data_.actions[i].name == actionName)
         {
             currentActionIndex_ = i;
-            currentFrame_ = 0;
+            currentFrame_ = 0; // Neutralでも技でも、開始時は必ず0に戻す
             return true;
         }
     }
@@ -183,12 +182,18 @@ void FightCharacter::Update()
     if (!action)
         return;
 
+    if (action->name == kNeutralActionName)
+    {
+        // Neutralはフレームを進行させない（技ではないため）
+        currentRootOffset_ = EvaluateKeyframe(action->rootKeyframes, 0);
+        return;
+    }
+
     currentFrame_++;
 
     currentRootOffset_ = EvaluateKeyframe(action->rootKeyframes, currentFrame_);
 
-    // 技(Neutral以外)が終了フレームに達したら、自動でNeutralに戻す
-    if (action->name != kNeutralActionName && IsActionFinished())
+    if (IsActionFinished())
     {
         PlayAction(kNeutralActionName);
     }
