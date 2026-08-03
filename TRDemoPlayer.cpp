@@ -72,6 +72,8 @@ void TRDemoPlayer::HandleMovement()
 
 void TRDemoPlayer::Update()
 {
+    character_.CheckForFileUpdate();
+
     HandleInput();
     HandleMovement();
     character_.Update();

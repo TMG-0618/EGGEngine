@@ -144,6 +144,10 @@ bool FightCharacter::LoadFromFile(const std::string& path)
     currentFrame_ = 0;
     stance_ = Stance::Stand;
 
+    loadedFilePath_ = path;
+    if (std::filesystem::exists(path))
+        lastWriteTime_ = std::filesystem::last_write_time(path);
+
     return true;
 }
 
@@ -344,5 +348,31 @@ HitConfirmType FightCharacter::GetHitConfirmType() const
         return HitConfirmType::Punish;
     default:
         return HitConfirmType::Normal;
+    }
+}
+
+void FightCharacter::CheckForFileUpdate()
+{
+    if (loadedFilePath_.empty())
+        return;
+    if (!std::filesystem::exists(loadedFilePath_))
+        return;
+
+    auto currentWriteTime = std::filesystem::last_write_time(loadedFilePath_);
+    if (currentWriteTime == lastWriteTime_)
+        return; // 変更なし
+
+    // ファイルが更新された → 再読み込み
+    std::string path = loadedFilePath_; // LoadFromFileの中でloadedFilePath_が上書きされるため退避
+    int savedFrame = currentFrame_;
+    int savedActionIndex = currentActionIndex_;
+
+    LoadFromFile(path);
+
+    // 再生中の状態をできる範囲で復元（技名が変わっていなければ）
+    if (savedActionIndex >= 0 && savedActionIndex < (int)data_.actions.size())
+    {
+        currentActionIndex_ = savedActionIndex;
+        currentFrame_ = savedFrame;
     }
 }

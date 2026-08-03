@@ -4,7 +4,8 @@
 #include "EGGEngine/WorldTransform/WorldTransform.h"
 #include "EGGEngine/Editor/Windows/CharacterEditorWindow/Datas/CharacterData.h"
 #include "FightCharacterHitboxWorld.h"
-
+#include <filesystem>
+#include <chrono>
 
 
 enum class ActionPhase
@@ -58,6 +59,8 @@ public:
 	bool IsActionable() const; // Neutral中か
 	ActionPhase GetCurrentPhase() const;
 	HitConfirmType GetHitConfirmType() const; // 「今」食らったらどの判定になるか
+
+	void CheckForFileUpdate();
 private:
 	const ActionData* GetCurrentAction() const;
 
@@ -76,4 +79,7 @@ private:
 	HitboxRect currentRootOffset_;
 
 	static constexpr const char* kNeutralActionName = "Neutral";
+
+	std::string loadedFilePath_;
+	std::filesystem::file_time_type lastWriteTime_{};
 };
