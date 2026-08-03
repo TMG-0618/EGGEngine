@@ -115,7 +115,6 @@ void HitBoxEditor::Draw(
         }
     }
 
-    // ---- ここから新規追加：選択中の判定の存在期間を手動調整 ----
     if (selectedBoxes_.size() == 1)
     {
         HitboxEntry* selectedEntry = GetEntry(action, selectedBoxes_[0]); // Body/Projectileはnullptr
@@ -1026,39 +1025,56 @@ void HitBoxEditor::DrawBoxNumericEditor(ActionData& action)
     if (selectedBoxes_.size() != 1)
         return;
 
-    ImGui::Separator();
-
     BoxRef ref = selectedBoxes_[0];
     bool isRoot = (ref.kind == BoxKind::Body);
 
-    HitboxRect* box = GetOrCreateBoxPtr(action, ref); // 数値入力は直接編集するので実キーフレームを取得/作成
-    if (!box)
+    // ---- 表示用：補間済みの値を読むだけ。キーフレームは作らない ----
+    HitboxRect box;
+    if (!TryGetDisplayBox(action, ref, currentPreviewFrame_, box))
         return;
 
     ImGui::Text("数値入力で編集");
 
-    bool edited = false;
+    float x = box.x, y = box.y, w = box.w, h = box.h;
 
     ImGui::SetNextItemWidth(80);
-    edited |= ImGui::DragFloat("X##boxNumX", &box->x, 1.0f);
+    ImGui::DragFloat("X##boxNumX", &x, 1.0f);
+    bool xEdited = ImGui::IsItemDeactivatedAfterEdit(); // ドラッグ/入力が終わった瞬間だけtrue
+
     ImGui::SameLine();
     ImGui::SetNextItemWidth(80);
-    edited |= ImGui::DragFloat("Y##boxNumY", &box->y, 1.0f);
+    ImGui::DragFloat("Y##boxNumY", &y, 1.0f);
+    bool yEdited = ImGui::IsItemDeactivatedAfterEdit();
 
-    if (!isRoot) // ルートは移動のみなのでW/Hは無効
+    bool wEdited = false, hEdited = false;
+    if (!isRoot)
     {
         ImGui::SetNextItemWidth(80);
-        edited |= ImGui::DragFloat("W##boxNumW", &box->w, 1.0f, 4.0f, 2000.0f);
+        ImGui::DragFloat("W##boxNumW", &w, 1.0f, 4.0f, 2000.0f);
+        wEdited = ImGui::IsItemDeactivatedAfterEdit();
+
         ImGui::SameLine();
         ImGui::SetNextItemWidth(80);
-        edited |= ImGui::DragFloat("H##boxNumH", &box->h, 1.0f, 4.0f, 2000.0f);
+        ImGui::DragFloat("H##boxNumH", &h, 1.0f, 4.0f, 2000.0f);
+        hEdited = ImGui::IsItemDeactivatedAfterEdit();
     }
 
-    if (edited && !wasUsingLastFrame_)
+    // ---- 実際に確定編集された時だけ、キーフレームを取得/作成して書き込む ----
+    if (xEdited || yEdited || wEdited || hEdited)
     {
-        // ドラッグ開始の瞬間だけUndoを積みたいが、DragFloatはIsItemActivatedで判定する
-        if (ImGui::IsItemActivated())
-            PushUndo(action);
+        PushUndo(action);
+
+        HitboxRect* editBox = GetOrCreateBoxPtr(action, ref); // ← ここで初めて呼ぶ
+        if (editBox)
+        {
+            editBox->x = x;
+            editBox->y = y;
+            if (!isRoot)
+            {
+                editBox->w = std::max(w, 4.0f);
+                editBox->h = std::max(h, 4.0f);
+            }
+        }
     }
 }
 

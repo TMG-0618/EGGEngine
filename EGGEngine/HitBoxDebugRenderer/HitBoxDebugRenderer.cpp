@@ -6,30 +6,38 @@
 
 namespace EGGEngine {
 
-    void HitboxDebugRenderer::Initialize(size_t maxBoxCount, size_t maxColorSlots)
+    HitboxDebugRenderer::~HitboxDebugRenderer()
+    {
+        for (auto& slot : slots_)
+        {
+            if (slot.vertexResource) slot.vertexResource->Unmap(0, nullptr);
+            if (slot.materialResource) slot.materialResource->Unmap(0, nullptr);
+        }
+    }
+
+    void HitboxDebugRenderer::Initialize(size_t maxBoxCount, size_t maxDrawCallsPerFrame)
     {
         auto* dx = DirectXCommon::GetInstance();
 
-        maxVertexCount_ = maxBoxCount * 24;
+        maxVertexCountPerSlot_ = maxBoxCount * 24;
 
-        vertexResource_ = dx->CreateBufferResource(sizeof(VertexData) * maxVertexCount_);
-        vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
-        vertexResource_->SetName(L"HitboxDebugVertexBuffer");
-
-        vertexBufferView_.BufferLocation = vertexResource_->GetGPUVirtualAddress();
-        vertexBufferView_.SizeInBytes = UINT(sizeof(VertexData) * maxVertexCount_);
-        vertexBufferView_.StrideInBytes = sizeof(VertexData);
-
-        // ---- マテリアルスロットを複数確保 ----
-        materialSlots_.resize(maxColorSlots);
-        for (auto& slot : materialSlots_)
+        slots_.resize(maxDrawCallsPerFrame);
+        for (auto& slot : slots_)
         {
-            slot.resource = dx->CreateBufferResource(sizeof(Material));
-            slot.resource->Map(0, nullptr, reinterpret_cast<void**>(&slot.data));
-            slot.resource->SetName(L"HitboxDebugMaterialBuffer");
-            slot.data->color = { 1.0f, 1.0f, 1.0f, 1.0f };
-            slot.data->enableLighting = false;
-            slot.data->uvTransform = Matrix4x4::MakeIdentity();
+            slot.vertexResource = dx->CreateBufferResource(sizeof(VertexData) * maxVertexCountPerSlot_);
+            slot.vertexResource->Map(0, nullptr, reinterpret_cast<void**>(&slot.vertexData));
+            slot.vertexResource->SetName(L"HitboxDebugVertexBuffer");
+
+            slot.vertexBufferView.BufferLocation = slot.vertexResource->GetGPUVirtualAddress();
+            slot.vertexBufferView.SizeInBytes = UINT(sizeof(VertexData) * maxVertexCountPerSlot_);
+            slot.vertexBufferView.StrideInBytes = sizeof(VertexData);
+
+            slot.materialResource = dx->CreateBufferResource(sizeof(Material));
+            slot.materialResource->Map(0, nullptr, reinterpret_cast<void**>(&slot.materialData));
+            slot.materialResource->SetName(L"HitboxDebugMaterialBuffer");
+            slot.materialData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+            slot.materialData->enableLighting = false;
+            slot.materialData->uvTransform = Matrix4x4::MakeIdentity();
         }
 
         InitializeDummyTexture();
@@ -148,8 +156,7 @@ namespace EGGEngine {
         const Camera& camera,
         const Light& light)
     {
-        assert(vertexData_ && "Initialize() を先に呼んでください");
-        assert(nextMaterialSlot_ < materialSlots_.size() && "マテリアルスロットが不足しています。maxColorSlotsを増やしてください");
+        assert(nextSlot_ < slots_.size() && "描画回数がmaxDrawCallsPerFrameを超えています。Initialize()の引数を増やしてください");
 
         std::vector<VertexData> lines;
         lines.reserve(boxes.size() * 24);
@@ -157,28 +164,27 @@ namespace EGGEngine {
         for (auto& box : boxes)
             AppendBoxLines(lines, box);
 
-        size_t vertexCount = (std::min)(lines.size(), maxVertexCount_);
+        size_t vertexCount = (std::min)(lines.size(), maxVertexCountPerSlot_);
         if (vertexCount == 0)
             return;
 
-        std::memcpy(vertexData_, lines.data(), sizeof(VertexData) * vertexCount);
+        DrawSlot& slot = slots_[nextSlot_];
+        nextSlot_++;
 
-        // ---- 呼び出しごとに別スロットを使う ----
-        MaterialSlot& slot = materialSlots_[nextMaterialSlot_];
-        slot.data->color = boxes.empty() ? Vector4(1, 1, 1, 1) : boxes.front().color;
-        nextMaterialSlot_++;
+        std::memcpy(slot.vertexData, lines.data(), sizeof(VertexData) * vertexCount);
+        slot.materialData->color = boxes.empty() ? Vector4(1, 1, 1, 1) : boxes.front().color;
 
         auto* dx = DirectXCommon::GetInstance();
         auto cmd = dx->GetCommandList();
 
         cmd->SetPipelineState(dx->GetLinePipelineState().Get());
         cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_LINELIST);
-        cmd->SetGraphicsRootConstantBufferView(0, slot.resource->GetGPUVirtualAddress()); // ← ここが変わった
+        cmd->SetGraphicsRootConstantBufferView(0, slot.materialResource->GetGPUVirtualAddress());
         cmd->SetGraphicsRootConstantBufferView(1, worldTransform.GetConstBuffer()->GetGPUVirtualAddress());
         cmd->SetGraphicsRootDescriptorTable(2, dummyTextureSrvHandleGPU_);
         cmd->SetGraphicsRootConstantBufferView(3, light.GetConstBuffer()->GetGPUVirtualAddress());
         cmd->SetGraphicsRootConstantBufferView(4, camera.GetConstBuffer()->GetGPUVirtualAddress());
-        cmd->IASetVertexBuffers(0, 1, &vertexBufferView_);
+        cmd->IASetVertexBuffers(0, 1, &slot.vertexBufferView);
         cmd->DrawInstanced(UINT(vertexCount), 1, 0, 0);
 
         cmd->SetPipelineState(dx->GetPipelineState().Get());
@@ -187,7 +193,7 @@ namespace EGGEngine {
 
     void HitboxDebugRenderer::ResetFrame()
     {
-        nextMaterialSlot_ = 0;
+        nextSlot_ = 0;
     }
 
 } // namespace EGGEngine

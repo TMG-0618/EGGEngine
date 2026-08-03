@@ -24,7 +24,7 @@ namespace EGGEngine
 		} else
 		{
 			// 左側
-			ImGui::BeginChild("ActionList", ImVec2(280, 320), true);
+			ImGui::BeginChild("ActionList", ImVec2(380, 335), true);
 			DrawActionList();
 			ImGui::EndChild();
 

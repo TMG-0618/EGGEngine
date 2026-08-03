@@ -18,9 +18,9 @@ private:
 
     EGGEngine::DebugCamera* debugCamera_ = nullptr;
 
-    DirectionalLight light_;
-    EGGEngine::Tetrahedron* tetra_ = nullptr;
-    EGGEngine::WorldTransform tetraWorldTransform_;
+    EGGEngine::Light* light_ = nullptr;
+    EGGEngine::Sphere* sphere_ = nullptr;
+    EGGEngine::WorldTransform sphereWorldTransform_;
 
     bool debugCameraActive_ = false;
 };
