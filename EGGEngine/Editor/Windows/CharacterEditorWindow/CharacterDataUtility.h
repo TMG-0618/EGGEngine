@@ -143,3 +143,52 @@ inline std::string MakeButtonLabel(Stance stance, char button)
     default:             return std::string(1, button);
     }
 }
+
+// action.bodyPartsの中に該当パーツ名があればそれを使い、無ければcharacterのデフォルトから探す
+inline const NamedHitboxEntry* FindBodyPartOverride(const ActionData& action, const std::string& name)
+{
+    for (auto& part : action.bodyParts)
+        if (part.name == name) return &part;
+    return nullptr;
+}
+
+// 「このアクション・このフレームで実際に使うべき身体パーツ矩形」を解決する
+inline HitboxRect ResolveBodyPartRect(
+    const CharacterData& character,
+    const ActionData& action,
+    const std::string& partName,
+    int frame)
+{
+    if (const NamedHitboxEntry* overridePart = FindBodyPartOverride(action, partName))
+    {
+        if (IsHitboxActiveAtFrame(overridePart->entry, frame))
+            return EvaluateHitboxKeyframes(overridePart->entry.keyframes, frame);
+    }
+
+    // 上書きが無い、または存在期間外 → デフォルトにフォールバック
+    const auto& defaults = character.GetDefaultBody(action.stance);
+    for (auto& def : defaults)
+    {
+        if (def.name == partName)
+            return EvaluateHitboxKeyframes(def.entry.keyframes, frame);
+    }
+
+    return HitboxRect{};
+}
+
+// 表示・当たり判定に使う「今のアクションで存在するパーツ名一覧」
+// デフォルトのパーツ名 + アクション固有の追加パーツ(蹴りで一時的に増える判定など)を合成する
+inline std::vector<std::string> CollectBodyPartNames(const CharacterData& character, const ActionData& action)
+{
+    std::vector<std::string> names;
+    for (auto& def : character.GetDefaultBody(action.stance))
+        names.push_back(def.name);
+
+    for (auto& part : action.bodyParts)
+    {
+        if (std::find(names.begin(), names.end(), part.name) == names.end())
+            names.push_back(part.name); // デフォルトに無い、技固有の追加パーツ
+    }
+
+    return names;
+}

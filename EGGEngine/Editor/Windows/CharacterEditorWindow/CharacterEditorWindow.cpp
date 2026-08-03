@@ -24,7 +24,7 @@ namespace EGGEngine
 		} else
 		{
 			// 左側
-			ImGui::BeginChild("ActionList", ImVec2(220, 350), true);
+			ImGui::BeginChild("ActionList", ImVec2(280, 320), true);
 			DrawActionList();
 			ImGui::EndChild();
 
@@ -65,6 +65,18 @@ namespace EGGEngine
 
 			for (Stance stance : stances)
 			{
+
+				ActionData neutral;
+				neutral.name = "Neutral"; // 立ち/しゃがみ/ジャンプ共通名。stance切り替えで別々に持たせたい場合は要検討
+				neutral.isDefaultButton = true;
+				neutral.stance = stance;
+				neutral.startupFrames = 1;
+				neutral.activeFrames = 1;
+				neutral.recoveryFrames = 0;
+				neutral.rootKeyframes.push_back(MakeDefaultRootKeyframe());
+				neutral.bodyParts = MakeDefaultBodyPartsForStance(stance);
+				character_.actions.push_back(neutral);
+
 				for (char b : buttons)
 				{
 					ActionData a;
@@ -192,6 +204,10 @@ namespace EGGEngine
 
 		ImGui::Separator();
 
+		DrawReferenceImageSelector();
+
+		ImGui::Separator();
+
 		if (ImGui::Button("スタートメニューに戻る"))
 		{
 			ReturnToStartMenu();
@@ -305,6 +321,12 @@ namespace EGGEngine
 
 		root["ActionCount"] = character_.actions.size();
 
+		root["ReferenceImagePath"] = character_.referenceImagePath;
+		root["ReferenceImageWidth"] = character_.referenceImageWidth;
+		root["ReferenceImageHeight"] = character_.referenceImageHeight;
+		root["ReferenceImageOffsetX"] = character_.referenceImageOffsetX;
+		root["ReferenceImageOffsetY"] = character_.referenceImageOffsetY;
+
 		json actionsJson = json::array();
 
 		for (const auto& action : character_.actions)
@@ -321,6 +343,7 @@ namespace EGGEngine
 			jAction["Damage"] = action.damage;
 
 			jAction["IsDefaultButton"] = action.isDefaultButton;
+			jAction["Stance"] = static_cast<int>(action.stance);
 
 			json bodyArray = json::array();
 
@@ -344,20 +367,53 @@ namespace EGGEngine
 			jAction["Body"] = bodyArray;
 
 			//-----------------------------
+			// BodyParts
+			//-----------------------------
+			json bodyPartsArray = json::array();
+
+			for (const auto& part : action.bodyParts)
+			{
+				json jPart;
+				jPart["Name"] = part.name;
+				jPart["StartFrame"] = part.entry.startFrame;
+				jPart["EndFrame"] = part.entry.endFrame;
+
+				json keyframeArray = json::array();
+				for (const auto& keyframe : part.entry.keyframes)
+				{
+					json jKey;
+					jKey["Frame"] = keyframe.timeline.frame;
+					jKey["Rect"] =
+					{
+						{"X", keyframe.box.x},
+						{"Y", keyframe.box.y},
+						{"W", keyframe.box.w},
+						{"H", keyframe.box.h}
+					};
+					keyframeArray.push_back(jKey);
+				}
+				jPart["Keyframes"] = keyframeArray;
+
+				bodyPartsArray.push_back(jPart);
+			}
+
+			jAction["BodyParts"] = bodyPartsArray;
+
+			//-----------------------------
 			// AttackBox
 			//-----------------------------
 			json attackArray = json::array();
 
-			for (const auto& entry : action.attackBoxKeyframes) // ← attackBox → entry
+			for (const auto& entry : action.attackBoxKeyframes) 
 			{
 				json jEntry;
 
-				jEntry["StartFrame"] = entry.startFrame; // ← 追加
-				jEntry["EndFrame"] = entry.endFrame;     // ← 追加
+				jEntry["StartFrame"] = entry.startFrame; 
+				jEntry["EndFrame"] = entry.endFrame;     
 
 				json keyframeArray = json::array();
 
-				for (const auto& keyframe : entry.keyframes) // ← .keyframes を追加
+				for (const auto& keyframe : entry.keyframes) 
 				{
 					json jKey;
 
@@ -374,7 +430,7 @@ namespace EGGEngine
 					keyframeArray.push_back(jKey);
 				}
 
-				jEntry["Keyframes"] = keyframeArray; // ← 名前を"Keyframes"に（配列の直置きをやめる）
+				jEntry["Keyframes"] = keyframeArray; 
 
 				attackArray.push_back(jEntry);
 			}
@@ -386,16 +442,16 @@ namespace EGGEngine
 			//-----------------------------
 			json hurtArray = json::array();
 
-			for (const auto& entry : action.hurtBoxKeyframes) // ← hurtBox → entry
+			for (const auto& entry : action.hurtBoxKeyframes) 
 			{
 				json jEntry;
 
-				jEntry["StartFrame"] = entry.startFrame; // ← 追加
-				jEntry["EndFrame"] = entry.endFrame;     // ← 追加
+				jEntry["StartFrame"] = entry.startFrame; 
+				jEntry["EndFrame"] = entry.endFrame;     
 
 				json keyframeArray = json::array();
 
-				for (const auto& keyframe : entry.keyframes) // ← .keyframes を追加
+				for (const auto& keyframe : entry.keyframes) 
 				{
 					json jKey;
 
@@ -471,6 +527,11 @@ namespace EGGEngine
 		file.close();
 
 		character_.actions.clear();
+		character_.referenceImagePath = root.value("ReferenceImagePath", "");
+		character_.referenceImageWidth = root.value("ReferenceImageWidth", 200.0f);
+		character_.referenceImageHeight = root.value("ReferenceImageHeight", 200.0f);
+		character_.referenceImageOffsetX = root.value("ReferenceImageOffsetX", 0.0f);
+		character_.referenceImageOffsetY = root.value("ReferenceImageOffsetY", 0.0f);
 
 		if (!root.contains("Actions"))
 		{
@@ -509,6 +570,8 @@ namespace EGGEngine
 			action.isDefaultButton =
 				jAction.value("IsDefaultButton", false);
 
+			action.stance = static_cast<Stance>(jAction.value("Stance", 0));
+
 			//-----------------------------------
 			// Body
 			//-----------------------------------
@@ -529,6 +592,37 @@ namespace EGGEngine
 					key.box.h = rect["H"];
 
 					action.rootKeyframes.push_back(key);
+				}
+			}
+
+			//-----------------------------------
+			// BodyParts
+			//-----------------------------------
+			if (jAction.contains("BodyParts"))
+			{
+				for (const auto& jPart : jAction["BodyParts"])
+				{
+					NamedHitboxEntry part;
+					part.name = jPart.value("Name", "");
+					part.entry.startFrame = jPart.value("StartFrame", 0);
+					part.entry.endFrame = jPart.value("EndFrame", 999);
+
+					if (jPart.contains("Keyframes"))
+					{
+						for (const auto& jKey : jPart["Keyframes"])
+						{
+							HitboxKeyframe key;
+							key.timeline.frame = jKey["Frame"];
+							auto rect = jKey["Rect"];
+							key.box.x = rect["X"];
+							key.box.y = rect["Y"];
+							key.box.w = rect["W"];
+							key.box.h = rect["H"];
+							part.entry.keyframes.push_back(key);
+						}
+					}
+
+					action.bodyParts.push_back(part);
 				}
 			}
 
@@ -727,6 +821,80 @@ namespace EGGEngine
 
 		RefreshSelection();
 	}
+	void CharacterEditorWindow::RefreshCharacterImageList()
+	{
+		characterImageFiles_.clear();
+
+		const std::string folder = "resources/CharacterImages";
+		if (!fs::exists(folder))
+			return;
+
+		for (const auto& entry : fs::directory_iterator(folder))
+		{
+			if (!entry.is_regular_file())
+				continue;
+
+			std::string ext = entry.path().extension().string();
+			for (auto& c : ext) c = (char)tolower(c);
+
+			if (ext == ".png" || ext == ".jpg" || ext == ".jpeg")
+				characterImageFiles_.push_back(entry.path().filename().string());
+		}
+
+		std::sort(characterImageFiles_.begin(), characterImageFiles_.end());
+	}
+
+	void CharacterEditorWindow::DrawReferenceImageSelector()
+	{
+		ImGui::Text("参考画像: %s",
+			character_.referenceImagePath.empty() ? "(未設定)" : character_.referenceImagePath.c_str());
+
+		if (ImGui::Button("参考画像を選択"))
+		{
+			RefreshCharacterImageList();
+			ImGui::OpenPopup("ReferenceImagePopup");
+		}
+
+		if (ImGui::BeginPopup("ReferenceImagePopup"))
+		{
+			if (characterImageFiles_.empty())
+				ImGui::TextDisabled("resources/CharacterImages に画像がありません");
+
+			for (const auto& file : characterImageFiles_)
+			{
+				if (ImGui::Selectable(file.c_str()))
+				{
+					character_.referenceImagePath = "resources/CharacterImages/" + file;
+					ImGui::CloseCurrentPopup();
+				}
+			}
+
+			ImGui::Separator();
+			if (ImGui::MenuItem("画像を外す"))
+			{
+				character_.referenceImagePath.clear();
+				ImGui::CloseCurrentPopup();
+			}
+
+			ImGui::EndPopup();
+		}
+
+		if (!character_.referenceImagePath.empty())
+		{
+			ImGui::SetNextItemWidth(80);
+			ImGui::DragFloat("表示幅##refImgW", &character_.referenceImageWidth, 1.0f, 1.0f, 2000.0f);
+			ImGui::SameLine();
+			ImGui::SetNextItemWidth(80);
+			ImGui::DragFloat("表示高さ##refImgH", &character_.referenceImageHeight, 1.0f, 1.0f, 2000.0f);
+
+			ImGui::SetNextItemWidth(80);
+			ImGui::DragFloat("横オフセット##refImgX", &character_.referenceImageOffsetX, 1.0f, -500.0f, 500.0f);
+			ImGui::SameLine();
+			ImGui::SetNextItemWidth(80);
+			ImGui::DragFloat("縦オフセット##refImgY", &character_.referenceImageOffsetY, 1.0f, -500.0f, 500.0f);
+		}
+	}
 }
+
 
 #endif

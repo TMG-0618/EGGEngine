@@ -2,7 +2,7 @@
 #ifdef _DEBUG
 #include "externals/ImGuizmo/ImGuizmo.h"
 #include "externals/imgui/imgui.h"
-
+#include "EditorImageCache.h"
 #include<algorithm>
 #include"CharacterDataUtility.h"
 
@@ -16,21 +16,35 @@ void HitBoxEditor::Draw(
     if (selectedActionIndex < 0 || selectedActionIndex >= (int)character.actions.size())
     {
         ImGui::Text("アクションを選択してください");
+        lastActionIndex_ = -1;
         return;
+    }
+
+    if (selectedActionIndex != lastActionIndex_)
+    {
+        selectedBoxes_.clear();
+        undoStack_.clear();
+        redoStack_.clear();
+        multiDragActive_ = false;
+        wasUsingLastFrame_ = false;
+        lastActionIndex_ = selectedActionIndex;
     }
 
     ActionData& action = character.actions[selectedActionIndex];
 
     ImVec2 avail = ImGui::GetContentRegionAvail();
 
-    constexpr float kCanvasHeight = 320.0f; // ← 割合ではなく固定値にする
+    constexpr float kCanvasHeight = 300.0f; // ← 割合ではなく固定値にする
     ImVec2 canvasSize(avail.x, kCanvasHeight);
 
     ImGui::BeginChild("PreviewCanvas", canvasSize, true);
     ImVec2 canvasPos = ImGui::GetCursorScreenPos();
     ImVec2 innerCanvasSize = ImGui::GetContentRegionAvail();
-    DrawHitboxPreviewPanel(action, canvasPos, innerCanvasSize);
+    DrawHitboxPreviewPanel(character, action, canvasPos, canvasSize);
     ImGui::EndChild();
+
+    // ImGui::Separator();
+    DrawBoxNumericEditor(action);
 
     // ---- ボタン類をキャンバスの外、通常のレイアウトに移動 ----
     DrawBodyPartControls(action);
@@ -62,6 +76,8 @@ void HitBoxEditor::Draw(
         PushUndo(action);
         action.projectile.enabled = true;
     }
+
+    DrawProjectileControls(action);
 
     ImGui::Separator();
     // ---- フレームデータ編集（変更なし） ----
@@ -152,6 +168,7 @@ namespace
 }
 
 void HitBoxEditor::DrawHitboxPreviewPanel(
+    CharacterData& character,
     ActionData& action,
     ImVec2 canvasPos,
     ImVec2 canvasSize)
@@ -171,9 +188,27 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
 
     dl->AddRectFilled(origin, ImVec2(origin.x + size.x, origin.y + size.y), IM_COL32(40, 40, 40, 255));
 
-    // ルート位置 = キャンバス中央 + rootBox.x/y（キャラクターのワールド座標に相当）
     ImVec2 charOriginLocal(size.x * 0.5f + rootBox.x, size.y * 0.5f + rootBox.y);
     ImVec2 charOrigin(origin.x + charOriginLocal.x, origin.y + charOriginLocal.y);
+
+    if (!character.referenceImagePath.empty())
+    {
+        ImTextureID texId = EditorImageCache::GetOrLoad(character.referenceImagePath);
+        if (texId != 0)
+        {
+            float imgW = character.referenceImageWidth;
+            float imgH = character.referenceImageHeight;
+
+            ImVec2 imgCenter(
+                charOrigin.x + character.referenceImageOffsetX,
+                charOrigin.y + character.referenceImageOffsetY);
+
+            ImVec2 imgMin(imgCenter.x - imgW * 0.5f, imgCenter.y - imgH * 0.5f);
+            ImVec2 imgMax(imgCenter.x + imgW * 0.5f, imgCenter.y + imgH * 0.5f);
+
+            dl->AddImage(texId, imgMin, imgMax);
+        }
+    }
 
     // ---- ルートは小さいクロスマーカーとして描画（もう大きい緑矩形ではない） ----
     bool rootSelected = IsSelected(BoxRef{ BoxKind::Body, 0 });
@@ -264,6 +299,28 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
 
     bool hitSomething = false;
 
+    if (action.projectile.enabled)
+    {
+        HitboxRect& box = action.projectile.box;
+
+        ImVec2 rMin(
+            charOrigin.x + box.x,
+            charOrigin.y + box.y);
+
+        ImVec2 rMax(
+            rMin.x + box.w,
+            rMin.y + box.h);
+
+        if (canSelect &&
+            !clickedInsideSelection &&
+            !hitSomething &&
+            HitTestBox(mousePos, rMin, rMax))
+        {
+            ToggleSelect({ BoxKind::Projectile, 0 }, io.KeyCtrl);
+            hitSomething = true;
+        }
+    }
+
     // ---- クリック選択判定：ボディパーツ用のループ ----
     int partIdx = 0;
     for (auto& part : action.bodyParts)
@@ -317,28 +374,6 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
         attackIdx++;
     }
 
-    if (action.projectile.enabled)
-    {
-        HitboxRect& box = action.projectile.box;
-
-        ImVec2 rMin(
-            charOrigin.x + box.x,
-            charOrigin.y + box.y);
-
-        ImVec2 rMax(
-            rMin.x + box.w,
-            rMin.y + box.h);
-
-        if (canSelect &&
-            !clickedInsideSelection &&
-            !hitSomething &&
-            HitTestBox(mousePos, rMin, rMax))
-        {
-            ToggleSelect({ BoxKind::Projectile, 0 }, io.KeyCtrl);
-            hitSomething = true;
-        }
-    }
-
 
     // ---- やられ側ヒットボックス描画・選択 ----
     int hurtIdx = 0;
@@ -378,17 +413,6 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
         ToggleSelect(BoxRef{ BoxKind::Body,0 }, io.KeyCtrl);
     }
 
-    // ---- 弾パラメータ調整UI ----
-    if (action.projectile.enabled)
-    {
-        ImGui::Text("弾速: %.1f", action.projectile.speed);
-        ImGui::SliderFloat("弾速##proj", &action.projectile.speed, 0.0f, 50.0f);
-        ImGui::SliderFloat2("射出位置(オフセット)##proj", &action.projectile.box.x, -100.0f, 100.0f);
-        ImGui::SliderFloat2("サイズ##proj", &action.projectile.box.w, 1.0f, 100.0f);
-        ImGui::SliderInt("弾強度##proj", &action.projectile.strength, 0, 10);
-        ImGui::SliderInt("ヒット回数##proj", &action.projectile.hitCount, 1, 10);
-    }
-
     HandleCopyPaste(action);
 
     // Ctrl + Z
@@ -413,7 +437,6 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
     {
         BoxRef ref = selectedBoxes_[0];
 
-        // ↓ ここを置き換え
         HitboxRect box;
         bool hasBox = TryGetDisplayBox(action, ref, currentPreviewFrame_, box);
 
@@ -431,7 +454,6 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
                 -1, 1, 0, 1
             };
 
-            // HitboxRect box = *displayBox; ← この行は不要（TryGetDisplayBoxが直接boxに書き込むため）
             bool isRoot = (ref.kind == BoxKind::Body);
 
             ImGuizmo::OPERATION op = isRoot
@@ -459,14 +481,21 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
                 centerX, centerY, 0, 1
             };
 
-            bool manipulated = ImGuizmo::Manipulate(view, proj, op, ImGuizmo::LOCAL, model);
+            // ---- Shiftキー押下中はグリッドスナップを有効にする ----
+            bool snapEnabled = ImGui::GetIO().KeyShift;
+            float snapValues[3] = { kGridSnapSize, kGridSnapSize, kGridSnapSize };
+
+            bool manipulated = ImGuizmo::Manipulate(
+                view, proj, op, ImGuizmo::LOCAL, model,
+                nullptr,
+                snapEnabled ? snapValues : nullptr); // ← 追加
 
             if (manipulated)
             {
                 if (!wasUsingLastFrame_)
                     PushUndo(action);
 
-                HitboxRect* editBox = GetOrCreateBoxPtr(action, ref); // ← これは変更なし。書き込みは今まで通り
+                HitboxRect* editBox = GetOrCreateBoxPtr(action, ref);
                 if (editBox)
                 {
                     if (isRoot)
@@ -487,6 +516,7 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
 
             wasUsingLastFrame_ = ImGuizmo::IsUsing();
         }
+
     } else if (selectedBoxes_.size() > 1)
     {
         // 複数選択：ImGuizmoは使わず、ドラッグ開始判定した時だけ全選択物を同じ量だけ動かす
@@ -518,14 +548,9 @@ void HitBoxEditor::DrawHitboxPreviewPanel(
     }
 
     // 何もない場所をクリックしたら選択解除
-    if (canSelect && !clickedInsideSelection &&
-        !HitTestBox(mousePos, bodyMin, bodyMax))
+    if (canSelect && !hitSomething)
     {
-        bool hitAny = false;
-        // (すでに上のループでヒットしていればToggleSelectが呼ばれているので、
-        //  ここに来た時点でどこにも当たっていなければ選択解除)
-        // 簡易的に：selectedBoxes_を変更した形跡がなければ空クリックとみなす
-        // より厳密にやるならヒット有無をフラグで持ち回すのが安全です
+        selectedBoxes_.clear();
     }
 }
 
@@ -534,6 +559,28 @@ void HitBoxEditor::DrawKeyframeTimeline(ActionData& action, int& currentPreviewF
     // ここに ImSequencer (ImGuizmo同梱) を使ったタイムラインを実装する想定
     ImGui::Text("キーフレームタイムライン (現在フレーム: %d)", currentPreviewFrame);
     ImGui::SliderInt("フレーム位置", &currentPreviewFrame, 0, 60);
+}
+
+// HitBoxEditor.cpp に追加
+void HitBoxEditor::DrawProjectileControls(ActionData& action)
+{
+    if (!action.projectile.enabled)
+        return;
+
+    ImGui::Separator();
+    ImGui::Text("弾パラメータ");
+    ImGui::SetNextItemWidth(80);
+    ImGui::SliderFloat("弾速##proj", &action.projectile.speed, 0.0f, 50.0f);
+    ImGui::SetNextItemWidth(80);
+    ImGui::SliderFloat2("射出位置(オフセット)##proj", &action.projectile.box.x, -100.0f, 100.0f);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(80);
+    ImGui::SliderFloat2("サイズ##proj", &action.projectile.box.w, 1.0f, 100.0f);
+    ImGui::SetNextItemWidth(80);
+    ImGui::SliderInt("弾強度##proj", &action.projectile.strength, 0, 10);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(80);
+    ImGui::SliderInt("ヒット回数##proj", &action.projectile.hitCount, 1, 10);
 }
 
 bool HitBoxEditor::TryGetDisplayBox(ActionData& action, const BoxRef& ref, int frame, HitboxRect& outBox)
@@ -973,4 +1020,46 @@ void HitBoxEditor::ResetBodyPartsToDefault(ActionData& action)
         }
     }
 }
+
+void HitBoxEditor::DrawBoxNumericEditor(ActionData& action)
+{
+    if (selectedBoxes_.size() != 1)
+        return;
+
+    ImGui::Separator();
+
+    BoxRef ref = selectedBoxes_[0];
+    bool isRoot = (ref.kind == BoxKind::Body);
+
+    HitboxRect* box = GetOrCreateBoxPtr(action, ref); // 数値入力は直接編集するので実キーフレームを取得/作成
+    if (!box)
+        return;
+
+    ImGui::Text("数値入力で編集");
+
+    bool edited = false;
+
+    ImGui::SetNextItemWidth(80);
+    edited |= ImGui::DragFloat("X##boxNumX", &box->x, 1.0f);
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(80);
+    edited |= ImGui::DragFloat("Y##boxNumY", &box->y, 1.0f);
+
+    if (!isRoot) // ルートは移動のみなのでW/Hは無効
+    {
+        ImGui::SetNextItemWidth(80);
+        edited |= ImGui::DragFloat("W##boxNumW", &box->w, 1.0f, 4.0f, 2000.0f);
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(80);
+        edited |= ImGui::DragFloat("H##boxNumH", &box->h, 1.0f, 4.0f, 2000.0f);
+    }
+
+    if (edited && !wasUsingLastFrame_)
+    {
+        // ドラッグ開始の瞬間だけUndoを積みたいが、DragFloatはIsItemActivatedで判定する
+        if (ImGui::IsItemActivated())
+            PushUndo(action);
+    }
+}
+
 #endif

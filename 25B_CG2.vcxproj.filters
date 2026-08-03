@@ -172,6 +172,12 @@
     <Filter Include="EGGEngine\Light">
       <UniqueIdentifier>{4a5e3253-388a-4da3-aade-a8fbd7a15920}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\FightCharacter">
+      <UniqueIdentifier>{33b08c4b-d4df-4770-9c98-11b4c3ee1957}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\HitBoxDebugRenderer">
+      <UniqueIdentifier>{239ccab9-be3a-4a88-b71d-c8cdef28caad}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -351,6 +357,18 @@
     </ClCompile>
     <ClCompile Include="EGGEngine\Light\Light.cpp">
       <Filter>EGGEngine\Light</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.cpp">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\FightCharacter\FightCharacter.cpp">
+      <Filter>EGGEngine\FightCharacter</Filter>
+    </ClCompile>
+    <ClCompile Include="TRDemoPlayer.cpp">
+      <Filter>Game\Scene\TR</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.cpp">
+      <Filter>EGGEngine\HitBoxDebugRenderer</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -596,6 +614,24 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\Light\Light.h">
       <Filter>EGGEngine\Light</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\FightCharacter\FightCharacterHitboxWorld.h">
+      <Filter>EGGEngine\FightCharacter</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\FightCharacter\FightCharacter.h">
+      <Filter>EGGEngine\FightCharacter</Filter>
+    </ClInclude>
+    <ClInclude Include="TRDemoPlayer.h">
+      <Filter>Game\Scene\TR</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\FightCharacter\NumpadDirection.h">
+      <Filter>EGGEngine\FightCharacter</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.h">
+      <Filter>EGGEngine\HitBoxDebugRenderer</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

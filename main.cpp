@@ -12,7 +12,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
         1280,
         720);
 
-    SceneManager::GetInstance()->Initialize(SceneID::CG2Exam);
+    SceneManager::GetInstance()->Initialize(SceneID::TR);
 
     while (!EGGEngine::Update())
     {
@@ -21,7 +21,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 
     SceneManager::GetInstance()->Finalize();
     TextureManager::GetInstance()->ResetAll();
-
+    Model::StaticFinalize();
     EGGEngine::Finalize();
 
 

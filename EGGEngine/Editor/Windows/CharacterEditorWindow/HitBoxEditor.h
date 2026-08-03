@@ -26,11 +26,14 @@ public:
 private:
 
     void DrawHitboxPreviewPanel(
+        CharacterData& character,
         ActionData& action,
         ImVec2 canvasPos,
         ImVec2 canvasSize);
 
     void DrawKeyframeTimeline(ActionData& action,int& currentPreviewFrame);
+
+    void DrawProjectileControls(ActionData& action);
 
     bool TryGetDisplayBox(ActionData& action, const BoxRef& ref, int frame, HitboxRect& outBox); // ← 新規
     bool IsSelected(const BoxRef&) const;
@@ -62,6 +65,8 @@ private:
 
     void ResetBodyPartsToDefault(ActionData& action);
 
+    void DrawBoxNumericEditor(ActionData& action);
+
 private:
 
     TimelineEditor timelineEditor_;
@@ -77,5 +82,8 @@ private:
     bool wasUsingLastFrame_ = false;
 
     int currentPreviewFrame_ = 0;
+
+    int lastActionIndex_ = -1;
+    static constexpr float kGridSnapSize = 10.0f;
 };
 #endif

@@ -128,6 +128,8 @@ public:
 	uint32_t GetBackBufferHeight() const { return swapChainDesc_.Height; }
 	Microsoft::WRL::ComPtr<ID3D12CommandQueue> GetCommandQueue() const { return commandQueue_; }
 	HWND GetHwnd() const;
+	// DirectXCommon.h の public に追加
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> GetLinePipelineState() const { return linePipelineState_; }
 	/// <summary>
 	/// RTV ヒープから次の空きスロットの CPU ハンドルを返す。
 	/// PostEffect のオフスクリーン RTV 登録に使う。
@@ -169,6 +171,7 @@ private:
 	void InitializeDepthStencil();
 	void InitializePipeline();
 	void WaitForGPU();
+	void InitializeLinePipeline();
 
 	static std::wstring ConvertString(const std::string& str);
 	static std::string  ConvertString(const std::wstring& str);
@@ -212,4 +215,7 @@ private:
 	DescriptorManager descriptorManager_;
 	SRVManager        srvManager_;
 	RTVManager        rtvManager_;
+
+
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> linePipelineState_;
 };

@@ -63,6 +63,7 @@ namespace EGGEngine {
 
 		/// <summary>指定ハンドルの GPU SRV ハンドルを返す。</summary>
 		D3D12_GPU_DESCRIPTOR_HANDLE GetGPUSRVHandle(uint32_t handle) const;
+		ID3D12Resource* GetResource(uint32_t handle) const;
 
 	private:
 		TextureManager() = default;

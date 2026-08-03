@@ -6,7 +6,7 @@ TRScene::~TRScene() {
 
 	delete camera_;
 	delete debugCamera_;
-	delete tetrahedron_;
+	delete model_;
 }
 
 void TRScene::Initialize() {
@@ -18,9 +18,19 @@ void TRScene::Initialize() {
 	debugCamera_ = new DebugCamera();
 	debugCamera_->Initialize();
 
-	tetrahedron_ = new Tetrahedron();
-	tetrahedron_->Initialize();
-	tetraWorldTransform_.Initialize();
+	light_ = std::make_unique<Light>();
+	light_->Initialize();
+	light_->SetDirection({ 0.0f,-1.0f,0.0f });
+	light_->SetLightingMode(LightingMode::kHalfLambert);
+
+	worldTransforDemoPlayer_.Initialize();
+	worldTransforDemoPlayer_.rotate_ = { 0.0f,-3.14f,0.0f };
+	textureHandle_ = TextureManager::Load("resources/demoPlayer.png");
+
+	model_ = Model::Create();
+
+	demoPlayer_ = std::make_unique<TRDemoPlayer>();
+	demoPlayer_->Initialize("resources/Character/DemoCharacter.json");
 
 }
 
@@ -46,38 +56,29 @@ void TRScene::Update() {
 
 #endif
 
-	tetraWorldTransform_.TransferMatrix();
+	worldTransforDemoPlayer_.TransferMatrix();
+
+	demoPlayer_->Update();
 
 }
 
 void TRScene::Draw() {
 
-	tetrahedron_->Draw(tetraWorldTransform_, *camera_, light_);
+	//model_->Draw(worldTransforDemoPlayer_, *camera_, textureHandle_, *light_);
 
+	demoPlayer_->Draw(*camera_, *light_);
+
+	demoPlayer_->DrawHitboxDebug(*camera_, *light_);
 }
 
 void TRScene::DrawImGui() {
 #ifdef USE_IMGUI
 
-
-
-	ImGui::Begin("Inspector");
-
-	ImGui::DragFloat3(
-		"Position",
-		&tetraWorldTransform_.translate_.x,
-		0.1f);
-
-	ImGui::DragFloat3(
-		"Rotation",
-		&tetraWorldTransform_.rotate_.x,
-		0.01f);
-
-	ImGui::DragFloat3(
-		"Scale",
-		&tetraWorldTransform_.scale_.x,
-		0.01f);
-
+	ImGui::Begin("ヒットボックス描画 on/off");
+	if (ImGui::Button(demoPlayer_->IsHitboxDebugEnabled() ? "ヒットボックス非表示" : "ヒットボックス表示"))
+	{
+		demoPlayer_->ToggleHitboxDebug();
+	}
 	ImGui::End();
 
 #endif

@@ -246,13 +246,8 @@ void TimelineEditor::DrawKey(
 
     if (ImGui::IsItemActive())
     {
-        float mouseX =
-            ImGui::GetMousePos().x;
-
-        key.frame =
-            std::max(
-                0,
-                (int)((mouseX - trackMin.x) / frameWidth_ + 0.5f));
+        float mouseX = ImGui::GetMousePos().x;
+        key.frame = std::max(0, XToFrame(mouseX)); 
     }
 
     if (ImGui::IsItemDeactivated())

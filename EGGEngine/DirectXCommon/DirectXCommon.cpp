@@ -37,7 +37,7 @@ void DirectXCommon::Initialize(WindowApp* window) {
 	InitializeRenderTargetViews();
 	InitializeDepthStencil();
 	InitializePipeline();
-
+	InitializeLinePipeline();
 }
 
 void DirectXCommon::SetNameResource() {
@@ -55,6 +55,7 @@ void DirectXCommon::Finalize() {
 
 	// パイプライン
 	graphicsPipelineState_.Reset();
+	linePipelineState_.Reset();
 	rootSignature_.Reset();
 
 	// 深度ステンシル
@@ -448,7 +449,7 @@ void DirectXCommon::InitializeDevice() {
 	if (SUCCEEDED(device_->QueryInterface(IID_PPV_ARGS(&infoQueue)))) {
 		infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_CORRUPTION, true);
 		infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, true);
-		infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, true);
+		infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, false);
 		D3D12_MESSAGE_ID denyIds[] = { D3D12_MESSAGE_ID_RESOURCE_BARRIER_MISMATCHING_COMMAND_LIST_TYPE };
 		D3D12_MESSAGE_SEVERITY severities[] = { D3D12_MESSAGE_SEVERITY_INFO };
 		D3D12_INFO_QUEUE_FILTER filter{};
@@ -734,3 +735,55 @@ HWND DirectXCommon::GetHwnd() const { return window_->GetHwnd(); }
 ID3D12DescriptorHeap* DirectXCommon::GetSRVHeap() const { return descriptorManager_.GetSRVHeap(); }
 ID3D12DescriptorHeap* DirectXCommon::GetRTVHeap() const { return descriptorManager_.GetRTVHeap(); }
 ID3D12DescriptorHeap* DirectXCommon::GetDSVHeap() const { return descriptorManager_.GetDSVHeap(); }
+
+void DirectXCommon::InitializeLinePipeline()
+{
+	// --- InputLayout (InitializePipeline()と同一) ---
+	D3D12_INPUT_ELEMENT_DESC inputElements[3]{};
+	inputElements[0] = { "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
+	inputElements[1] = { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
+	inputElements[2] = { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
+	D3D12_INPUT_LAYOUT_DESC inputLayout{ inputElements, _countof(inputElements) };
+
+	// --- シェーダは Object3D 用をそのまま使い回す ---
+	auto vs = CompileShader(L"EGGEngine/Shader/Object3D.VS.hlsl", L"vs_6_0");
+	auto ps = CompileShader(L"EGGEngine/Shader/Object3D.PS.hlsl", L"ps_6_0");
+
+	D3D12_BLEND_DESC blendDesc{};
+	auto& rt = blendDesc.RenderTarget[0];
+	rt.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+	rt.BlendEnable = TRUE;
+	rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
+	rt.DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
+	rt.BlendOp = D3D12_BLEND_OP_ADD;
+	rt.SrcBlendAlpha = D3D12_BLEND_ONE;
+	rt.DestBlendAlpha = D3D12_BLEND_ZERO;
+	rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+
+	D3D12_RASTERIZER_DESC rasterDesc{};
+	rasterDesc.CullMode = D3D12_CULL_MODE_NONE; // ラインにカリングは無意味なのでNONEに
+	rasterDesc.FillMode = D3D12_FILL_MODE_SOLID;
+
+	D3D12_DEPTH_STENCIL_DESC dsDesc{};
+	dsDesc.DepthEnable = true;
+	dsDesc.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;     // 深度を書き込まない(他の描画のZに影響させない)
+	dsDesc.DepthFunc = D3D12_COMPARISON_FUNC_ALWAYS;         // 常に手前判定にする(深度テストを実質無視)
+
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
+	psoDesc.pRootSignature = rootSignature_.Get(); // ルートシグネチャは共用
+	psoDesc.InputLayout = inputLayout;
+	psoDesc.VS = { vs->GetBufferPointer(), vs->GetBufferSize() };
+	psoDesc.PS = { ps->GetBufferPointer(), ps->GetBufferSize() };
+	psoDesc.BlendState = blendDesc;
+	psoDesc.RasterizerState = rasterDesc;
+	psoDesc.NumRenderTargets = 1;
+	psoDesc.RTVFormats[0] = rtvFormat_;
+	psoDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_LINE; // ← ここがTRIANGLEとの唯一の違い
+	psoDesc.SampleDesc.Count = 1;
+	psoDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
+	psoDesc.DepthStencilState = dsDesc;
+	psoDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
+
+	HRESULT hr = device_->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&linePipelineState_));
+	assert(SUCCEEDED(hr));
+}

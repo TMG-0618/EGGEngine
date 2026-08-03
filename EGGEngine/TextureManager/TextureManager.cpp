@@ -99,4 +99,11 @@ namespace EGGEngine {
 		return true;
 	}
 
+	// TextureManager.cpp に追加
+	ID3D12Resource* TextureManager::GetResource(uint32_t handle) const {
+		assert(handle < kNumDescriptors);
+		assert(textures_[handle].inUse);
+		return textures_[handle].resource.Get();
+	}
+
 } // namespace EGGEngine

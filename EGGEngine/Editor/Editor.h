@@ -46,6 +46,7 @@ class RenderTexture;
 
 		void Finalize();
 
+		ImGuiManager* GetImGuiManager() const { return imgui_; }
 	private:
 		Editor() = default;
 

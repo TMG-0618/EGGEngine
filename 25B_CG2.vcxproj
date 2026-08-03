@@ -96,6 +96,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   <ItemGroup>
     <ClCompile Include="CG2ExamScene.cpp" />
     <ClCompile Include="EGGEngine\AxisIndicator\AxisIndicator.cpp" />
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.cpp" />
+    <ClCompile Include="EGGEngine\FightCharacter\FightCharacter.cpp" />
+    <ClCompile Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.cpp" />
     <ClCompile Include="EGGEngine\Light\Light.cpp" />
     <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp" />
     <ClCompile Include="EGGEngine\Sphere\Sphere.cpp" />
@@ -173,6 +176,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="PlayerBullet.cpp" />
     <ClCompile Include="RailCameraController.cpp" />
     <ClCompile Include="Skydome.cpp" />
+    <ClCompile Include="TRDemoPlayer.cpp" />
     <ClCompile Include="TRScene.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -210,6 +214,11 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\AxisIndicator\AxisIndicator.h" />
     <ClInclude Include="EGGEngine\Camera\CameraIncludeFile.h" />
     <ClInclude Include="EGGEngine\Collision\Shape.h" />
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.h" />
+    <ClInclude Include="EGGEngine\FightCharacter\FightCharacter.h" />
+    <ClInclude Include="EGGEngine\FightCharacter\FightCharacterHitboxWorld.h" />
+    <ClInclude Include="EGGEngine\FightCharacter\NumpadDirection.h" />
+    <ClInclude Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.h" />
     <ClInclude Include="EGGEngine\Light\Light.h" />
     <ClInclude Include="EGGEngine\Math\MathIncludeFile.h" />
     <ClInclude Include="EGGEngine\Math\Matrix\MatrixIncludeFile.h" />
@@ -280,6 +289,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="RailCameraController.h" />
     <ClInclude Include="SceneId.h" />
     <ClInclude Include="Skydome.h" />
+    <ClInclude Include="TRDemoPlayer.h" />
     <ClInclude Include="TRScene.h" />
   </ItemGroup>
   <ItemGroup>

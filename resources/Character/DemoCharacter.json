@@ -1,0 +1,1566 @@
+{
+    "ActionCount": 15,
+    "Actions": [
+        {
+            "Active": 1,
+            "AttackBoxes": [],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 0.0,
+                        "W": 0.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "BodyParts": [
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 40.0,
+                                "W": 120.0,
+                                "X": -60.0,
+                                "Y": -100.0
+                            }
+                        }
+                    ],
+                    "Name": "Head",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 95.0,
+                                "W": 120.0,
+                                "X": -60.0,
+                                "Y": -60.0
+                            }
+                        }
+                    ],
+                    "Name": "Torso",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 65.0,
+                                "W": 120.0,
+                                "X": -60.0,
+                                "Y": 35.0
+                            }
+                        }
+                    ],
+                    "Name": "Legs",
+                    "StartFrame": 0
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "Neutral",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 0,
+            "Stance": 0,
+            "Startup": 1
+        },
+        {
+            "Active": 3,
+            "AttackBoxes": [
+                {
+                    "EndFrame": 7,
+                    "Keyframes": [
+                        {
+                            "Frame": 5,
+                            "Rect": {
+                                "H": 50.0,
+                                "W": 50.0,
+                                "X": 74.6650390625,
+                                "Y": -64.03205871582031
+                            }
+                        }
+                    ],
+                    "StartFrame": 5
+                }
+            ],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 0.0,
+                        "W": 0.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "BodyParts": [
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 40.0,
+                                "W": 120.0,
+                                "X": -60.0,
+                                "Y": -100.0
+                            }
+                        }
+                    ],
+                    "Name": "Head",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 95.0,
+                                "W": 120.0,
+                                "X": -60.0,
+                                "Y": -60.0
+                            }
+                        }
+                    ],
+                    "Name": "Torso",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 65.0,
+                                "W": 120.0,
+                                "X": -60.0,
+                                "Y": 35.0
+                            }
+                        }
+                    ],
+                    "Name": "Legs",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 293,
+                    "Keyframes": [
+                        {
+                            "Frame": 8,
+                            "Rect": {
+                                "H": 57.35289764404297,
+                                "W": 100.28168487548828,
+                                "X": 49.85915756225586,
+                                "Y": -67.67643737792969
+                            }
+                        }
+                    ],
+                    "Name": "NewPart",
+                    "StartFrame": 5
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "A",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 12,
+            "Stance": 0,
+            "Startup": 5
+        },
+        {
+            "Active": 5,
+            "AttackBoxes": [
+                {
+                    "EndFrame": 11,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 50.0,
+                                "W": 50.0,
+                                "X": 0.0,
+                                "Y": 0.0
+                            }
+                        },
+                        {
+                            "Frame": 5,
+                            "Rect": {
+                                "H": 50.0,
+                                "W": 62.328765869140625,
+                                "X": 64.83561706542969,
+                                "Y": 22.0
+                            }
+                        },
+                        {
+                            "Frame": 7,
+                            "Rect": {
+                                "H": 50.0,
+                                "W": 62.328765869140625,
+                                "X": 64.83561706542969,
+                                "Y": 22.0
+                            }
+                        }
+                    ],
+                    "StartFrame": 7
+                },
+                {
+                    "EndFrame": 11,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 50.0,
+                                "W": 50.0,
+                                "X": 0.0,
+                                "Y": 0.0
+                            }
+                        },
+                        {
+                            "Frame": 4,
+                            "Rect": {
+                                "H": 50.0,
+                                "W": 50.0,
+                                "X": 0.0,
+                                "Y": 0.0
+                            }
+                        },
+                        {
+                            "Frame": 5,
+                            "Rect": {
+                                "H": 31.86808204650879,
+                                "W": 45.65217590332031,
+                                "X": 102.17391204833984,
+                                "Y": 57.06599044799805
+                            }
+                        },
+                        {
+                            "Frame": 6,
+                            "Rect": {
+                                "H": 31.86808204650879,
+                                "W": 45.65217590332031,
+                                "X": 102.17391204833984,
+                                "Y": 57.06599044799805
+                            }
+                        },
+                        {
+                            "Frame": 7,
+                            "Rect": {
+                                "H": 31.86808204650879,
+                                "W": 45.65217590332031,
+                                "X": 102.17391204833984,
+                                "Y": 57.06599044799805
+                            }
+                        },
+                        {
+                            "Frame": 8,
+                            "Rect": {
+                                "H": 31.86808204650879,
+                                "W": 45.65217590332031,
+                                "X": 102.17391204833984,
+                                "Y": 57.06599044799805
+                            }
+                        },
+                        {
+                            "Frame": 9,
+                            "Rect": {
+                                "H": 31.86808204650879,
+                                "W": 45.65217590332031,
+                                "X": 102.17391204833984,
+                                "Y": 57.06599044799805
+                            }
+                        },
+                        {
+                            "Frame": 10,
+                            "Rect": {
+                                "H": 31.86808204650879,
+                                "W": 45.65217590332031,
+                                "X": 102.17391204833984,
+                                "Y": 57.06599044799805
+                            }
+                        },
+                        {
+                            "Frame": 11,
+                            "Rect": {
+                                "H": 31.86808204650879,
+                                "W": 45.65217590332031,
+                                "X": 102.17391204833984,
+                                "Y": 57.06599044799805
+                            }
+                        },
+                        {
+                            "Frame": 12,
+                            "Rect": {
+                                "H": 31.86808204650879,
+                                "W": 45.65217590332031,
+                                "X": 102.17391204833984,
+                                "Y": 57.06599044799805
+                            }
+                        }
+                    ],
+                    "StartFrame": 7
+                }
+            ],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 0.0,
+                        "W": 0.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "BodyParts": [
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 40.0,
+                                "W": 120.0,
+                                "X": -60.0,
+                                "Y": -100.0
+                            }
+                        }
+                    ],
+                    "Name": "Head",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 95.0,
+                                "W": 120.0,
+                                "X": -60.0,
+                                "Y": -60.0
+                            }
+                        }
+                    ],
+                    "Name": "Torso",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 65.0,
+                                "W": 120.0,
+                                "X": -60.0,
+                                "Y": 35.0
+                            }
+                        }
+                    ],
+                    "Name": "Legs",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 18,
+                    "Keyframes": [
+                        {
+                            "Frame": 3,
+                            "Rect": {
+                                "H": 53.769554138183594,
+                                "W": 61.44910430908203,
+                                "X": 57.275508880615234,
+                                "Y": 20.115222930908203
+                            }
+                        },
+                        {
+                            "Frame": 4,
+                            "Rect": {
+                                "H": 53.769554138183594,
+                                "W": 61.44910430908203,
+                                "X": 57.275508880615234,
+                                "Y": 20.115222930908203
+                            }
+                        },
+                        {
+                            "Frame": 5,
+                            "Rect": {
+                                "H": 53.769554138183594,
+                                "W": 61.44910430908203,
+                                "X": 57.275508880615234,
+                                "Y": 20.115222930908203
+                            }
+                        },
+                        {
+                            "Frame": 6,
+                            "Rect": {
+                                "H": 53.769554138183594,
+                                "W": 61.44910430908203,
+                                "X": 57.275508880615234,
+                                "Y": 20.115222930908203
+                            }
+                        },
+                        {
+                            "Frame": 7,
+                            "Rect": {
+                                "H": 53.769554138183594,
+                                "W": 61.44910430908203,
+                                "X": 57.275508880615234,
+                                "Y": 20.115222930908203
+                            }
+                        },
+                        {
+                            "Frame": 8,
+                            "Rect": {
+                                "H": 53.769554138183594,
+                                "W": 61.44910430908203,
+                                "X": 57.275508880615234,
+                                "Y": 20.115222930908203
+                            }
+                        },
+                        {
+                            "Frame": 9,
+                            "Rect": {
+                                "H": 53.769554138183594,
+                                "W": 61.44910430908203,
+                                "X": 57.275508880615234,
+                                "Y": 20.115222930908203
+                            }
+                        },
+                        {
+                            "Frame": 10,
+                            "Rect": {
+                                "H": 53.769554138183594,
+                                "W": 61.44910430908203,
+                                "X": 57.275508880615234,
+                                "Y": 20.115222930908203
+                            }
+                        },
+                        {
+                            "Frame": 14,
+                            "Rect": {
+                                "H": 53.769554138183594,
+                                "W": 61.44910430908203,
+                                "X": 57.275508880615234,
+                                "Y": 20.115222930908203
+                            }
+                        }
+                    ],
+                    "Name": "NewPart",
+                    "StartFrame": 7
+                },
+                {
+                    "EndFrame": 18,
+                    "Keyframes": [
+                        {
+                            "Frame": 7,
+                            "Rect": {
+                                "H": 50.57143020629883,
+                                "W": 56.393798828125,
+                                "X": 95.80294799804688,
+                                "Y": 40.71436309814453
+                            }
+                        }
+                    ],
+                    "Name": "NewPart",
+                    "StartFrame": 7
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "B",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 18,
+            "Stance": 0,
+            "Startup": 7
+        },
+        {
+            "Active": 3,
+            "AttackBoxes": [],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 0.0,
+                        "W": 0.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "BodyParts": [
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 40.0,
+                                "W": 120.0,
+                                "X": -60.0,
+                                "Y": -100.0
+                            }
+                        }
+                    ],
+                    "Name": "Head",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 95.0,
+                                "W": 120.0,
+                                "X": -60.0,
+                                "Y": -60.0
+                            }
+                        }
+                    ],
+                    "Name": "Torso",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 65.0,
+                                "W": 120.0,
+                                "X": -60.0,
+                                "Y": 35.0
+                            }
+                        }
+                    ],
+                    "Name": "Legs",
+                    "StartFrame": 0
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "C",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 9,
+            "Stance": 0,
+            "Startup": 3
+        },
+        {
+            "Active": 3,
+            "AttackBoxes": [],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 0.0,
+                        "W": 0.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "BodyParts": [
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 40.0,
+                                "W": 120.0,
+                                "X": -60.0,
+                                "Y": -100.0
+                            }
+                        }
+                    ],
+                    "Name": "Head",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 95.0,
+                                "W": 120.0,
+                                "X": -60.0,
+                                "Y": -60.0
+                            }
+                        }
+                    ],
+                    "Name": "Torso",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 65.0,
+                                "W": 120.0,
+                                "X": -60.0,
+                                "Y": 35.0
+                            }
+                        }
+                    ],
+                    "Name": "Legs",
+                    "StartFrame": 0
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "D",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 9,
+            "Stance": 0,
+            "Startup": 3
+        },
+        {
+            "Active": 1,
+            "AttackBoxes": [],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 0.0,
+                        "W": 0.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "BodyParts": [
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 30.0,
+                                "W": 138.0,
+                                "X": -69.0,
+                                "Y": -71.25
+                            }
+                        }
+                    ],
+                    "Name": "Head",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 82.5,
+                                "W": 138.0,
+                                "X": -69.0,
+                                "Y": -41.25
+                            }
+                        }
+                    ],
+                    "Name": "Torso",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 56.25,
+                                "W": 138.0,
+                                "X": -69.0,
+                                "Y": 41.25
+                            }
+                        }
+                    ],
+                    "Name": "Legs",
+                    "StartFrame": 0
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "Neutral",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 0,
+            "Stance": 1,
+            "Startup": 1
+        },
+        {
+            "Active": 3,
+            "AttackBoxes": [],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 0.0,
+                        "W": 0.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "BodyParts": [
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 30.0,
+                                "W": 138.0,
+                                "X": -69.0,
+                                "Y": -71.25
+                            }
+                        }
+                    ],
+                    "Name": "Head",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 82.5,
+                                "W": 138.0,
+                                "X": -69.0,
+                                "Y": -41.25
+                            }
+                        }
+                    ],
+                    "Name": "Torso",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 56.25,
+                                "W": 138.0,
+                                "X": -69.0,
+                                "Y": 41.25
+                            }
+                        }
+                    ],
+                    "Name": "Legs",
+                    "StartFrame": 0
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "2A",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 9,
+            "Stance": 1,
+            "Startup": 3
+        },
+        {
+            "Active": 3,
+            "AttackBoxes": [],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 0.0,
+                        "W": 0.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "BodyParts": [
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 30.0,
+                                "W": 138.0,
+                                "X": -69.0,
+                                "Y": -71.25
+                            }
+                        }
+                    ],
+                    "Name": "Head",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 82.5,
+                                "W": 138.0,
+                                "X": -69.0,
+                                "Y": -41.25
+                            }
+                        }
+                    ],
+                    "Name": "Torso",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 56.25,
+                                "W": 138.0,
+                                "X": -69.0,
+                                "Y": 41.25
+                            }
+                        }
+                    ],
+                    "Name": "Legs",
+                    "StartFrame": 0
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "2B",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 9,
+            "Stance": 1,
+            "Startup": 3
+        },
+        {
+            "Active": 3,
+            "AttackBoxes": [],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 0.0,
+                        "W": 0.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "BodyParts": [
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 30.0,
+                                "W": 138.0,
+                                "X": -69.0,
+                                "Y": -71.25
+                            }
+                        }
+                    ],
+                    "Name": "Head",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 82.5,
+                                "W": 138.0,
+                                "X": -69.0,
+                                "Y": -41.25
+                            }
+                        }
+                    ],
+                    "Name": "Torso",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 56.25,
+                                "W": 138.0,
+                                "X": -69.0,
+                                "Y": 41.25
+                            }
+                        }
+                    ],
+                    "Name": "Legs",
+                    "StartFrame": 0
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "2C",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 9,
+            "Stance": 1,
+            "Startup": 3
+        },
+        {
+            "Active": 3,
+            "AttackBoxes": [],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 0.0,
+                        "W": 0.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "BodyParts": [
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 30.0,
+                                "W": 138.0,
+                                "X": -69.0,
+                                "Y": -71.25
+                            }
+                        }
+                    ],
+                    "Name": "Head",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 82.5,
+                                "W": 138.0,
+                                "X": -69.0,
+                                "Y": -41.25
+                            }
+                        }
+                    ],
+                    "Name": "Torso",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 56.25,
+                                "W": 138.0,
+                                "X": -69.0,
+                                "Y": 41.25
+                            }
+                        }
+                    ],
+                    "Name": "Legs",
+                    "StartFrame": 0
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "2D",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 9,
+            "Stance": 1,
+            "Startup": 3
+        },
+        {
+            "Active": 1,
+            "AttackBoxes": [],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 0.0,
+                        "W": 0.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "BodyParts": [
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 34.0,
+                                "W": 132.0,
+                                "X": -66.0,
+                                "Y": -80.75
+                            }
+                        }
+                    ],
+                    "Name": "Head",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 93.5,
+                                "W": 132.0,
+                                "X": -66.0,
+                                "Y": -46.75
+                            }
+                        }
+                    ],
+                    "Name": "Torso",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 63.75,
+                                "W": 132.0,
+                                "X": -66.0,
+                                "Y": 46.75
+                            }
+                        }
+                    ],
+                    "Name": "Legs",
+                    "StartFrame": 0
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "Neutral",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 0,
+            "Stance": 2,
+            "Startup": 1
+        },
+        {
+            "Active": 3,
+            "AttackBoxes": [],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 0.0,
+                        "W": 0.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "BodyParts": [
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 34.0,
+                                "W": 132.0,
+                                "X": -66.0,
+                                "Y": -80.75
+                            }
+                        }
+                    ],
+                    "Name": "Head",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 93.5,
+                                "W": 132.0,
+                                "X": -66.0,
+                                "Y": -46.75
+                            }
+                        }
+                    ],
+                    "Name": "Torso",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 63.75,
+                                "W": 132.0,
+                                "X": -66.0,
+                                "Y": 46.75
+                            }
+                        }
+                    ],
+                    "Name": "Legs",
+                    "StartFrame": 0
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "JA",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 9,
+            "Stance": 2,
+            "Startup": 3
+        },
+        {
+            "Active": 3,
+            "AttackBoxes": [],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 0.0,
+                        "W": 0.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "BodyParts": [
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 34.0,
+                                "W": 132.0,
+                                "X": -66.0,
+                                "Y": -80.75
+                            }
+                        }
+                    ],
+                    "Name": "Head",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 93.5,
+                                "W": 132.0,
+                                "X": -66.0,
+                                "Y": -46.75
+                            }
+                        }
+                    ],
+                    "Name": "Torso",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 63.75,
+                                "W": 132.0,
+                                "X": -66.0,
+                                "Y": 46.75
+                            }
+                        }
+                    ],
+                    "Name": "Legs",
+                    "StartFrame": 0
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "JB",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 9,
+            "Stance": 2,
+            "Startup": 3
+        },
+        {
+            "Active": 3,
+            "AttackBoxes": [],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 0.0,
+                        "W": 0.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "BodyParts": [
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 34.0,
+                                "W": 132.0,
+                                "X": -66.0,
+                                "Y": -80.75
+                            }
+                        }
+                    ],
+                    "Name": "Head",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 93.5,
+                                "W": 132.0,
+                                "X": -66.0,
+                                "Y": -46.75
+                            }
+                        }
+                    ],
+                    "Name": "Torso",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 63.75,
+                                "W": 132.0,
+                                "X": -66.0,
+                                "Y": 46.75
+                            }
+                        }
+                    ],
+                    "Name": "Legs",
+                    "StartFrame": 0
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "JC",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 9,
+            "Stance": 2,
+            "Startup": 3
+        },
+        {
+            "Active": 3,
+            "AttackBoxes": [],
+            "Body": [
+                {
+                    "Frame": 0,
+                    "Rect": {
+                        "H": 0.0,
+                        "W": 0.0,
+                        "X": 0.0,
+                        "Y": 0.0
+                    }
+                }
+            ],
+            "BodyParts": [
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 34.0,
+                                "W": 132.0,
+                                "X": -66.0,
+                                "Y": -80.75
+                            }
+                        }
+                    ],
+                    "Name": "Head",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 93.5,
+                                "W": 132.0,
+                                "X": -66.0,
+                                "Y": -46.75
+                            }
+                        }
+                    ],
+                    "Name": "Torso",
+                    "StartFrame": 0
+                },
+                {
+                    "EndFrame": 999,
+                    "Keyframes": [
+                        {
+                            "Frame": 0,
+                            "Rect": {
+                                "H": 63.75,
+                                "W": 132.0,
+                                "X": -66.0,
+                                "Y": 46.75
+                            }
+                        }
+                    ],
+                    "Name": "Legs",
+                    "StartFrame": 0
+                }
+            ],
+            "ButtonMask": 0,
+            "Damage": 0,
+            "HurtBoxes": [],
+            "IsDefaultButton": true,
+            "Name": "JD",
+            "Pattern": 0,
+            "Projectile": {
+                "Box": {
+                    "H": 50.0,
+                    "W": 50.0,
+                    "X": 0.0,
+                    "Y": 0.0
+                },
+                "Enabled": false,
+                "HitCount": 1,
+                "Speed": 10.0,
+                "Strength": 1
+            },
+            "Recovery": 9,
+            "Stance": 2,
+            "Startup": 3
+        }
+    ],
+    "ReferenceImageHeight": 200.0,
+    "ReferenceImageOffsetX": 0.0,
+    "ReferenceImageOffsetY": 0.0,
+    "ReferenceImagePath": "resources/CharacterImages/demoPlayer.png",
+    "ReferenceImageWidth": 200.0
+}
