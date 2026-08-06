@@ -67,9 +67,9 @@ void Renderer::EndFrame()
 
 void Renderer::Composite()
 {
-#ifndef _DEBUG
+//#ifndef _DEBUG
     DrawSceneTexture();
-#endif
+//#endif
 }
 
 void Renderer::DrawSceneTexture()

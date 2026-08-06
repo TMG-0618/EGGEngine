@@ -1,10 +1,12 @@
 #include "CG3Scene.h"
+#include<numbers>
+
 using namespace EGGEngine;
 
 CG3Scene::~CG3Scene() {
 
 	delete camera_;
-	delete sphere_;
+	delete modelPlane;
 	delete debugCamera_;
 	delete light_;
 }
@@ -18,10 +20,10 @@ void CG3Scene::Initialize() {
 	debugCamera_ = new DebugCamera();
 	debugCamera_->Initialize();
 
-	sphere_ = new Sphere();
-	sphere_->Initialize();
+	modelPlane = Model::CreateFromOBJ("plane.obj");
 
-	sphereWorldTransform_.Initialize();
+	planeWorldTransform_.Initialize();
+	planeWorldTransform_.rotate_ = { 0.0f, std::numbers::pi_v<float>, 0.0f };
 
 	light_ = new Light();
 	light_->Initialize();
@@ -52,12 +54,12 @@ void CG3Scene::Update() {
 
 #endif
 
-	sphereWorldTransform_.TransferMatrix();
+	planeWorldTransform_.TransferMatrix();
 }
 
 void CG3Scene::Draw() {
 
-	sphere_->Draw(sphereWorldTransform_,1.0f,Vector4(1.0f,1.0f,1.0f,1.0f), *camera_, *light_);
+	modelPlane->Draw(planeWorldTransform_, *camera_, *light_);
 
 }
 
@@ -65,12 +67,29 @@ void CG3Scene::DrawImGui() {
 
 #ifdef USE_IMGUI
 
-	ImGui::Begin("sphere");
+	ImGui::Begin("plane");
 
-	ImGui::SliderFloat3("position", &sphereWorldTransform_.translate_.x, -10.0f, 10.0f);
-	ImGui::SliderFloat3("rotate", &sphereWorldTransform_.rotate_.x, -10.0f, 10.0f);
-	ImGui::SliderFloat3("scale", &sphereWorldTransform_.scale_.x, -10.0f, 10.0f);
+	ImGui::SliderFloat3("position", &planeWorldTransform_.translate_.x, -10.0f, 10.0f);
+	ImGui::SliderFloat3("rotate", &planeWorldTransform_.rotate_.x, -10.0f, 10.0f);
+	ImGui::SliderFloat3("scale", &planeWorldTransform_.scale_.x, -10.0f, 10.0f);
 
+
+	ImGui::ColorEdit4("color", &planeColor_.x);
+
+	modelPlane->SetColor(planeColor_);
+
+
+	ImGui::End();
+
+	ImGui::Begin("light");
+
+	ImGui::SliderFloat3("direction", &lightDirection_.x, -10.0f, 10.0f);
+	ImGui::SliderFloat("intensity", &lightIntensity_, 0.0f, 10.0f);
+	ImGui::ColorEdit4("color", &lightColor_.x);
+
+	light_->SetColor(lightColor_);
+	light_->SetDirection(lightDirection_);
+	light_->SetIntensity(lightIntensity_);
 
 	ImGui::End();
 

@@ -52,4 +52,7 @@ namespace EGGEngine {
 	RenderTexture& GetRenderTexture();
 
 	Editor& GetEditor();
+
+	void ToggleEditorVisible();
+	bool IsEditorVisible();
 };

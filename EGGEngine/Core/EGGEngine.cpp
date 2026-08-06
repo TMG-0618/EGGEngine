@@ -28,6 +28,18 @@ static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception) {
 	return EXCEPTION_EXECUTE_HANDLER;
 }
 
+static bool editorVisible_ = true; 
+
+void EGGEngine::ToggleEditorVisible()
+{
+	editorVisible_ = !editorVisible_;
+}
+
+bool EGGEngine::IsEditorVisible()
+{
+	return editorVisible_;
+}
+
 // ============================================================
 void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) {
 	CoInitializeEx(0, COINIT_MULTITHREADED);
@@ -95,6 +107,13 @@ bool EGGEngine::Update()
 		window->ResetResized();
 	}
 
+#ifdef _DEBUG
+	if (Input::GetInstance()->IsKeyTriggered(DIK_F12))
+	{
+		ToggleEditorVisible();
+	}
+#endif
+
 	return false;
 }
 
@@ -110,11 +129,16 @@ void EGGEngine::Run()
 
 #ifdef _DEBUG
 
-	Editor::GetInstance()->Begin();
-
-	SceneManager::GetInstance()->DrawImGui();
-
-	Editor::GetInstance()->End();
+	if (editorVisible_) // ← 追加：フラグがtrueの時だけEditor経由で描画
+	{
+		Editor::GetInstance()->Begin();
+		SceneManager::GetInstance()->DrawImGui();
+		Editor::GetInstance()->End();
+	} else
+	{
+		// Editorを介さず、Releaseと同じ経路でフルスクリーン描画する
+		Renderer::GetInstance()->Composite();
+	}
 
 #else
 
@@ -137,6 +161,7 @@ void EGGEngine::Finalize() {
 	WindowApp::GetInstance()->Finalize();
 	CoUninitialize();
 }
+
 
 EGGEngine::ImGuiManager& EGGEngine::GetImGuiManager() { return *ImGuiManager::GetInstance(); }
 EGGEngine::RenderTexture& EGGEngine::GetRenderTexture() { return Renderer::GetInstance()->GetSceneTexture(); }
