@@ -33,6 +33,11 @@ PixelShaderOutput main(VertexShaderOutput input)
 
     float4 textureColor = gTexture.Sample(gSampler, transformedUV.xy);
 
+    if (textureColor.a == 0.0)
+    {
+        discard;
+    }
+    
     PixelShaderOutput output;
 
     if (gMaterial.enableLighting != 0)
@@ -73,6 +78,11 @@ PixelShaderOutput main(VertexShaderOutput input)
     else
     {
         output.color = gMaterial.color * textureColor;
+    }
+    
+    if (output.color.a == 0.0)
+    {
+        discard;
     }
 
     return output;
