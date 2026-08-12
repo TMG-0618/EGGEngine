@@ -25,9 +25,9 @@ private:
 	Vector3 lightDirection_ = { 0.0f, -1.0f, 0.0f };
 
     //plane
-    EGGEngine::Model* modelPlane = nullptr;
-    EGGEngine::WorldTransform planeWorldTransform_;
-	Vector4 planeColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
+    EGGEngine::Model* model_ = nullptr;
+    EGGEngine::WorldTransform modelWorldTransform_;
+	Vector4 modelColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
 
 
 

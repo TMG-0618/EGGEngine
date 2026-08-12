@@ -6,7 +6,7 @@ using namespace EGGEngine;
 CG3Scene::~CG3Scene() {
 
 	delete camera_;
-	delete modelPlane;
+	delete model_;
 	delete debugCamera_;
 	delete light_;
 }
@@ -20,10 +20,10 @@ void CG3Scene::Initialize() {
 	debugCamera_ = new DebugCamera();
 	debugCamera_->Initialize();
 
-	modelPlane = Model::CreateFromOBJ("plane.obj");
+	model_ = Model::CreateFromOBJ("fence.obj");
 
-	planeWorldTransform_.Initialize();
-	planeWorldTransform_.rotate_ = { 0.0f, std::numbers::pi_v<float>, 0.0f };
+	modelWorldTransform_.Initialize();
+	modelWorldTransform_.rotate_ = { 0.0f, std::numbers::pi_v<float>, 0.0f };
 
 	light_ = new Light();
 	light_->Initialize();
@@ -54,12 +54,12 @@ void CG3Scene::Update() {
 
 #endif
 
-	planeWorldTransform_.TransferMatrix();
+	modelWorldTransform_.TransferMatrix();
 }
 
 void CG3Scene::Draw() {
 
-	modelPlane->Draw(planeWorldTransform_, *camera_, *light_);
+	model_->Draw(modelWorldTransform_, *camera_, *light_);
 
 }
 
@@ -69,14 +69,14 @@ void CG3Scene::DrawImGui() {
 
 	ImGui::Begin("plane");
 
-	ImGui::SliderFloat3("position", &planeWorldTransform_.translate_.x, -10.0f, 10.0f);
-	ImGui::SliderFloat3("rotate", &planeWorldTransform_.rotate_.x, -10.0f, 10.0f);
-	ImGui::SliderFloat3("scale", &planeWorldTransform_.scale_.x, -10.0f, 10.0f);
+	ImGui::SliderFloat3("position", &modelWorldTransform_.translate_.x, -10.0f, 10.0f);
+	ImGui::SliderFloat3("rotate", &modelWorldTransform_.rotate_.x, -10.0f, 10.0f);
+	ImGui::SliderFloat3("scale", &modelWorldTransform_.scale_.x, -10.0f, 10.0f);
 
 
-	ImGui::ColorEdit4("color", &planeColor_.x);
+	ImGui::ColorEdit4("color", &modelColor_.x);
 
-	modelPlane->SetColor(planeColor_);
+	model_->SetColor(modelColor_);
 
 
 	ImGui::End();
