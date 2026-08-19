@@ -27,6 +27,7 @@ private:
     //plane
     EGGEngine::Model* model_ = nullptr;
     EGGEngine::WorldTransform modelWorldTransform_;
+	EGGEngine::Model::BlendMode modelBlendMode_ = EGGEngine::Model::BlendMode::kNormal;
 	Vector4 modelColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
 
 
