@@ -94,6 +94,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="AL3Exam2.cpp" />
     <ClCompile Include="CG2ExamScene.cpp" />
     <ClCompile Include="EGGEngine\AxisIndicator\AxisIndicator.cpp" />
     <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.cpp" />
@@ -210,6 +211,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="AL3Exam2.h" />
     <ClInclude Include="CG2ExamScene.h" />
     <ClInclude Include="EGGEngine\AxisIndicator\AxisIndicator.h" />
     <ClInclude Include="EGGEngine\Camera\CameraIncludeFile.h" />

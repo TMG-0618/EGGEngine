@@ -6,6 +6,7 @@
 #include "CG3Scene.h"
 #include "TRScene.h"
 #include"CG2ExamScene.h"
+#include"AL3Exam2.h"
 // --------------------------------------------
 
 using namespace EGGEngine;
@@ -69,6 +70,7 @@ using namespace EGGEngine;
 
         case SceneID::TR:   return std::make_unique<TRScene>();
         case SceneID::CG2Exam:   return std::make_unique<CG2ExamScene>();
+        case SceneID::AL3Exam2:   return std::make_unique<AL3Exam2>();
 
         default:
             return nullptr;

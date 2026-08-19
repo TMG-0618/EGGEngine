@@ -178,6 +178,9 @@
     <Filter Include="EGGEngine\HitBoxDebugRenderer">
       <UniqueIdentifier>{239ccab9-be3a-4a88-b71d-c8cdef28caad}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Game\Scene\AL3Exam2">
+      <UniqueIdentifier>{d5f3e8c5-a625-4dbe-b5b5-210a5467fe86}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -370,6 +373,7 @@
     <ClCompile Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.cpp">
       <Filter>EGGEngine\HitBoxDebugRenderer</Filter>
     </ClCompile>
+    <ClCompile Include="AL3Exam2.cpp" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="EGGEngine\Shader\Object3d.PS.hlsl">
@@ -633,6 +637,7 @@
     <ClInclude Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.h">
       <Filter>EGGEngine\HitBoxDebugRenderer</Filter>
     </ClInclude>
+    <ClInclude Include="AL3Exam2.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imgui\LICENSE.txt">
