@@ -20,7 +20,7 @@ void CG3Scene::Initialize() {
 	debugCamera_ = new DebugCamera();
 	debugCamera_->Initialize();
 
-	model_ = Model::CreateFromOBJ("fence.obj");
+	model_ = Model::CreateFromOBJ("plane.obj");
 
 	modelWorldTransform_.Initialize();
 	modelWorldTransform_.rotate_ = { 0.0f, std::numbers::pi_v<float>, 0.0f };
@@ -59,7 +59,6 @@ void CG3Scene::Update() {
 
 void CG3Scene::Draw() {
 
-	model_->SetBlendMode(modelBlendMode_);
 
 	model_->Draw(modelWorldTransform_, *camera_, *light_);
 
