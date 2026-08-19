@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <string>
 #include <vector>
 #include <map>
@@ -22,6 +23,9 @@
 ///   Model::PreDraw();
 ///   model->Draw(worldTransform, camera, light);
 ///   Model::PostDraw();
+///
+/// 【ブレンドモード】
+///   model->SetBlendMode(Model::BlendMode::kAdd); // 加算合成など
 /// </summary>
 namespace EGGEngine {
 
@@ -30,6 +34,21 @@ namespace EGGEngine {
 
 	class Model {
 	public:
+		/// <summary>
+		/// ブレンドモード。DirectXCommon の既定パイプライン(RootSignature/InputLayout/シェーダ)を
+		/// そのまま使い、BlendState だけ差し替えたPSOをモデル側で保持する。
+		/// </summary>
+		enum class BlendMode {
+			kNormal = 0, // 通常αブレンド。Src * SrcA + Dest * (1 - SrcA)
+			kNone,       // ブレンドなし。	Src * 1 + Dest * 0
+			kAdd,        // 加算。			Src * SrcA + Dest * 1
+			kSubtract,   // 減算。			Dest * 1 - Src * SrcA
+			kMultiply,   // 乗算。			Src * 0 + Dest * Src
+			kScreen,     // スクリーン。	Src * (1 - Dest) + Dest * 1
+
+			kCount,
+		};
+
 		// -----------------------------------------------
 		// 静的ファクトリメソッド
 		// -----------------------------------------------
@@ -49,7 +68,7 @@ namespace EGGEngine {
 
 		/// <summary>
 		/// EGGEngine::Finalize() の直前に呼ぶ。
-		/// static メンバリソース (dummyTexture) をデバイス破棄前に解放する。
+		/// static メンバリソース (dummyTexture, ブレンド用PSO) をデバイス破棄前に解放する。
 		/// </summary>
 		static void StaticFinalize();
 
@@ -67,7 +86,7 @@ namespace EGGEngine {
 		// -----------------------------------------------
 
 		/// <summary>OBJファイルを読み込み、GPUリソースを生成する (CreateFromOBJ の内部実装)</summary>
-		void CreateObject(const std::string& filename,const std::string& directoryPath);
+		void CreateObject(const std::string& filename, const std::string& directoryPath);
 
 		/// <summary>
 		/// モデルを描画する。
@@ -100,6 +119,10 @@ namespace EGGEngine {
 		D3D12_GPU_DESCRIPTOR_HANDLE GetTextureSrvHandle() const { return textureSrvHandleGPU_; }
 		void SetColor(const Vector4& color);
 
+		/// <summary>ブレンドモードを設定する (デフォルトは kNormal)</summary>
+		void SetBlendMode(BlendMode mode) { blendMode_ = mode; }
+		BlendMode GetBlendMode() const { return blendMode_; }
+
 		void SetUVTransform(
 			const Vector2& scale,
 			float rotate,
@@ -112,6 +135,9 @@ namespace EGGEngine {
 			LoadMaterialTemplateFile(const std::string& directoryPath, const std::string& filename);
 
 		static void InitializeDummyTexture();
+
+		/// <summary>BlendMode::kCount 種類のPSOを初回だけまとめて生成する</summary>
+		static void InitializeBlendPipelines();
 
 		ModelData modelData_;
 
@@ -136,6 +162,12 @@ namespace EGGEngine {
 		static D3D12_GPU_DESCRIPTOR_HANDLE dummyTextureSrvHandleGPU_;
 		static Microsoft::WRL::ComPtr<ID3D12Resource>  dummyTextureResource_;
 		static bool dummyTextureInitialized_;
+
+		// ブレンドモード別PSO (全Modelインスタンスで共有、初回Draw()時に生成)
+		static bool blendPipelinesInitialized_;
+		static std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, static_cast<size_t>(BlendMode::kCount)> blendPipelineStates_;
+
+		BlendMode blendMode_ = BlendMode::kNormal;
 
 		Vector2 uvTranslate_ = { 0.0f,0.0f };
 		Vector2 uvScale_ = { 1.0f,1.0f };

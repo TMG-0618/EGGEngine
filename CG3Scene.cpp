@@ -59,6 +59,8 @@ void CG3Scene::Update() {
 
 void CG3Scene::Draw() {
 
+	model_->SetBlendMode(modelBlendMode_);
+
 	model_->Draw(modelWorldTransform_, *camera_, *light_);
 
 }
@@ -77,6 +79,10 @@ void CG3Scene::DrawImGui() {
 	ImGui::ColorEdit4("color", &modelColor_.x);
 
 	model_->SetColor(modelColor_);
+
+
+	ImGui::Combo("blend mode", reinterpret_cast<int*>(&modelBlendMode_), "Normal\0None\0Add\0Subtract\0Multiply\0Screen\0");
+
 
 
 	ImGui::End();

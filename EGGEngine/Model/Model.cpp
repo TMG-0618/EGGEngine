@@ -13,6 +13,9 @@ namespace EGGEngine {
 	Microsoft::WRL::ComPtr<ID3D12Resource> Model::dummyTextureResource_;
 	bool Model::dummyTextureInitialized_ = false;
 
+	bool Model::blendPipelinesInitialized_ = false;
+	std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, static_cast<size_t>(Model::BlendMode::kCount)> Model::blendPipelineStates_;
+
 	Model::~Model() {
 		// Map済みリソースを Unmap してから解放する
 		// (Unmap なしで解放するとリークチェッカーが反応する場合がある)
@@ -53,6 +56,11 @@ namespace EGGEngine {
 		dummyTextureResource_.Reset();
 		dummyTextureSrvHandleGPU_ = {};
 		dummyTextureInitialized_ = false;
+
+		for (auto& pso : blendPipelineStates_) {
+			pso.Reset();
+		}
+		blendPipelinesInitialized_ = false;
 	}
 
 	// ============================================================
@@ -117,11 +125,127 @@ namespace EGGEngine {
 	}
 
 	// ============================================================
+	// InitializeBlendPipelines
+	// DirectXCommon の既定パイプラインと RootSignature/InputLayout/シェーダは同じで
+	// BlendState だけ差し替えた PSO を BlendMode::kCount 種類ぶん作る。
+	// ============================================================
+	void Model::InitializeBlendPipelines()
+	{
+		auto* dx = DirectXCommon::GetInstance();
+		auto  device = dx->GetDevice();
+
+		// --- InputLayout (DirectXCommon::InitializePipeline() と同一) ---
+		D3D12_INPUT_ELEMENT_DESC inputElements[3]{};
+		inputElements[0] = { "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
+		inputElements[1] = { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
+		inputElements[2] = { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
+		D3D12_INPUT_LAYOUT_DESC inputLayout{ inputElements, _countof(inputElements) };
+
+		// --- シェーダ (DirectXCommonが使っているものと同じファイルを再コンパイル) ---
+		auto vs = dx->CompileShader(L"EGGEngine/Shader/Object3D.VS.hlsl", L"vs_6_0");
+		auto ps = dx->CompileShader(L"EGGEngine/Shader/Object3D.PS.hlsl", L"ps_6_0");
+
+		D3D12_RASTERIZER_DESC rasterDesc{};
+		rasterDesc.CullMode = D3D12_CULL_MODE_BACK;
+		rasterDesc.FillMode = D3D12_FILL_MODE_SOLID;
+
+		D3D12_DEPTH_STENCIL_DESC dsDesc{};
+		dsDesc.DepthEnable = true;
+		dsDesc.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+		dsDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
+
+		D3D12_GRAPHICS_PIPELINE_STATE_DESC baseDesc{};
+		baseDesc.pRootSignature = dx->GetRootSignature().Get();
+		baseDesc.InputLayout = inputLayout;
+		baseDesc.VS = { vs->GetBufferPointer(), vs->GetBufferSize() };
+		baseDesc.PS = { ps->GetBufferPointer(), ps->GetBufferSize() };
+		baseDesc.RasterizerState = rasterDesc;
+		baseDesc.NumRenderTargets = 1;
+		baseDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB; // DirectXCommon::rtvFormat_ と同じ
+		baseDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+		baseDesc.SampleDesc.Count = 1;
+		baseDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
+		baseDesc.DepthStencilState = dsDesc;
+		baseDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
+
+		for (size_t i = 0; i < static_cast<size_t>(BlendMode::kCount); ++i) {
+			D3D12_GRAPHICS_PIPELINE_STATE_DESC desc = baseDesc;
+			auto& rt = desc.BlendState.RenderTarget[0];
+			rt.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+
+			switch (static_cast<BlendMode>(i)) {
+			case BlendMode::kNone:
+				rt.BlendEnable = FALSE;
+				break;
+			case BlendMode::kNormal:
+				rt.BlendEnable = TRUE;
+				rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
+				rt.DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
+				rt.BlendOp = D3D12_BLEND_OP_ADD;
+				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
+				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
+				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				break;
+			case BlendMode::kAdd:
+				rt.BlendEnable = TRUE;
+				rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
+				rt.DestBlend = D3D12_BLEND_ONE;
+				rt.BlendOp = D3D12_BLEND_OP_ADD;
+				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
+				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
+				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				break;
+			case BlendMode::kSubtract:
+				rt.BlendEnable = TRUE;
+				rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
+				rt.DestBlend = D3D12_BLEND_ONE;
+				rt.BlendOp = D3D12_BLEND_OP_REV_SUBTRACT; // Dest*1 - Src*SrcA
+				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
+				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
+				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				break;
+			case BlendMode::kMultiply:
+				rt.BlendEnable = TRUE;
+				rt.SrcBlend = D3D12_BLEND_ZERO;
+				rt.DestBlend = D3D12_BLEND_SRC_COLOR; // Dest * Src
+				rt.BlendOp = D3D12_BLEND_OP_ADD;
+				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
+				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
+				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				break;
+			case BlendMode::kScreen:
+				rt.BlendEnable = TRUE;
+				rt.SrcBlend = D3D12_BLEND_INV_DEST_COLOR;
+				rt.DestBlend = D3D12_BLEND_ONE;
+				rt.BlendOp = D3D12_BLEND_OP_ADD;
+				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
+				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
+				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				break;
+			default:
+				break;
+			}
+
+			HRESULT hr = device->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&blendPipelineStates_[i]));
+			assert(SUCCEEDED(hr));
+		}
+	}
+
+	// ============================================================
 	// Draw
 	// ============================================================
 	void Model::Draw(const WorldTransform& worldTransform, const Camera& camera, const Light& light) {
 
-		auto cmd = DirectXCommon::GetInstance()->GetCommandList();
+		if (!blendPipelinesInitialized_) {
+			InitializeBlendPipelines();
+			blendPipelinesInitialized_ = true;
+		}
+
+		auto* dx = DirectXCommon::GetInstance();
+		auto  cmd = dx->GetCommandList();
+
+		// ブレンドモード別のPSOに切り替える (RootSignatureは共通なので変更不要)
+		cmd->SetPipelineState(blendPipelineStates_[static_cast<size_t>(blendMode_)].Get());
 
 		// 定数バッファをセット
 		// World / ViewProjection はそれぞれ WorldTransform / Camera が専用に持つバッファを直接バインドする。
@@ -130,7 +254,7 @@ namespace EGGEngine {
 		cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootConstantBufferView(1, worldTransform.GetConstBuffer()->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootDescriptorTable(2, textureSrvHandleGPU_);
-		cmd->SetGraphicsRootConstantBufferView(3,light.GetConstBuffer()->GetGPUVirtualAddress());
+		cmd->SetGraphicsRootConstantBufferView(3, light.GetConstBuffer()->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootConstantBufferView(4, camera.GetConstBuffer()->GetGPUVirtualAddress());
 
 		// メッシュ毎に描画
@@ -138,6 +262,10 @@ namespace EGGEngine {
 			cmd->IASetVertexBuffers(0, 1, &vertexBufferViews_[i]);
 			cmd->DrawInstanced(UINT(modelData_.meshes[i].vertices.size()), 1, 0, 0);
 		}
+
+		// 他のクラス (Sprite/Triangle/Sphere/Tetrahedron等) はPSOを自分で切り替えない前提で
+		// 動いているので、既定のPSOに戻しておく
+		cmd->SetPipelineState(dx->GetPipelineState().Get());
 	}
 
 	// ============================================================
@@ -149,6 +277,11 @@ namespace EGGEngine {
 		const Light& light,
 		float halfExtent)
 	{
+		if (!blendPipelinesInitialized_) {
+			InitializeBlendPipelines();
+			blendPipelinesInitialized_ = true;
+		}
+
 		// --- 定数バッファが未生成なら作る (CreateObject() なしで使えるよう) ---
 		// WVP用バッファの遅延生成は不要になった (World/ViewProjectionはWorldTransform/Camera側が保持)
 		if (!materialResource_) {
@@ -228,7 +361,11 @@ namespace EGGEngine {
 		}
 
 		// --- 描画 ---
-		auto  cmd = DirectXCommon::GetInstance()->GetCommandList();
+		auto* dx = DirectXCommon::GetInstance();
+		auto  cmd = dx->GetCommandList();
+
+		// ブレンドモード別のPSOに切り替える (RootSignatureは共通なので変更不要)
+		cmd->SetPipelineState(blendPipelineStates_[static_cast<size_t>(blendMode_)].Get());
 
 		D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle =
 			TextureManager::GetInstance()->GetGPUSRVHandle(textureHandle);
@@ -236,11 +373,14 @@ namespace EGGEngine {
 		cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootConstantBufferView(1, worldTransform.GetConstBuffer()->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootDescriptorTable(2, gpuHandle);
-		cmd->SetGraphicsRootConstantBufferView(3,light.GetConstBuffer()->GetGPUVirtualAddress());
+		cmd->SetGraphicsRootConstantBufferView(3, light.GetConstBuffer()->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootConstantBufferView(4, camera.GetConstBuffer()->GetGPUVirtualAddress());
 
 		cmd->IASetVertexBuffers(0, 1, &cubeVertexBufferView_);
 		cmd->DrawInstanced(36, 1, 0, 0);
+
+		// 既定のPSOに戻す
+		cmd->SetPipelineState(dx->GetPipelineState().Get());
 	}
 
 	ModelData Model::LoadObjFile(const std::string& directoryPath, const std::string& filename) {
