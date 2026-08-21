@@ -34,5 +34,4 @@ namespace EGGEngine {
             matWorld_ = Matrix4x4::Multiply(matWorld_, parent_->matWorld_);
         }
     }
-
 }

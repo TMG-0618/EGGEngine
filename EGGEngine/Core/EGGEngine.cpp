@@ -74,10 +74,21 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 #endif
 	);
 
+	TileMap::GetInstance()->Initialize(64, 256, 1.0f);
+
+	uint32_t rengaTexture = TextureManager::GetInstance()->Load("resources/renga.png");
+
+	TileMap::GetInstance()->RegisterTileType(0, rengaTexture);
+
+	TileMap::GetInstance()->Load(
+		"resources/TileMap.json");
+
 	// Editor
 	Editor::GetInstance()->Initialize(
 		ImGuiManager::GetInstance(),
-		Renderer::GetInstance()->GetSceneTexture());
+		Renderer::GetInstance()->GetSceneTexture(),
+		TileMap::GetInstance()
+	);
 }
 
 bool EGGEngine::Update()
@@ -89,6 +100,10 @@ bool EGGEngine::Update()
 
 	Input::GetInstance()->Update();
 	AxisIndicator::GetInstance()->Update();
+
+#ifdef _DEBUG
+	Editor::GetInstance()->Update();
+#endif
 
 	auto* window = WindowApp::GetInstance();
 
@@ -156,6 +171,7 @@ void EGGEngine::Finalize() {
 #endif
 	ImGuiManager::GetInstance()->Finalize();  // DirectXCommon::Finalize() より前
 	Renderer::GetInstance()->Finalize();
+	TileMap::GetInstance()->Finalize();
 	Model::StaticFinalize();
 	DirectXCommon::GetInstance()->Finalize();
 	WindowApp::GetInstance()->Finalize();

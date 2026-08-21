@@ -181,6 +181,9 @@
     <Filter Include="Game\Scene\AL3Exam2">
       <UniqueIdentifier>{d5f3e8c5-a625-4dbe-b5b5-210a5467fe86}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\TileMap">
+      <UniqueIdentifier>{db87028b-3296-4368-8da5-c4caddbb0fbc}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -374,6 +377,15 @@
       <Filter>EGGEngine\HitBoxDebugRenderer</Filter>
     </ClCompile>
     <ClCompile Include="AL3Exam2.cpp">
+      <Filter>Game\Scene\AL3Exam2</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\TileMap\TileMap.cpp">
+      <Filter>EGGEngine\TileMap</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\TileMapEditorWindow.cpp">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="AL3Exam2Player.cpp">
       <Filter>Game\Scene\AL3Exam2</Filter>
     </ClCompile>
   </ItemGroup>
@@ -640,6 +652,15 @@
       <Filter>EGGEngine\HitBoxDebugRenderer</Filter>
     </ClInclude>
     <ClInclude Include="AL3Exam2.h">
+      <Filter>Game\Scene\AL3Exam2</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\TileMap\TileMap.h">
+      <Filter>EGGEngine\TileMap</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\TileMapEditorWindow.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="AL3Exam2Player.h">
       <Filter>Game\Scene\AL3Exam2</Filter>
     </ClInclude>
   </ItemGroup>

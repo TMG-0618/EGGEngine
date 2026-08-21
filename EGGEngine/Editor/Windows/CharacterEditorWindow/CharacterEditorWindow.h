@@ -21,6 +21,8 @@ namespace EGGEngine
 	class CharacterEditorWindow : public EditorWindow
 	{
 	public:
+		void Update() override;
+
 		void Draw() override;
 
 		// CharacterEditorWindow.h に追加

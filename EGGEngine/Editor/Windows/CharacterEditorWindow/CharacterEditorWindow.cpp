@@ -14,6 +14,11 @@ using json = nlohmann::json;
 
 namespace EGGEngine
 {
+	void CharacterEditorWindow::Update()
+	{
+		//現状追加無し
+	}
+
 	void CharacterEditorWindow::Draw()
 	{
 		ImGui::Begin("格ゲーキャラメーカー");

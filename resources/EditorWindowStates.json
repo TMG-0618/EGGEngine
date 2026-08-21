@@ -14,10 +14,12 @@
         },
         "5": {
             "Game View": true,
+            "Tile Map": false,
             "格ゲーキャラメーカー": false
         },
         "6": {
             "Game View": true,
+            "Tile Map": true,
             "格ゲーキャラメーカー": false
         }
     }

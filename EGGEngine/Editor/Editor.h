@@ -18,6 +18,8 @@ class GameViewWindow;
 #endif
 class ImGuiManager;
 class RenderTexture;
+class TileMap;
+class Camera;
 
 	class Editor
 	{
@@ -32,14 +34,19 @@ class RenderTexture;
 
 		void Initialize(
 			ImGuiManager* imgui,
-			RenderTexture& renderTexture);
+			RenderTexture& renderTexture,
+			TileMap* tileMap);
 
 		void Begin();
 		void End();
 		void Draw();
+		void Update();
 #ifdef _DEBUG
 		bool IsGameViewActive() const;
+
+		void SetGameViewCamera(Camera* camera);
 #endif
+
 		void OnRenderTextureResized();
 
 		void OnSceneChanged(SceneID newScene);
@@ -47,6 +54,12 @@ class RenderTexture;
 		void Finalize();
 
 		ImGuiManager* GetImGuiManager() const { return imgui_; }
+
+#ifdef _DEBUG
+		void SetCameraControlEnabled(bool enabled);
+		bool IsCameraControlEnabled() const;
+#endif
+
 	private:
 		Editor() = default;
 
@@ -72,11 +85,17 @@ class RenderTexture;
 		ImTextureID gameTextureID_ = 0;
 #endif
 
+		TileMap* tileMap_ = nullptr;
+
 		std::unordered_map<SceneID, std::unordered_map<std::string, bool>> sceneWindowStates_;
 
 		SceneID currentScene_ = SceneID::None; // 直前に記録したシーン
 		bool hasCurrentScene_ = false;
 
 		static constexpr const char* kSaveFilePath = "resources/EditorWindowStates.json";
+
+#ifdef _DEBUG
+		bool cameraControlEnabled_ = true;
+#endif
 	};
 }

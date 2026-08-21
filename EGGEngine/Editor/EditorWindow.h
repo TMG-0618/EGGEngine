@@ -7,6 +7,7 @@ namespace EGGEngine {
     public:
         virtual ~EditorWindow() = default;
 
+        virtual void Update() {}
         virtual void Draw() = 0;
 
         virtual const char* GetName() const = 0;

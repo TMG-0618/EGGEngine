@@ -18,8 +18,8 @@ namespace EGGEngine {
         if (!Editor::GetInstance()->IsGameViewActive())
             return; // Game Viewにマウスが乗っていない/フォーカスされてない時は動かさない
 
-        if (ImGui::GetIO().WantCaptureMouse && !Editor::GetInstance()->IsGameViewActive())
-            return; // 念のため二重チェック
+        if (!Editor::GetInstance()->IsCameraControlEnabled())
+            return;
 #endif
 
         if (Input::GetInstance()->IsMouseButtonDown(Input::MouseButton::Left)) {

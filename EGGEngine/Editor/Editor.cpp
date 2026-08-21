@@ -2,8 +2,10 @@
 #include "EditorWindow.h"
 #include "EGGEngine/Editor/Windows/GameViewWindow.h"
 #include "EGGEngine/Editor/Windows/CharacterEditorWindow/CharacterEditorWindow.h"
+#include "TileMapEditorWindow.h"
 #include"EGGEngine/ImGuiManager/ImGuiManager.h"
 #include"EGGEngine/RenderTexture/RenderTexture.h"
+#include"EGGEngine/TileMap/TileMap.h"
 #include <externals/nlohmann/json.hpp>
 #include <fstream>
 #include <filesystem>
@@ -24,27 +26,40 @@ namespace EGGEngine
 
     void Editor::Initialize(
         ImGuiManager* imgui,
-        RenderTexture& renderTexture)
+        RenderTexture& renderTexture,
+        TileMap* tileMap)
     {
         imgui_ = imgui;
         renderTexture_ = &renderTexture;
+        tileMap_ = tileMap;
 
 #ifdef _DEBUG
-        auto gameView = std::make_unique<GameViewWindow>();
+
+        auto gameView =
+            std::make_unique<GameViewWindow>();
 
         gameViewWindow_ = gameView.get();
 
         RegisterGameTexture();
 
         windows_.push_back(std::move(gameView));
-        windows_.push_back(std::make_unique<CharacterEditorWindow>());
-#endif
-        for (auto& window : windows_)
-        {
-            if (std::string(window->GetName()) != "Game View")
-                window->SetOpen(false);
-        }
 
+        windows_.push_back(
+            std::make_unique<CharacterEditorWindow>());
+
+        auto tileMapWindow =
+            std::make_unique<TileMapEditorWindow>();
+
+        tileMapWindow->SetTileMap(tileMap_);
+        tileMapWindow->SetGameViewWindow(
+            gameViewWindow_);
+
+        windows_.push_back(
+            std::move(tileMapWindow));
+
+#endif
+
+        // 保存されている状態を復元
         LoadWindowStatesFromFile();
     }
 
@@ -54,6 +69,26 @@ namespace EGGEngine
         SaveCurrentSceneWindowStates(); // 今開いているシーンの状態も保存対象に含める
         SaveWindowStatesToFile();
 #endif
+    }
+
+    void Editor::Update()
+    {
+        for (auto& window : windows_)
+        {
+            if (window->IsOpen())
+            {
+                window->Update();
+            }
+        }
+
+        if (tileMap_ &&
+            tileMap_->IsDirty())
+        {
+            tileMap_->Save(
+                "resources/TileMap.json");
+
+            tileMap_->ClearDirty();
+        }
     }
 
     void Editor::Draw()
@@ -250,5 +285,31 @@ namespace EGGEngine
             sceneWindowStates_[sceneId] = windowMap;
         }
     }
+
+#ifdef _DEBUG
+
+    void Editor::SetGameViewCamera(Camera* camera)
+    {
+        if (gameViewWindow_)
+        {
+            gameViewWindow_->SetCamera(camera);
+        }
+    }
+
+#endif
+
+#ifdef _DEBUG
+
+    void Editor::SetCameraControlEnabled(bool enabled)
+    {
+        cameraControlEnabled_ = enabled;
+    }
+
+    bool Editor::IsCameraControlEnabled() const
+    {
+        return cameraControlEnabled_;
+    }
+
+#endif
 
 }

@@ -95,8 +95,10 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="AL3Exam2.cpp" />
+    <ClCompile Include="AL3Exam2Player.cpp" />
     <ClCompile Include="CG2ExamScene.cpp" />
     <ClCompile Include="EGGEngine\AxisIndicator\AxisIndicator.cpp" />
+    <ClCompile Include="EGGEngine\Editor\TileMapEditorWindow.cpp" />
     <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.cpp" />
     <ClCompile Include="EGGEngine\FightCharacter\FightCharacter.cpp" />
     <ClCompile Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.cpp" />
@@ -104,6 +106,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp" />
     <ClCompile Include="EGGEngine\Sphere\Sphere.cpp" />
     <ClCompile Include="EGGEngine\TextureManager\TextureManager.cpp" />
+    <ClCompile Include="EGGEngine\TileMap\TileMap.cpp" />
     <ClCompile Include="Enemy.cpp" />
     <ClCompile Include="EnemyBullet.cpp" />
     <ClCompile Include="Ground.cpp" />
@@ -212,10 +215,12 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AL3Exam2.h" />
+    <ClInclude Include="AL3Exam2Player.h" />
     <ClInclude Include="CG2ExamScene.h" />
     <ClInclude Include="EGGEngine\AxisIndicator\AxisIndicator.h" />
     <ClInclude Include="EGGEngine\Camera\CameraIncludeFile.h" />
     <ClInclude Include="EGGEngine\Collision\Shape.h" />
+    <ClInclude Include="EGGEngine\Editor\TileMapEditorWindow.h" />
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.h" />
     <ClInclude Include="EGGEngine\FightCharacter\FightCharacter.h" />
     <ClInclude Include="EGGEngine\FightCharacter\FightCharacterHitboxWorld.h" />
@@ -227,6 +232,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Math\Vector\VectorIncludeFile.h" />
     <ClInclude Include="EGGEngine\PostEffect\PostEffect.h" />
     <ClInclude Include="EGGEngine\Sphere\Sphere.h" />
+    <ClInclude Include="EGGEngine\TileMap\TileMap.h" />
     <ClInclude Include="Enemy.h" />
     <ClInclude Include="EnemyBullet.h" />
     <ClInclude Include="Ground.h" />

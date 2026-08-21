@@ -19,6 +19,7 @@
 #include "EGGEngine/ImGuiManager/ImGuiManager.h"
 #include "EGGEngine/Editor/Editor.h"
 #include "EGGEngine/Editor/EditorWindow.h"
+#include "EGGEngine/Editor/TileMapEditorWindow.h"
 #include "EGGEngine/RenderTexture/RenderTexture.h"
 #include "EGGEngine/Editor/Windows/GameViewWindow.h"
 #include"EGGEngine/Renderer/Renderer.h"
@@ -26,6 +27,7 @@
 #include"EGGEngine/SceneManager/IScene.h"
 #include"EGGEngine/Sphere/Sphere.h"
 #include"EGGEngine/PostEffect/PostEffect.h"
+#include"EGGEngine/TileMap/TileMap.h"
 
 namespace EGGEngine {
 
