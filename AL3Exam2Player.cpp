@@ -4,6 +4,7 @@
 #include "EGGEngine/Model/Model.h"
 #include "EGGEngine/TileMap/TileMap.h"
 #include "EGGEngine/Input/Input.h"
+#include"EGGEngine/TextureManager/TextureManager.h"
 #include <cmath>
 #include <algorithm>
 
@@ -14,7 +15,13 @@
 using namespace EGGEngine;
 
 AL3Exam2Player::AL3Exam2Player() = default;
-AL3Exam2Player::~AL3Exam2Player() = default;
+AL3Exam2Player::~AL3Exam2Player() {
+
+	delete spriteDashCountText_;
+	delete spriteDashCount1_;
+	delete spriteDashCount2_;
+
+}
 
 // ============================================================
 // Initialize
@@ -28,6 +35,11 @@ void AL3Exam2Player::Initialize(TileMap* tileMap, uint32_t textureHandle, const 
     // Draw(worldTransform, camera, textureHandle, light, halfExtent) の
     // オーバーロードで、指定サイズの立方体として描画される。
     model_.reset(Model::CreateFromOBJ("AL3Exam2Player.obj"));
+
+    spriteDashCountText_ = Sprite::Create(TextureManager::GetInstance()->Load("resources/DashCountText.png"), { 0.0f,0.0f });
+	spriteDashCount1_ = Sprite::Create(TextureManager::GetInstance()->Load("resources/DashCount.png"), { 0.0f,128.0f });
+	spriteDashCount2_ = Sprite::Create(TextureManager::GetInstance()->Load("resources/DashCount.png"), { 128.0f,128.0f });
+
 
     worldTransform_.Initialize();
     worldTransform_.scale_ = { 1.0f, 1.0f, 1.0f }; // サイズは Draw() の halfExtent (halfSize_.x) だけで決まる
@@ -599,6 +611,17 @@ void AL3Exam2Player::Draw(const Camera& camera, const Light& light)
     if (!model_) {
         return;
     }
+
+    spriteDashCountText_->Draw();
+	if (dashCount_ >= 1)
+	{
+		spriteDashCount1_->Draw();
+	}
+
+	if (dashCount_ >= 2)
+	{
+		spriteDashCount2_->Draw();
+	}
 
     model_->Draw(worldTransform_, camera, light);
 }

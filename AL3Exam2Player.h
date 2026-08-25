@@ -6,6 +6,7 @@
 #include "EGGEngine/Math/Vector/Vector2/Vector2.h"
 #include "EGGEngine/Math/Vector/Vector3/Vector3.h"
 #include "EGGEngine/WorldTransform/WorldTransform.h"
+#include"EGGEngine/Sprite/Sprite.h"
 
 namespace EGGEngine {
     class Camera;
@@ -100,6 +101,10 @@ private:
     EGGEngine::TileMap* tileMap_ = nullptr;
     std::unique_ptr<EGGEngine::Model> model_;
     EGGEngine::WorldTransform worldTransform_;
+
+    EGGEngine::Sprite* spriteDashCountText_ = nullptr;
+    EGGEngine::Sprite* spriteDashCount1_ = nullptr;
+    EGGEngine::Sprite* spriteDashCount2_ = nullptr;
 
     uint32_t textureHandle_ = 0;
 
