@@ -1,6 +1,8 @@
 #pragma once
 #include <memory>
 #include <cstdint>
+#include <vector>
+#include <utility>
 #include "EGGEngine/Math/Vector/Vector2/Vector2.h"
 #include "EGGEngine/Math/Vector/Vector3/Vector3.h"
 #include "EGGEngine/WorldTransform/WorldTransform.h"
@@ -58,13 +60,17 @@ public:
     /// <summary>接地しているか (重力で下方向の移動がブロックされた状態)</summary>
     bool IsGrounded() const { return isGrounded_; }
 
-    /// <summary>ジャンプの有効/無効 (デフォルト有効)</summary>
-    void SetJumpEnabled(bool enabled) { jumpEnabled_ = enabled; }
-
-    /// <summary>ジャンプ初速 (上向きが正の値)</summary>
-    void SetJumpSpeed(float jumpSpeed) { jumpSpeed_ = jumpSpeed; }
-
 	Vector3 GetWorldPosition() const { return worldTransform_.translate_; }
+
+    void StartDash(const Vector2& direction);
+
+    void UpdateDash();
+
+    Vector2 GetInputDirection() const;
+
+    void UpdateRotationAnimation(
+        const Vector2& movement,
+        bool isDashing);
 
 private:
     /// <summary>速度ぶんタイルとの当たり判定を取りながら移動する (X軸→Y軸を別々に解決)</summary>
@@ -83,6 +89,14 @@ private:
     /// <summary>指定ワールド座標にプレイヤーを置いたとき、当たり判定タイルと重なるか</summary>
     bool IsCollidingAt(const Vector3& position) const;
 
+    // ダッシュオーブ取得判定
+    void CheckDashRecoveryPickup();
+
+    // 着地したときに取得済みダッシュオーブを復活
+    void RestoreDashRecoveryObjects();
+
+private:
+
     EGGEngine::TileMap* tileMap_ = nullptr;
     std::unique_ptr<EGGEngine::Model> model_;
     EGGEngine::WorldTransform worldTransform_;
@@ -92,9 +106,70 @@ private:
     Vector2 halfSize_ = { 0.4f, 0.4f }; // タイルサイズ1.0を想定した当たり判定の半径
     float moveSpeed_ = 0.1f;            // 1フレームあたりの水平移動量
 
-    // --- 重力・ジャンプ ---
-    float velocityY_ = 0.0f;   // 現在の縦方向速度 (下向きが負)
-    bool isGrounded_ = false;  // 接地しているか
-    bool jumpEnabled_ = true;
-    float jumpSpeed_ = 1.25f;  // ジャンプ初速 (上向きが正)
+    // --- 重力 ---
+    float velocityY_ = 0.0f;
+
+    // 接地しているか
+    bool isGrounded_ = false;
+
+    // --- ダッシュ ---
+    static constexpr int kMaxDashCount = 2;
+
+    // 残りダッシュ回数
+    int dashCount_ = kMaxDashCount;
+
+    // ダッシュ中か
+    bool isDashing_ = false;
+
+    // ダッシュ速度
+    Vector2 dashVelocity_ = { 0.0f, 0.0f };
+
+    // ダッシュ初速
+    float dashSpeed_ = 0.6f;
+
+    // ダッシュの減速率
+    float dashDeceleration_ = 0.03f;
+
+    // ダッシュが終了する速度
+    float dashEndSpeed_ = 0.01f;
+
+    // ========================================
+    // ダッシュオーブ
+    // ========================================
+
+    // 取得して消したダッシュオーブのタイル座標
+    std::vector<std::pair<int, int>> collectedDashRecoveryObjects_;
+
+    bool hasDashRecovery_ = false;
+
+    // ==============================
+    // 回転アニメーション
+    // ==============================
+
+    // 現在のZ回転角
+    float rotationZ_ = 0.0f;
+
+    // 現在の回転速度
+    float rotationSpeed_ = 0.0f;
+
+    // 通常移動時の回転速度
+    float moveRotationSpeed_ = 0.08f;
+
+    // ダッシュによる追加回転速度
+    float dashRotationSpeed_ = 0.50f;
+
+    // 回転速度が止まるまでの減衰
+    float rotationDamping_ = 0.90f;
+
+    // 回転角を0へ戻す速度
+    float rotationReturnSpeed_ = 0.05f;
+
+    // ダッシュ終了時の硬直
+    bool isDashRecovery_ = false;
+    int dashRecoveryFrame_ = 0;
+
+    // 何フレーム止めるか
+    int dashRecoveryDuration_ = 6;
+
+    float dashRotationAcceleration_ = 0.8f;
 };

@@ -74,14 +74,32 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 #endif
 	);
 
-	TileMap::GetInstance()->Initialize(64, 256, 1.0f);
+	TileMap::GetInstance()->Initialize(256, 256, 1.0f);
 
-	uint32_t rengaTexture = TextureManager::GetInstance()->Load("resources/renga.png");
+	uint32_t cyberTexture = TextureManager::GetInstance()->Load("resources/tileCyber.png");
 
-	TileMap::GetInstance()->RegisterTileType(0, rengaTexture);
+	TileMap::GetInstance()->RegisterTileType(0, cyberTexture);
+
+	auto goalModel =
+		std::unique_ptr<Model>(
+			Model::CreateFromOBJ("goalFlag.obj"));
+
+	TileMap::GetInstance()->RegisterObjectType(
+		TileMap::ObjectType::Goal,
+		"Goal",
+		std::move(goalModel));
+
+	auto dashRecover = std::unique_ptr<Model>(
+		Model::CreateFromOBJ("dashRecover.obj"));
+
+	TileMap::GetInstance()->RegisterObjectType(
+		TileMap::ObjectType::DashRecovery,
+		"DashRecovery",
+		std::move(dashRecover));
 
 	TileMap::GetInstance()->Load(
 		"resources/TileMap.json");
+
 
 	// Editor
 	Editor::GetInstance()->Initialize(

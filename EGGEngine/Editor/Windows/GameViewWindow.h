@@ -72,6 +72,12 @@ namespace EGGEngine
             float z,
             Vector3& outWorldPosition) const;
 
+
+
+        bool GetVisibleWorldRect(
+            Vector2& min,
+            Vector2& max) const;
+
     private:
 
         ImTextureID textureID_{};

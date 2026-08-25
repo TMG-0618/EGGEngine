@@ -3,7 +3,7 @@
 using namespace EGGEngine;
 
 AL3Exam2::~AL3Exam2() {
-	delete model_;
+	delete skydomeModel_;
 }
 
 void AL3Exam2::Initialize() {
@@ -15,6 +15,7 @@ void AL3Exam2::Initialize() {
 	debugCamera_->Initialize();
 #ifdef _DEBUG
 	Editor::GetInstance()->SetGameViewCamera(camera_.get());
+	Editor::GetInstance()->SetDebugCamera(debugCamera_.get());
 #endif
 	light_ = std::make_unique<Light>();
 	light_->Initialize();
@@ -26,45 +27,88 @@ void AL3Exam2::Initialize() {
 	light_->SetIntensity(lightIntensity_);
 	light_->SetLightingMode(lightingMode_);
 
-	model_ = Model::CreateFromOBJ("plane.obj");
-
-	worldTransform_.Initialize();
-
 	tileMap_ = TileMap::GetInstance();
 	tileMap_->SetTile(0, 0, 0);
 
 	textureHandlePlayer_ = TextureManager::Load("resources/uvChecker.png"); // 好きなテクスチャで
 	player_.Initialize(tileMap_, textureHandlePlayer_, { 2.0f, 4.0f, 0.0f });
+
+	cameraFollowX_ =
+		player_.GetWorldPosition().x;
+
+	camera_->translate =
+	{
+		cameraFollowX_,
+		player_.GetWorldPosition().y,
+		-30.0f
+	};
+
+	skydomeModel_ = Model::CreateFromOBJ("skyDomeNight.obj");
+
+	skydome_ = std::make_unique<Skydome>();
+	skydome_->Initialize(skydomeModel_);
+	
 }
 
-void AL3Exam2::Update() {
-
+void AL3Exam2::Update()
+{
 	if (Input::GetInstance()->IsKeyTriggered(DIK_0)) {
 		debugCameraActive_ = !debugCameraActive_;
 	}
 
-	if (debugCameraActive_) {
-		debugCamera_->Update();
-		camera_->viewMatrix = debugCamera_->GetCamera().GetViewMatrix();
-		camera_->projectionMatrix = debugCamera_->GetCamera().GetProjectionMatrix();
-		camera_->TransferMatrix();
+	// ========================================
+	// プレイヤー更新
+	// ========================================
 
-	} else {
+	player_.Update(-4.9f / 60.0f);
+
+	// ========================================
+	// ゴール判定
+	// ========================================
+
+	if (tileMap_->IsGoal(
+		player_.GetWorldPosition()))
+	{
+		SceneManager::GetInstance()->RequestChange(
+			SceneID::AL3Exam2Clear);
+
+		return;
+	}
+
+	// ========================================
+	// カメラ更新
+	// ========================================
+
+	if (debugCameraActive_)
+	{
+		debugCamera_->Update();
+
+		camera_->viewMatrix =
+			debugCamera_->GetCamera().GetViewMatrix();
+
+		camera_->projectionMatrix =
+			debugCamera_->GetCamera().GetProjectionMatrix();
+
+		camera_->TransferMatrix();
+	} else
+	{
+		UpdateGameplayCamera();
+
 		camera_->UpdateMatrix();
 		camera_->TransferMatrix();
 	}
 
-	player_.Update(-9.8f / 60.0f);
-
-	worldTransform_.TransferMatrix();
+	skydome_->Update();
 }
 
 void AL3Exam2::Draw() {
+
+	skydome_->Draw(*camera_, *light_);
+
 	tileMap_->Draw(*camera_, *light_);
 
 	player_.Draw(*camera_, *light_);
 
-	model_->Draw(worldTransform_,*camera_, *light_); 
 }
 
 
@@ -111,3 +155,59 @@ void AL3Exam2::Finalize() {
 
 }
 
+void AL3Exam2::UpdateGameplayCamera()
+{
+	Vector3 playerPosition =
+		player_.GetWorldPosition();
+
+	Vector3 cameraPosition =
+		camera_->translate;
+
+	// ========================================
+	// プレイヤーがカメラの右側へ出た
+	// ========================================
+
+	float playerRelativeX =
+		playerPosition.x - cameraPosition.x;
+
+	float targetCameraX =
+		cameraPosition.x;
+
+	if (playerRelativeX > cameraDeadZoneRight_)
+	{
+		targetCameraX =
+			playerPosition.x - cameraDeadZoneRight_;
+	}
+
+	// ========================================
+	// プレイヤーがカメラの左側へ出た
+	// ========================================
+
+	else if (playerRelativeX < -cameraDeadZoneLeft_)
+	{
+		targetCameraX =
+			playerPosition.x + cameraDeadZoneLeft_;
+	}
+
+	// ========================================
+	// イージング
+	// ========================================
+
+	const float deltaTime = 1.0f / 60.0f;
+
+	float t =
+		1.0f -
+		std::exp(-cameraFollowSpeed_ * deltaTime);
+
+	cameraFollowX_ +=
+		(targetCameraX - cameraFollowX_) * t;
+
+	camera_->translate.x =
+		cameraFollowX_;
+
+	camera_->translate.y =
+		playerPosition.y;
+
+	camera_->translate.z =
+		-30.0f;
+}

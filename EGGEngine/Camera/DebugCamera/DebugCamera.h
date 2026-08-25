@@ -13,6 +13,8 @@ namespace EGGEngine {
         void Initialize();
         void Update();
 
+        void MovePosition(const Vector2& delta);
+
         // KamataEngine版に合わせて Camera& を返す
         const Camera& GetCamera() const { return camera_; }
 

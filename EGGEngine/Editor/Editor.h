@@ -20,6 +20,7 @@ class ImGuiManager;
 class RenderTexture;
 class TileMap;
 class Camera;
+class DebugCamera;
 
 	class Editor
 	{
@@ -45,6 +46,8 @@ class Camera;
 		bool IsGameViewActive() const;
 
 		void SetGameViewCamera(Camera* camera);
+
+		void SetDebugCamera(DebugCamera* debugCamera);
 #endif
 
 		void OnRenderTextureResized();
@@ -78,6 +81,7 @@ class Camera;
 		std::vector<std::unique_ptr<EditorWindow>> windows_;
 #ifdef _DEBUG
 		GameViewWindow* gameViewWindow_ = nullptr;
+		DebugCamera* debugCamera_ = nullptr;
 #endif
 		ImGuiManager* imgui_ = nullptr;
 		RenderTexture* renderTexture_ = nullptr;

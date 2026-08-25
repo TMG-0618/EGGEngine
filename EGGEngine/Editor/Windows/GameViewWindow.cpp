@@ -1,5 +1,6 @@
 #include "GameViewWindow.h"
-
+#include <cfloat>
+#include <algorithm>
 #ifdef USE_IMGUI
 
 #include "externals/imgui/imgui.h"
@@ -236,6 +237,121 @@ namespace EGGEngine
         return true;
     }
 
+
+    bool GameViewWindow::GetVisibleWorldRect(
+        Vector2& min,
+        Vector2& max) const
+    {
+        if (!camera_)
+        {
+            return false;
+        }
+
+        if (imageSize_.x <= 0.0f ||
+            imageSize_.y <= 0.0f)
+        {
+            return false;
+        }
+
+        // ==========================================
+        // GameViewの四隅
+        // ==========================================
+
+        const ImVec2 corners[4] =
+        {
+            // 左上
+            { 0.0f, 0.0f },
+
+            // 右上
+            { imageSize_.x, 0.0f },
+
+            // 左下
+            { 0.0f, imageSize_.y },
+
+            // 右下
+            { imageSize_.x, imageSize_.y }
+        };
+
+        // ==========================================
+        // 四隅をワールド座標へ変換
+        // ==========================================
+
+        Vector2 worldMin =
+        {
+            FLT_MAX,
+            FLT_MAX
+        };
+
+        Vector2 worldMax =
+        {
+            -FLT_MAX,
+            -FLT_MAX
+        };
+
+        for (const ImVec2& corner : corners)
+        {
+            Vector3 rayOrigin;
+            Vector3 rayDirection;
+
+            if (!ScreenToWorldRay(
+                corner,
+                rayOrigin,
+                rayDirection))
+            {
+                return false;
+            }
+
+            // ==========================================
+            // Z=0平面との交点を求める
+            // ==========================================
+
+            if (std::abs(rayDirection.z) < 0.00001f)
+            {
+                return false;
+            }
+
+            const float t =
+                (0.0f - rayOrigin.z) /
+                rayDirection.z;
+
+            if (t < 0.0f)
+            {
+                return false;
+            }
+
+            Vector3 worldPosition =
+                rayOrigin + rayDirection * t;
+
+            // ==========================================
+            // X/Yの最小・最大を更新
+            // ==========================================
+
+            worldMin.x =
+                (std::min)(
+                    worldMin.x,
+                    worldPosition.x);
+
+            worldMin.y =
+                (std::min)(
+                    worldMin.y,
+                    worldPosition.y);
+
+            worldMax.x =
+                (std::max)(
+                    worldMax.x,
+                    worldPosition.x);
+
+            worldMax.y =
+                (std::max)(
+                    worldMax.y,
+                    worldPosition.y);
+        }
+
+        min = worldMin;
+        max = worldMax;
+
+        return true;
+    }
 }
 
 

@@ -388,6 +388,18 @@
     <ClCompile Include="AL3Exam2Player.cpp">
       <Filter>Game\Scene\AL3Exam2</Filter>
     </ClCompile>
+    <ClCompile Include="AL3Exam2Title.cpp">
+      <Filter>Game\Scene\AL3Exam2</Filter>
+    </ClCompile>
+    <ClCompile Include="AL3Exam2Clear.cpp">
+      <Filter>Game\Scene\AL3Exam2</Filter>
+    </ClCompile>
+    <ClCompile Include="AL3Exam2GameData.cpp">
+      <Filter>Game\Scene\AL3Exam2</Filter>
+    </ClCompile>
+    <ClCompile Include="AL3Exam2StageSelect.cpp">
+      <Filter>Game\Scene\AL3Exam2</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="EGGEngine\Shader\Object3d.PS.hlsl">
@@ -661,6 +673,18 @@
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
     <ClInclude Include="AL3Exam2Player.h">
+      <Filter>Game\Scene\AL3Exam2</Filter>
+    </ClInclude>
+    <ClInclude Include="AL3Exam2Title.h">
+      <Filter>Game\Scene\AL3Exam2</Filter>
+    </ClInclude>
+    <ClInclude Include="AL3Exam2Clear.h">
+      <Filter>Game\Scene\AL3Exam2</Filter>
+    </ClInclude>
+    <ClInclude Include="AL3Exam2GameData.h">
+      <Filter>Game\Scene\AL3Exam2</Filter>
+    </ClInclude>
+    <ClInclude Include="AL3Exam2StageSelect.h">
       <Filter>Game\Scene\AL3Exam2</Filter>
     </ClInclude>
   </ItemGroup>

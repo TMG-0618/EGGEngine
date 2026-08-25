@@ -95,7 +95,11 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="AL3Exam2.cpp" />
+    <ClCompile Include="AL3Exam2Clear.cpp" />
+    <ClCompile Include="AL3Exam2GameData.cpp" />
     <ClCompile Include="AL3Exam2Player.cpp" />
+    <ClCompile Include="AL3Exam2StageSelect.cpp" />
+    <ClCompile Include="AL3Exam2Title.cpp" />
     <ClCompile Include="CG2ExamScene.cpp" />
     <ClCompile Include="EGGEngine\AxisIndicator\AxisIndicator.cpp" />
     <ClCompile Include="EGGEngine\Editor\TileMapEditorWindow.cpp" />
@@ -215,7 +219,11 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AL3Exam2.h" />
+    <ClInclude Include="AL3Exam2Clear.h" />
+    <ClInclude Include="AL3Exam2GameData.h" />
     <ClInclude Include="AL3Exam2Player.h" />
+    <ClInclude Include="AL3Exam2StageSelect.h" />
+    <ClInclude Include="AL3Exam2Title.h" />
     <ClInclude Include="CG2ExamScene.h" />
     <ClInclude Include="EGGEngine\AxisIndicator\AxisIndicator.h" />
     <ClInclude Include="EGGEngine\Camera\CameraIncludeFile.h" />

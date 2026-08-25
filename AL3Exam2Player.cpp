@@ -27,7 +27,7 @@ void AL3Exam2Player::Initialize(TileMap* tileMap, uint32_t textureHandle, const 
     // Model::Create() は OBJ を読まない汎用モデル。
     // Draw(worldTransform, camera, textureHandle, light, halfExtent) の
     // オーバーロードで、指定サイズの立方体として描画される。
-    model_.reset(Model::Create());
+    model_.reset(Model::CreateFromOBJ("AL3Exam2Player.obj"));
 
     worldTransform_.Initialize();
     worldTransform_.scale_ = { 1.0f, 1.0f, 1.0f }; // サイズは Draw() の halfExtent (halfSize_.x) だけで決まる
@@ -36,28 +36,118 @@ void AL3Exam2Player::Initialize(TileMap* tileMap, uint32_t textureHandle, const 
     worldTransform_.TransferMatrix();
 }
 
-// ============================================================
-// Update
-// ============================================================
 void AL3Exam2Player::Update(float gravity)
 {
-    Vector2 dir{ 0.0f, 0.0f };
-
-    // TODO: Input のキー押しっぱなし判定関数名が IsKeyDown で合っているか確認してください
     auto* input = Input::GetInstance();
-    if (input->IsKeyDown(DIK_A) || input->IsKeyDown(DIK_LEFT))  dir.x -= 1.0f;
-    if (input->IsKeyDown(DIK_D) || input->IsKeyDown(DIK_RIGHT)) dir.x += 1.0f;
 
-    // 重力を毎フレーム加算していく (下向きに落下速度が蓄積される)
-    velocityY_ += gravity;
+    // ========================================
+    // ダッシュ終了硬直中
+    // ========================================
 
-    // 接地しているときだけジャンプできる
-    if (jumpEnabled_ && isGrounded_ && input->IsKeyTriggered(DIK_SPACE)) {
-        velocityY_ = jumpSpeed_;
+    if (isDashRecovery_)
+    {
+        dashRecoveryFrame_++;
+
+        dashVelocity_ = { 0.0f, 0.0f };
+
+        velocityY_ = 0.0f;
+
+        rotationSpeed_ = 0.0f;
+
+        // ========================================
+        // 硬直中でもダッシュ可能
+        // ========================================
+
+        if (input->IsKeyTriggered(DIK_SPACE))
+        {
+            Vector2 direction = GetInputDirection();
+
+            StartDash(direction);
+
+            // ダッシュできたら硬直終了
+            if (isDashing_)
+            {
+                isDashRecovery_ = false;
+                dashRecoveryFrame_ = 0;
+            }
+        }
+
+        if (isDashRecovery_)
+        {
+            if (dashRecoveryFrame_ >= dashRecoveryDuration_)
+            {
+                isDashRecovery_ = false;
+                dashRecoveryFrame_ = 0;
+            }
+
+            worldTransform_.TransferMatrix();
+            return;
+        }
     }
 
-    Vector2 velocity{ dir.x * moveSpeed_, velocityY_ };
-    MoveWithCollision(velocity);
+    // ========================================
+    // ダッシュ入力
+    // ========================================
+
+    if (input->IsKeyTriggered(DIK_SPACE))
+    {
+        Vector2 direction = GetInputDirection();
+
+        StartDash(direction);
+    }
+
+    // ========================================
+    // ダッシュ中
+    // ========================================
+
+    if (isDashing_)
+    {
+        Vector2 dashMovement = dashVelocity_;
+
+        UpdateDash();
+
+        UpdateRotationAnimation(
+            dashMovement,
+            true);
+    } else
+    {
+        // ========================================
+        // 通常移動
+        // ========================================
+
+        Vector2 direction = GetInputDirection();
+
+        Vector2 velocity =
+        {
+            direction.x * moveSpeed_,
+            0.0f
+        };
+
+        // 重力
+        velocityY_ += gravity;
+
+        velocity.y = velocityY_;
+
+        MoveWithCollision(velocity);
+
+        Vector2 movement =
+        {
+            velocity.x,
+            0.0f
+        };
+
+        UpdateRotationAnimation(
+            movement,
+            false);
+    }
+
+    // ========================================
+    // ダッシュオーブ取得
+    // ========================================
+
+    CheckDashRecoveryPickup();
+
+    worldTransform_.TransferMatrix();
 
     worldTransform_.TransferMatrix();
 }
@@ -65,10 +155,14 @@ void AL3Exam2Player::Update(float gravity)
 void AL3Exam2Player::MoveWithCollision(
     const Vector2& velocity)
 {
-    Vector3 pos = worldTransform_.translate_;
+    Vector3 pos =
+        worldTransform_.translate_;
+
+    bool wasGrounded =
+        isGrounded_;
 
     // ========================================
-    // X方向
+    // X
     // ========================================
 
     pos.x =
@@ -78,44 +172,75 @@ void AL3Exam2Player::MoveWithCollision(
             true);
 
     // ========================================
-    // Y方向
+    // Y
     // ========================================
 
-    const float oldY = pos.y;
+    const float targetY =
+        pos.y + velocity.y;
 
-    pos.y =
+    const float resolvedY =
         ResolveAxisMove(
             pos,
             velocity.y,
             false);
 
-    // 実際に移動できた量
-    const float actualMoveY =
-        pos.y - oldY;
+    pos.y = resolvedY;
 
-    // ========================================
-    // Y方向の衝突判定
-    // ========================================
+    const bool blockedY =
+        (velocity.y != 0.0f) &&
+        (std::fabs(
+            resolvedY - targetY) > 1e-5f);
 
-    if (velocity.y < 0.0f)
+    if (blockedY)
     {
-        // 下方向へ移動しようとして、
-        // 実際の移動量が小さくなった
-        if (actualMoveY > velocity.y + 0.00001f)
+        if (velocity.y < 0.0f)
         {
+            // ====================================
+            // 床に着地
+            // ====================================
+
             isGrounded_ = true;
             velocityY_ = 0.0f;
+
+            // ダッシュ回数回復
+            dashCount_ = kMaxDashCount;
+
+            // 空中から着地した瞬間
+            if (!wasGrounded)
+            {
+                RestoreDashRecoveryObjects();
+
+                hasDashRecovery_ = false;
+            }
         } else
         {
+            // ====================================
+            // 天井
+            // ====================================
+
             isGrounded_ = false;
+
+            if (!isDashing_)
+            {
+                velocityY_ = 0.0f;
+            }
         }
-    } else if (velocity.y > 0.0f)
+    } else
     {
-        // 上方向
-        if (actualMoveY < velocity.y - 0.00001f)
+        if (velocity.y < 0.0f)
         {
-            // 天井にぶつかった
-            velocityY_ = 0.0f;
+            isGrounded_ = false;
+
+            // 地面から離れた直後は
+            // 空中ダッシュを1回だけ許可
+            if (wasGrounded)
+            {
+                if (!hasDashRecovery_)
+                {
+                    dashCount_ =
+                        (std::min)(dashCount_, 1);
+                }
+            }
         }
     }
 
@@ -127,418 +252,339 @@ float AL3Exam2Player::ResolveAxisMove(
     float delta,
     bool isXAxis) const
 {
-    if (delta == 0.0f || !tileMap_)
+    if (!tileMap_ || delta == 0.0f)
     {
         return isXAxis
-            ? currentPos.x
-            : currentPos.y;
+            ? currentPos.x + delta
+            : currentPos.y + delta;
     }
 
-    const float tileSize =
-        tileMap_->GetTileSize();
+    const float tileSize = tileMap_->GetTileSize();
 
-    const float halfX =
-        halfSize_.x;
+    const float currentValue =
+        isXAxis ? currentPos.x : currentPos.y;
 
-    const float halfY =
-        halfSize_.y;
+    const float targetValue =
+        currentValue + delta;
 
-    // ====================================================
-    // X方向移動
-    // ====================================================
+    const float half =
+        isXAxis ? halfSize_.x : halfSize_.y;
 
-    if (isXAxis)
+    const float otherHalf =
+        isXAxis ? halfSize_.y : halfSize_.x;
+
+    const float otherValue =
+        isXAxis ? currentPos.y : currentPos.x;
+
+    constexpr float epsilon = 0.0001f;
+
+    // ------------------------------------------------------------
+    // プレイヤーの「移動方向側の面」
+    // ------------------------------------------------------------
+
+    const float currentLeading =
+        delta > 0.0f
+        ? currentValue + half
+        : currentValue - half;
+
+    const float targetLeading =
+        delta > 0.0f
+        ? targetValue + half
+        : targetValue - half;
+
+
+    // ------------------------------------------------------------
+    // プレイヤーが移動中に通過する範囲
+    // ------------------------------------------------------------
+
+    const float sweepMin =
+        (std::min)(currentLeading, targetLeading);
+
+    const float sweepMax =
+        (std::max)(currentLeading, targetLeading);
+
+
+    // ------------------------------------------------------------
+    // プレイヤーの、移動軸と垂直な方向の範囲
+    //
+    // 「ちょうど接しているだけ」のタイルは除外する。
+    // これが段差に引っかかる問題にかなり重要。
+    // ------------------------------------------------------------
+
+    const float otherMin =
+        otherValue - otherHalf;
+
+    const float otherMax =
+        otherValue + otherHalf;
+
+
+    int minOtherTile =
+        static_cast<int>(
+            std::floor(
+                (otherMin + epsilon) / tileSize));
+
+    int maxOtherTile =
+        static_cast<int>(
+            std::floor(
+                (otherMax - epsilon) / tileSize));
+
+
+    // ------------------------------------------------------------
+    // 移動方向に応じて、通過するタイルを調べる
+    // ------------------------------------------------------------
+
+    float resolved = targetValue;
+
+    if (delta > 0.0f)
     {
-        const float currentX =
-            currentPos.x;
+        // --------------------------------------------------------
+        // +方向
+        // --------------------------------------------------------
 
-        const float targetX =
-            currentX + delta;
-
-        const float minY =
-            currentPos.y - halfY;
-
-        const float maxY =
-            currentPos.y + halfY;
-
-        // プレイヤーが横方向に接触する可能性のある
-        // タイルY範囲
-        int minTileY =
-            static_cast<int>(
-                std::floor(minY / tileSize));
-
-        int maxTileY =
+        int minTile =
             static_cast<int>(
                 std::floor(
-                    (maxY - 0.00001f) /
-                    tileSize));
+                    (sweepMin + epsilon) / tileSize));
 
-        float resolvedX =
-            targetX;
+        int maxTile =
+            static_cast<int>(
+                std::floor(
+                    (sweepMax + epsilon) / tileSize));
 
         bool hit = false;
 
-        // ------------------------------------------------
-        // 右方向
-        // ------------------------------------------------
-
-        if (delta > 0.0f)
+        for (int tileIndex = minTile;
+            tileIndex <= maxTile;
+            ++tileIndex)
         {
-            const float currentRight =
-                currentX + halfX;
-
-            const float targetRight =
-                targetX + halfX;
-
-            int minTileX =
-                static_cast<int>(
-                    std::floor(
-                        currentRight /
-                        tileSize));
-
-            int maxTileX =
-                static_cast<int>(
-                    std::floor(
-                        targetRight /
-                        tileSize));
-
-            float nearestWall =
-                targetX;
-
-            for (int tileY = minTileY;
-                tileY <= maxTileY;
-                ++tileY)
+            for (int otherTileIndex = minOtherTile;
+                otherTileIndex <= maxOtherTile;
+                ++otherTileIndex)
             {
-                for (int tileX = minTileX;
-                    tileX <= maxTileX;
-                    ++tileX)
+                int tileX;
+                int tileY;
+
+                if (isXAxis)
                 {
-                    const TileMap::Tile* tile =
-                        tileMap_->GetTile(
-                            tileX,
-                            tileY);
-
-                    if (!tile || !tile->active)
-                    {
-                        continue;
-                    }
-
-                    const float tileLeft =
-                        tileX * tileSize;
-
-                    // プレイヤー右端が
-                    // タイル左端を通過したか
-                    if (currentRight <=
-                        tileLeft + 0.00001f &&
-                        targetRight >=
-                        tileLeft - 0.00001f)
-                    {
-                        if (!hit ||
-                            tileLeft < nearestWall)
-                        {
-                            nearestWall =
-                                tileLeft;
-
-                            hit = true;
-                        }
-                    }
-                }
-            }
-
-            if (hit)
-            {
-                resolvedX =
-                    nearestWall - halfX;
-            }
-        }
-
-        // ------------------------------------------------
-        // 左方向
-        // ------------------------------------------------
-
-        else
-        {
-            const float currentLeft =
-                currentX - halfX;
-
-            const float targetLeft =
-                targetX - halfX;
-
-            int minTileX =
-                static_cast<int>(
-                    std::floor(
-                        targetLeft /
-                        tileSize));
-
-            int maxTileX =
-                static_cast<int>(
-                    std::floor(
-                        currentLeft /
-                        tileSize));
-
-            float nearestWall =
-                targetX;
-
-            for (int tileY = minTileY;
-                tileY <= maxTileY;
-                ++tileY)
-            {
-                for (int tileX = minTileX;
-                    tileX <= maxTileX;
-                    ++tileX)
+                    tileX = tileIndex;
+                    tileY = otherTileIndex;
+                } else
                 {
-                    const TileMap::Tile* tile =
-                        tileMap_->GetTile(
-                            tileX,
-                            tileY);
-
-                    if (!tile || !tile->active)
-                    {
-                        continue;
-                    }
-
-                    const float tileRight =
-                        (tileX + 1) *
-                        tileSize;
-
-                    if (currentLeft >=
-                        tileRight - 0.00001f &&
-                        targetLeft <=
-                        tileRight + 0.00001f)
-                    {
-                        if (!hit ||
-                            tileRight > nearestWall)
-                        {
-                            nearestWall =
-                                tileRight;
-
-                            hit = true;
-                        }
-                    }
+                    tileX = otherTileIndex;
+                    tileY = tileIndex;
                 }
-            }
 
-            if (hit)
-            {
-                resolvedX =
-                    nearestWall + halfX;
-            }
-        }
+                if (!tileMap_->IsValidPosition(tileX, tileY))
+                {
+                    continue;
+                }
 
-        return resolvedX;
-    }
-
-    // ====================================================
-    // Y方向移動
-    // ====================================================
-
-    const float currentY =
-        currentPos.y;
-
-    const float targetY =
-        currentY + delta;
-
-    const float minX =
-        currentPos.x - halfX;
-
-    const float maxX =
-        currentPos.x + halfX;
-
-    int minTileX =
-        static_cast<int>(
-            std::floor(minX / tileSize));
-
-    int maxTileX =
-        static_cast<int>(
-            std::floor(
-                (maxX - 0.00001f) /
-                tileSize));
-
-    float resolvedY =
-        targetY;
-
-    bool hit = false;
-
-    // ------------------------------------------------
-    // 下方向
-    // ------------------------------------------------
-
-    if (delta < 0.0f)
-    {
-        const float currentBottom =
-            currentY - halfY;
-
-        const float targetBottom =
-            targetY - halfY;
-
-        int minTileY =
-            static_cast<int>(
-                std::floor(
-                    targetBottom /
-                    tileSize));
-
-        int maxTileY =
-            static_cast<int>(
-                std::floor(
-                    currentBottom /
-                    tileSize));
-
-        float nearestFloor =
-            targetY;
-
-        for (int tileX = minTileX;
-            tileX <= maxTileX;
-            ++tileX)
-        {
-            for (int tileY = minTileY;
-                tileY <= maxTileY;
-                ++tileY)
-            {
                 const TileMap::Tile* tile =
-                    tileMap_->GetTile(
-                        tileX,
-                        tileY);
+                    tileMap_->GetTile(tileX, tileY);
 
                 if (!tile || !tile->active)
                 {
                     continue;
                 }
 
-                const float tileTop =
-                    (tileY + 1) *
-                    tileSize;
+                // タイルの移動軸方向の手前側
+                const float tileMin =
+                    static_cast<float>(tileIndex) * tileSize;
 
-                // プレイヤーの足が
-                // この床を通過したか
-                if (currentBottom >=
-                    tileTop - 0.00001f &&
-                    targetBottom <=
-                    tileTop + 0.00001f)
+                // プレイヤーの先端がここに来たら衝突
+                const float candidate =
+                    tileMin - half;
+
+                // 現在位置より前にある壁だけを対象にする
+                if (candidate < currentValue - epsilon)
                 {
-                    if (!hit ||
-                        tileTop > nearestFloor)
-                    {
-                        nearestFloor =
-                            tileTop;
+                    continue;
+                }
 
-                        hit = true;
-                    }
+                if (!hit || candidate < resolved)
+                {
+                    resolved = candidate;
+                    hit = true;
                 }
             }
         }
-
-        if (hit)
-        {
-            resolvedY =
-                nearestFloor + halfY;
-        }
-    }
-
-    // ------------------------------------------------
-    // 上方向
-    // ------------------------------------------------
-
-    else
+    } else
     {
-        const float currentTop =
-            currentY + halfY;
+        // --------------------------------------------------------
+        // -方向
+        // --------------------------------------------------------
 
-        const float targetTop =
-            targetY + halfY;
-
-        int minTileY =
+        int minTile =
             static_cast<int>(
                 std::floor(
-                    currentTop /
-                    tileSize));
+                    (sweepMin - epsilon) / tileSize));
 
-        int maxTileY =
+        int maxTile =
             static_cast<int>(
                 std::floor(
-                    targetTop /
-                    tileSize));
+                    (sweepMax - epsilon) / tileSize));
 
-        float nearestCeiling =
-            targetY;
+        bool hit = false;
 
-        for (int tileX = minTileX;
-            tileX <= maxTileX;
-            ++tileX)
+        for (int tileIndex = minTile;
+            tileIndex <= maxTile;
+            ++tileIndex)
         {
-            for (int tileY = minTileY;
-                tileY <= maxTileY;
-                ++tileY)
+            for (int otherTileIndex = minOtherTile;
+                otherTileIndex <= maxOtherTile;
+                ++otherTileIndex)
             {
+                int tileX;
+                int tileY;
+
+                if (isXAxis)
+                {
+                    tileX = tileIndex;
+                    tileY = otherTileIndex;
+                } else
+                {
+                    tileX = otherTileIndex;
+                    tileY = tileIndex;
+                }
+
+                if (!tileMap_->IsValidPosition(tileX, tileY))
+                {
+                    continue;
+                }
+
                 const TileMap::Tile* tile =
-                    tileMap_->GetTile(
-                        tileX,
-                        tileY);
+                    tileMap_->GetTile(tileX, tileY);
 
                 if (!tile || !tile->active)
                 {
                     continue;
                 }
 
-                const float tileBottom =
-                    tileY * tileSize;
+                // タイルの移動軸方向の奥側
+                const float tileMax =
+                    static_cast<float>(tileIndex + 1) * tileSize;
 
-                if (currentTop <=
-                    tileBottom + 0.00001f &&
-                    targetTop >=
-                    tileBottom - 0.00001f)
+                // プレイヤーの先端がここに来たら衝突
+                const float candidate =
+                    tileMax + half;
+
+                // 現在位置より後ろにある壁だけを対象にする
+                if (candidate > currentValue + epsilon)
                 {
-                    if (!hit ||
-                        tileBottom < nearestCeiling)
-                    {
-                        nearestCeiling =
-                            tileBottom;
+                    continue;
+                }
 
-                        hit = true;
-                    }
+                if (!hit || candidate > resolved)
+                {
+                    resolved = candidate;
+                    hit = true;
                 }
             }
         }
-
-        if (hit)
-        {
-            resolvedY =
-                nearestCeiling - halfY;
-        }
     }
 
-    return resolvedY;
+    // ------------------------------------------------------------
+    // 最終的な移動範囲を保証
+    // ------------------------------------------------------------
+
+    if (delta > 0.0f)
+    {
+        resolved =
+            (std::min)(resolved, targetValue);
+
+        resolved =
+            (std::max)(resolved, currentValue);
+    } else
+    {
+        resolved =
+            (std::max)(resolved, targetValue);
+
+        resolved =
+            (std::min)(resolved, currentValue);
+    }
+
+    return resolved;
 }
 
-// ============================================================
-// IsCollidingAt
-// プレイヤーのAABB(中心+半径)の四隅がそれぞれどのタイルに入るかを調べ、
-// いずれかが active なタイルなら衝突とみなす。
-// ============================================================
-bool AL3Exam2Player::IsCollidingAt(const Vector3& position) const
+bool AL3Exam2Player::IsCollidingAt(
+    const Vector3& position) const
 {
     if (!tileMap_) {
         return false;
     }
 
-    const Vector3 corners[4] = {
-        { position.x - halfSize_.x, position.y - halfSize_.y, position.z },
-        { position.x + halfSize_.x, position.y - halfSize_.y, position.z },
-        { position.x - halfSize_.x, position.y + halfSize_.y, position.z },
-        { position.x + halfSize_.x, position.y + halfSize_.y, position.z },
-    };
+    const float tileSize =
+        tileMap_->GetTileSize();
 
-    for (const auto& corner : corners) {
-        int tileX = 0;
-        int tileY = 0;
-        if (!tileMap_->WorldToTile(corner, tileX, tileY)) {
-            // マップ範囲外は当たり判定なし。
-            // 外周を壁として扱いたい場合はここを true にする。
-            continue;
-        }
+    // プレイヤーAABB
+    const float playerMinX =
+        position.x - halfSize_.x;
 
-        const TileMap::Tile* tile = tileMap_->GetTile(tileX, tileY);
-        if (tile && tile->active) {
-            return true;
+    const float playerMaxX =
+        position.x + halfSize_.x;
+
+    const float playerMinY =
+        position.y - halfSize_.y;
+
+    const float playerMaxY =
+        position.y + halfSize_.y;
+
+    // プレイヤーが重なっている可能性のある
+    // タイル範囲を求める
+    int minTileX =
+        static_cast<int>(
+            std::floor(playerMinX / tileSize));
+
+    int maxTileX =
+        static_cast<int>(
+            std::floor((playerMaxX - 0.00001f) / tileSize));
+
+    int minTileY =
+        static_cast<int>(
+            std::floor(playerMinY / tileSize));
+
+    int maxTileY =
+        static_cast<int>(
+            std::floor((playerMaxY - 0.00001f) / tileSize));
+
+    for (int y = minTileY; y <= maxTileY; ++y)
+    {
+        for (int x = minTileX; x <= maxTileX; ++x)
+        {
+            if (!tileMap_->IsValidPosition(x, y))
+            {
+                continue;
+            }
+
+            const TileMap::Tile* tile =
+                tileMap_->GetTile(x, y);
+
+            if (!tile || !tile->active)
+            {
+                continue;
+            }
+
+            // タイルAABB
+            const float tileMinX =
+                static_cast<float>(x) * tileSize;
+
+            const float tileMaxX =
+                tileMinX + tileSize;
+
+            const float tileMinY =
+                static_cast<float>(y) * tileSize;
+
+            const float tileMaxY =
+                tileMinY + tileSize;
+
+            // AABB同士の重なり判定
+            if (playerMaxX > tileMinX &&
+                playerMinX < tileMaxX &&
+                playerMaxY > tileMinY &&
+                playerMinY < tileMaxY)
+            {
+                return true;
+            }
         }
     }
 
@@ -554,7 +600,7 @@ void AL3Exam2Player::Draw(const Camera& camera, const Light& light)
         return;
     }
 
-    model_->Draw(worldTransform_, camera, textureHandle_, light, halfSize_.x);
+    model_->Draw(worldTransform_, camera, light);
 }
 
 void AL3Exam2Player::DrawImGui() {
@@ -566,9 +612,361 @@ void AL3Exam2Player::DrawImGui() {
 	ImGui::Text("IsGrounded: %s", isGrounded_ ? "true" : "false");
 	ImGui::Text("HalfSize: (%.2f, %.2f)", halfSize_.x, halfSize_.y);
 	ImGui::Text("MoveSpeed: %.2f", moveSpeed_);
-	ImGui::Text("JumpEnabled: %s", jumpEnabled_ ? "true" : "false");
-	ImGui::Text("JumpSpeed: %.2f", jumpSpeed_);
 	ImGui::End();
 #endif
 
+}
+
+Vector2 AL3Exam2Player::GetInputDirection() const
+{
+    auto* input = Input::GetInstance();
+
+    Vector2 direction = { 0.0f, 0.0f };
+
+    if (input->IsKeyDown(DIK_A) ||
+        input->IsKeyDown(DIK_LEFT))
+    {
+        direction.x -= 1.0f;
+    }
+
+    if (input->IsKeyDown(DIK_D) ||
+        input->IsKeyDown(DIK_RIGHT))
+    {
+        direction.x += 1.0f;
+    }
+
+    if (input->IsKeyDown(DIK_W) ||
+        input->IsKeyDown(DIK_UP))
+    {
+        direction.y += 1.0f;
+    }
+
+    if (input->IsKeyDown(DIK_S) ||
+        input->IsKeyDown(DIK_DOWN))
+    {
+        direction.y -= 1.0f;
+    }
+
+    // 斜め入力でも速度が速くならないようにする
+    float length =
+        std::sqrt(
+            direction.x * direction.x +
+            direction.y * direction.y);
+
+    if (length > 0.0f)
+    {
+        direction.x /= length;
+        direction.y /= length;
+    }
+
+    return direction;
+}
+
+void AL3Exam2Player::StartDash(
+    const Vector2& direction)
+{
+    if (dashCount_ <= 0)
+    {
+        return;
+    }
+
+    if (direction.x == 0.0f &&
+        direction.y == 0.0f)
+    {
+        return;
+    }
+
+    isDashing_ = true;
+
+    dashVelocity_.x =
+        direction.x * dashSpeed_;
+
+    dashVelocity_.y =
+        direction.y * dashSpeed_;
+
+    --dashCount_;
+}
+
+void AL3Exam2Player::UpdateDash()
+{
+    if (!isDashing_)
+    {
+        return;
+    }
+
+    MoveWithCollision(dashVelocity_);
+
+    // X/Yそれぞれを減速
+    if (dashVelocity_.x > 0.0f)
+    {
+        dashVelocity_.x =
+            (std::max)(
+                0.0f,
+                dashVelocity_.x - dashDeceleration_);
+    } else if (dashVelocity_.x < 0.0f)
+    {
+        dashVelocity_.x =
+            (std::min)(
+                0.0f,
+                dashVelocity_.x + dashDeceleration_);
+    }
+
+    if (dashVelocity_.y > 0.0f)
+    {
+        dashVelocity_.y =
+            (std::max)(
+                0.0f,
+                dashVelocity_.y - dashDeceleration_);
+    } else if (dashVelocity_.y < 0.0f)
+    {
+        dashVelocity_.y =
+            (std::min)(
+                0.0f,
+                dashVelocity_.y + dashDeceleration_);
+    }
+
+    float speed =   
+        std::sqrt(
+            dashVelocity_.x * dashVelocity_.x +
+            dashVelocity_.y * dashVelocity_.y);
+
+    if (speed <= dashEndSpeed_)
+    {
+        dashVelocity_ = { 0.0f, 0.0f };
+
+        isDashing_ = false;
+
+        // ダッシュ終了硬直開始
+        isDashRecovery_ = true;
+        dashRecoveryFrame_ = 0;
+
+        // 硬直中は落下もしない
+        velocityY_ = 0.0f;
+
+        // 回転もここで止める
+        rotationSpeed_ = 0.0f;
+    }
+}
+
+void AL3Exam2Player::UpdateRotationAnimation(
+    const Vector2& movement,
+    bool isDashing)
+{
+    const float moveLength =
+        std::sqrt(
+            movement.x * movement.x +
+            movement.y * movement.y);
+
+    constexpr float epsilon = 0.0001f;
+
+    // ========================================
+    // 移動中
+    // ========================================
+
+    if (moveLength > epsilon)
+    {
+        float direction = 0.0f;
+
+        if (std::fabs(movement.x) > epsilon)
+        {
+            direction =
+                movement.x > 0.0f
+                ? -1.0f
+                : 1.0f;
+        } else
+        {
+            direction =
+                movement.y > 0.0f
+                ? 1.0f
+                : -1.0f;
+        }
+
+        // ========================================
+        // 通常移動
+        // ========================================
+
+        if (!isDashing)
+        {
+            rotationSpeed_ =
+                direction * moveRotationSpeed_;
+        }
+        // ========================================
+        // ダッシュ
+        // ========================================
+        else
+        {
+            const float dashSpeed =
+                std::sqrt(
+                    dashVelocity_.x * dashVelocity_.x +
+                    dashVelocity_.y * dashVelocity_.y);
+
+            float dashRatio =
+                dashSpeed / dashSpeed_;
+
+            dashRatio =
+                std::clamp(
+                    dashRatio,
+                    0.0f,
+                    1.0f);
+
+            // ------------------------------------
+            // ダッシュ開始時は一気に回転速度を上げる
+            // ------------------------------------
+
+            const float targetRotationSpeed =
+                moveRotationSpeed_ +
+                dashRotationSpeed_ *
+                dashRatio;
+
+            // 回転速度を一気に目標へ近づける
+            rotationSpeed_ +=
+                (direction * targetRotationSpeed -
+                    rotationSpeed_) *
+                dashRotationAcceleration_;
+        }
+
+        // ========================================
+        // 回転
+        // ========================================
+
+        rotationZ_ += rotationSpeed_;
+    } else
+    {
+        // ========================================
+        // 停止
+        // ========================================
+
+        rotationSpeed_ = 0.0f;
+
+        // 回転角を0へ戻す
+        if (std::fabs(rotationZ_) > rotationReturnSpeed_)
+        {
+            if (rotationZ_ > 0.0f)
+            {
+                rotationZ_ -= rotationReturnSpeed_;
+            } else
+            {
+                rotationZ_ += rotationReturnSpeed_;
+            }
+        } else
+        {
+            rotationZ_ = 0.0f;
+        }
+    }
+
+    // ========================================
+    // -PI ～ PI
+    // ========================================
+
+    constexpr float kPi = 3.14159265359f;
+
+    if (rotationZ_ > kPi)
+    {
+        rotationZ_ -= kPi * 2.0f;
+    } else if (rotationZ_ < -kPi)
+    {
+        rotationZ_ += kPi * 2.0f;
+    }
+
+    worldTransform_.rotate_.z = rotationZ_;
+}
+
+void AL3Exam2Player::CheckDashRecoveryPickup()
+{
+    if (!tileMap_)
+    {
+        return;
+    }
+
+    const float tileSize =
+        tileMap_->GetTileSize();
+
+    // プレイヤーAABB
+    const float playerMinX =
+        worldTransform_.translate_.x - halfSize_.x;
+
+    const float playerMaxX =
+        worldTransform_.translate_.x + halfSize_.x;
+
+    const float playerMinY =
+        worldTransform_.translate_.y - halfSize_.y;
+
+    const float playerMaxY =
+        worldTransform_.translate_.y + halfSize_.y;
+
+    // プレイヤーと重なる可能性がある
+    // オブジェクトの範囲
+    int minTileX =
+        static_cast<int>(
+            std::floor(playerMinX / tileSize));
+
+    int maxTileX =
+        static_cast<int>(
+            std::floor(
+                (playerMaxX - 0.00001f) / tileSize));
+
+    int minTileY =
+        static_cast<int>(
+            std::floor(playerMinY / tileSize));
+
+    int maxTileY =
+        static_cast<int>(
+            std::floor(
+                (playerMaxY - 0.00001f) / tileSize));
+
+    for (int y = minTileY; y <= maxTileY; ++y)
+    {
+        for (int x = minTileX; x <= maxTileX; ++x)
+        {
+            if (!tileMap_->IsValidPosition(x, y))
+            {
+                continue;
+            }
+
+            // オブジェクトの種類を取得
+            TileMap::ObjectType objectType =
+                tileMap_->GetObjectType(x, y);
+
+            // ダッシュオーブ以外は無視
+            if (objectType !=
+                TileMap::ObjectType::DashRecovery)
+            {
+                continue;
+            }
+
+            // ========================================
+            // ダッシュオーブ取得
+            // ========================================
+
+            // オーブを消す
+            tileMap_->RemoveObject(x, y);
+
+            // 復活させるため座標を記録
+            collectedDashRecoveryObjects_.push_back(
+                { x, y });
+
+            // ダッシュ回数を2回にする
+            dashCount_ = kMaxDashCount;
+            hasDashRecovery_ = true;
+        }
+    }
+}
+
+void AL3Exam2Player::RestoreDashRecoveryObjects()
+{
+    if (!tileMap_)
+    {
+        return;
+    }
+
+    for (const auto& position :
+        collectedDashRecoveryObjects_)
+    {
+        tileMap_->SetObject(
+            position.first,
+            position.second,
+            TileMap::ObjectType::DashRecovery);
+    }
+
+    collectedDashRecoveryObjects_.clear();
 }

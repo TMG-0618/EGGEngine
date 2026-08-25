@@ -63,4 +63,10 @@ namespace EGGEngine {
             camera_.viewMatrix, camera_.projectionMatrix);
     }
 
+    void DebugCamera::MovePosition(const Vector2& delta)
+    {
+        translation_.x += delta.x;
+        translation_.y += delta.y;
+    }
+
 } // namespace EGGEngine

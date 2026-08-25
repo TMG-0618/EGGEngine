@@ -7,8 +7,8 @@
 namespace EGGEngine {
 
     class TileMap;
-
-	class GameViewWindow;
+    class GameViewWindow;
+    class DebugCamera;
 
     class TileMapEditorWindow : public EditorWindow
     {
@@ -32,6 +32,7 @@ namespace EGGEngine {
             gameViewWindow_ = gameView;
         }
 
+        void SetDebugCamera(DebugCamera* debugCamera);
 
     private:
 
@@ -42,13 +43,29 @@ namespace EGGEngine {
             Erase,
         };
 
+        // パレットで何を選択しているか
+        enum class PaletteMode
+        {
+            Tile,
+            Object,
+        };
+
     private:
 
         void DrawToolPanel();
 
+        void DrawPalette();
+
         void DrawTilePalette();
 
+        void DrawObjectPalette();
+
         void DrawMapInfo();
+
+        // ステージ全体表示
+        void DrawStageOverview();
+
+
 
     private:
 
@@ -56,9 +73,19 @@ namespace EGGEngine {
 
         GameViewWindow* gameViewWindow_ = nullptr;
 
+        DebugCamera* debugCamera_ = nullptr;
+
+        // 現在のツール
         Tool currentTool_ = Tool::Select;
 
+        // 現在表示しているパレット
+        PaletteMode paletteMode_ = PaletteMode::Tile;
+
+        // 選択中の通常タイル
         int selectedTileIndex_ = 0;
+
+        // 選択中の特殊オブジェクト
+        int selectedObjectIndex_ = 0;
 
         bool showGrid_ = true;
 
@@ -66,6 +93,10 @@ namespace EGGEngine {
 
         int hoverTileX_ = -1;
         int hoverTileY_ = -1;
+
+        bool showStageOverview_ = true;
+
+        bool isDraggingCamera_ = false;
     };
 
 }

@@ -12,7 +12,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
         1280,
         720);
 
-    SceneManager::GetInstance()->Initialize(SceneID::AL3Exam2);
+    SceneManager::GetInstance()->Initialize(SceneID::AL3Exam2Title);
 
     while (!EGGEngine::Update())
     {

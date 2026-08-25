@@ -21,6 +21,16 @@
             "Game View": true,
             "Tile Map": true,
             "格ゲーキャラメーカー": false
+        },
+        "7": {
+            "Game View": true,
+            "Tile Map": false,
+            "格ゲーキャラメーカー": false
+        },
+        "8": {
+            "Game View": true,
+            "Tile Map": false,
+            "格ゲーキャラメーカー": false
         }
     }
 }

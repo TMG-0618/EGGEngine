@@ -3,6 +3,7 @@
 #include "EGGEngine/Editor/Windows/GameViewWindow.h"
 #include "EGGEngine/Editor/Windows/CharacterEditorWindow/CharacterEditorWindow.h"
 #include "TileMapEditorWindow.h"
+#include "EGGEngine/Camera/DebugCamera/DebugCamera.h"
 #include"EGGEngine/ImGuiManager/ImGuiManager.h"
 #include"EGGEngine/RenderTexture/RenderTexture.h"
 #include"EGGEngine/TileMap/TileMap.h"
@@ -225,8 +226,11 @@ namespace EGGEngine
     }
 
 #ifdef _DEBUG
-    bool Editor::IsGameViewActive() const {
-        return gameViewWindow_ && gameViewWindow_->IsHovered() && gameViewWindow_->IsFocused();
+    bool Editor::IsGameViewActive() const
+    {
+        return gameViewWindow_ &&
+            gameViewWindow_->IsMouseOverGameImage() &&
+            gameViewWindow_->IsFocused();
     }
 
 #endif
@@ -296,10 +300,6 @@ namespace EGGEngine
         }
     }
 
-#endif
-
-#ifdef _DEBUG
-
     void Editor::SetCameraControlEnabled(bool enabled)
     {
         cameraControlEnabled_ = enabled;
@@ -308,6 +308,22 @@ namespace EGGEngine
     bool Editor::IsCameraControlEnabled() const
     {
         return cameraControlEnabled_;
+    }
+
+    void Editor::SetDebugCamera(DebugCamera* debugCamera)
+    {
+        debugCamera_ = debugCamera;
+
+        for (auto& window : windows_)
+        {
+            auto* tileMapWindow =
+                dynamic_cast<TileMapEditorWindow*>(window.get());
+
+            if (tileMapWindow)
+            {
+                tileMapWindow->SetDebugCamera(debugCamera_);
+            }
+        }
     }
 
 #endif

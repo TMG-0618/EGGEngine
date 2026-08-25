@@ -1,6 +1,7 @@
 #pragma once
 #include"EGGEngine/Core/EGGEngine.h"
 #include "AL3Exam2Player.h"
+#include"Skydome.h"
 #include<memory>
 class AL3Exam2 : public IScene
 {
@@ -14,11 +15,12 @@ public:
     void DrawImGui()override;
     void Finalize()override;
 
+    void UpdateGameplayCamera();
+
 private:
 
     std::unique_ptr<EGGEngine::Camera> camera_;
     std::unique_ptr<EGGEngine::DebugCamera> debugCamera_;
-
     std::unique_ptr<EGGEngine::Light> light_;
     Vector3 lightDirection_{};
     Vector4 lightColor_{};
@@ -27,13 +29,23 @@ private:
 
 	EGGEngine::TileMap* tileMap_ = nullptr;
 
-	EGGEngine::Model* model_ = nullptr;
-    EGGEngine::WorldTransform worldTransform_;
-
     bool debugCameraActive_ = false;
+    
+    std::unique_ptr<Skydome> skydome_;
+	EGGEngine::Model* skydomeModel_ = nullptr;
 
     AL3Exam2Player player_;
     uint32_t textureHandlePlayer_ = 0;
+
+    // カメラ追従
+    float cameraFollowX_ = 0.0f;
+
+    // プレイヤーがこの範囲を超えたらカメラが動く
+    float cameraDeadZoneLeft_ = 3.0f;
+    float cameraDeadZoneRight_ = 3.0f;
+
+    // カメラの追従速度
+    float cameraFollowSpeed_ = 5.0f;
 };
 
 
