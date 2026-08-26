@@ -97,9 +97,24 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 		"DashRecovery",
 		std::move(dashRecover));
 
+	auto checkpointModel = std::unique_ptr<Model>(
+		Model::CreateFromOBJ("AL3Exam2CheckPoint.obj"));
+
+	TileMap::GetInstance()->RegisterObjectType(
+		TileMap::ObjectType::Checkpoint,
+		"Checkpoint",
+		std::move(checkpointModel));
+
+	auto spikeModel = std::unique_ptr<Model>(
+		Model::CreateFromOBJ("AL3Exam2Spike.obj"));
+
+	TileMap::GetInstance()->RegisterObjectType(
+		TileMap::ObjectType::Spike,
+		"Spike",
+		std::move(spikeModel));
+
 	TileMap::GetInstance()->Load(
 		"resources/TileMap.json");
-
 
 	// Editor
 	Editor::GetInstance()->Initialize(
@@ -196,6 +211,10 @@ void EGGEngine::Finalize() {
 	CoUninitialize();
 }
 
+void EGGEngine::RequestQuit()
+{
+	WindowApp::GetInstance()->RequestQuit();
+}
 
 EGGEngine::ImGuiManager& EGGEngine::GetImGuiManager() { return *ImGuiManager::GetInstance(); }
 EGGEngine::RenderTexture& EGGEngine::GetRenderTexture() { return Renderer::GetInstance()->GetSceneTexture(); }

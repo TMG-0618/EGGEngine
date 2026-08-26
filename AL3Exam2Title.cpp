@@ -27,21 +27,34 @@ void AL3Exam2Title::Initialize() {
 	worldTransformPressStart_.Initialize();
 	worldTransformPressStart_.translate_ = Vector3(-3.3f, -1.5f, 0.0f);
 	worldTransformPressStart_.rotate_ = Vector3(-1.5708f, 0.0f, 0.0f);
+
+	skydomeModel_ = Model::CreateFromOBJ("skyDomeNight.obj");
+	skydome_ = std::make_unique<Skydome>();
+	skydome_->Initialize(skydomeModel_);
+	worldTransformSkydome_.Initialize();
+	worldTransformSkydome_.TransferMatrix();
 }
 
 void AL3Exam2Title::Update() {
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
 		SceneManager::GetInstance()->RequestChange(SceneID::AL3Exam2);
-
 	}
+
 	worldTransformPressStart_.TransferMatrix();
 	worldTransformTitleDash_.TransferMatrix();
 	worldTransformTitleBI_.TransferMatrix();
 
+	if (Input::GetInstance()->IsKeyTriggered(DIK_ESCAPE)){
+	
+		RequestQuit();
+	
+	}
 }
 
 void AL3Exam2Title::Draw() {
+
+	skydomeModel_->Draw(worldTransformSkydome_, *camera_, *light_);
 
 	modelTitleDash_->Draw(worldTransformTitleDash_, *camera_, *light_);
 	modelTitleBI_->Draw(worldTransformTitleBI_, *camera_, *light_);
@@ -70,4 +83,5 @@ void AL3Exam2Title::Finalize() {
 	delete modelTitleDash_;
 	delete modelTitleBI_;
 	delete modelPressStart_;
+	delete skydomeModel_;
 }

@@ -76,3 +76,8 @@ WindowApp* WindowApp::GetInstance()
 	static WindowApp instance;
 	return &instance;
 }
+
+void WindowApp::RequestQuit()
+{
+	PostQuitMessage(0);
+}

@@ -24,4 +24,7 @@ private:
 	EGGEngine::Model* modelGameClear_ = nullptr;
 	EGGEngine::WorldTransform worldTransformGameClear_{};
 
+	std::unique_ptr<Skydome> skydome_ = nullptr;
+	EGGEngine::Model* skydomeModel_ = nullptr;
+	EGGEngine::WorldTransform worldTransformSkydome_{};
 };

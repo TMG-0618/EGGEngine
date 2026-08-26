@@ -1318,4 +1318,56 @@ namespace EGGEngine
         dirty_ = true;
     }
 
+    bool TileMap::IsSpike(
+        const Vector3& worldPosition) const
+    {
+        int tileX;
+        int tileY;
+
+        if (!WorldToTile(
+            worldPosition,
+            tileX,
+            tileY))
+        {
+            return false;
+        }
+
+        const Tile* tile =
+            GetTile(tileX, tileY);
+
+        if (!tile)
+        {
+            return false;
+        }
+
+        return tile->objectType ==
+            ObjectType::Spike;
+    }
+
+    bool TileMap::IsCheckpoint(
+        const Vector3& worldPosition) const
+    {
+        int tileX;
+        int tileY;
+
+        if (!WorldToTile(
+            worldPosition,
+            tileX,
+            tileY))
+        {
+            return false;
+        }
+
+        const Tile* tile =
+            GetTile(tileX, tileY);
+
+        if (!tile)
+        {
+            return false;
+        }
+
+        return tile->objectType ==
+            ObjectType::Checkpoint;
+    }
+
 }

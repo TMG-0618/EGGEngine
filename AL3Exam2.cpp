@@ -33,6 +33,9 @@ void AL3Exam2::Initialize() {
 	textureHandlePlayer_ = TextureManager::Load("resources/uvChecker.png"); // 好きなテクスチャで
 	player_.Initialize(tileMap_, textureHandlePlayer_, { 2.0f, 4.0f, 0.0f });
 
+	respawnPosition_ =
+		player_.GetWorldPosition();
+
 	cameraFollowX_ =
 		player_.GetWorldPosition().x;
 
@@ -52,15 +55,30 @@ void AL3Exam2::Initialize() {
 
 void AL3Exam2::Update()
 {
+#ifdef _DEBUG
 	if (Input::GetInstance()->IsKeyTriggered(DIK_0)) {
 		debugCameraActive_ = !debugCameraActive_;
 	}
-
+#endif
 	// ========================================
 	// プレイヤー更新
 	// ========================================
 
 	player_.Update(-4.9f / 60.0f);
+
+	if (tileMap_->IsCheckpoint(
+		player_.GetWorldPosition()))
+	{
+		respawnPosition_ =
+			player_.GetWorldPosition();
+	}
+
+	if (tileMap_->IsSpike(
+		player_.GetWorldPosition()))
+	{
+		player_.SetWorldPosition(
+			respawnPosition_);
+	}
 
 	// ========================================
 	// ゴール判定
@@ -114,7 +132,7 @@ void AL3Exam2::Draw() {
 
 
 void AL3Exam2::DrawImGui() {
-
+#ifdef _DEBUG
 	ImGui::Begin("Light");
 
 	ImGui::DragFloat3("Direction", &lightDirection_.x, 0.01f, -1.0f, 1.0f);
@@ -148,7 +166,7 @@ void AL3Exam2::DrawImGui() {
 	light_->SetLightingMode(lightingMode_);
 
 	player_.DrawImGui();
-
+#endif
 }
 
 void AL3Exam2::Finalize() {

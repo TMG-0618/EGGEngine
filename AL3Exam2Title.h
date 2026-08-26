@@ -1,5 +1,6 @@
 #pragma once
 #include"EGGEngine/Core/EGGEngine.h"
+#include"Skydome.h"
 #include<memory>
 
 class AL3Exam2Title : public IScene
@@ -30,5 +31,8 @@ private:
 	EGGEngine::Model* modelPressStart_ = nullptr;
 	EGGEngine::WorldTransform worldTransformPressStart_{};
 
+	std::unique_ptr<Skydome> skydome_ = nullptr;
+	EGGEngine::Model* skydomeModel_ = nullptr;
+	EGGEngine::WorldTransform worldTransformSkydome_{};
 };
 

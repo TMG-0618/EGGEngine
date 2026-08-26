@@ -62,6 +62,7 @@ public:
     bool IsGrounded() const { return isGrounded_; }
 
 	Vector3 GetWorldPosition() const { return worldTransform_.translate_; }
+	void SetWorldPosition(const Vector3& position) { worldTransform_.translate_ = position; }
 
     void StartDash(const Vector2& direction);
 

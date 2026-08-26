@@ -57,4 +57,6 @@ namespace EGGEngine {
 
 	void ToggleEditorVisible();
 	bool IsEditorVisible();
+
+	void RequestQuit();
 };

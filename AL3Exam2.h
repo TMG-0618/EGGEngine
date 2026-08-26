@@ -46,6 +46,8 @@ private:
 
     // カメラの追従速度
     float cameraFollowSpeed_ = 5.0f;
+
+    Vector3 respawnPosition_;
 };
 
 

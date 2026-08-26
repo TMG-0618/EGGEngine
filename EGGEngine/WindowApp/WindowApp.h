@@ -50,6 +50,8 @@ public:
 		resized_ = false;
 	}
 
+	void RequestQuit();
+
 private:
 	static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 

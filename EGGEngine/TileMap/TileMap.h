@@ -29,6 +29,8 @@ namespace EGGEngine
             None = 0,
             Goal,
             DashRecovery,
+            Spike,
+            Checkpoint,
 
             Count
         };
@@ -300,6 +302,12 @@ namespace EGGEngine
             const Vector3& worldPosition);
 
         void RespawnDashRecoveries();
+
+		//棘判定
+        bool IsSpike(const Vector3& worldPosition) const;
+
+		//チェックポイント判定
+        bool IsCheckpoint(const Vector3& worldPosition) const;
 
     private:
 

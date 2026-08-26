@@ -38,8 +38,10 @@ void AL3Exam2Player::Initialize(TileMap* tileMap, uint32_t textureHandle, const 
 
     spriteDashCountText_ = Sprite::Create(TextureManager::GetInstance()->Load("resources/DashCountText.png"), { 0.0f,0.0f });
 	spriteDashCount1_ = Sprite::Create(TextureManager::GetInstance()->Load("resources/DashCount.png"), { 0.0f,128.0f });
-	spriteDashCount2_ = Sprite::Create(TextureManager::GetInstance()->Load("resources/DashCount.png"), { 128.0f,128.0f });
+	spriteDashCount2_ = Sprite::Create(TextureManager::GetInstance()->Load("resources/DashCount.png"), { 64.0f,128.0f });
 
+    spriteDashCount1_->SetScale({ 0.5f,0.5f });
+    spriteDashCount2_->SetScale({ 0.5f,0.5f });
 
     worldTransform_.Initialize();
     worldTransform_.scale_ = { 1.0f, 1.0f, 1.0f }; // サイズは Draw() の halfExtent (halfSize_.x) だけで決まる
