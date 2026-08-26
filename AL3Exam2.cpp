@@ -7,7 +7,6 @@ AL3Exam2::~AL3Exam2() {
 }
 
 void AL3Exam2::Initialize() {
-
 	camera_ = std::make_unique<Camera>();
 	camera_->Initialize();
 
@@ -51,6 +50,10 @@ void AL3Exam2::Initialize() {
 	skydome_ = std::make_unique<Skydome>();
 	skydome_->Initialize(skydomeModel_);
 	
+	Audio::GetInstance()->SoundLoadWave("resources/AL3Exam2SpikeHit.wav", "Hit");
+	Audio::GetInstance()->SoundLoadWave("resources/AL3Exam2BGM.wav", "BGM");
+	
+	Audio::GetInstance()->SoundPlayWave("BGM", true);
 }
 
 void AL3Exam2::Update()
@@ -78,6 +81,8 @@ void AL3Exam2::Update()
 	{
 		player_.SetWorldPosition(
 			respawnPosition_);
+
+		Audio::GetInstance()->SoundPlayWave("Hit");
 	}
 
 	// ========================================
@@ -87,6 +92,8 @@ void AL3Exam2::Update()
 	if (tileMap_->IsGoal(
 		player_.GetWorldPosition()))
 	{
+		Audio::GetInstance();
+
 		SceneManager::GetInstance()->RequestChange(
 			SceneID::AL3Exam2Clear);
 

@@ -1,5 +1,6 @@
 #pragma once
 #include"EGGEngine/Core/EGGEngine.h"
+#include"Skydome.h"
 #include<memory>
 class AL3Exam2Clear : public IScene
 {

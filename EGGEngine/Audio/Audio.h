@@ -1,9 +1,11 @@
 #pragma once
-#include<Windows.h>
-#include<xAudio2.h>
-#include<fstream>
-#include<wrl.h>
-#include<map>
+#include <Windows.h>
+#include <xAudio2.h>
+#include <fstream>
+#include <wrl.h>
+#include <map>
+#include <string>
+
 #pragma comment(lib,"xAudio2.lib")
 
 namespace EGGEngine {
@@ -24,22 +26,34 @@ namespace EGGEngine {
 			unsigned int bufferSize;
 
 		};
+
 		void Initialize();
 
 		// 名前付きで内部に保存するバージョン
-		void SoundLoadWave(const char* filename, const std::string& name);
+		void SoundLoadWave(
+			const char* filename,
+			const std::string& name);
 
-		// 名前で再生
-		void SoundPlayWave(const std::string& name);
+		// 通常の効果音
+		void SoundPlayWave(
+			const std::string& name,
+			bool loop = false);
+
+		// BGM停止
+		void StopBGM();
 
 		// 名前でアンロード
-		void SoundUnLoad(const std::string& name);
+		void SoundUnLoad(
+			const std::string& name);
 
-		SoundData SoundLoadWave(const char* filename);
+		SoundData SoundLoadWave(
+			const char* filename);
 
-		void SoundUnLoad(SoundData* soundData);
+		void SoundUnLoad(
+			SoundData* soundData);
 
-		void SoundPlayWave(const SoundData& soundData);
+		void SoundPlayWave(
+			const SoundData& soundData);
 
 		~Audio();
 
@@ -64,8 +78,16 @@ namespace EGGEngine {
 		};
 
 		Microsoft::WRL::ComPtr<IXAudio2> xAudio2_;
+
 		IXAudio2MasteringVoice* masterVoice_ = nullptr;
+
 		std::map<std::string, SoundData> soundMap_;
+
+		// ==========================================
+		// BGM
+		// ==========================================
+
+		IXAudio2SourceVoice* bgmSourceVoice_ = nullptr;
 
 	};
 

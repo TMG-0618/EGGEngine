@@ -3,6 +3,23 @@
 
 namespace EGGEngine {
 
+	Audio::~Audio()
+	{
+		// BGM停止
+		StopBGM();
+
+		for (auto& [name, data] : soundMap_)
+		{
+			SoundUnLoad(&data);
+		}
+
+		if (masterVoice_)
+		{
+			masterVoice_->DestroyVoice();
+			masterVoice_ = nullptr;
+		}
+	}
+
 	void Audio::Initialize() {
 		HRESULT result;
 		result = XAudio2Create(xAudio2_.GetAddressOf(), 0, XAUDIO2_DEFAULT_PROCESSOR);
@@ -101,11 +118,130 @@ namespace EGGEngine {
 		soundMap_[name] = SoundLoadWave(filename); // 従来版を呼んで保存
 	}
 
-	// 名前で再生
-	void Audio::SoundPlayWave(const std::string& name) {
-		assert(soundMap_.contains(name)); // 存在チェック
-		SoundPlayWave(soundMap_[name]);   // SoundData版を呼ぶ
+	void Audio::SoundPlayWave(
+		const std::string& name,
+		bool loop)
+	{
+		assert(soundMap_.contains(name));
+
+		const SoundData& soundData =
+			soundMap_.at(name);
+
+		if (loop)
+		{
+			// ==========================================
+			// すでにBGMがあれば停止
+			// ==========================================
+
+			StopBGM();
+
+			// ==========================================
+			// SourceVoiceを一旦ローカルで作る
+			// ==========================================
+
+			IXAudio2SourceVoice* sourceVoice = nullptr;
+
+			HRESULT result =
+				xAudio2_->CreateSourceVoice(
+					&sourceVoice,
+					&soundData.wfex);
+
+			assert(SUCCEEDED(result));
+			assert(sourceVoice != nullptr);
+
+			OutputDebugStringA(
+				"CreateSourceVoice 完了\n");
+
+			// ==========================================
+			// バッファ作成
+			// ==========================================
+
+			XAUDIO2_BUFFER buf{};
+
+			buf.pAudioData =
+				soundData.pBuffer;
+
+			buf.AudioBytes =
+				soundData.bufferSize;
+
+			buf.LoopCount =
+				XAUDIO2_LOOP_INFINITE;
+
+			assert(soundData.pBuffer != nullptr);
+			assert(soundData.bufferSize > 0);
+
+			OutputDebugStringA(
+				"Before SubmitSourceBuffer\n");
+
+			// ==========================================
+			// バッファを登録
+			// ==========================================
+
+			result =
+				sourceVoice->SubmitSourceBuffer(&buf);
+
+			assert(SUCCEEDED(result));
+
+			OutputDebugStringA(
+				"SubmitSourceBuffer 完了\n");
+
+			// ==========================================
+			// 再生開始
+			// ==========================================
+
+			result =
+				sourceVoice->Start();
+
+			assert(SUCCEEDED(result));
+
+			OutputDebugStringA(
+				"BGM Start 完了\n");
+
+			// ==========================================
+			// 最後にメンバへ保存
+			// ==========================================
+
+			bgmSourceVoice_ =
+				sourceVoice;
+		} else
+		{
+			// ==========================================
+			// 効果音
+			// ==========================================
+
+			IXAudio2SourceVoice* sourceVoice = nullptr;
+
+			HRESULT result =
+				xAudio2_->CreateSourceVoice(
+					&sourceVoice,
+					&soundData.wfex);
+
+			assert(SUCCEEDED(result));
+			assert(sourceVoice != nullptr);
+
+			XAUDIO2_BUFFER buf{};
+
+			buf.pAudioData =
+				soundData.pBuffer;
+
+			buf.AudioBytes =
+				soundData.bufferSize;
+
+			buf.Flags =
+				XAUDIO2_END_OF_STREAM;
+
+			result =
+				sourceVoice->SubmitSourceBuffer(&buf);
+
+			assert(SUCCEEDED(result));
+
+			result =
+				sourceVoice->Start();
+
+			assert(SUCCEEDED(result));
+		}
 	}
+
 
 	// 名前でアンロード
 	void Audio::SoundUnLoad(const std::string& name) {
@@ -114,13 +250,22 @@ namespace EGGEngine {
 		soundMap_.erase(name);
 	}
 
-	Audio::~Audio() {
-		for (auto& [name, data] : soundMap_) {
-			SoundUnLoad(&data);
+	void Audio::StopBGM()
+	{
+		if (!bgmSourceVoice_)
+		{
+			return;
 		}
-		if (masterVoice_) {
-			masterVoice_->DestroyVoice();
-			masterVoice_ = nullptr;
-		}
+
+		// 再生停止
+		bgmSourceVoice_->Stop();
+
+		// バッファを解除
+		bgmSourceVoice_->FlushSourceBuffers();
+
+		// SourceVoice破棄
+		bgmSourceVoice_->DestroyVoice();
+
+		bgmSourceVoice_ = nullptr;
 	}
 }

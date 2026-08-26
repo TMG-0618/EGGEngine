@@ -7,7 +7,7 @@
 #include"EGGEngine/TextureManager/TextureManager.h"
 #include <cmath>
 #include <algorithm>
-
+#include"EGGEngine/Audio/Audio.h"
 #ifdef _DEBUG
 #include "externals/ImGui/imgui.h"
 #endif
@@ -48,6 +48,8 @@ void AL3Exam2Player::Initialize(TileMap* tileMap, uint32_t textureHandle, const 
     worldTransform_.rotate_ = { 0.0f, 0.0f, 0.0f };
     worldTransform_.translate_ = startPosition;
     worldTransform_.TransferMatrix();
+
+    Audio::GetInstance()->SoundLoadWave("resources/AL3Exam2Dash.wav","dash");
 }
 
 void AL3Exam2Player::Update(float gravity)
@@ -700,6 +702,8 @@ void AL3Exam2Player::StartDash(
     {
         return;
     }
+
+    Audio::GetInstance()->SoundPlayWave("dash");
 
     isDashing_ = true;
 

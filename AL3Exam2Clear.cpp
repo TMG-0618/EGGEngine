@@ -3,7 +3,7 @@
 using namespace EGGEngine;
 
 AL3Exam2Clear::~AL3Exam2Clear() {
-	delete modelGameClear_;
+
 }
 
 void AL3Exam2Clear::Initialize() {
@@ -19,6 +19,12 @@ void AL3Exam2Clear::Initialize() {
 	worldTransformGameClear_.translate_ = { -3.3f,0.5f,0.0f };
 	worldTransformGameClear_.rotate_ = { -1.57f,0.0f,0.0f };
 	worldTransformGameClear_.TransferMatrix();
+
+	skydomeModel_ = Model::CreateFromOBJ("skyDomeNight.obj");
+	skydome_ = std::make_unique<Skydome>();
+	skydome_->Initialize(skydomeModel_);
+	worldTransformSkydome_.Initialize();
+	worldTransformSkydome_.TransferMatrix();
 }
 
 void AL3Exam2Clear::Update() {
@@ -32,6 +38,8 @@ void AL3Exam2Clear::Update() {
 }
 
 void AL3Exam2Clear::Draw() {
+
+	skydomeModel_->Draw(worldTransformSkydome_, *camera_, *light_);
 
 	modelGameClear_->Draw(worldTransformGameClear_, *camera_, *light_);
 
@@ -53,4 +61,7 @@ void AL3Exam2Clear::DrawImGui() {
 }
 
 void AL3Exam2Clear::Finalize() {
+	delete modelGameClear_;
+	delete skydomeModel_;
+
 }

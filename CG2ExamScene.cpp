@@ -84,7 +84,7 @@ void CG2ExamScene::Initialize() {
 	worldTransformSuzanne_.rotate_.y = std::numbers::pi_v<float>;
 	worldTransformSuzanne_.translate_ = { 0.0f,0.0f,16.0f };
 
-	Audio::GetInstance()->Initialize();
+	//Audio::GetInstance()->Initialize();
 	Audio::GetInstance()->SoundLoadWave("resources/se_suc03.wav", "pinpon");
 
 }
