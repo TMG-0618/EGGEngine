@@ -25,16 +25,82 @@ void AL3Exam2Clear::Initialize() {
 	skydome_->Initialize(skydomeModel_);
 	worldTransformSkydome_.Initialize();
 	worldTransformSkydome_.TransferMatrix();
+
+	textureHandleBlack_ = TextureManager::GetInstance()->Load("resources/black.png");
+	spriteBlack_ = Sprite::Create(textureHandleBlack_, { 0.0f,0.0f }, { 1.0f,1.0f,1.0f,1.0f });
+	spriteBlack_->SetScale({ 320.0f,180.0f });
+
+	fadeState_ = FadeState::FadeIn;
+	fadeAlpha_ = 1.0f;
 }
 
-void AL3Exam2Clear::Update() {
+void AL3Exam2Clear::Update()
+{
+	const float deltaTime = 1.0f / 60.0f;
 
-	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
-		SceneManager::GetInstance()->RequestChange(SceneID::AL3Exam2Title);
+	// ==========================================
+	// フェード処理
+	// ==========================================
+
+	switch (fadeState_)
+	{
+	case FadeState::FadeIn:
+
+		fadeAlpha_ -= fadeSpeed_ * deltaTime;
+
+		if (fadeAlpha_ <= 0.0f)
+		{
+			fadeAlpha_ = 0.0f;
+			fadeState_ = FadeState::None;
+		}
+
+		break;
+
+	case FadeState::None:
+
+		// フェードイン完了後
+		if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE))
+		{
+			fadeState_ = FadeState::FadeOut;
+		}
+
+		break;
+
+	case FadeState::FadeOut:
+
+		fadeAlpha_ += fadeSpeed_ * deltaTime;
+
+		if (fadeAlpha_ >= 1.0f)
+		{
+			fadeAlpha_ = 1.0f;
+
+			SceneManager::GetInstance()->RequestChange(
+				SceneID::AL3Exam2Title);
+
+			return;
+		}
+
+		break;
+	}
+
+	// ==========================================
+	// 黒スプライトの透明度更新
+	// ==========================================
+
+	spriteBlack_->SetColor(
+		{ 1.0f, 1.0f, 1.0f, fadeAlpha_ }
+	);
+
+	// ==========================================
+	// フェードアウト中は通常処理をしない
+	// ==========================================
+
+	if (fadeState_ == FadeState::FadeOut)
+	{
+		return;
 	}
 
 	worldTransformGameClear_.TransferMatrix();
-
 }
 
 void AL3Exam2Clear::Draw() {
@@ -43,6 +109,7 @@ void AL3Exam2Clear::Draw() {
 
 	modelGameClear_->Draw(worldTransformGameClear_, *camera_, *light_);
 
+	spriteBlack_->Draw();
 }
 
 void AL3Exam2Clear::DrawImGui() {
@@ -63,5 +130,6 @@ void AL3Exam2Clear::DrawImGui() {
 void AL3Exam2Clear::Finalize() {
 	delete modelGameClear_;
 	delete skydomeModel_;
+	delete spriteBlack_;
 
 }

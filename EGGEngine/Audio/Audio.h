@@ -55,6 +55,12 @@ namespace EGGEngine {
 		void SoundPlayWave(
 			const SoundData& soundData);
 
+		// BGM音量
+		void SetBGMVolume(float volume);
+
+		// 効果音音量
+		void SetSEVolume(float volume);
+
 		~Audio();
 
 	private:
@@ -88,6 +94,9 @@ namespace EGGEngine {
 		// ==========================================
 
 		IXAudio2SourceVoice* bgmSourceVoice_ = nullptr;
+
+		float bgmVolume_ = 1.0f;
+		float seVolume_ = 1.0f;
 
 	};
 

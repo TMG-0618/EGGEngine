@@ -1,5 +1,6 @@
 #include "Audio.h"
 #include<assert.h>
+#include<algorithm>
 
 namespace EGGEngine {
 
@@ -190,6 +191,11 @@ namespace EGGEngine {
 			// ==========================================
 
 			result =
+				sourceVoice->SetVolume(bgmVolume_);
+
+			assert(SUCCEEDED(result));
+
+			result =
 				sourceVoice->Start();
 
 			assert(SUCCEEDED(result));
@@ -235,6 +241,12 @@ namespace EGGEngine {
 
 			assert(SUCCEEDED(result));
 
+			// SE音量
+			result =
+				sourceVoice->SetVolume(seVolume_);
+
+			assert(SUCCEEDED(result));
+
 			result =
 				sourceVoice->Start();
 
@@ -267,5 +279,25 @@ namespace EGGEngine {
 		bgmSourceVoice_->DestroyVoice();
 
 		bgmSourceVoice_ = nullptr;
+	}
+
+	void Audio::SetBGMVolume(float volume)
+	{
+		// 0.0 ～ 1.0 に制限
+		volume = (std::clamp)(volume, 0.0f, 1.0f);
+
+		bgmVolume_ = volume;
+
+		if (bgmSourceVoice_)
+		{
+			bgmSourceVoice_->SetVolume(bgmVolume_);
+		}
+	}
+
+	void Audio::SetSEVolume(float volume)
+	{
+		volume = (std::clamp)(volume, 0.0f, 1.0f);
+
+		seVolume_ = volume;
 	}
 }

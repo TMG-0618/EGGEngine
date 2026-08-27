@@ -48,6 +48,29 @@ private:
     float cameraFollowSpeed_ = 5.0f;
 
     Vector3 respawnPosition_;
+
+    EGGEngine::Model* modelTutorialText_ = nullptr;
+    EGGEngine::WorldTransform worldTransformTutorialText_;
+
+    uint32_t textureHandleBlack_ = 0u;
+    EGGEngine::Sprite* spriteBlack_ = nullptr;
+
+    // ==========================================
+    // フェード
+    // ==========================================
+
+    enum class FadeState {
+        FadeIn,
+        None,
+        FadeOut
+    };
+
+    FadeState fadeState_ = FadeState::FadeIn;
+
+    float fadeAlpha_ = 1.0f;
+
+    // 1秒でフェードする
+    float fadeSpeed_ = 1.0f;
 };
 
 

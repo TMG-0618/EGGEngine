@@ -4,6 +4,8 @@ using namespace EGGEngine;
 
 AL3Exam2::~AL3Exam2() {
 	delete skydomeModel_;
+	delete modelTutorialText_;
+	delete spriteBlack_;
 }
 
 void AL3Exam2::Initialize() {
@@ -18,7 +20,7 @@ void AL3Exam2::Initialize() {
 #endif
 	light_ = std::make_unique<Light>();
 	light_->Initialize();
-	lightDirection_ = { 0.0f,-1.0f,0.0f };
+	lightDirection_ = { 0.0f,-1.0f,1.0f };
 	lightColor_ = { 1.0f,1.0f,1.0f,1.0f };
 	lightIntensity_ = 1.0f;
 	light_->SetColor(lightColor_);
@@ -29,7 +31,6 @@ void AL3Exam2::Initialize() {
 	tileMap_ = TileMap::GetInstance();
 	tileMap_->SetTile(0, 0, 0);
 
-	textureHandlePlayer_ = TextureManager::Load("resources/uvChecker.png"); // 好きなテクスチャで
 	player_.Initialize(tileMap_, textureHandlePlayer_, { 2.0f, 4.0f, 0.0f });
 
 	respawnPosition_ =
@@ -50,19 +51,96 @@ void AL3Exam2::Initialize() {
 	skydome_ = std::make_unique<Skydome>();
 	skydome_->Initialize(skydomeModel_);
 	
+	modelTutorialText_ = Model::CreateFromOBJ("SpaceDashText.obj");
+	worldTransformTutorialText_.Initialize();
+	worldTransformTutorialText_.translate_ = { 2.0f,4.5f,0.0f };
+	worldTransformTutorialText_.rotate_ = { -1.5f,0.0f,0.0f };
+
 	Audio::GetInstance()->SoundLoadWave("resources/AL3Exam2SpikeHit.wav", "Hit");
 	Audio::GetInstance()->SoundLoadWave("resources/AL3Exam2BGM.wav", "BGM");
 	
+	Audio::GetInstance()->SetBGMVolume(0.1f);
+	Audio::GetInstance()->SetSEVolume(0.5f);
+
 	Audio::GetInstance()->SoundPlayWave("BGM", true);
+
+	textureHandleBlack_ = TextureManager::GetInstance()->Load("resources/black.png");
+	spriteBlack_ = Sprite::Create(textureHandleBlack_, { 0.0f,0.0f }, { 1.0f,1.0f,1.0f,1.0f });
+	spriteBlack_->SetScale({ 320.0f,180.0f });
+
+	fadeState_ = FadeState::FadeIn;
+	fadeAlpha_ = 1.0f;
 }
 
 void AL3Exam2::Update()
 {
+	const float deltaTime = 1.0f / 60.0f;
+
+	// ========================================
+	// フェード処理
+	// ========================================
+
+	switch (fadeState_)
+	{
+	case FadeState::FadeIn:
+
+		fadeAlpha_ -= fadeSpeed_ * deltaTime;
+
+		if (fadeAlpha_ <= 0.0f)
+		{
+			fadeAlpha_ = 0.0f;
+			fadeState_ = FadeState::None;
+		}
+
+		break;
+
+	case FadeState::None:
+
+		// 通常のゲーム中
+		break;
+
+	case FadeState::FadeOut:
+
+		fadeAlpha_ += fadeSpeed_ * deltaTime;
+
+		if (fadeAlpha_ >= 1.0f)
+		{
+			fadeAlpha_ = 1.0f;
+
+			Audio::GetInstance()->StopBGM();
+
+			SceneManager::GetInstance()->RequestChange(
+				SceneID::AL3Exam2Clear);
+
+			return;
+		}
+
+		break;
+	}
+
+	// ========================================
+	// フェード用スプライトの透明度更新
+	// ========================================
+
+	spriteBlack_->SetColor(
+		{ 1.0f, 1.0f, 1.0f, fadeAlpha_ }
+	);
+
+	// ========================================
+	// フェードアウト中ならゲーム処理を止める
+	// ========================================
+
+	if (fadeState_ == FadeState::FadeOut)
+	{
+		return;
+	}
+
 #ifdef _DEBUG
 	if (Input::GetInstance()->IsKeyTriggered(DIK_0)) {
 		debugCameraActive_ = !debugCameraActive_;
 	}
 #endif
+
 	// ========================================
 	// プレイヤー更新
 	// ========================================
@@ -92,10 +170,8 @@ void AL3Exam2::Update()
 	if (tileMap_->IsGoal(
 		player_.GetWorldPosition()))
 	{
-		Audio::GetInstance();
-
-		SceneManager::GetInstance()->RequestChange(
-			SceneID::AL3Exam2Clear);
+		// ここではまだシーンを変更しない
+		fadeState_ = FadeState::FadeOut;
 
 		return;
 	}
@@ -124,6 +200,8 @@ void AL3Exam2::Update()
 	}
 
 	skydome_->Update();
+
+	worldTransformTutorialText_.TransferMatrix();
 }
 
 void AL3Exam2::Draw() {
@@ -132,7 +210,11 @@ void AL3Exam2::Draw() {
 
 	tileMap_->Draw(*camera_, *light_);
 
+	modelTutorialText_->Draw(worldTransformTutorialText_, *camera_, *light_);
+
 	player_.Draw(*camera_, *light_);
+
+	spriteBlack_->Draw();
 
 }
 
@@ -173,6 +255,13 @@ void AL3Exam2::DrawImGui() {
 	light_->SetLightingMode(lightingMode_);
 
 	player_.DrawImGui();
+
+	ImGui::Begin("TutorialText");
+
+	ImGui::DragFloat3("Translate", &worldTransformTutorialText_.translate_.x, 0.01f);
+	ImGui::DragFloat3("rotate", &worldTransformTutorialText_.rotate_.x, 0.01f);
+
+	ImGui::End();
 #endif
 }
 

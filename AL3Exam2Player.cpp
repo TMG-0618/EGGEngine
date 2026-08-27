@@ -139,8 +139,10 @@ void AL3Exam2Player::Update(float gravity)
             0.0f
         };
 
-        // 重力
         velocityY_ += gravity;
+
+        // 落下速度に上限を設定
+        velocityY_ = (std::max)(velocityY_, -0.6f);
 
         velocity.y = velocityY_;
 
