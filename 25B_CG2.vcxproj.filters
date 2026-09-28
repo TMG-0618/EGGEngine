@@ -390,16 +390,16 @@
     <FxCompile Include="EGGEngine\Shader\Object3d.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="EGGEngine\Shader\Blur.PS.hlsl">
-      <Filter>EGGEngine\Shader</Filter>
-    </FxCompile>
-    <FxCompile Include="EGGEngine\Shader\Blur.VS.hlsl">
-      <Filter>EGGEngine\Shader</Filter>
-    </FxCompile>
     <FxCompile Include="EGGEngine\Shader\FullScreenQuad.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
     <FxCompile Include="EGGEngine\Shader\FullScreenQuad.VS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\HBlur.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\VBlur.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
   </ItemGroup>
