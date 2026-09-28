@@ -31,7 +31,7 @@ void TestScene::Initialize() {
 	light_->Initialize();
 	light_->SetLightingMode(LightingMode::kHalfLambert);
 
-	particle_ = Particle::Create(10, "resources/uvChecker.png"); // maxInstance=10, テクスチャは適宜差し替え
+	particle_ = Particle::Create(10, "resources/circle.png"); // maxInstance=10, テクスチャは適宜差し替え
 	particle_->SetInstanceCount(10);
 
 	for (uint32_t i = 0; i < 10; ++i) {
