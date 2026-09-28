@@ -192,6 +192,15 @@ namespace EGGEngine {
                 }
             }
         }
+
+        if (tileMap_ &&
+            tileMap_->IsDirty())
+        {
+            tileMap_->Save(
+                mapFilePath_);
+
+            tileMap_->ClearDirty();
+        }
     }
 
 

@@ -19,7 +19,7 @@
         },
         "6": {
             "Game View": true,
-            "Tile Map": true,
+            "Tile Map": false,
             "格ゲーキャラメーカー": false
         },
         "7": {
@@ -31,6 +31,10 @@
             "Game View": true,
             "Tile Map": false,
             "格ゲーキャラメーカー": false
+        },
+        "9": {
+            "Game View": true,
+            "Tile Map": false
         }
     }
 }

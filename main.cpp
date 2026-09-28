@@ -8,11 +8,11 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
     DirectXCommon::LeakChecker check;
 
     EGGEngine::Initialize(
-        L"LE2A_14_タナカ_ミヅキ_BI DASH",
+        L"EGGEngine",
         1280,
         720);
 
-    SceneManager::GetInstance()->Initialize(SceneID::AL3Exam2Title);
+    SceneManager::GetInstance()->Initialize(SceneID::Test);
 
     while (!EGGEngine::Update())
     {

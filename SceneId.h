@@ -8,7 +8,5 @@ enum class SceneID {
     CG3,
     TR,
     CG2Exam,
-    AL3Exam2,
-	AL3Exam2Title,
-	AL3Exam2Clear,
+    Test,
 };

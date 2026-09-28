@@ -25,42 +25,18 @@ namespace EGGEngine
     }
 
 
-    void Editor::Initialize(
-        ImGuiManager* imgui,
-        RenderTexture& renderTexture,
-        TileMap* tileMap)
+    void Editor::Initialize(ImGuiManager* imgui, RenderTexture& renderTexture)
     {
         imgui_ = imgui;
         renderTexture_ = &renderTexture;
-        tileMap_ = tileMap;
 
 #ifdef _DEBUG
-
-        auto gameView =
-            std::make_unique<GameViewWindow>();
-
+        auto gameView = std::make_unique<GameViewWindow>();
         gameViewWindow_ = gameView.get();
-
         RegisterGameTexture();
-
-        windows_.push_back(std::move(gameView));
-
-        windows_.push_back(
-            std::make_unique<CharacterEditorWindow>());
-
-        auto tileMapWindow =
-            std::make_unique<TileMapEditorWindow>();
-
-        tileMapWindow->SetTileMap(tileMap_);
-        tileMapWindow->SetGameViewWindow(
-            gameViewWindow_);
-
-        windows_.push_back(
-            std::move(tileMapWindow));
-
+        windows_.push_back(std::move(gameView)); // GameViewは全シーン共通なのでここでOK
 #endif
 
-        // 保存されている状態を復元
         LoadWindowStatesFromFile();
     }
 
@@ -80,15 +56,6 @@ namespace EGGEngine
             {
                 window->Update();
             }
-        }
-
-        if (tileMap_ &&
-            tileMap_->IsDirty())
-        {
-            tileMap_->Save(
-                "resources/TileMap.json");
-
-            tileMap_->ClearDirty();
         }
     }
 
@@ -327,5 +294,62 @@ namespace EGGEngine
     }
 
 #endif
+
+    void Editor::AddWindow(std::unique_ptr<EditorWindow> window)
+    {
+#ifdef _DEBUG
+        if (!window)
+        {
+            return;
+        }
+
+        // 同名ウィンドウの二重登録を防ぐ
+        const std::string name = window->GetName();
+
+        for (const auto& existing : windows_)
+        {
+            if (std::string(existing->GetName()) == name)
+            {
+                return; // 既にあるので何もしない（必要ならassertでもよい）
+            }
+        }
+
+        // --------------------------------------------------------
+        // 現在のシーンで保存されている開閉状態を復元
+        // --------------------------------------------------------
+
+        if (hasCurrentScene_)
+        {
+            auto it = sceneWindowStates_.find(currentScene_);
+
+            if (it != sceneWindowStates_.end())
+            {
+                auto wIt = it->second.find(name);
+
+                if (wIt != it->second.end())
+                {
+                    window->SetOpen(wIt->second);
+                }
+            }
+        }
+
+        windows_.push_back(std::move(window));
+#endif
+    }
+
+    void Editor::RemoveWindow(const std::string& name)
+    {
+#ifdef _DEBUG
+        windows_.erase(
+            std::remove_if(
+                windows_.begin(),
+                windows_.end(),
+                [&](const std::unique_ptr<EditorWindow>& window)
+                {
+                    return std::string(window->GetName()) == name;
+                }),
+            windows_.end());
+#endif
+    }
 
 }

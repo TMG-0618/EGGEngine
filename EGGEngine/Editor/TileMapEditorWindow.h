@@ -34,6 +34,8 @@ namespace EGGEngine {
 
         void SetDebugCamera(DebugCamera* debugCamera);
 
+        void SetMapFilePath(const std::string& path) { mapFilePath_ = path; }
+
     private:
 
         enum class Tool
@@ -97,6 +99,9 @@ namespace EGGEngine {
         bool showStageOverview_ = true;
 
         bool isDraggingCamera_ = false;
+
+        std::string mapFilePath_;
+
     };
 
 }

@@ -28,7 +28,7 @@ static LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception) {
 	return EXCEPTION_EXECUTE_HANDLER;
 }
 
-static bool editorVisible_ = true; 
+static bool editorVisible_ = true;
 
 void EGGEngine::ToggleEditorVisible()
 {
@@ -69,58 +69,15 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 		DirectXCommon::GetInstance()->GetBackBufferWidth(),
 		DirectXCommon::GetInstance()->GetBackBufferHeight()
 #ifdef _DEBUG
-		,Editor::GetInstance(),
+		, Editor::GetInstance(),
 		ImGuiManager::GetInstance()
 #endif
 	);
 
-	TileMap::GetInstance()->Initialize(256, 256, 1.0f);
-
-	uint32_t cyberTexture = TextureManager::GetInstance()->Load("resources/tileCyber.png");
-
-	TileMap::GetInstance()->RegisterTileType(0, cyberTexture);
-
-	auto goalModel =
-		std::unique_ptr<Model>(
-			Model::CreateFromOBJ("goalFlag.obj"));
-
-	TileMap::GetInstance()->RegisterObjectType(
-		TileMap::ObjectType::Goal,
-		"Goal",
-		std::move(goalModel));
-
-	auto dashRecover = std::unique_ptr<Model>(
-		Model::CreateFromOBJ("dashRecover.obj"));
-
-	TileMap::GetInstance()->RegisterObjectType(
-		TileMap::ObjectType::DashRecovery,
-		"DashRecovery",
-		std::move(dashRecover));
-
-	auto checkpointModel = std::unique_ptr<Model>(
-		Model::CreateFromOBJ("AL3Exam2CheckPoint.obj"));
-
-	TileMap::GetInstance()->RegisterObjectType(
-		TileMap::ObjectType::Checkpoint,
-		"Checkpoint",
-		std::move(checkpointModel));
-
-	auto spikeModel = std::unique_ptr<Model>(
-		Model::CreateFromOBJ("AL3Exam2Spike.obj"));
-
-	TileMap::GetInstance()->RegisterObjectType(
-		TileMap::ObjectType::Spike,
-		"Spike",
-		std::move(spikeModel));
-
-	TileMap::GetInstance()->Load(
-		"resources/TileMap.json");
-
 	// Editor
 	Editor::GetInstance()->Initialize(
 		ImGuiManager::GetInstance(),
-		Renderer::GetInstance()->GetSceneTexture(),
-		TileMap::GetInstance()
+		Renderer::GetInstance()->GetSceneTexture()
 	);
 }
 
@@ -218,4 +175,4 @@ void EGGEngine::RequestQuit()
 
 EGGEngine::ImGuiManager& EGGEngine::GetImGuiManager() { return *ImGuiManager::GetInstance(); }
 EGGEngine::RenderTexture& EGGEngine::GetRenderTexture() { return Renderer::GetInstance()->GetSceneTexture(); }
-EGGEngine::Editor& EGGEngine::GetEditor(){return *Editor::GetInstance();}
+EGGEngine::Editor& EGGEngine::GetEditor() { return *Editor::GetInstance(); }

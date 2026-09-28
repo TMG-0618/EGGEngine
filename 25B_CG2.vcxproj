@@ -94,10 +94,6 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="AL3Exam2.cpp" />
-    <ClCompile Include="AL3Exam2Clear.cpp" />
-    <ClCompile Include="AL3Exam2Player.cpp" />
-    <ClCompile Include="AL3Exam2Title.cpp" />
     <ClCompile Include="CG2ExamScene.cpp" />
     <ClCompile Include="EGGEngine\AxisIndicator\AxisIndicator.cpp" />
     <ClCompile Include="EGGEngine\Editor\TileMapEditorWindow.cpp" />
@@ -182,6 +178,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="PlayerBullet.cpp" />
     <ClCompile Include="RailCameraController.cpp" />
     <ClCompile Include="Skydome.cpp" />
+    <ClCompile Include="TestScene.cpp" />
     <ClCompile Include="TRDemoPlayer.cpp" />
     <ClCompile Include="TRScene.cpp" />
   </ItemGroup>
@@ -216,10 +213,6 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="AL3Exam2.h" />
-    <ClInclude Include="AL3Exam2Clear.h" />
-    <ClInclude Include="AL3Exam2Player.h" />
-    <ClInclude Include="AL3Exam2Title.h" />
     <ClInclude Include="CG2ExamScene.h" />
     <ClInclude Include="EGGEngine\AxisIndicator\AxisIndicator.h" />
     <ClInclude Include="EGGEngine\Camera\CameraIncludeFile.h" />
@@ -301,6 +294,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="RailCameraController.h" />
     <ClInclude Include="SceneId.h" />
     <ClInclude Include="Skydome.h" />
+    <ClInclude Include="TestScene.h" />
     <ClInclude Include="TRDemoPlayer.h" />
     <ClInclude Include="TRScene.h" />
   </ItemGroup>

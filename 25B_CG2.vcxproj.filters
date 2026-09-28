@@ -82,9 +82,6 @@
     <Filter Include="Game\Scene\CG3">
       <UniqueIdentifier>{88dfffcd-c37a-4152-9bfe-563881140ee1}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Game\Scene\AL3">
-      <UniqueIdentifier>{02e00ad0-dcd8-403d-8f40-f02dc9c62885}</UniqueIdentifier>
-    </Filter>
     <Filter Include="EGGEngine\TextureManager">
       <UniqueIdentifier>{ae4d70db-f9bb-4c17-8add-08db467eaa04}</UniqueIdentifier>
     </Filter>
@@ -178,11 +175,11 @@
     <Filter Include="EGGEngine\HitBoxDebugRenderer">
       <UniqueIdentifier>{239ccab9-be3a-4a88-b71d-c8cdef28caad}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Game\Scene\AL3Exam2">
-      <UniqueIdentifier>{d5f3e8c5-a625-4dbe-b5b5-210a5467fe86}</UniqueIdentifier>
-    </Filter>
     <Filter Include="EGGEngine\TileMap">
       <UniqueIdentifier>{db87028b-3296-4368-8da5-c4caddbb0fbc}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Game\Scene\TestScene">
+      <UniqueIdentifier>{ffeeb8a7-575e-4ac3-8109-25dfef4f549f}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -376,23 +373,14 @@
     <ClCompile Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.cpp">
       <Filter>EGGEngine\HitBoxDebugRenderer</Filter>
     </ClCompile>
-    <ClCompile Include="AL3Exam2.cpp">
-      <Filter>Game\Scene\AL3Exam2</Filter>
-    </ClCompile>
     <ClCompile Include="EGGEngine\TileMap\TileMap.cpp">
       <Filter>EGGEngine\TileMap</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Editor\TileMapEditorWindow.cpp">
       <Filter>EGGEngine\Editor</Filter>
     </ClCompile>
-    <ClCompile Include="AL3Exam2Player.cpp">
-      <Filter>Game\Scene\AL3Exam2</Filter>
-    </ClCompile>
-    <ClCompile Include="AL3Exam2Title.cpp">
-      <Filter>Game\Scene\AL3Exam2</Filter>
-    </ClCompile>
-    <ClCompile Include="AL3Exam2Clear.cpp">
-      <Filter>Game\Scene\AL3Exam2</Filter>
+    <ClCompile Include="TestScene.cpp">
+      <Filter>Game\Scene\TestScene</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -657,23 +645,14 @@
     <ClInclude Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.h">
       <Filter>EGGEngine\HitBoxDebugRenderer</Filter>
     </ClInclude>
-    <ClInclude Include="AL3Exam2.h">
-      <Filter>Game\Scene\AL3Exam2</Filter>
-    </ClInclude>
     <ClInclude Include="EGGEngine\TileMap\TileMap.h">
       <Filter>EGGEngine\TileMap</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Editor\TileMapEditorWindow.h">
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
-    <ClInclude Include="AL3Exam2Player.h">
-      <Filter>Game\Scene\AL3Exam2</Filter>
-    </ClInclude>
-    <ClInclude Include="AL3Exam2Title.h">
-      <Filter>Game\Scene\AL3Exam2</Filter>
-    </ClInclude>
-    <ClInclude Include="AL3Exam2Clear.h">
-      <Filter>Game\Scene\AL3Exam2</Filter>
+    <ClInclude Include="TestScene.h">
+      <Filter>Game\Scene\TestScene</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

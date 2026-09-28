@@ -12,15 +12,15 @@
 
 namespace EGGEngine
 {
-class EditorWindow;
+	class EditorWindow;
 #ifdef _DEBUG
-class GameViewWindow;
+	class GameViewWindow;
 #endif
-class ImGuiManager;
-class RenderTexture;
-class TileMap;
-class Camera;
-class DebugCamera;
+	class ImGuiManager;
+	class RenderTexture;
+	class TileMap;
+	class Camera;
+	class DebugCamera;
 
 	class Editor
 	{
@@ -33,10 +33,7 @@ class DebugCamera;
 		Editor(const Editor&) = delete;
 		Editor& operator=(const Editor&) = delete;
 
-		void Initialize(
-			ImGuiManager* imgui,
-			RenderTexture& renderTexture,
-			TileMap* tileMap);
+		void Initialize(ImGuiManager* imgui, RenderTexture& renderTexture);
 
 		void Begin();
 		void End();
@@ -48,6 +45,10 @@ class DebugCamera;
 		void SetGameViewCamera(Camera* camera);
 
 		void SetDebugCamera(DebugCamera* debugCamera);
+
+		void AddWindow(std::unique_ptr<EditorWindow> window);
+		void RemoveWindow(const std::string& name);
+		GameViewWindow* GetGameViewWindow() const { return gameViewWindow_; }
 #endif
 
 		void OnRenderTextureResized();
@@ -70,7 +71,7 @@ class DebugCamera;
 		void RegisterGameTexture();
 		void ReleaseGameTexture();
 
-		void SaveCurrentSceneWindowStates(); 
+		void SaveCurrentSceneWindowStates();
 		void ApplySceneWindowStates(SceneID scene);
 
 		void SaveWindowStatesToFile();
