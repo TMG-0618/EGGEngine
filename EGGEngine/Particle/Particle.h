@@ -1,0 +1,137 @@
+#pragma once
+#include <vector>
+#include <string>
+#include <wrl.h>
+#include <d3d12.h>
+#include "EGGEngine/Core/MyEngineTypes.h"
+#include "EGGEngine/Math/Vector/Vector4/Vector4.h"
+#include "EGGEngine/Light/Light.h"
+
+/// <summary>
+/// Instancing描画によるパーティクル群を扱うクラス。
+/// 1つのParticleインスタンスが「同じ見た目(頂点形状・テクスチャ)を持つ
+/// 複数のパーティクル(最大maxInstance個)」をまとめて描画する。
+///
+/// 使い方:
+///   Particle* particle = Particle::Create(kNumMaxInstance, "resources/circle.png");
+///   particle->SetInstanceCount(10);
+///   particle->GetTransform(0).translate = { 0.0f, 1.0f, 0.0f };
+///   // 毎フレーム
+///   particle->Update(camera);
+///   particle->Draw();
+/// </summary>
+namespace EGGEngine {
+
+	class Camera;
+
+	class Particle {
+	public:
+		/// <summary>1パーティクル分のTransform (WorldTransformの簡易版)</summary>
+		struct Transform {
+			Vector3 scale = { 1.0f, 1.0f, 1.0f };
+			Vector3 rotate = { 0.0f, 0.0f, 0.0f };
+			Vector3 translate = { 0.0f, 0.0f, 0.0f };
+		};
+
+		// -----------------------------------------------
+		// 静的ファクトリメソッド
+		// -----------------------------------------------
+
+		/// <summary>
+		/// パーティクル群を生成する。
+		/// </summary>
+		/// <param name="maxInstance">同時に描画できる最大インスタンス数</param>
+		/// <param name="textureFilePath">貼り付けるテクスチャ (空ならダミーの白テクスチャ)</param>
+		static Particle* Create(uint32_t maxInstance, const std::string& textureFilePath = "");
+
+		/// <summary>
+		/// EGGEngine::Finalize() の直前に呼ぶ。
+		/// static メンバリソース (dummyTexture) をデバイス破棄前に解放する。
+		/// </summary>
+		static void StaticFinalize();
+
+		~Particle();
+
+		// -----------------------------------------------
+		// インスタンスメソッド
+		// -----------------------------------------------
+
+		/// <summary>
+		/// 有効なインスタンス数を設定する。maxInstanceを超えることはできない。
+		/// </summary>
+		void SetInstanceCount(uint32_t count);
+		uint32_t GetInstanceCount() const { return numInstance_; }
+		uint32_t GetMaxInstanceCount() const { return maxInstance_; }
+
+		/// <summary>index番目のパーティクルのTransformを取得する (書き換え可能)</summary>
+		Transform& GetTransform(uint32_t index);
+
+		/// <summary>
+		/// 全パーティクルの経過時間・位置・色(フェード)を更新し、GPUバッファに書き込む。
+		/// </summary>
+		/// <param name="deltaTime">1フレームあたりの経過秒数</param>
+		void Update(const Camera& camera, float deltaTime);
+
+		/// <summary>Particle用RootSignature/PSOをセットして描画する</summary>
+		void Draw();
+
+		void SetColor(const Vector4& color);
+		void SetInstanceColor(uint32_t index, const Vector4& color);
+
+		/// <summary>index番目のパーティクルの速度を設定する</summary>
+		void SetVelocity(uint32_t index, const Vector3& velocity);
+
+		/// <summary>index番目のパーティクルの寿命(秒)を設定する。currentTimeは0にリセットされる</summary>
+		void SetLifeTime(uint32_t index, float lifeTime);
+
+		/// <summary>index番目のパーティクルが生存中か(寿命内か)</summary>
+		bool IsAlive(uint32_t index) const;
+
+
+
+	private:
+		Particle() = default;
+
+		void CreateVertexBuffer();
+		void CreateStructuredBuffers();
+		static void InitializeDummyTexture();
+
+		// --- 頂点 (原点中心の1x1平面、XY平面上、6頂点=2三角形) ---
+		Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource_;
+		D3D12_VERTEX_BUFFER_VIEW               vertexBufferView_{};
+		static constexpr uint32_t kVertexCount = 6;
+
+		// --- Material (全インスタンス共通、PS b0) ---
+		Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
+		Material* materialData_ = nullptr;
+
+		// --- gWorld: StructuredBuffer<World> (VS t0, Rootディスクリプタ) ---
+		Microsoft::WRL::ComPtr<ID3D12Resource> worldResource_;
+		ParticleWorld* worldData_ = nullptr; // maxInstance_ 個ぶん確保
+
+		// --- gViewProjection: StructuredBuffer<ViewProjection> (VS t1, Rootディスクリプタ) ---
+		Microsoft::WRL::ComPtr<ID3D12Resource> viewProjectionResource_;
+		ParticleViewProjection* viewProjectionData_ = nullptr; // maxInstance_ 個ぶん確保
+
+		// --- テクスチャ (PS t0, ディスクリプタテーブル) ---
+		D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU_ = {};
+
+		// --- CPU側のパーティクル情報 ---
+		std::vector<Transform> transforms_;
+
+		std::vector<Vector3> velocities_;   // パーティクル毎の速度 (units/sec)
+		std::vector<float>   lifeTimes_;    // パーティクル毎の寿命 (秒)
+		std::vector<float>   currentTimes_; // パーティクル毎の経過時間 (秒)
+
+		uint32_t maxInstance_ = 0;
+		uint32_t numInstance_ = 0;
+
+		static D3D12_GPU_DESCRIPTOR_HANDLE dummyTextureSrvHandleGPU_;
+		static Microsoft::WRL::ComPtr<ID3D12Resource> dummyTextureResource_;
+		static bool dummyTextureInitialized_;
+
+		Microsoft::WRL::ComPtr<ID3D12Resource> colorResource_;
+		ParticleColorData* colorData_ = nullptr; // maxInstance_ 個ぶん確保
+	};
+
+}

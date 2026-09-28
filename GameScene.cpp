@@ -59,8 +59,8 @@ void GameScene::Initialize() {
 #endif
 }
 
-void GameScene::Update() {
-
+void GameScene::Update(float time) {
+	time;
 #ifdef _DEBUG
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_C)) {

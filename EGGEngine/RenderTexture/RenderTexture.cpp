@@ -74,7 +74,6 @@ namespace EGGEngine {
 
     void RenderTexture::BeginRender()
     {
-
         assert(resource_);
 
         auto* dxc = DirectXCommon::GetInstance();
@@ -88,29 +87,25 @@ namespace EGGEngine {
         barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
         cmd->ResourceBarrier(1, &barrier);
 
-        // 深度バッファは DirectXCommon が持つものを流用
         auto dsvHandle = dxc->GetDSVHandle();
 
         cmd->OMSetRenderTargets(1, &rtvHandle_, false, &dsvHandle);
         cmd->ClearRenderTargetView(rtvHandle_, kClearColor, 0, nullptr);
         cmd->ClearDepthStencilView(dsvHandle, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 
-        // SRVヒープを通常ヒープに戻す（ImGuiが専用ヒープに切り替えている場合があるため）
         auto srvHeap = dxc->GetSRVHeap();
         ID3D12DescriptorHeap* heaps[] = { srvHeap };
         cmd->SetDescriptorHeaps(1, heaps);
 
         // パイプラインとルートシグネチャを通常描画用に戻す
-        cmd->SetGraphicsRootSignature(dxc->GetRootSignature().Get());
-        cmd->SetPipelineState(dxc->GetPipelineState().Get());
+        cmd->SetGraphicsRootSignature(dxc->GetObject3DPipeline().rootSignature.Get()); // ← 変更
+        cmd->SetPipelineState(dxc->GetObject3DPipeline().pipelineState.Get());        // ← 変更
         cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-        // ビューポートとシザーをテクスチャサイズに合わせる
         D3D12_VIEWPORT vp{};
         vp.Width = static_cast<float>(width_);
         vp.Height = static_cast<float>(height_);
         vp.MaxDepth = 1.0f;
-
         cmd->RSSetViewports(1, &vp);
 
         D3D12_RECT scissor{};

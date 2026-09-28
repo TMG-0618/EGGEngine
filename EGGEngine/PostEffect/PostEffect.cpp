@@ -297,8 +297,8 @@ namespace EGGEngine {
         cmd->DrawInstanced(3, 1, 0, 0);
 
         // パイプラインを通常描画用に戻す
-        cmd->SetGraphicsRootSignature(dxc->GetRootSignature().Get());
-        cmd->SetPipelineState(dxc->GetPipelineState().Get());
+        cmd->SetGraphicsRootSignature(dxc->GetObject3DPipeline().rootSignature.Get()); // ← 変更
+        cmd->SetPipelineState(dxc->GetObject3DPipeline().pipelineState.Get());        // ← 変更
 
         D3D12_VIEWPORT vp{ 0, 0, (float)width_, (float)height_, 0.0f, 1.0f };
         D3D12_RECT scissor{ 0, 0, (LONG)width_, (LONG)height_ };

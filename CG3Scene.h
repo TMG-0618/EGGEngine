@@ -1,13 +1,12 @@
 #pragma once
 #include "EGGEngine/Core/EGGEngine.h"
-
 class CG3Scene : public IScene {
 public:
     CG3Scene() = default;
     ~CG3Scene() override;
 
     void Initialize() override;
-    void Update()     override;
+    void Update(float time)     override;
     void Draw()       override;
 	void DrawImGui() override;
     void Finalize()   override;

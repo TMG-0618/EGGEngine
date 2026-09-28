@@ -38,6 +38,7 @@ void DirectXCommon::Initialize(WindowApp* window) {
 	InitializeDepthStencil();
 	InitializePipeline();
 	InitializeLinePipeline();
+	InitializeParticlePipeline();
 }
 
 void DirectXCommon::SetNameResource() {
@@ -54,9 +55,10 @@ void DirectXCommon::Finalize() {
 	fenceEvent_ = nullptr;
 
 	// パイプライン
-	graphicsPipelineState_.Reset();
+	object3DPipeline_.rootSignature.Reset();
+	particlePipeline_.pipelineState.Reset();
+	particlePipeline_.rootSignature.Reset();
 	linePipelineState_.Reset();
-	rootSignature_.Reset();
 
 	// 深度ステンシル
 	depthStencilResource_.Reset();
@@ -148,8 +150,6 @@ void DirectXCommon::PreDraw()
 	scissorRect.bottom = window_->GetHeight();
 	commandList_->RSSetScissorRects(1, &scissorRect);
 
-	commandList_->SetGraphicsRootSignature(rootSignature_.Get());
-	commandList_->SetPipelineState(graphicsPipelineState_.Get());
 	commandList_->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 }
 
@@ -560,30 +560,8 @@ void DirectXCommon::InitializeDepthStencil() {
 		GetDSVHandle());
 }
 
-void DirectXCommon::InitializePipeline() {
-	// --- RootSignature ---
-	D3D12_DESCRIPTOR_RANGE descriptorRange[1]{};
-	descriptorRange[0].BaseShaderRegister = 0;
-	descriptorRange[0].NumDescriptors = 1;
-	descriptorRange[0].RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-	descriptorRange[0].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
-
-	D3D12_ROOT_PARAMETER rootParams[5]{};
-	rootParams[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;   // PS b0: Material
-	rootParams[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-	rootParams[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;   // VS b0: World
-	rootParams[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-	rootParams[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE; // PS t0: Texture
-	rootParams[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-	rootParams[2].DescriptorTable.pDescriptorRanges = descriptorRange;
-	rootParams[2].DescriptorTable.NumDescriptorRanges = _countof(descriptorRange);
-	rootParams[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;   // PS b1: Light
-	rootParams[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-	rootParams[3].Descriptor.ShaderRegister = 1;
-	rootParams[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;   // VS b1: ViewProjection
-	rootParams[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-	rootParams[4].Descriptor.ShaderRegister = 1;
-
+void DirectXCommon::InitializePipeline()
+{
 	D3D12_STATIC_SAMPLER_DESC sampler{};
 	sampler.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
 	sampler.AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
@@ -593,18 +571,16 @@ void DirectXCommon::InitializePipeline() {
 	sampler.MaxLOD = D3D12_FLOAT32_MAX;
 	sampler.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
-	D3D12_ROOT_SIGNATURE_DESC rsDesc{};
-	rsDesc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
-	rsDesc.pParameters = rootParams;
-	rsDesc.NumParameters = _countof(rootParams);
-	rsDesc.pStaticSamplers = &sampler;
-	rsDesc.NumStaticSamplers = 1;
+	RootSignatureBuilder builder;
+	builder.SetFlags(D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT)
+		.AddCBV(0, D3D12_SHADER_VISIBILITY_PIXEL)   // PS b0: Material
+		.AddCBV(0, D3D12_SHADER_VISIBILITY_VERTEX)  // VS b0: World
+		.AddDescriptorTable(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL) // PS t0: Texture
+		.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL)   // PS b1: Light
+		.AddCBV(1, D3D12_SHADER_VISIBILITY_VERTEX)  // VS b1: ViewProjection
+		.AddStaticSampler(sampler);
 
-	Microsoft::WRL::ComPtr<ID3DBlob> sigBlob, errBlob;
-	HRESULT hr = D3D12SerializeRootSignature(&rsDesc, D3D_ROOT_SIGNATURE_VERSION_1, &sigBlob, &errBlob);
-	if (FAILED(hr)) { Log(reinterpret_cast<char*>(errBlob->GetBufferPointer())); assert(false); }
-	hr = device_->CreateRootSignature(0, sigBlob->GetBufferPointer(), sigBlob->GetBufferSize(), IID_PPV_ARGS(&rootSignature_));
-	assert(SUCCEEDED(hr));
+	object3DPipeline_.rootSignature = builder.Build(device_.Get(), "Object3DRootSignature");
 
 	// --- InputLayout ---
 	D3D12_INPUT_ELEMENT_DESC inputElements[3]{};
@@ -613,11 +589,9 @@ void DirectXCommon::InitializePipeline() {
 	inputElements[2] = { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
 	D3D12_INPUT_LAYOUT_DESC inputLayout{ inputElements, _countof(inputElements) };
 
-	// --- シェーダコンパイル ---
 	auto vs = CompileShader(L"EGGEngine/Shader/Object3D.VS.hlsl", L"vs_6_0");
 	auto ps = CompileShader(L"EGGEngine/Shader/Object3D.PS.hlsl", L"ps_6_0");
 
-	// --- BlendState / RasterizerState ---
 	D3D12_BLEND_DESC blendDesc{};
 	auto& rt = blendDesc.RenderTarget[0];
 	rt.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
@@ -638,9 +612,8 @@ void DirectXCommon::InitializePipeline() {
 	dsDesc.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
 	dsDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
 
-	// --- PSO ---
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
-	psoDesc.pRootSignature = rootSignature_.Get();
+	psoDesc.pRootSignature = object3DPipeline_.rootSignature.Get();
 	psoDesc.InputLayout = inputLayout;
 	psoDesc.VS = { vs->GetBufferPointer(), vs->GetBufferSize() };
 	psoDesc.PS = { ps->GetBufferPointer(), ps->GetBufferSize() };
@@ -654,7 +627,79 @@ void DirectXCommon::InitializePipeline() {
 	psoDesc.DepthStencilState = dsDesc;
 	psoDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
 
-	hr = device_->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&graphicsPipelineState_));
+	HRESULT hr = device_->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&object3DPipeline_.pipelineState));
+	assert(SUCCEEDED(hr));
+}
+
+void DirectXCommon::InitializeParticlePipeline()
+{
+	D3D12_STATIC_SAMPLER_DESC sampler{};
+	sampler.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
+	sampler.AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+	sampler.AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+	sampler.AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+	sampler.ComparisonFunc = D3D12_COMPARISON_FUNC_NEVER;
+	sampler.MaxLOD = D3D12_FLOAT32_MAX;
+	sampler.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+
+	RootSignatureBuilder builder;
+	builder.SetFlags(D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT)
+		.AddCBV(0, D3D12_SHADER_VISIBILITY_PIXEL)  // PS b0: Material
+		.AddSRV(0, D3D12_SHADER_VISIBILITY_VERTEX) // VS t0: gWorld
+		.AddSRV(1, D3D12_SHADER_VISIBILITY_VERTEX) // VS t1: gViewProjection
+		.AddSRV(2, D3D12_SHADER_VISIBILITY_VERTEX) // ★追加 VS t2: gParticleColor
+		.AddDescriptorTable(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL) // PS t0: Texture
+		.AddStaticSampler(sampler);
+
+	particlePipeline_.rootSignature = builder.Build(device_.Get(), "ParticleRootSignature");
+
+
+
+	D3D12_INPUT_ELEMENT_DESC inputElements[3]{};
+	inputElements[0] = { "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
+	inputElements[1] = { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
+	inputElements[2] = { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
+	D3D12_INPUT_LAYOUT_DESC inputLayout{ inputElements, _countof(inputElements) };
+
+	auto vs = CompileShader(L"EGGEngine/Shader/Particle.VS.hlsl", L"vs_6_0");
+	auto ps = CompileShader(L"EGGEngine/Shader/Particle.PS.hlsl", L"ps_6_0");
+
+	D3D12_BLEND_DESC blendDesc{};
+	auto& rt = blendDesc.RenderTarget[0];
+	rt.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+	rt.BlendEnable = TRUE;
+	rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
+	rt.DestBlend = D3D12_BLEND_ONE;
+	rt.BlendOp = D3D12_BLEND_OP_ADD;
+	rt.SrcBlendAlpha = D3D12_BLEND_ONE;
+	rt.DestBlendAlpha = D3D12_BLEND_ZERO;
+	rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+
+	D3D12_RASTERIZER_DESC rasterDesc{};
+	rasterDesc.CullMode = D3D12_CULL_MODE_NONE;
+	rasterDesc.FillMode = D3D12_FILL_MODE_SOLID;
+
+	D3D12_DEPTH_STENCIL_DESC dsDesc{};
+	dsDesc.DepthEnable = true;
+	dsDesc.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+	dsDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
+
+	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
+	psoDesc.pRootSignature = particlePipeline_.rootSignature.Get();
+	psoDesc.InputLayout = inputLayout;
+	psoDesc.VS = { vs->GetBufferPointer(), vs->GetBufferSize() };
+	psoDesc.PS = { ps->GetBufferPointer(), ps->GetBufferSize() };
+	psoDesc.BlendState = blendDesc;
+	psoDesc.RasterizerState = rasterDesc;
+	psoDesc.NumRenderTargets = 1;
+	psoDesc.RTVFormats[0] = rtvFormat_;
+	psoDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+	psoDesc.SampleDesc.Count = 1;
+	psoDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
+	psoDesc.DepthStencilState = dsDesc;
+	psoDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
+
+	HRESULT hr = device_->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&particlePipeline_.pipelineState));
 	assert(SUCCEEDED(hr));
 }
 
@@ -770,7 +815,7 @@ void DirectXCommon::InitializeLinePipeline()
 	dsDesc.DepthFunc = D3D12_COMPARISON_FUNC_ALWAYS;         // 常に手前判定にする(深度テストを実質無視)
 
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
-	psoDesc.pRootSignature = rootSignature_.Get(); // ルートシグネチャは共用
+	psoDesc.pRootSignature = object3DPipeline_.rootSignature.Get();
 	psoDesc.InputLayout = inputLayout;
 	psoDesc.VS = { vs->GetBufferPointer(), vs->GetBufferSize() };
 	psoDesc.PS = { ps->GetBufferPointer(), ps->GetBufferSize() };

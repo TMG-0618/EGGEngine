@@ -34,8 +34,8 @@ void TRScene::Initialize() {
 
 }
 
-void TRScene::Update() {
-
+void TRScene::Update(float time) {
+	time;
 #ifdef _DEBUG
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {

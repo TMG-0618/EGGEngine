@@ -25,7 +25,7 @@ using namespace EGGEngine;
 #endif
     }
 
-    void SceneManager::Update() {
+    void SceneManager::Update(float time) {
         // ── フレーム先頭で切り替えチェック ──────────────────────
         if (nextScene_ != SceneID::None) {
             currentScene_->Finalize();
@@ -38,7 +38,7 @@ using namespace EGGEngine;
         }
         // ────────────────────────────────────────────────────────
 
-        currentScene_->Update();
+        currentScene_->Update(time);
     }
 
     void SceneManager::Draw() {

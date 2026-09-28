@@ -1,6 +1,5 @@
 #include "CG3Scene.h"
 #include<numbers>
-
 using namespace EGGEngine;
 
 CG3Scene::~CG3Scene() {
@@ -30,8 +29,8 @@ void CG3Scene::Initialize() {
 	light_->SetLightingMode(LightingMode::kHalfLambert);
 }
 
-void CG3Scene::Update() {
-
+void CG3Scene::Update(float time) {
+	time;
 #ifdef _DEBUG
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {

@@ -28,6 +28,7 @@
 #include"EGGEngine/Sphere/Sphere.h"
 #include"EGGEngine/PostEffect/PostEffect.h"
 #include"EGGEngine/TileMap/TileMap.h"
+#include"EGGEngine/Time/Time.h"
 
 namespace EGGEngine {
 

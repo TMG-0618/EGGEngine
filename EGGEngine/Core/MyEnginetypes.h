@@ -61,3 +61,15 @@ struct MeshData {
 struct ModelData {
 	std::vector<MeshData> meshes;
 };
+
+struct ParticleWorld {
+	Matrix4x4 matWorld;
+};
+
+struct ParticleViewProjection {
+	Matrix4x4 viewProjection;
+};
+
+struct ParticleColorData {
+	Vector4 color;
+};

@@ -1,14 +1,13 @@
 #pragma once
 #include"EGGEngine/Core/EGGEngine.h"
 #include<memory>
-
 class CG2ExamScene : public IScene {
 public:
     CG2ExamScene() = default;
     ~CG2ExamScene() override;
 
     void Initialize() override;
-    void Update()     override;
+    void Update(float time)     override;
     void Draw()       override;
     void DrawImGui() override;
     void Finalize()   override;

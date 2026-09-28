@@ -89,8 +89,8 @@ void CG2ExamScene::Initialize() {
 
 }
 
-void CG2ExamScene::Update() {
-
+void CG2ExamScene::Update(float time) {
+	time;
 #ifdef _DEBUG
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {

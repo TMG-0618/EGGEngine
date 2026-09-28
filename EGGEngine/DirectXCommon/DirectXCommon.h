@@ -12,12 +12,19 @@
 #include "Descriptor/DescriptorManager.h"
 #include "Descriptor/SRVManager.h"
 #include "Descriptor/RTVManager.h"
+#include"RootSignatureBuilder/RootSignatureBuilder.h"
 #pragma comment(lib, "d3d12.lib")
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "dxguid.lib")
 #pragma comment(lib, "dxcompiler.lib")
 
 class WindowApp;
+
+struct PipelineSet
+{
+	Microsoft::WRL::ComPtr<ID3D12RootSignature> rootSignature;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineState;
+};
 
 /// <summary>
 /// DirectX12 の初期化・基本描画管理クラス
@@ -116,8 +123,6 @@ public:
 	ID3D12DescriptorHeap* GetSRVHeap() const;
 	ID3D12DescriptorHeap* GetRTVHeap() const;
 	ID3D12DescriptorHeap* GetDSVHeap() const;
-	Microsoft::WRL::ComPtr<ID3D12RootSignature>       GetRootSignature()                   const { return rootSignature_; }
-	Microsoft::WRL::ComPtr<ID3D12PipelineState>       GetPipelineState()                   const { return graphicsPipelineState_; }
 	Microsoft::WRL::ComPtr<IDXGISwapChain4>           GetSwapChain()                       const { return swapChain_; }
 	Microsoft::WRL::ComPtr<ID3D12Resource>            GetSwapChainResource(uint32_t index) const { return swapChainResources_[index]; }
 	D3D12_CPU_DESCRIPTOR_HANDLE                       GetRTVHandle(uint32_t index)          const { return rtvHandles_[index]; }
@@ -128,8 +133,13 @@ public:
 	uint32_t GetBackBufferHeight() const { return swapChainDesc_.Height; }
 	Microsoft::WRL::ComPtr<ID3D12CommandQueue> GetCommandQueue() const { return commandQueue_; }
 	HWND GetHwnd() const;
-	// DirectXCommon.h の public に追加
+
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> GetLinePipelineState() const { return linePipelineState_; }
+
+	const PipelineSet& GetObject3DPipeline() const { return object3DPipeline_; }
+	const PipelineSet& GetParticlePipeline() const { return particlePipeline_; }
+	const PipelineSet& GetLinePipeline() const { return linePipeline_; }
+	
 	/// <summary>
 	/// RTV ヒープから次の空きスロットの CPU ハンドルを返す。
 	/// PostEffect のオフスクリーン RTV 登録に使う。
@@ -172,6 +182,7 @@ private:
 	void InitializePipeline();
 	void WaitForGPU();
 	void InitializeLinePipeline();
+	void InitializeParticlePipeline();
 
 	static std::wstring ConvertString(const std::string& str);
 	static std::string  ConvertString(const std::wstring& str);
@@ -216,6 +227,9 @@ private:
 	SRVManager        srvManager_;
 	RTVManager        rtvManager_;
 
-
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> linePipelineState_;
+
+	PipelineSet object3DPipeline_;
+	PipelineSet particlePipeline_;
+	PipelineSet linePipeline_;
 };

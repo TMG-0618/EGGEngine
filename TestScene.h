@@ -1,5 +1,7 @@
 #pragma once
 #include "EGGEngine/Core/EGGEngine.h"
+#include "EGGEngine/Particle/Particle.h"
+#include"EGGEngine/Core/Random.h"
 
 class TestScene : public IScene {
 public:
@@ -7,7 +9,7 @@ public:
     ~TestScene() override;
 
     void Initialize() override;
-    void Update()     override;
+    void Update(float time)     override;
     void Draw()       override;
     void DrawImGui() override;
     void Finalize()   override;
@@ -29,8 +31,10 @@ private:
     EGGEngine::WorldTransform modelWorldTransform_;
     EGGEngine::Model::BlendMode modelBlendMode_ = EGGEngine::Model::BlendMode::kNormal;
     Vector4 modelColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
-
-
+    
+    //Particle
+    EGGEngine::Particle* particle_ = nullptr;
+    Vector4 particleColor_{1.0f,1.0f,1.0f,1.0f};
 
     bool debugCameraActive_ = false;
 };

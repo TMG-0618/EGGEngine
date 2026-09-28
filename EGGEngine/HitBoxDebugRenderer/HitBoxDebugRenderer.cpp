@@ -177,6 +177,8 @@ namespace EGGEngine {
         auto* dx = DirectXCommon::GetInstance();
         auto cmd = dx->GetCommandList();
 
+        // ★ 追加: LinePipelineはObject3D用RootSignatureを共用しているため、明示的にセットする
+        cmd->SetGraphicsRootSignature(dx->GetObject3DPipeline().rootSignature.Get());
         cmd->SetPipelineState(dx->GetLinePipelineState().Get());
         cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_LINELIST);
         cmd->SetGraphicsRootConstantBufferView(0, slot.materialResource->GetGPUVirtualAddress());
@@ -187,7 +189,7 @@ namespace EGGEngine {
         cmd->IASetVertexBuffers(0, 1, &slot.vertexBufferView);
         cmd->DrawInstanced(UINT(vertexCount), 1, 0, 0);
 
-        cmd->SetPipelineState(dx->GetPipelineState().Get());
+        cmd->SetPipelineState(dx->GetObject3DPipeline().pipelineState.Get()); // ← 変更
         cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     }
 

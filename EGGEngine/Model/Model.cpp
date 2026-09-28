@@ -155,7 +155,7 @@ namespace EGGEngine {
 		dsDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
 
 		D3D12_GRAPHICS_PIPELINE_STATE_DESC baseDesc{};
-		baseDesc.pRootSignature = dx->GetRootSignature().Get();
+		baseDesc.pRootSignature = dx->GetObject3DPipeline().rootSignature.Get();
 		baseDesc.InputLayout = inputLayout;
 		baseDesc.VS = { vs->GetBufferPointer(), vs->GetBufferSize() };
 		baseDesc.PS = { ps->GetBufferPointer(), ps->GetBufferSize() };
@@ -244,28 +244,23 @@ namespace EGGEngine {
 		auto* dx = DirectXCommon::GetInstance();
 		auto  cmd = dx->GetCommandList();
 
-		// ブレンドモード別のPSOに切り替える (RootSignatureは共通なので変更不要)
+		// ★ Object3D用のRootSignature + ブレンドモード別PSOを明示的にセット
+		cmd->SetGraphicsRootSignature(dx->GetObject3DPipeline().rootSignature.Get());
 		cmd->SetPipelineState(blendPipelineStates_[static_cast<size_t>(blendMode_)].Get());
 
-		// 定数バッファをセット
-		// World / ViewProjection はそれぞれ WorldTransform / Camera が専用に持つバッファを直接バインドする。
-		// Model 自身は座標系のバッファを一切持たないため、複数オブジェクトで Model インスタンスを
-		// 共有しても、各オブジェクトは自分の WorldTransform の値で正しく描画される。
 		cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootConstantBufferView(1, worldTransform.GetConstBuffer()->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootDescriptorTable(2, textureSrvHandleGPU_);
 		cmd->SetGraphicsRootConstantBufferView(3, light.GetConstBuffer()->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootConstantBufferView(4, camera.GetConstBuffer()->GetGPUVirtualAddress());
 
-		// メッシュ毎に描画
 		for (size_t i = 0; i < modelData_.meshes.size(); ++i) {
 			cmd->IASetVertexBuffers(0, 1, &vertexBufferViews_[i]);
 			cmd->DrawInstanced(UINT(modelData_.meshes[i].vertices.size()), 1, 0, 0);
 		}
 
-		// 他のクラス (Sprite/Triangle/Sphere/Tetrahedron等) はPSOを自分で切り替えない前提で
-		// 動いているので、既定のPSOに戻しておく
-		cmd->SetPipelineState(dx->GetPipelineState().Get());
+		// ★ 「既定のPSOに戻す」もObject3D側のデフォルト(kNormal)基準に統一
+		cmd->SetPipelineState(dx->GetObject3DPipeline().pipelineState.Get());
 	}
 
 	// ============================================================
@@ -364,6 +359,7 @@ namespace EGGEngine {
 		auto* dx = DirectXCommon::GetInstance();
 		auto  cmd = dx->GetCommandList();
 
+		cmd->SetGraphicsRootSignature(dx->GetObject3DPipeline().rootSignature.Get());
 		// ブレンドモード別のPSOに切り替える (RootSignatureは共通なので変更不要)
 		cmd->SetPipelineState(blendPipelineStates_[static_cast<size_t>(blendMode_)].Get());
 
@@ -380,7 +376,7 @@ namespace EGGEngine {
 		cmd->DrawInstanced(36, 1, 0, 0);
 
 		// 既定のPSOに戻す
-		cmd->SetPipelineState(dx->GetPipelineState().Get());
+		cmd->SetPipelineState(dx->GetObject3DPipeline().pipelineState.Get());
 	}
 
 	ModelData Model::LoadObjFile(const std::string& directoryPath, const std::string& filename) {

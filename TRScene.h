@@ -9,7 +9,7 @@ public:
     ~TRScene() override;
 
     void Initialize() override;
-    void Update()     override;
+    void Update(float time)     override;
     void Draw()       override;
 	void DrawImGui() override;
     void Finalize()   override;

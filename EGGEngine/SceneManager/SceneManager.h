@@ -14,7 +14,7 @@ namespace EGGEngine {
         void Initialize(SceneID initialScene);
 
         // Update冒頭で切り替えチェック → 現シーンのUpdate呼び出し
-        void Update();
+        void Update(float time);
 
         // 現シーンのDraw呼び出し
         void Draw();

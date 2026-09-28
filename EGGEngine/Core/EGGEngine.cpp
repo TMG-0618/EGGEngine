@@ -51,6 +51,9 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 
 	// DirectX
 	DirectXCommon::GetInstance()->Initialize(WindowApp::GetInstance());
+	
+	//Time
+	Time::GetInstance()->Initialize();
 
 	// Input
 	Input::GetInstance()->Initialize(WindowApp::GetInstance()->GetHInstance(), WindowApp::GetInstance()->GetHwnd());
@@ -87,7 +90,7 @@ bool EGGEngine::Update()
 	{
 		return true;
 	}
-
+	Time::GetInstance()->Update();
 	Input::GetInstance()->Update();
 	AxisIndicator::GetInstance()->Update();
 
@@ -124,7 +127,7 @@ bool EGGEngine::Update()
 
 void EGGEngine::Run()
 {
-	SceneManager::GetInstance()->Update();
+	SceneManager::GetInstance()->Update(Time::GetInstance()->GetGameDeltaTime());
 
 	Renderer::GetInstance()->BeginFrame();
 

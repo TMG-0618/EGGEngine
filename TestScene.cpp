@@ -10,6 +10,7 @@ TestScene::~TestScene() {
 	delete model_;
 	delete debugCamera_;
 	delete light_;
+	delete particle_;
 }
 
 void TestScene::Initialize() {
@@ -29,6 +30,19 @@ void TestScene::Initialize() {
 	light_ = new Light();
 	light_->Initialize();
 	light_->SetLightingMode(LightingMode::kHalfLambert);
+
+	particle_ = Particle::Create(10, "resources/uvChecker.png"); // maxInstance=10, テクスチャは適宜差し替え
+	particle_->SetInstanceCount(10);
+
+	for (uint32_t i = 0; i < 10; ++i) {
+		auto& t = particle_->GetTransform(i);
+		t.translate = { RandomFloat(-0.1f, 0.1f), RandomFloat(-0.1f, 0.1f), 0.0f };
+		t.scale = { 1.0f, 1.0f, 1.0f };
+		particle_->SetInstanceColor(i, { RandomFloat(0.0f,1.0f), RandomFloat(0.0f,1.0f), RandomFloat(0.0f,1.0f), 1.0f });
+
+		particle_->SetVelocity(i, { RandomFloat(-0.5f, 0.5f), RandomFloat(-0.5f, 0.5f), 0.0f }); // 上方向中心にばらけさせる例
+		particle_->SetLifeTime(i, RandomFloat(1.0f, 3.0f)); // 1〜3秒でバラバラに消える
+	}
 
 	// --- TileMap本体 ---
 	TileMap::GetInstance()->Initialize(16, 16, 1.0f); // テスト用に小さめでOK
@@ -57,9 +71,7 @@ void TestScene::Initialize() {
 #endif
 }
 
-void TestScene::Update() {
-	
-	printf("hey");
+void TestScene::Update(float time) {
 
 #ifdef _DEBUG
 
@@ -83,19 +95,68 @@ void TestScene::Update() {
 
 #endif
 
+	particle_->Update(*camera_,time);
+
 	modelWorldTransform_.TransferMatrix();
 }
 
 void TestScene::Draw() {
 
 
-	model_->Draw(modelWorldTransform_, *camera_, *light_);
+	//model_->Draw(modelWorldTransform_, *camera_, *light_);
+	particle_->Draw();
+
 	TileMap::GetInstance()->Draw(*camera_, *light_);
 }
 
 void TestScene::DrawImGui() {
 
 #ifdef USE_IMGUI
+
+	ImGui::Begin("FPS");
+
+	Time* time = Time::GetInstance();
+
+	ImGui::Text("FPS : %.3f", time->GetFPS());
+
+	int fpsInterval = time->GetFPSUpdateInterval();
+
+	const char* fpsItems[] = {
+		"1 Frame",
+		"15 Frames",
+		"30 Frames",
+		"60 Frames"
+	};
+
+	int fpsValues[] = {
+		1,
+		15,
+		30,
+		60
+	};
+
+	int currentIndex = 0;
+
+	for (int i = 0; i < 4; i++) {
+
+		if (fpsInterval == fpsValues[i]) {
+			currentIndex = i;
+			break;
+		}
+	}
+
+	if (ImGui::Combo(
+		"FPS Update Interval",
+		&currentIndex,
+		fpsItems,
+		4
+	)) {
+		time->SetFPSUpdateInterval(
+			fpsValues[currentIndex]
+		);
+	}
+
+	ImGui::End();
 
 	ImGui::Begin("plane");
 
@@ -110,8 +171,6 @@ void TestScene::DrawImGui() {
 
 
 	ImGui::Combo("blend mode", reinterpret_cast<int*>(&modelBlendMode_), "Normal\0None\0Add\0Subtract\0Multiply\0Screen\0");
-
-
 
 	ImGui::End();
 

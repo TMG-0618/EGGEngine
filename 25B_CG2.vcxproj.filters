@@ -181,6 +181,15 @@
     <Filter Include="Game\Scene\TestScene">
       <UniqueIdentifier>{ffeeb8a7-575e-4ac3-8109-25dfef4f549f}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\DirectXCommon\RootSignatureBuilder">
+      <UniqueIdentifier>{ae341163-960b-451a-8377-cf282ccb9264}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Particle">
+      <UniqueIdentifier>{e23db892-ee77-42a6-b658-7661f472a642}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Time">
+      <UniqueIdentifier>{dd83f68d-370c-4dad-969b-31bcb8a34704}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -382,6 +391,18 @@
     <ClCompile Include="TestScene.cpp">
       <Filter>Game\Scene\TestScene</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.cpp">
+      <Filter>EGGEngine\DirectXCommon\RootSignatureBuilder</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Particle\Particle.cpp">
+      <Filter>EGGEngine\Particle</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Core\Random.cpp">
+      <Filter>EGGEngine\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Time\Time.cpp">
+      <Filter>EGGEngine\Time</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="EGGEngine\Shader\Object3d.PS.hlsl">
@@ -400,6 +421,12 @@
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
     <FxCompile Include="EGGEngine\Shader\VBlur.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\Particle.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\Particle.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
   </ItemGroup>
@@ -617,7 +644,6 @@
     <ClInclude Include="CG2ExamScene.h">
       <Filter>Game\Scene\CG2Exam3</Filter>
     </ClInclude>
-    <ClInclude Include="EGGEngine\Collision\Shape.h" />
     <ClInclude Include="EGGEngine\PostEffect\PostEffect.h">
       <Filter>EGGEngine\Posteffect</Filter>
     </ClInclude>
@@ -654,6 +680,18 @@
     <ClInclude Include="TestScene.h">
       <Filter>Game\Scene\TestScene</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.h">
+      <Filter>EGGEngine\DirectXCommon\RootSignatureBuilder</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Particle\Particle.h">
+      <Filter>EGGEngine\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Core\Random.h">
+      <Filter>EGGEngine\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Time\Time.h">
+      <Filter>EGGEngine\Time</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imgui\LICENSE.txt">
@@ -662,6 +700,9 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="EGGEngine\Shader\Object3d.hlsli">
+      <Filter>EGGEngine\Shader</Filter>
+    </None>
+    <None Include="EGGEngine\Shader\Particle.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
   </ItemGroup>
