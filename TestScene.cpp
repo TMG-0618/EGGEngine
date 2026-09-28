@@ -1,5 +1,6 @@
 #include "TestScene.h"
 #include<numbers>
+#include<iostream>
 
 using namespace EGGEngine;
 
@@ -41,7 +42,7 @@ void TestScene::Initialize() {
 
 	// 既存マップを読むならここでLoad（幅高さが一致しないと弾かれるので注意）
 	// TileMap::GetInstance()->Load("resources/TileMap.json");
-
+#ifdef _DEBUG
 	// --- エディタウィンドウ登録 ---
 	auto tileMapWindow = std::make_unique<TileMapEditorWindow>();
 	tileMapWindow->SetTileMap(TileMap::GetInstance());
@@ -52,9 +53,13 @@ void TestScene::Initialize() {
 	// --- GameViewWindowにカメラを教える ---
 	Editor::GetInstance()->SetGameViewCamera(camera_);
 	Editor::GetInstance()->SetDebugCamera(debugCamera_);
+
+#endif
 }
 
 void TestScene::Update() {
+	
+	printf("hey");
 
 #ifdef _DEBUG
 

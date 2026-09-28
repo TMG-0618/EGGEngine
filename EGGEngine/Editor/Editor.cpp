@@ -295,9 +295,9 @@ namespace EGGEngine
 
 #endif
 
+#ifdef _DEBUG
     void Editor::AddWindow(std::unique_ptr<EditorWindow> window)
     {
-#ifdef _DEBUG
         if (!window)
         {
             return;
@@ -334,12 +334,12 @@ namespace EGGEngine
         }
 
         windows_.push_back(std::move(window));
-#endif
     }
 
+#endif
+#ifdef _DEBUG
     void Editor::RemoveWindow(const std::string& name)
     {
-#ifdef _DEBUG
         windows_.erase(
             std::remove_if(
                 windows_.begin(),
@@ -349,7 +349,7 @@ namespace EGGEngine
                     return std::string(window->GetName()) == name;
                 }),
             windows_.end());
-#endif
     }
 
+#endif
 }
