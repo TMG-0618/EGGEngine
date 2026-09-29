@@ -216,10 +216,6 @@ private:
 	// 深度ステンシル
 	Microsoft::WRL::ComPtr<ID3D12Resource> depthStencilResource_;
 
-	// パイプライン
-	Microsoft::WRL::ComPtr<ID3D12RootSignature>  rootSignature_;
-	Microsoft::WRL::ComPtr<ID3D12PipelineState>  graphicsPipelineState_;
-
 	// RTVフォーマット (ImGui初期化用に保持)
 	DXGI_FORMAT rtvFormat_ = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 

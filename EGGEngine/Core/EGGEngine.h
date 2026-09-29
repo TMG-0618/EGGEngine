@@ -29,6 +29,8 @@
 #include"EGGEngine/PostEffect/PostEffect.h"
 #include"EGGEngine/TileMap/TileMap.h"
 #include"EGGEngine/Time/Time.h"
+#include "EGGEngine/Particle/Particle.h"
+#include"EGGEngine/Core/Random.h"
 
 namespace EGGEngine {
 
