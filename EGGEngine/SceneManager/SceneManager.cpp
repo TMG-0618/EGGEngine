@@ -2,7 +2,9 @@
 #include"EGGEngine/Editor/Editor.h"
 
 // ---- シーンのインクルードはここにまとめる ----
+#include"TitleScene.h"
 #include "GameScene.h"
+#include"ResultScene.h"
 #include "CG3Scene.h"
 #include "TRScene.h"
 #include"CG2ExamScene.h"
@@ -64,7 +66,9 @@ using namespace EGGEngine;
     // 新しいシーンを追加したら case を1行足すだけ
     std::unique_ptr<IScene> SceneManager::CreateScene(SceneID id) {
         switch (id) {
+        case SceneID::Title:  return std::make_unique<TitleScene>();
         case SceneID::Game:   return std::make_unique<GameScene>();
+        case SceneID::Result:   return std::make_unique<ResultScene>();
 
         case SceneID::CG3:  return std::make_unique<CG3Scene>();
 
