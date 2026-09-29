@@ -95,7 +95,7 @@ void TestScene::Update(float time) {
 
 #endif
 
-	particle_->Update(*camera_,time);
+	particle_->Update(*camera_, time);
 
 	modelWorldTransform_.TransferMatrix();
 }
@@ -103,7 +103,7 @@ void TestScene::Update(float time) {
 void TestScene::Draw() {
 
 
-	//model_->Draw(modelWorldTransform_, *camera_, *light_);
+	model_->Draw(modelWorldTransform_, *camera_, *light_);
 	particle_->Draw();
 
 	TileMap::GetInstance()->Draw(*camera_, *light_);
@@ -164,11 +164,9 @@ void TestScene::DrawImGui() {
 	ImGui::SliderFloat3("rotate", &modelWorldTransform_.rotate_.x, -10.0f, 10.0f);
 	ImGui::SliderFloat3("scale", &modelWorldTransform_.scale_.x, -10.0f, 10.0f);
 
-
 	ImGui::ColorEdit4("color", &modelColor_.x);
 
 	model_->SetColor(modelColor_);
-
 
 	ImGui::Combo("blend mode", reinterpret_cast<int*>(&modelBlendMode_), "Normal\0None\0Add\0Subtract\0Multiply\0Screen\0");
 
@@ -176,7 +174,7 @@ void TestScene::DrawImGui() {
 
 	ImGui::Begin("light");
 
-	ImGui::SliderFloat3("direction", &lightDirection_.x, -10.0f, 10.0f);
+	ImGui::SliderFloat3("direction", &lightDirection_.x, -1.0f, 1.0f);
 	ImGui::SliderFloat("intensity", &lightIntensity_, 0.0f, 10.0f);
 	ImGui::ColorEdit4("color", &lightColor_.x);
 

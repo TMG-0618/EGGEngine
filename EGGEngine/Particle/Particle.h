@@ -5,6 +5,7 @@
 #include <d3d12.h>
 #include "EGGEngine/Core/MyEngineTypes.h"
 #include "EGGEngine/Math/Vector/Vector4/Vector4.h"
+#include"EGGEngine/Math/Matrix/Matrix4x4/Matrix4x4.h"
 #include "EGGEngine/Light/Light.h"
 
 /// <summary>
@@ -87,7 +88,21 @@ namespace EGGEngine {
 		/// <summary>index番目のパーティクルが生存中か(寿命内か)</summary>
 		bool IsAlive(uint32_t index) const;
 
+		// public に追加
+		/// <summary>
+		/// ビルボードを有効にするか (デフォルトtrue)。
+		/// trueの場合、Update()に渡されたcamera (もしくはSetBillboardTargetCameraで
+		/// 指定されたcamera) の回転を追従して常にカメラを向く。
+		/// </summary>
+		void SetBillboardEnabled(bool enable) { billboardEnabled_ = enable; }
+		bool IsBillboardEnabled() const { return billboardEnabled_; }
 
+		/// <summary>
+		/// ビルボードの基準にするカメラを明示的に固定したい場合に呼ぶ。
+		/// 通常は不要 (Update()に渡すcameraがそのまま使われる)。
+		/// nullptrを渡すとUpdate()のcamera引数を使う挙動に戻る。
+		/// </summary>
+		void SetBillboardTargetCamera(const Camera* camera) { billboardTargetCamera_ = camera; }
 
 	private:
 		Particle() = default;
@@ -95,6 +110,7 @@ namespace EGGEngine {
 		void CreateVertexBuffer();
 		void CreateStructuredBuffers();
 		static void InitializeDummyTexture();
+		Matrix4x4 ComputeBillboardRotationMatrix(const Camera& camera) const;
 
 		// --- 頂点 (原点中心の1x1平面、XY平面上、6頂点=2三角形) ---
 		Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource_;
@@ -132,6 +148,9 @@ namespace EGGEngine {
 
 		Microsoft::WRL::ComPtr<ID3D12Resource> colorResource_;
 		ParticleColorData* colorData_ = nullptr; // maxInstance_ 個ぶん確保
+
+		bool billboardEnabled_ = true; // Particleはデフォルトでビルボードにしておく
+		const Camera* billboardTargetCamera_ = nullptr; // 明示指定があればこちらを優先
 	};
 
 }

@@ -171,7 +171,13 @@ namespace EGGEngine {
 	// ============================================================
 	void Particle::Update(const Camera& camera, float deltaTime)
 	{
+		// ビルボード基準カメラの決定: 明示指定があればそちら、無ければUpdateに渡されたcameraを使う
+		const Camera& billboardSource = billboardTargetCamera_ ? *billboardTargetCamera_ : camera;
+
 		Matrix4x4 viewProjectionMatrix = camera.GetViewProjectionMatrix();
+		Matrix4x4 billboardRotation = billboardEnabled_
+			? ComputeBillboardRotationMatrix(billboardSource)
+			: Matrix4x4::MakeIdentity();
 
 		for (uint32_t i = 0; i < numInstance_; ++i) {
 
@@ -180,25 +186,31 @@ namespace EGGEngine {
 			Transform& t = transforms_[i];
 
 			if (currentTimes_[i] < lifeTimes_[i]) {
-				// --- 生存中: 移動させる ---
 				t.translate.x += velocities_[i].x * deltaTime;
 				t.translate.y += velocities_[i].y * deltaTime;
 				t.translate.z += velocities_[i].z * deltaTime;
 
-				// 寿命の残り20%でフェードアウトさせる (お好みで調整/削除可)
-				float lifeRatio = currentTimes_[i] / lifeTimes_[i]; // 0.0(誕生) → 1.0(寿命)
+				float lifeRatio = currentTimes_[i] / lifeTimes_[i];
 				float alpha = 1.0f;
-				constexpr float kFadeStart = 0.0f;
+				constexpr float kFadeStart = 0.8f;
 				if (lifeRatio > kFadeStart) {
 					alpha = 1.0f - (lifeRatio - kFadeStart) / (1.0f - kFadeStart);
 				}
 				colorData_[i].color.w = alpha;
 			} else {
-				// --- 死亡: 見えなくする (プール再利用は未実装のため今は非表示のみ) ---
 				colorData_[i].color.w = 0.0f;
 			}
 
-			worldData_[i].matWorld = Matrix4x4::MakeAffinMatrix(t.scale, t.rotate, t.translate);
+			// Scale → (画面内スピン Z) → ビルボード回転 → Translate
+			Matrix4x4 scaleMatrix = Matrix4x4::MakeScaleMatrix(t.scale);
+			Matrix4x4 spinMatrix = Matrix4x4::MakeRotateZMatrix(t.rotate.z); // 板の上でのくるくる回転用
+			Matrix4x4 translateMatrix = Matrix4x4::MakeTranslateMatrix(t.translate);
+
+			Matrix4x4 worldMatrix = Matrix4x4::Multiply(scaleMatrix, spinMatrix);
+			worldMatrix = Matrix4x4::Multiply(worldMatrix, billboardRotation);
+			worldMatrix = Matrix4x4::Multiply(worldMatrix, translateMatrix);
+
+			worldData_[i].matWorld = worldMatrix;
 			viewProjectionData_[i].viewProjection = viewProjectionMatrix;
 		}
 	}
@@ -300,5 +312,20 @@ namespace EGGEngine {
 		dx->ExecuteCommandsImmediately();
 
 		dummyTextureSrvHandleGPU_ = dx->AllocateSRV(dummyTextureResource_, DXGI_FORMAT_R8G8B8A8_UNORM);
+	}
+
+	Matrix4x4 Particle::ComputeBillboardRotationMatrix(const Camera& camera) const
+	{
+		// カメラのワールド行列 = ビュー行列の逆行列
+		Matrix4x4 cameraWorldMatrix = Matrix4x4::Inverse(camera.GetViewMatrix());
+
+		// 平行移動成分を消して回転成分だけを取り出す
+		// (Matrix4x4が row-major で translate が m[3][0..2] にある前提)
+		cameraWorldMatrix.m[3][0] = 0.0f;
+		cameraWorldMatrix.m[3][1] = 0.0f;
+		cameraWorldMatrix.m[3][2] = 0.0f;
+		cameraWorldMatrix.m[3][3] = 1.0f;
+
+		return cameraWorldMatrix;
 	}
 }
