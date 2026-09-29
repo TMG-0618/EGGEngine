@@ -17,7 +17,7 @@ void TestScene::Initialize() {
 
 	camera_ = new Camera();
 	camera_->Initialize();
-	camera_->translate = { 0.0f,0.0f,-10.0f };
+	camera_->translate = { 0.0f,0.0f,-20.0f };
 
 	debugCamera_ = new DebugCamera();
 	debugCamera_->Initialize();
@@ -31,8 +31,8 @@ void TestScene::Initialize() {
 	light_->Initialize();
 	light_->SetLightingMode(LightingMode::kHalfLambert);
 
-	particle_ = Particle::Create(10, "resources/circle.png"); // maxInstance=10, テクスチャは適宜差し替え
-	particle_->SetInstanceCount(10);
+	particle_ = Particle::Create(100, "resources/circle.png"); // maxInstance=10, テクスチャは適宜差し替え
+	particle_->SetInstanceCount(100);
 
 	for (uint32_t i = 0; i < 10; ++i) {
 		auto& t = particle_->GetTransform(i);
@@ -55,7 +55,7 @@ void TestScene::Initialize() {
 	//     std::unique_ptr<Model>(Model::CreateFromOBJ("goalFlag.obj")));
 
 	// 既存マップを読むならここでLoad（幅高さが一致しないと弾かれるので注意）
-	// TileMap::GetInstance()->Load("resources/TileMap.json");
+	TileMap::GetInstance()->Load("resources/TileMap.json");
 #ifdef _DEBUG
 	// --- エディタウィンドウ登録 ---
 	auto tileMapWindow = std::make_unique<TileMapEditorWindow>();
@@ -103,7 +103,7 @@ void TestScene::Update(float time) {
 void TestScene::Draw() {
 
 
-	model_->Draw(modelWorldTransform_, *camera_, *light_);
+	//model_->Draw(modelWorldTransform_, *camera_, *light_);
 	particle_->Draw();
 
 	TileMap::GetInstance()->Draw(*camera_, *light_);
@@ -181,6 +181,29 @@ void TestScene::DrawImGui() {
 	light_->SetColor(lightColor_);
 	light_->SetDirection(lightDirection_);
 	light_->SetIntensity(lightIntensity_);
+
+	ImGui::End();
+
+	ImGui::Begin("Particle");
+
+	if (ImGui::Button("Emit")) {
+
+		particle_->Emit({ RandomFloat(-0.5f,0.5f),RandomFloat(-0.5f,0.5f),0.0f },
+			{ RandomFloat(-0.5f,0.5f),RandomFloat(-0.5f,0.5f),0.0f },
+			RandomFloat(1.0f, 3.0f),
+			{ RandomFloat(0.0f,1.0f),RandomFloat(0.0f,1.0f),RandomFloat(0.0f,1.0f),1.0f }
+		);
+	}
+
+	if (ImGui::Button("EmitExplotion")) {
+
+		particle_->SpawnExplosionParticle({ 0.0f,0.0f,0.0f }, { 1.0f,1.0f,1.0f },
+			{ -1.0f,-1.0f,-1.0f }, { 1.0f,1.0f,1.0f },
+			1.0f, 3.0f,
+			10,
+			{ 0.0f,0.0f,0.0f,1.0f }, { 1.0f,1.0f,1.0f,1.0f }
+		);
+	}
 
 	ImGui::End();
 

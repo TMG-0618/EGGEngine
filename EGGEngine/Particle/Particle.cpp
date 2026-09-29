@@ -2,6 +2,7 @@
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include "EGGEngine/TextureManager/TextureManager.h"
 #include "EGGEngine/Camera/Camera.h"
+#include "EGGEngine/Core/Random.h"
 #include <cassert>
 
 namespace EGGEngine {
@@ -28,7 +29,7 @@ namespace EGGEngine {
 		particle->maxInstance_ = maxInstance;
 		particle->transforms_.resize(maxInstance);
 		particle->velocities_.resize(maxInstance, Vector3{ 0.0f, 0.0f, 0.0f });
-		particle->lifeTimes_.resize(maxInstance, 1.0f);   // デフォルト1秒
+		particle->lifeTimes_.resize(maxInstance, 0.0f);   // デフォルト1秒
 		particle->currentTimes_.resize(maxInstance, 0.0f);
 
 		particle->CreateVertexBuffer();
@@ -327,5 +328,54 @@ namespace EGGEngine {
 		cameraWorldMatrix.m[3][3] = 1.0f;
 
 		return cameraWorldMatrix;
+	}
+
+	bool Particle::Emit(const Vector3& position,
+		const Vector3& velocity,
+		float lifeTime,
+		const Vector4& color,
+		const Vector3& scale)
+	{
+		// nextSearchIndex_ から一周する形で空き枠を探す (常に0番から探すと若い番号に偏るため)
+		for (uint32_t offset = 0; offset < maxInstance_; ++offset) {
+			uint32_t index = (nextSearchIndex_ + offset) % maxInstance_;
+
+			if (!IsAlive(index)) {
+				Transform& t = transforms_[index];
+				t.translate = position;
+				t.scale = scale;
+				t.rotate = { 0.0f, 0.0f, 0.0f };
+
+				velocities_[index] = velocity;
+				lifeTimes_[index] = lifeTime;
+				currentTimes_[index] = 0.0f;
+				colorData_[index].color = color;
+
+				nextSearchIndex_ = (index + 1) % maxInstance_;
+				return true;
+			}
+		}
+
+		// 空きが見つからなかった (全枠が生存中)
+		return false;
+	}
+
+	void Particle::SpawnExplosionParticle(const Vector3& emitterPos, const Vector3& emitterSize,
+		const Vector3& explosionVelocityMin, const Vector3& explosionVelocityMax,
+		float lifeTimeMin, float lifeTimeMax,
+		const int particleCount,
+		const Vector4& colorMin, const Vector4& colorMax,
+		const Vector3& scaleMin, const Vector3& scaleMax) {
+
+		for (int i = 0; i < particleCount; ++i) {
+
+			Emit(RandomVector3(emitterPos - emitterSize / 2.0f, emitterPos + emitterSize / 2.0f),
+				RandomVector3(explosionVelocityMin, explosionVelocityMax),
+				RandomFloat(lifeTimeMin, lifeTimeMax),
+				RandomVector4(colorMin, colorMax),
+				RandomVector3(scaleMin,scaleMax));
+
+		}
+
 	}
 }

@@ -76,6 +76,22 @@ namespace EGGEngine {
 		/// <summary>Particle用RootSignature/PSOをセットして描画する</summary>
 		void Draw();
 
+		/// <summary>
+		/// 空いている(寿命が尽きている、または未使用の)枠を1つ探して、
+		/// 指定パラメータでパーティクルを1つ生成する。
+		/// 空きが無い場合は何もせず false を返す。
+		/// </summary>
+		/// <param name="position">初期位置</param>
+		/// <param name="velocity">速度 (units/sec)</param>
+		/// <param name="lifeTime">寿命(秒)</param>
+		/// <param name="color">初期色(RGBA)</param>
+		/// <param name="scale">初期スケール</param>
+		bool Emit(const Vector3& position,
+			const Vector3& velocity,
+			float lifeTime,
+			const Vector4& color,
+			const Vector3& scale = { 1.0f, 1.0f, 1.0f });
+
 		void SetColor(const Vector4& color);
 		void SetInstanceColor(uint32_t index, const Vector4& color);
 
@@ -103,6 +119,17 @@ namespace EGGEngine {
 		/// nullptrを渡すとUpdate()のcamera引数を使う挙動に戻る。
 		/// </summary>
 		void SetBillboardTargetCamera(const Camera* camera) { billboardTargetCamera_ = camera; }
+
+		//=======================================
+		// いろんな生成パターン
+		//=======================================
+
+		void SpawnExplosionParticle(const Vector3& emitterPos, const Vector3& emitterSize,
+			const Vector3& explosionVelocityMin, const Vector3& explosionVelocityMax,
+			float lifeTimeMin, float lifeTimeMax,
+			const int particleCount,
+			const Vector4& colorMin, const Vector4& colorMax,
+			const Vector3& scaleMin = {1.0f,1.0f,1.0f}, const Vector3& scaleMax = {1.0f,1.0f,1.0f});
 
 	private:
 		Particle() = default;
@@ -151,6 +178,8 @@ namespace EGGEngine {
 
 		bool billboardEnabled_ = true; // Particleはデフォルトでビルボードにしておく
 		const Camera* billboardTargetCamera_ = nullptr; // 明示指定があればこちらを優先
+
+		uint32_t nextSearchIndex_ = 0; // Emit()の検索開始位置 (毎回0からだと若い番号に偏るのを避ける)
 	};
 
 }
