@@ -14,7 +14,12 @@ public:
 
 private:
 
+    std::unique_ptr<EGGEngine::Camera> camera_ = nullptr;
 
+    std::unique_ptr<EGGEngine::DebugCamera> debugCamera_ = nullptr;
+
+    //light
+    std::unique_ptr<EGGEngine::Light> light_ = nullptr;
 
 };
 
