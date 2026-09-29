@@ -6,20 +6,16 @@ using namespace EGGEngine;
 
 TestScene::~TestScene() {
 
-	delete camera_;
 	delete model_;
-	delete debugCamera_;
-	delete light_;
-	delete particle_;
 }
 
 void TestScene::Initialize() {
 
-	camera_ = new Camera();
+	camera_ = std::make_unique<Camera>();
 	camera_->Initialize();
 	camera_->translate = { 0.0f,0.0f,-20.0f };
 
-	debugCamera_ = new DebugCamera();
+	debugCamera_ = std::make_unique<DebugCamera>();
 	debugCamera_->Initialize();
 
 	model_ = Model::CreateFromOBJ("plane.obj");
@@ -27,7 +23,7 @@ void TestScene::Initialize() {
 	modelWorldTransform_.Initialize();
 	modelWorldTransform_.rotate_ = { 0.0f, std::numbers::pi_v<float>, 0.0f };
 
-	light_ = new Light();
+	light_ = std::make_unique<Light>();
 	light_->Initialize();
 	light_->SetLightingMode(LightingMode::kHalfLambert);
 
@@ -65,8 +61,8 @@ void TestScene::Initialize() {
 	Editor::GetInstance()->AddWindow(std::move(tileMapWindow));
 
 	// --- GameViewWindowにカメラを教える ---
-	Editor::GetInstance()->SetGameViewCamera(camera_);
-	Editor::GetInstance()->SetDebugCamera(debugCamera_);
+	Editor::GetInstance()->SetGameViewCamera(camera_.get());
+	Editor::GetInstance()->SetDebugCamera(debugCamera_.get());
 
 #endif
 }

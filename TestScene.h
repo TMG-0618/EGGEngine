@@ -16,12 +16,12 @@ public:
 
 private:
 
-    EGGEngine::Camera* camera_ = nullptr;
+    std::unique_ptr<EGGEngine::Camera> camera_;
 
-    EGGEngine::DebugCamera* debugCamera_ = nullptr;
+    std::unique_ptr<EGGEngine::DebugCamera> debugCamera_;
 
     //light
-    EGGEngine::Light* light_ = nullptr;
+    std::unique_ptr<EGGEngine::Light> light_;
     Vector4 lightColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
     float lightIntensity_ = 1.0f;
     Vector3 lightDirection_ = { 0.0f, -1.0f, 0.0f };
@@ -33,7 +33,7 @@ private:
     Vector4 modelColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };
     
     //Particle
-    EGGEngine::Particle* particle_ = nullptr;
+    std::unique_ptr<EGGEngine::Particle> particle_;
     Vector4 particleColor_{1.0f,1.0f,1.0f,1.0f};
 
     bool debugCameraActive_ = false;

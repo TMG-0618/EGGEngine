@@ -49,8 +49,6 @@ void CG3Scene::Update(float time) {
 
 	}
 
-
-
 #endif
 
 	modelWorldTransform_.TransferMatrix();

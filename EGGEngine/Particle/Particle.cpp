@@ -21,11 +21,11 @@ namespace EGGEngine {
 	// ============================================================
 	// 静的ファクトリメソッド
 	// ============================================================
-	Particle* Particle::Create(uint32_t maxInstance, const std::string& textureFilePath)
+	std::unique_ptr<Particle> Particle::Create(uint32_t maxInstance, const std::string& textureFilePath)
 	{
 		assert(maxInstance > 0);
 
-		Particle* particle = new Particle();
+		std::unique_ptr<Particle> particle = std::unique_ptr<Particle>(new Particle());
 		particle->maxInstance_ = maxInstance;
 		particle->transforms_.resize(maxInstance);
 		particle->velocities_.resize(maxInstance, Vector3{ 0.0f, 0.0f, 0.0f });

@@ -7,6 +7,7 @@
 #include "EGGEngine/Math/Vector/Vector4/Vector4.h"
 #include"EGGEngine/Math/Matrix/Matrix4x4/Matrix4x4.h"
 #include "EGGEngine/Light/Light.h"
+#include<memory>
 
 /// <summary>
 /// Instancing描画によるパーティクル群を扱うクラス。
@@ -43,7 +44,7 @@ namespace EGGEngine {
 		/// </summary>
 		/// <param name="maxInstance">同時に描画できる最大インスタンス数</param>
 		/// <param name="textureFilePath">貼り付けるテクスチャ (空ならダミーの白テクスチャ)</param>
-		static Particle* Create(uint32_t maxInstance, const std::string& textureFilePath = "");
+		static std::unique_ptr<Particle> Create(uint32_t maxInstance, const std::string& textureFilePath = "");
 
 		/// <summary>
 		/// EGGEngine::Finalize() の直前に呼ぶ。
