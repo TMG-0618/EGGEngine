@@ -178,6 +178,10 @@ namespace EGGEngine {
 			XInputSetState(0, &vibration);
 		}
 
+		//汎用入力(決定ボタンや、戻るボタン、ポーズボタンなど)
+
+		bool IsEnterTrigger();
+
 	private:
 		// キーボード
 		IDirectInput8* directInput_ = nullptr;

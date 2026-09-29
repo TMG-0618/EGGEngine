@@ -136,4 +136,16 @@ namespace EGGEngine {
 		return !(padState_.Gamepad.wButtons & b) &&
 			(prePadState_.Gamepad.wButtons & b);
 	}
+
+
+	/// =====================================
+	/// 汎用入力
+	/// =====================================
+	
+
+	bool Input::IsEnterTrigger() {
+
+
+
+	}
 }
