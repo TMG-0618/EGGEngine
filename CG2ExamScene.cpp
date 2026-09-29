@@ -5,14 +5,6 @@ using namespace EGGEngine;
 
 CG2ExamScene::~CG2ExamScene() {
 
-	delete spriteUVChecker_;
-	delete modelPlane_;
-	delete modelUtahTeapot_;
-	delete modelStanfordBunny_;
-	delete modelMultiMesh_;
-	delete modelMultiMaterial_;
-	delete modelSuzanne_;
-	delete postEffect_;
 }
 
 void CG2ExamScene::Initialize() {
@@ -25,7 +17,7 @@ void CG2ExamScene::Initialize() {
 	debugCamera_ = std::make_unique<DebugCamera>();
 	debugCamera_->Initialize();
 
-	postEffect_ = new PostEffect();
+	postEffect_ = std::make_unique<PostEffect>();
 	postEffect_->Initialize();
 
 	light_ = std::make_unique<Light>();

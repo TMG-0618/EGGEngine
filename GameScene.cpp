@@ -2,13 +2,7 @@
 using namespace EGGEngine;
 
 GameScene::~GameScene() {
-	delete modelPlayer_;
-	delete modelPlayerBullet_;
-	delete modelPlayer3DReticle_;
-	delete modelEnemy_;
-	delete modelEnemyBullet_;
-	delete modelSkydome_;
-	delete modelGround_;
+
 }
 
 void GameScene::Initialize() {
@@ -36,7 +30,7 @@ void GameScene::Initialize() {
 
 	player_ = std::make_unique<Player>();
 	Vector3 playerPosition(0, 0, 50.0f);
-	player_->Initialize(modelPlayer_,modelPlayerBullet_, modelPlayer3DReticle_, playerPosition);
+	player_->Initialize(modelPlayer_.get(), modelPlayerBullet_.get(), modelPlayer3DReticle_.get(), playerPosition);
 	player_->SetGameScene(this);
 
 	//自キャラとレールカメラの親子関係を結ぶ
@@ -47,11 +41,11 @@ void GameScene::Initialize() {
 
 	modelSkydome_ = Model::CreateFromOBJ("skydome.obj");
 	skydome_ = std::make_unique<Skydome>();
-	skydome_->Initialize(modelSkydome_);
+	skydome_->Initialize(modelSkydome_.get());
 
 	modelGround_ = Model::CreateFromOBJ("railShootingGround.obj", "resources/railShooting");
 	ground_ = std::make_unique<Ground>();
-	ground_->Initialize(modelGround_);
+	ground_->Initialize(modelGround_.get());
 	
 #ifdef _DEBUG
 	AxisIndicator::GetInstance()->SetVisible(true);
@@ -224,7 +218,7 @@ void GameScene::SpawnEnemy(const Vector3& pos)
 {
 	auto enemy = std::make_unique<Enemy>();
 
-	enemy->Initialize(modelEnemy_, modelEnemyBullet_, pos);
+	enemy->Initialize(modelEnemy_.get(), modelEnemyBullet_.get(), pos);
 	enemy->SetPlayer(player_.get());
 	enemy->SetGameScene(this);
 

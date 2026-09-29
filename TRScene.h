@@ -15,9 +15,9 @@ public:
     void Finalize()   override;
 
 private:
-    EGGEngine::Camera* camera_ = nullptr;
-    EGGEngine::DebugCamera* debugCamera_ = nullptr;
-    EGGEngine::Model* model_ = nullptr;
+    std::unique_ptr<EGGEngine::Camera> camera_ = nullptr;
+    std::unique_ptr<EGGEngine::DebugCamera> debugCamera_ = nullptr;
+    std::unique_ptr<EGGEngine::Model> model_ = nullptr;
     std::unique_ptr<EGGEngine::Light> light_ = nullptr;
 
     uint32_t textureHandle_ = 0u;

@@ -28,7 +28,7 @@ private:
 
     float moveSpeed_ = 0.05f;
 
-    EGGEngine::Model* model_ = nullptr;
+    std::unique_ptr<EGGEngine::Model> model_ = nullptr;
     uint32_t textureHandle_ = 0;
 
     bool facingRight_ = true;

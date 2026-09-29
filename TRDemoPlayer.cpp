@@ -8,9 +8,6 @@
 using namespace EGGEngine;
 
 TRDemoPlayer::~TRDemoPlayer(){
-
-    delete model_;
-
 }
 
 void TRDemoPlayer::Initialize(const std::string& characterJsonPath)

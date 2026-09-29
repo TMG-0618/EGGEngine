@@ -5,6 +5,7 @@
 #include <map>
 #include <wrl.h>
 #include <d3d12.h>
+#include<memory>
 #include "EGGEngine/Core/MyEngineTypes.h"
 #include"EGGEngine/Math/Vector/Vector4/Vector4.h"
 #include "EGGEngine/Light/Light.h"
@@ -58,13 +59,13 @@ namespace EGGEngine {
 		/// OBJは読み込まず、Draw(worldTransform, camera, textureHandle) で
 		/// テクスチャを指定した立方体として描画できる。
 		/// </summary>
-		static Model* Create();
+		static std::unique_ptr<Model> Create();
 
 		/// <summary>
 		/// OBJファイルを読み込んでモデルを生成する。
 		/// </summary>
 		/// <param name="filename">OBJファイル名 (例: "myModel.obj")</param>
-		static Model* CreateFromOBJ(const std::string& filename, const std::string& directoryPath = "resources");
+		static  std::unique_ptr<Model> CreateFromOBJ(const std::string& filename, const std::string& directoryPath = "resources");
 
 		/// <summary>
 		/// EGGEngine::Finalize() の直前に呼ぶ。

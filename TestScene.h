@@ -27,7 +27,7 @@ private:
     Vector3 lightDirection_ = { 0.0f, -1.0f, 0.0f };
 
     //plane
-    EGGEngine::Model* model_ = nullptr;
+    std::unique_ptr<EGGEngine::Model> model_;
     EGGEngine::WorldTransform modelWorldTransform_;
     EGGEngine::Model::BlendMode modelBlendMode_ = EGGEngine::Model::BlendMode::kNormal;
     Vector4 modelColor_ = { 1.0f, 1.0f, 1.0f, 1.0f };

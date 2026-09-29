@@ -4,7 +4,7 @@ namespace EGGEngine {
 
     void AxisIndicator::Initialize() {
         dxc_ = DirectXCommon::GetInstance();
-        model_.reset(Model::CreateFromOBJ("originalAxis.obj"));
+        model_ = Model::CreateFromOBJ("originalAxis.obj");
         worldTransform_.Initialize();
         worldTransform_.translate_ = { 0.9f, -0.9f, -0.9f }; // モデルの中心を原点に近づける
         worldTransform_.TransferMatrix();

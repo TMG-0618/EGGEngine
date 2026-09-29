@@ -31,8 +31,8 @@ namespace EGGEngine {
 	// ============================================================
 	// 静的ファクトリメソッド
 	// ============================================================
-	Model* Model::Create() {
-		Model* model = new Model();
+	std::unique_ptr<Model> Model::Create() {
+		std::unique_ptr<Model> model = std::unique_ptr<Model>(new Model());
 		// 定数バッファだけ事前に確保しておく (Draw 内の遅延生成でも動くが明示的に用意)
 		auto* dx = DirectXCommon::GetInstance();
 
@@ -46,8 +46,8 @@ namespace EGGEngine {
 		return model;
 	}
 
-	Model* Model::CreateFromOBJ(const std::string& filename, const std::string& directoryPath) {
-		Model* model = new Model();
+	std::unique_ptr<Model> Model::CreateFromOBJ(const std::string& filename, const std::string& directoryPath) {
+		std::unique_ptr<Model> model = std::unique_ptr<Model>(new Model());
 		model->CreateObject(filename, directoryPath);
 		return model;
 	}

@@ -4,18 +4,15 @@ using namespace EGGEngine;
 
 TRScene::~TRScene() {
 
-	delete camera_;
-	delete debugCamera_;
-	delete model_;
 }
 
 void TRScene::Initialize() {
 
-	camera_ = new Camera();
+	camera_ = std::make_unique<Camera>();
 	camera_->Initialize();
 	camera_->translate = { 0.0f,0.0f,-10.0f };
 
-	debugCamera_ = new DebugCamera();
+	debugCamera_ = std::make_unique<DebugCamera>();
 	debugCamera_->Initialize();
 
 	light_ = std::make_unique<Light>();

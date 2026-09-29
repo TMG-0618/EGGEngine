@@ -5,6 +5,7 @@
 #include "EGGEngine/Core/MyEngineTypes.h"
 #include "EGGEngine/Math/Vector/Vector2/Vector2.h"
 #include "EGGEngine/Math/Vector/Vector4/Vector4.h"
+#include<memory>
 
 /// <summary>
 /// 2Dスプライトの GPU リソース管理・描画クラス
@@ -26,6 +27,7 @@ namespace EGGEngine {
 
     class Sprite {
     public:
+
         /// <summary>
         /// スプライトを生成する。生成・GPUリソース初期化・テクスチャ設定を
         /// まとめて行う。テクスチャは事前に TextureManager::Load() で
@@ -36,7 +38,7 @@ namespace EGGEngine {
         /// <param name="color">乗算カラー (RGBA 0.0～1.0)</param>
         /// <param name="anchorPoint">アンカーポイント (0.0～1.0、{0.5,0.5}で中心)</param>
         /// <returns>生成されたスプライト（不要になったら呼び出し側で delete すること）</returns>
-        static Sprite* Create(
+        static std::unique_ptr<Sprite> Create(
             uint32_t       textureHandle,
             const Vector2& position,
             const Vector4& color = { 1.0f, 1.0f, 1.0f, 1.0f },
@@ -115,9 +117,10 @@ namespace EGGEngine {
         float GetUVRotation() const { return uvRotation_; }
         const Vector2& GetUVTranslate() const { return uvTranslate_; }
 
+        //// Create() 以外からの生成を禁止する
+        //Sprite() = default;
+
     private:
-        // Create() 以外からの生成を禁止する
-        Sprite() = default;
 
         /// <summary>GPU リソースを初期化する (Create() 内部から呼ばれる)</summary>
         void Initialize();

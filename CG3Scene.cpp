@@ -4,19 +4,15 @@ using namespace EGGEngine;
 
 CG3Scene::~CG3Scene() {
 
-	delete camera_;
-	delete model_;
-	delete debugCamera_;
-	delete light_;
 }
 
 void CG3Scene::Initialize() {
 
-	camera_ = new Camera();
+	camera_ = std::make_unique<Camera>();
 	camera_->Initialize();
 	camera_->translate = { 0.0f,0.0f,-10.0f };
 
-	debugCamera_ = new DebugCamera();
+	debugCamera_ = std::make_unique<DebugCamera>();
 	debugCamera_->Initialize();
 
 	model_ = Model::CreateFromOBJ("plane.obj");
@@ -24,7 +20,7 @@ void CG3Scene::Initialize() {
 	modelWorldTransform_.Initialize();
 	modelWorldTransform_.rotate_ = { 0.0f, std::numbers::pi_v<float>, 0.0f };
 
-	light_ = new Light();
+	light_ = std::make_unique<Light>();
 	light_->Initialize();
 	light_->SetLightingMode(LightingMode::kHalfLambert);
 }

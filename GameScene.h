@@ -44,21 +44,21 @@ private:
 
     std::unique_ptr<Player> player_ = nullptr;
     std::list< std::unique_ptr<PlayerBullet>> playerBullets_;
-    EGGEngine::Model* modelPlayer_ = nullptr;
-    EGGEngine::Model* modelPlayerBullet_ = nullptr;
-    EGGEngine::Model* modelPlayer3DReticle_ = nullptr;
+    std::unique_ptr<EGGEngine::Model> modelPlayer_ = nullptr;
+    std::unique_ptr<EGGEngine::Model> modelPlayerBullet_ = nullptr;
+    std::unique_ptr<EGGEngine::Model> modelPlayer3DReticle_ = nullptr;
 
 
     std::list<std::unique_ptr<Enemy>> enemies_;
     std::list< std::unique_ptr<EnemyBullet>> enemyBullets_;
-    EGGEngine::Model* modelEnemy_ = nullptr;
-    EGGEngine::Model* modelEnemyBullet_ = nullptr;
+    std::unique_ptr<EGGEngine::Model> modelEnemy_ = nullptr;
+    std::unique_ptr<EGGEngine::Model> modelEnemyBullet_ = nullptr;
 
     std::unique_ptr<Skydome> skydome_ = nullptr;
-    EGGEngine::Model* modelSkydome_ = nullptr;
+    std::unique_ptr<EGGEngine::Model> modelSkydome_ = nullptr;
 
     std::unique_ptr<Ground> ground_ = nullptr;
-    EGGEngine::Model* modelGround_ = nullptr;
+    std::unique_ptr<EGGEngine::Model> modelGround_ = nullptr;
 
     bool debugCameraActive_ = false;
 

@@ -23,7 +23,7 @@ private:
     ///================================
     /// 必須条件用
     ///================================
-    EGGEngine::Sprite* spriteUVChecker_ = nullptr;
+    std::unique_ptr<EGGEngine::Sprite> spriteUVChecker_ = nullptr;
     uint32_t textureHandleUVChecker_ = 0u;
     Vector2  spritePosition_{};
     Vector2 spriteAnchorPoint_{};
@@ -34,7 +34,7 @@ private:
     float uvRotate_= 0.0f;
     bool isVisibleSprite_ = true;
 
-    EGGEngine::Model* modelPlane_ = nullptr;
+    std::unique_ptr<EGGEngine::Model> modelPlane_ = nullptr;
     EGGEngine::WorldTransform worldTransformPlane_;
 
 
@@ -54,29 +54,29 @@ private:
     EGGEngine::LightingMode lightingMode_ = EGGEngine::LightingMode::kHalfLambert;
 
     //UtahTeapot
-    EGGEngine::Model* modelUtahTeapot_ = nullptr;
+    std::unique_ptr<EGGEngine::Model> modelUtahTeapot_ = nullptr;
     EGGEngine::WorldTransform worldTransformUtahTeapot_;
 
 
     //StanfordBunny
-    EGGEngine::Model* modelStanfordBunny_ = nullptr;
+    std::unique_ptr<EGGEngine::Model> modelStanfordBunny_ = nullptr;
     EGGEngine::WorldTransform worldTransformStanfordBunny_;
 
     //MultiMesh
-    EGGEngine::Model* modelMultiMesh_ = nullptr;
+    std::unique_ptr<EGGEngine::Model> modelMultiMesh_ = nullptr;
     EGGEngine::WorldTransform worldTransformMultiMesh_;
 
     //MultiMaterial
-    EGGEngine::Model* modelMultiMaterial_ = nullptr;
+    std::unique_ptr<EGGEngine::Model> modelMultiMaterial_ = nullptr;
     EGGEngine::WorldTransform worldTransformMultiMaterial_;
 
     //スザンヌ
-    EGGEngine::Model* modelSuzanne_ = nullptr;
+    std::unique_ptr<EGGEngine::Model> modelSuzanne_ = nullptr;
     EGGEngine::WorldTransform worldTransformSuzanne_;
 
     //Blur
     bool isBlurOn_ = false;
-    EGGEngine::PostEffect* postEffect_ = nullptr;
+    std::unique_ptr<EGGEngine::PostEffect> postEffect_ = nullptr;
 
     // 描画ON/OFF
     bool isVisiblePlane_ = true;

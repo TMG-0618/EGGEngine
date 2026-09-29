@@ -10,13 +10,13 @@ namespace EGGEngine {
     // ============================================================
     // Create ― new + Initialize + テクスチャ設定をまとめて行う
     // ============================================================
-    Sprite* Sprite::Create(
+    std::unique_ptr<Sprite> Sprite::Create(
         uint32_t       textureHandle,
         const Vector2& position,
         const Vector4& color,
         const Vector2& anchorPoint)
     {
-        Sprite* sprite = new Sprite();
+        std::unique_ptr<Sprite> sprite = std::unique_ptr<Sprite>(new Sprite());
         sprite->Initialize();
         sprite->SetTextureHandle(textureHandle);
 
