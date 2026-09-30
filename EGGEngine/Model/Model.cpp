@@ -80,6 +80,14 @@ namespace EGGEngine {
 	{
 		modelData_ = LoadObjFile(directoryPath, filename);
 
+		bool first = true;
+		for (auto& mesh : modelData_.meshes) for (auto& v : mesh.vertices) {
+			const Vector3 p{ v.position.x, v.position.y, v.position.z };
+			if (first) { boundsMin_ = boundsMax_ = p; first = false; continue; }
+			boundsMin_ = { (std::min)(boundsMin_.x,p.x), (std::min)(boundsMin_.y,p.y), (std::min)(boundsMin_.z,p.z) };
+			boundsMax_ = { (std::max)(boundsMax_.x,p.x), (std::max)(boundsMax_.y,p.y), (std::max)(boundsMax_.z,p.z) };
+		}
+
 		// --- 頂点バッファ生成 ---
 		for (auto& mesh : modelData_.meshes) {
 			size_t size = sizeof(VertexData) * mesh.vertices.size();

@@ -98,6 +98,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\AxisIndicator\AxisIndicator.cpp" />
     <ClCompile Include="EGGEngine\Core\Random.cpp" />
     <ClCompile Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.cpp" />
+    <ClCompile Include="EGGEngine\Editor\SceneEditor.cpp" />
     <ClCompile Include="EGGEngine\Editor\TileMapEditorWindow.cpp" />
     <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.cpp" />
     <ClCompile Include="EGGEngine\FightCharacter\FightCharacter.cpp" />
@@ -175,6 +176,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </ClCompile>
     <ClCompile Include="GameScene.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="Player.cpp" />
     <ClCompile Include="Skydome.cpp" />
     <ClCompile Include="TestScene.cpp" />
     <ClCompile Include="TRDemoPlayer.cpp" />
@@ -224,6 +226,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Camera\CameraIncludeFile.h" />
     <ClInclude Include="EGGEngine\Core\Random.h" />
     <ClInclude Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.h" />
+    <ClInclude Include="EGGEngine\Editor\SceneEditor.h" />
     <ClInclude Include="EGGEngine\Editor\TileMapEditorWindow.h" />
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.h" />
     <ClInclude Include="EGGEngine\FightCharacter\FightCharacter.h" />
@@ -236,6 +239,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Math\Vector\VectorIncludeFile.h" />
     <ClInclude Include="EGGEngine\Particle\Particle.h" />
     <ClInclude Include="EGGEngine\PostEffect\PostEffect.h" />
+    <ClInclude Include="EGGEngine\SceneData\SceneData.h" />
+    <ClInclude Include="EGGEngine\SceneData\SceneObjectManager.h" />
     <ClInclude Include="EGGEngine\Sphere\Sphere.h" />
     <ClInclude Include="EGGEngine\TileMap\TileMap.h" />
     <ClInclude Include="EGGEngine\Time\Time.h" />
@@ -295,6 +300,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="externals\imgui\imstb_textedit.h" />
     <ClInclude Include="externals\imgui\imstb_truetype.h" />
     <ClInclude Include="GameScene.h" />
+    <ClInclude Include="Player.h" />
     <ClInclude Include="SceneId.h" />
     <ClInclude Include="Skydome.h" />
     <ClInclude Include="TestScene.h" />

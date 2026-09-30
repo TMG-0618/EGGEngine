@@ -1,5 +1,7 @@
 #pragma once
 #include"EGGEngine/Core/EGGEngine.h"
+#include"Player.h"
+
 class GameScene : public IScene{
 public:
 
@@ -20,6 +22,8 @@ private:
 
     //light
     std::unique_ptr<EGGEngine::Light> light_ = nullptr;
+
+    std::unique_ptr<Player> player_ = nullptr;
 
     bool debugCameraActive_ = false;
 };

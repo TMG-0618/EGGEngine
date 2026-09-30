@@ -166,6 +166,12 @@
     <Filter Include="Game\Skydome">
       <UniqueIdentifier>{307db049-3b93-4f6a-b848-2cb8714f293e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Game\Player">
+      <UniqueIdentifier>{1091c22b-46e1-470b-b9d5-b1db5fb528e7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\SceneData">
+      <UniqueIdentifier>{4f050503-6f56-428f-8df3-c780080d4432}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -360,6 +366,12 @@
     </ClCompile>
     <ClCompile Include="GameScene.cpp">
       <Filter>Game</Filter>
+    </ClCompile>
+    <ClCompile Include="Player.cpp">
+      <Filter>Game\Player</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\SceneEditor.cpp">
+      <Filter>EGGEngine\Editor</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -631,6 +643,18 @@
     </ClInclude>
     <ClInclude Include="GameScene.h">
       <Filter>Game</Filter>
+    </ClInclude>
+    <ClInclude Include="Player.h">
+      <Filter>Game\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\SceneData\SceneData.h">
+      <Filter>EGGEngine\SceneData</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\SceneData\SceneObjectManager.h">
+      <Filter>EGGEngine\SceneData</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\SceneEditor.h">
+      <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -12,7 +12,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
         1280,
         720);
 
-    SceneManager::GetInstance()->Initialize(SceneID::Game);
+    SceneManager::GetInstance()->Initialize(SceneID::Test);
 
     while (!EGGEngine::Update())
     {

@@ -32,7 +32,10 @@
             "格ゲーキャラメーカー": false
         },
         "8": {
+            "Asset Browser": true,
             "Game View": true,
+            "Hierarchy": true,
+            "Inspector": true,
             "Tile Map": false,
             "格ゲーキャラメーカー": false
         },

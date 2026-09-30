@@ -17,6 +17,10 @@ void GameScene::Initialize() {
 	light_->Initialize();
 	light_->SetLightingMode(LightingMode::kHalfLambert);
 
+	player_ = std::make_unique<Player>();
+
+
+
 	// --- TileMap本体 ---
 	TileMap::GetInstance()->Initialize(32, 256, 1.0f); // テスト用に小さめでOK
 
@@ -42,12 +46,14 @@ void GameScene::Initialize() {
 	Editor::GetInstance()->SetDebugCamera(debugCamera_.get());
 
 #endif
+
+	player_->Initialize(TileMap::GetInstance(), { 2.0f,2.0f,0.0f });
 }
 
 void GameScene::Update(float time) {
 #ifdef _DEBUG
 
-	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
+	if (Input::GetInstance()->IsKeyTriggered(DIK_C)) {
 		debugCameraActive_ = !debugCameraActive_;
 	}
 
@@ -63,10 +69,12 @@ void GameScene::Update(float time) {
 	}
 
 #endif
-
+	player_->Update(-9.8f / time);
 }
 
 void GameScene::Draw() {
+
+	player_->Draw(*camera_, *light_);
 
 	TileMap::GetInstance()->Draw(*camera_, *light_);
 }

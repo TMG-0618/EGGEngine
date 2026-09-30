@@ -6,6 +6,7 @@
 #include "externals/imgui/imgui.h"
 #include "EGGEngine/RenderTexture/RenderTexture.h"
 #include"EGGEngine/Camera/CameraIncludeFile.h"
+#include "EGGEngine/Editor/SceneEditor.h"
 
 namespace EGGEngine
 {
@@ -100,6 +101,8 @@ namespace EGGEngine
                     mousePos.x - imageMin_.x,
                     mousePos.y - imageMin_.y);
             }
+
+            SceneEditor::GetInstance()->DrawGameViewOverlay(*this);
         }
 
         ImGui::End();

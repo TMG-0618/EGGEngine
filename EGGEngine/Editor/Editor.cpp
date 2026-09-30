@@ -10,6 +10,8 @@
 #include <externals/nlohmann/json.hpp>
 #include <fstream>
 #include <filesystem>
+#include"SceneEditor.h"
+#include"EGGEngine/WindowApp/WindowApp.h"
 
 namespace fs = std::filesystem;
 using json = nlohmann::json;
@@ -35,6 +37,13 @@ namespace EGGEngine
         gameViewWindow_ = gameView.get();
         RegisterGameTexture();
         windows_.push_back(std::move(gameView)); // GameViewは全シーン共通なのでここでOK
+
+        windows_.push_back(std::make_unique<HierarchyWindow>());
+        windows_.push_back(std::make_unique<InspectorWindow>());
+        windows_.push_back(std::make_unique<AssetBrowserWindow>());
+
+        WindowApp::GetInstance()->SetDropFilesCallback(
+            [](const std::vector<std::filesystem::path>& f) { SceneEditor::GetInstance()->ImportFiles(f); });
 #endif
 
         LoadWindowStatesFromFile();

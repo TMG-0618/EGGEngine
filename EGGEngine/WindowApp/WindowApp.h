@@ -2,6 +2,9 @@
 #include <Windows.h>
 #include <cstdint>
 #include <string>
+#include <functional>
+#include <vector>
+#include <filesystem>
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui_impl_win32.h"
@@ -52,6 +55,10 @@ public:
 
 	void RequestQuit();
 
+	using DropFilesCallback = std::function<void(const std::vector<std::filesystem::path>&)>;
+	void SetDropFilesCallback(DropFilesCallback cb) { onDropFiles_ = std::move(cb); }
+
+
 private:
 	static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
@@ -61,4 +68,6 @@ private:
 	int32_t  height_ = 0;
 	static WindowApp* instance_;
 	bool resized_ = false;
+
+	DropFilesCallback onDropFiles_;
 };

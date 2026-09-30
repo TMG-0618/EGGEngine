@@ -39,6 +39,9 @@ namespace EGGEngine
             return isFocused_;
         }
 
+        Camera* GetCamera() const { return camera_; }
+        ImVec2  GetImageMin() const { return imageMin_; }
+
         // ==========================================
         // GameView上のマウス
         // ==========================================

@@ -1,0 +1,157 @@
+#pragma once
+// ============================================================
+// SceneData : シーンの配置情報(純粋なデータ)。Release でも使う。
+//   エディタはこれを書き換え、SceneObjectManager がこれを見て実体を同期する。
+// ============================================================
+#include <algorithm>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
+#include <externals/nlohmann/json.hpp>
+#include "EGGEngine/Math/Vector/Vector3/Vector3.h"
+
+namespace EGGEngine {
+
+    struct ColliderData {
+        std::string type = "AABB";              // "AABB" | "Sphere"
+        Vector3 center{ 0.0f, 0.0f, 0.0f };     // オブジェクトのローカル座標
+        Vector3 size{ 1.0f, 1.0f, 1.0f };       // AABB: 全幅
+        float radius = 0.5f;                    // Sphere
+    };
+
+    struct SceneObjectData {
+        uint32_t id = 0;
+        std::string name = "Object";
+        std::string modelPath;                  // "resources/models/tree/tree.obj"
+        Vector3 translate{ 0.0f, 0.0f, 0.0f };
+        Vector3 rotate{ 0.0f, 0.0f, 0.0f };     // 度(degrees)で保存
+        Vector3 scale{ 1.0f, 1.0f, 1.0f };
+        std::vector<ColliderData> colliders;
+    };
+
+    class SceneData {
+    public:
+        std::vector<SceneObjectData> objects;
+        bool dirty = false;                     // 未保存の変更あり
+
+        uint32_t Add(const std::string& modelPath, const Vector3& position) {
+            SceneObjectData o;
+            o.id = nextId_++;
+            o.modelPath = modelPath;
+            o.name = std::filesystem::path(modelPath).stem().string();
+            o.translate = position;
+            objects.push_back(std::move(o));
+            dirty = true;
+            return objects.back().id;
+        }
+
+        void Remove(uint32_t id) {
+            objects.erase(std::remove_if(objects.begin(), objects.end(),
+                [id](const SceneObjectData& o) { return o.id == id; }), objects.end());
+            dirty = true;
+        }
+
+        uint32_t Duplicate(uint32_t id) {
+            const SceneObjectData* src = Find(id);
+            if (!src) return 0;
+            SceneObjectData copy = *src;        // push_back 前にコピー(参照無効化対策)
+            copy.id = nextId_++;
+            copy.name += "_copy";
+            objects.push_back(std::move(copy));
+            dirty = true;
+            return objects.back().id;
+        }
+
+        SceneObjectData* Find(uint32_t id) {
+            for (auto& o : objects) if (o.id == id) return &o;
+            return nullptr;
+        }
+        const SceneObjectData* Find(uint32_t id) const {
+            for (auto& o : objects) if (o.id == id) return &o;
+            return nullptr;
+        }
+
+        // -------------------- JSON --------------------
+        bool SaveToFile(const std::string& path) {
+            using json = nlohmann::json;
+            json root;
+            root["version"] = 1;
+            root["objects"] = json::array();
+            for (const auto& o : objects) {
+                json colliders = json::array();
+                for (const auto& c : o.colliders) {
+                    colliders.push_back({
+                        { "type", c.type },
+                        { "center", V3(c.center) },
+                        { "size", V3(c.size) },
+                        { "radius", c.radius } });
+                }
+                root["objects"].push_back({
+                    { "id", o.id },{ "name", o.name },{ "model", o.modelPath },
+                    { "translate", V3(o.translate) },
+                    { "rotate", V3(o.rotate) },
+                    { "scale", V3(o.scale) },
+                    { "colliders", colliders } });
+            }
+
+            std::filesystem::path p(path);
+            std::error_code ec;
+            if (p.has_parent_path()) std::filesystem::create_directories(p.parent_path(), ec);
+            std::ofstream f(p);
+            if (!f.is_open()) return false;
+            f << root.dump(4);
+            dirty = false;
+            return true;
+        }
+
+        // ファイルが無い/壊れている場合は false(空シーンのまま)
+        bool LoadFromFile(const std::string& path) {
+            using json = nlohmann::json;
+            objects.clear();
+            nextId_ = 1;
+            dirty = false;
+
+            std::ifstream f(path);
+            if (!f.is_open()) return false;
+            json root = json::parse(f, nullptr, /*exceptions*/ false);
+            if (root.is_discarded() || !root.contains("objects")) return false;
+
+            for (const auto& j : root["objects"]) {
+                SceneObjectData o;
+                o.id = j.value("id", nextId_);
+                o.name = j.value("name", std::string("Object"));
+                o.modelPath = j.value("model", std::string());
+                o.translate = ReadV3(j, "translate", { 0.0f, 0.0f, 0.0f });
+                o.rotate = ReadV3(j, "rotate", { 0.0f, 0.0f, 0.0f });
+                o.scale = ReadV3(j, "scale", { 1.0f, 1.0f, 1.0f });
+                if (j.contains("colliders")) {
+                    for (const auto& cj : j["colliders"]) {
+                        ColliderData c;
+                        c.type = cj.value("type", std::string("AABB"));
+                        c.center = ReadV3(cj, "center", { 0.0f, 0.0f, 0.0f });
+                        c.size = ReadV3(cj, "size", { 1.0f, 1.0f, 1.0f });
+                        c.radius = cj.value("radius", 0.5f);
+                        o.colliders.push_back(c);
+                    }
+                }
+                nextId_ = (std::max)(nextId_, o.id + 1);
+                objects.push_back(std::move(o));
+            }
+            return true;
+        }
+
+    private:
+        static nlohmann::json V3(const Vector3& v) { return nlohmann::json::array({ v.x, v.y, v.z }); }
+
+        static Vector3 ReadV3(const nlohmann::json& j, const char* key, Vector3 def) {
+            auto it = j.find(key);
+            if (it == j.end() || !it->is_array() || it->size() != 3) return def;
+            return Vector3{ (*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>() };
+        }
+
+        uint32_t nextId_ = 1;
+    };
+
+} // namespace EGGEngine
