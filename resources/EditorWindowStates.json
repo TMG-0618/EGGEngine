@@ -4,6 +4,10 @@
             "Game View": true,
             "格ゲーキャラメーカー": false
         },
+        "2": {
+            "Game View": true,
+            "Tile Map": true
+        },
         "3": {
             "Game View": true,
             "格ゲーキャラメーカー": false

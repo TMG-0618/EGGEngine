@@ -21,5 +21,6 @@ private:
     //light
     std::unique_ptr<EGGEngine::Light> light_ = nullptr;
 
+    bool debugCameraActive_ = false;
 };
 
