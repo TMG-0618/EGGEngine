@@ -366,3 +366,8 @@ imgui.ini
 
 *.log
 /logs
+
+*.dmp
+Dumps/
+
+!resources/**/*.obj
