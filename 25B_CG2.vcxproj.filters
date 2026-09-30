@@ -163,19 +163,10 @@
     <Filter Include="EGGEngine\Time">
       <UniqueIdentifier>{dd83f68d-370c-4dad-969b-31bcb8a34704}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Game\Scene\TD2_1">
-      <UniqueIdentifier>{d27f5bff-fd99-4f27-849f-c5c9db011aec}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Game\Scene\TD2_1\Title">
-      <UniqueIdentifier>{404e3f3f-105d-4427-9e34-24ace0d750d1}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Game\Scene\TD2_1\Game">
+    <Filter Include="Game\Scene\Game">
       <UniqueIdentifier>{dfddc01b-a2c6-4ba6-8862-2ced9b777e7b}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Game\Scene\TD2_1\Result">
-      <UniqueIdentifier>{9d46fa52-ed7e-48e4-83d6-474d88bdefdd}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Game\Scene\TD2_1\Skydome">
+    <Filter Include="Game\Scene\Skydome">
       <UniqueIdentifier>{307db049-3b93-4f6a-b848-2cb8714f293e}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
@@ -266,7 +257,7 @@
       <Filter>EGGEngine\AxisIndicator</Filter>
     </ClCompile>
     <ClCompile Include="Skydome.cpp">
-      <Filter>Game\Scene\TD2_1\Skydome</Filter>
+      <Filter>Game\Scene\Skydome</Filter>
     </ClCompile>
     <ClCompile Include="TRScene.cpp">
       <Filter>Game\Scene\TR</Filter>
@@ -371,13 +362,7 @@
       <Filter>EGGEngine\Time</Filter>
     </ClCompile>
     <ClCompile Include="GameScene.cpp">
-      <Filter>Game\Scene\TD2_1\Game</Filter>
-    </ClCompile>
-    <ClCompile Include="ResultScene.cpp">
-      <Filter>Game\Scene\TD2_1\Result</Filter>
-    </ClCompile>
-    <ClCompile Include="TitleScene.cpp">
-      <Filter>Game\Scene\TD2_1\Title</Filter>
+      <Filter>Game\Scene\Game</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -501,7 +486,7 @@
       <Filter>EGGEngine\AxisIndicator</Filter>
     </ClInclude>
     <ClInclude Include="Skydome.h">
-      <Filter>Game\Scene\TD2_1\Skydome</Filter>
+      <Filter>Game\Scene\Skydome</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Camera\CameraIncludeFile.h">
       <Filter>EGGEngine\Camera</Filter>
@@ -648,13 +633,7 @@
       <Filter>EGGEngine\Time</Filter>
     </ClInclude>
     <ClInclude Include="GameScene.h">
-      <Filter>Game\Scene\TD2_1\Game</Filter>
-    </ClInclude>
-    <ClInclude Include="ResultScene.h">
-      <Filter>Game\Scene\TD2_1\Result</Filter>
-    </ClInclude>
-    <ClInclude Include="TitleScene.h">
-      <Filter>Game\Scene\TD2_1\Title</Filter>
+      <Filter>Game\Scene\Game</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

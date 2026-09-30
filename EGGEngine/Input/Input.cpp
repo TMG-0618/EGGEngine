@@ -142,10 +142,12 @@ namespace EGGEngine {
 	/// 汎用入力
 	/// =====================================
 	
-
 	bool Input::IsEnterTrigger() {
 
+		if (IsKeyTriggered(DIK_SPACE) || IsKeyTriggered(DIK_RETURN) || IsGamePadButtonTriggered(GamePadButton::A)) {
+			return true;
+		}
 
-
+		return false;
 	}
 }

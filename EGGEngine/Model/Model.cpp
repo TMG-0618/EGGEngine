@@ -235,32 +235,7 @@ namespace EGGEngine {
 	// Draw
 	// ============================================================
 	void Model::Draw(const WorldTransform& worldTransform, const Camera& camera, const Light& light) {
-
-		if (!blendPipelinesInitialized_) {
-			InitializeBlendPipelines();
-			blendPipelinesInitialized_ = true;
-		}
-
-		auto* dx = DirectXCommon::GetInstance();
-		auto  cmd = dx->GetCommandList();
-
-		// ★ Object3D用のRootSignature + ブレンドモード別PSOを明示的にセット
-		cmd->SetGraphicsRootSignature(dx->GetObject3DPipeline().rootSignature.Get());
-		cmd->SetPipelineState(blendPipelineStates_[static_cast<size_t>(blendMode_)].Get());
-
-		cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
-		cmd->SetGraphicsRootConstantBufferView(1, worldTransform.GetConstBuffer()->GetGPUVirtualAddress());
-		cmd->SetGraphicsRootDescriptorTable(2, textureSrvHandleGPU_);
-		cmd->SetGraphicsRootConstantBufferView(3, light.GetConstBuffer()->GetGPUVirtualAddress());
-		cmd->SetGraphicsRootConstantBufferView(4, camera.GetConstBuffer()->GetGPUVirtualAddress());
-
-		for (size_t i = 0; i < modelData_.meshes.size(); ++i) {
-			cmd->IASetVertexBuffers(0, 1, &vertexBufferViews_[i]);
-			cmd->DrawInstanced(UINT(modelData_.meshes[i].vertices.size()), 1, 0, 0);
-		}
-
-		// ★ 「既定のPSOに戻す」もObject3D側のデフォルト(kNormal)基準に統一
-		cmd->SetPipelineState(dx->GetObject3DPipeline().pipelineState.Get());
+		DrawMeshes(worldTransform, camera, light, textureSrvHandleGPU_);
 	}
 
 	// ============================================================
@@ -376,6 +351,42 @@ namespace EGGEngine {
 		cmd->DrawInstanced(36, 1, 0, 0);
 
 		// 既定のPSOに戻す
+		cmd->SetPipelineState(dx->GetObject3DPipeline().pipelineState.Get());
+	}
+
+	void Model::DrawWithTexture(const WorldTransform& worldTransform,
+		const Camera& camera, const Light& light, uint32_t textureHandle)
+	{
+		D3D12_GPU_DESCRIPTOR_HANDLE handle =
+			TextureManager::GetInstance()->GetGPUSRVHandle(textureHandle);
+		DrawMeshes(worldTransform, camera, light, handle);
+	}
+
+	void Model::DrawMeshes(const WorldTransform& worldTransform, const Camera& camera,
+		const Light& light, D3D12_GPU_DESCRIPTOR_HANDLE srvHandle)
+	{
+		if (!blendPipelinesInitialized_) {
+			InitializeBlendPipelines();
+			blendPipelinesInitialized_ = true;
+		}
+
+		auto* dx = DirectXCommon::GetInstance();
+		auto  cmd = dx->GetCommandList();
+
+		cmd->SetGraphicsRootSignature(dx->GetObject3DPipeline().rootSignature.Get());
+		cmd->SetPipelineState(blendPipelineStates_[static_cast<size_t>(blendMode_)].Get());
+
+		cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
+		cmd->SetGraphicsRootConstantBufferView(1, worldTransform.GetConstBuffer()->GetGPUVirtualAddress());
+		cmd->SetGraphicsRootDescriptorTable(2, srvHandle);   // ← ここだけ差し替え
+		cmd->SetGraphicsRootConstantBufferView(3, light.GetConstBuffer()->GetGPUVirtualAddress());
+		cmd->SetGraphicsRootConstantBufferView(4, camera.GetConstBuffer()->GetGPUVirtualAddress());
+
+		for (size_t i = 0; i < modelData_.meshes.size(); ++i) {
+			cmd->IASetVertexBuffers(0, 1, &vertexBufferViews_[i]);
+			cmd->DrawInstanced(UINT(modelData_.meshes[i].vertices.size()), 1, 0, 0);
+		}
+
 		cmd->SetPipelineState(dx->GetObject3DPipeline().pipelineState.Get());
 	}
 

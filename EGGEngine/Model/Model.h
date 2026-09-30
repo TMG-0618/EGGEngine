@@ -105,7 +105,7 @@ namespace EGGEngine {
 		/// </summary>
 		/// <param name="worldTransform">ワールドトランスフォーム</param>
 		/// <param name="camera">描画に使うカメラ</param>
-		/// <param name="textureSrvHandle">貼り付けるテクスチャの SRV GPU ハンドル</param>
+		/// <param name="textureSrvHandle">貼り付けるテクスチャのハンドル</param>
 		/// <param name="halfExtent">立方体の半辺長 (デフォルト 0.5f → 1×1×1)</param>
 		/// <param name="light">平行光源データ</param>
 		void Draw(const WorldTransform& worldTransform,
@@ -113,6 +113,17 @@ namespace EGGEngine {
 			uint32_t textureHandle,
 			const Light& light,
 			float halfExtent = 0.5f);
+
+		//テクスチャを張り替えられるDraw
+		void DrawWithTexture(const WorldTransform& worldTransform,
+			const Camera& camera,
+			const Light& light,
+			uint32_t textureHandle);
+
+		void DrawMeshes(const WorldTransform& worldTransform,
+			const Camera& camera,
+			const Light& light,
+			D3D12_GPU_DESCRIPTOR_HANDLE srvHandle);
 
 		//ゲッター/セッター
 		const D3D12_VERTEX_BUFFER_VIEW& GetVertexBufferView(size_t index) const { return vertexBufferViews_[index]; }

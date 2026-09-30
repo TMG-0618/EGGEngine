@@ -12,6 +12,8 @@ void GameScene::Initialize() {
 
 	debugCamera_ = std::make_unique<DebugCamera>();
 	debugCamera_->Initialize();
+
+	light_ = std::make_unique<Light>();
 }
 
 void GameScene::Update(float time) {
