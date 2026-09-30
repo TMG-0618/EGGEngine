@@ -17,9 +17,9 @@ inline constexpr int32_t kClientHeight = 720;
 
 /// <summary>頂点データ (位置・UV・法線)</summary>
 struct VertexData {
-	Vector4 position;
-	Vector2 texcoord;
-	Vector3 normal;
+	Vector4 position{};
+	Vector2 texcoord{};
+	Vector3 normal{};
 };
 
 /// <summary>マテリアル定数バッファ用</summary>
