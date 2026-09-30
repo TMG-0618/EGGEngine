@@ -336,7 +336,6 @@ namespace EGGEngine {
 		const Vector4& color,
 		const Vector3& scale)
 	{
-		// nextSearchIndex_ から一周する形で空き枠を探す (常に0番から探すと若い番号に偏るため)
 		for (uint32_t offset = 0; offset < maxInstance_; ++offset) {
 			uint32_t index = (nextSearchIndex_ + offset) % maxInstance_;
 
@@ -351,12 +350,18 @@ namespace EGGEngine {
 				currentTimes_[index] = 0.0f;
 				colorData_[index].color = color;
 
+				// ★追加: worldData_(GPUバッファ)もこの場で即更新し、
+				// colorData_との食い違い(=間違った位置での一瞬の表示)を防ぐ。
+				// ビルボード回転はカメラ情報が無いためここでは反映せず、
+				// 次のUpdate()で正しい向きに上書きされる。
+				worldData_[index].matWorld =
+					Matrix4x4::MakeAffinMatrix(t.scale, t.rotate, t.translate);
+
 				nextSearchIndex_ = (index + 1) % maxInstance_;
 				return true;
 			}
 		}
 
-		// 空きが見つからなかった (全枠が生存中)
 		return false;
 	}
 
