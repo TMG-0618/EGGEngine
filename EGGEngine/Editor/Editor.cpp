@@ -283,7 +283,8 @@ namespace EGGEngine
 
     bool Editor::IsCameraControlEnabled() const
     {
-        return cameraControlEnabled_;
+        // ギズモにマウスが乗っている/ドラッグ中はカメラ操作を止める
+        return cameraControlEnabled_ && !SceneEditor::GetInstance()->IsGizmoActive();
     }
 
     void Editor::SetDebugCamera(DebugCamera* debugCamera)

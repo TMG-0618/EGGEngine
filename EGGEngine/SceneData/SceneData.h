@@ -21,6 +21,12 @@ namespace EGGEngine {
         float radius = 0.5f;                    // Sphere
     };
 
+    // コンポーネント1つ分のデータ。params は Reflect で公開された値(JSON)
+    struct ComponentData {
+        std::string type;                                        // "PlayerController"
+        nlohmann::json params = nlohmann::json::object();
+    };
+
     struct SceneObjectData {
         uint32_t id = 0;
         std::string name = "Object";
@@ -29,6 +35,7 @@ namespace EGGEngine {
         Vector3 rotate{ 0.0f, 0.0f, 0.0f };     // 度(degrees)で保存
         Vector3 scale{ 1.0f, 1.0f, 1.0f };
         std::vector<ColliderData> colliders;
+        std::vector<ComponentData> components;
     };
 
     class SceneData {
@@ -88,12 +95,20 @@ namespace EGGEngine {
                         { "size", V3(c.size) },
                         { "radius", c.radius } });
                 }
+                // コンポーネントは "type" とパラメータを同じ階層に並べて保存(人が読みやすい形)
+                json components = json::array();
+                for (const auto& c : o.components) {
+                    json cj = c.params;
+                    cj["type"] = c.type;
+                    components.push_back(std::move(cj));
+                }
                 root["objects"].push_back({
                     { "id", o.id },{ "name", o.name },{ "model", o.modelPath },
                     { "translate", V3(o.translate) },
                     { "rotate", V3(o.rotate) },
                     { "scale", V3(o.scale) },
-                    { "colliders", colliders } });
+                    { "colliders", colliders },
+                    { "components", components } });
             }
 
             std::filesystem::path p(path);
@@ -134,6 +149,15 @@ namespace EGGEngine {
                         c.size = ReadV3(cj, "size", { 1.0f, 1.0f, 1.0f });
                         c.radius = cj.value("radius", 0.5f);
                         o.colliders.push_back(c);
+                    }
+                }
+                if (j.contains("components")) {
+                    for (const auto& cj : j["components"]) {
+                        ComponentData c;
+                        c.type = cj.value("type", std::string());
+                        c.params = cj;
+                        c.params.erase("type");
+                        if (!c.type.empty()) o.components.push_back(std::move(c));
                     }
                 }
                 nextId_ = (std::max)(nextId_, o.id + 1);

@@ -1,6 +1,7 @@
 #include "TestScene.h"
 #include<numbers>
 #include<iostream>
+#include "EGGEngine/Component/PlayerController.h"
 #ifdef _DEBUG
 #include "EGGEngine/Editor/SceneEditor.h"
 #endif
@@ -23,6 +24,9 @@ void TestScene::Initialize() {
 	light_ = std::make_unique<Light>();
 	light_->Initialize();
 	light_->SetLightingMode(LightingMode::kHalfLambert);
+
+	// --- コンポーネント登録(本来はエンジン初期化で1回。二重登録は無視される) ---
+	ComponentRegistry::Get().Register<PlayerController>("PlayerController");
 
 	// --- 配置データ読み込み → 実体生成 ---
 	// ファイルが無ければ空シーンのまま(エディタで配置して保存すれば作られる)
@@ -68,6 +72,9 @@ void TestScene::Initialize() {
 
 	// --- シーン配置エディタ(Hierarchy / Inspector / ギズモ)に、このシーンのデータを渡す ---
 	SceneEditor::GetInstance()->SetScene(&sceneData_, &sceneObjects_, kSceneFile);
+#else
+	// Release にはエディタが無いので、最初から Play 状態(コンポーネント実行開始)
+	sceneObjects_.StartPlay(sceneData_);
 #endif
 }
 
@@ -96,6 +103,9 @@ void TestScene::Update(float time) {
 	camera_->UpdateMatrix();
 	camera_->TransferMatrix();
 #endif
+
+	// コンポーネントを動かす(Play 中のみ。編集中は何もしない)
+	sceneObjects_.UpdateComponents(time);
 
 	// データ(SceneData) → 実体(Model/WorldTransform) を同期
 	// エディタでの追加・削除・移動はここで次フレームに反映される

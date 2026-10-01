@@ -224,6 +224,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="CG2ExamScene.h" />
     <ClInclude Include="EGGEngine\AxisIndicator\AxisIndicator.h" />
     <ClInclude Include="EGGEngine\Camera\CameraIncludeFile.h" />
+    <ClInclude Include="EGGEngine\Component\Component.h" />
+    <ClInclude Include="EGGEngine\Component\PlayerController.h" />
+    <ClInclude Include="EGGEngine\Component\PropertyVisitor.h" />
     <ClInclude Include="EGGEngine\Core\Random.h" />
     <ClInclude Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.h" />
     <ClInclude Include="EGGEngine\Editor\SceneEditor.h" />

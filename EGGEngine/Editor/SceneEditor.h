@@ -38,8 +38,20 @@ namespace EGGEngine {
         void DeleteSelected();
         void DuplicateSelected();
 
+        // Play: 現在の SceneData を退避してコンポーネントを実行 / Stop: 退避したデータに戻す
+        void Play();
+        void Stop();
+        bool IsPlaying() const { return playing_; }
+
         // GameViewWindow::Draw() の ImGui::Image 直後に呼ぶ(D&D受け取り / ギズモ / ピック / コライダー表示)
         void DrawGameViewOverlay(GameViewWindow& view);
+
+        // カメラ操作の抑制用。ギズモにマウスが乗っている/ドラッグ中なら true。
+        // Scene::Update(DebugCamera) → Editor::End(ギズモ判定) の順なので、
+        // 「直近1フレーム以内にギズモが反応していたか」で判定する
+        bool IsGizmoActive() const {
+            return ImGui::GetCurrentContext() && (ImGui::GetFrameCount() - gizmoActiveFrame_) <= 1;
+        }
 
         // Explorer からのファイルドロップ取り込み
         void SetImportDirectory(const std::filesystem::path& dir) { importDir_ = dir; }
@@ -54,6 +66,12 @@ namespace EGGEngine {
         SceneObjectManager* manager_ = nullptr;
         std::string savePath_;
         uint32_t selected_ = 0;
+
+        int  gizmoActiveFrame_ = -1000;   // ギズモが反応した最後の ImGui フレーム番号
+        bool pickPending_ = false;        // 左クリック押下中(離したときに選択判定する)
+
+        bool playing_ = false;
+        SceneData snapshot_;              // Play 開始時点のデータ(Stop で書き戻す)
 
         ImGuizmo::OPERATION op_ = ImGuizmo::TRANSLATE;
         ImGuizmo::MODE mode_ = ImGuizmo::WORLD;

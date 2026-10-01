@@ -1,26 +1,26 @@
 {
+    "version": 1,
     "objects": [
         {
-            "colliders": [],
             "id": 1,
-            "model": "resources/plane.obj",
             "name": "plane",
-            "rotate": [
-                -179.99989318847656,
-                -5.008955668017734e-06,
-                -179.99989318847656
-            ],
-            "scale": [
-                1.0,
-                1.0,
-                1.0
-            ],
-            "translate": [
-                2.7808821201324463,
-                1.8422794342041016,
-                -0.09839653968811035
+            "model": "resources/plane.obj",
+            "translate": [0.0, 0.0, 0.0],
+            "rotate": [0.0, 180.0, 0.0],
+            "scale": [1.0, 1.0, 1.0],
+            "colliders": [],
+            "components": [
+                {
+                    "type": "PlayerController",
+                    "moveSpeed": 5.0,
+                    "moveOnXZ": false,
+                    "useGamePad": true,
+                    "keyUp": "W",
+                    "keyDown": "S",
+                    "keyLeft": "A",
+                    "keyRight": "D"
+                }
             ]
         }
-    ],
-    "version": 1
+    ]
 }

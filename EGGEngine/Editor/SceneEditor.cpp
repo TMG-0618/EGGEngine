@@ -78,13 +78,29 @@ namespace EGGEngine {
     }
 
     void SceneEditor::ClearScene() {
+        if (playing_) Stop();
         data_ = nullptr;
         manager_ = nullptr;
         selected_ = 0;
     }
 
     void SceneEditor::Save() {
+        if (playing_) return;   // Play 中の動いた後のデータを保存しない
         if (data_ && !savePath_.empty()) data_->SaveToFile(savePath_);
+    }
+
+    void SceneEditor::Play() {
+        if (!data_ || !manager_ || playing_) return;
+        snapshot_ = *data_;                 // 編集中の状態を退避
+        manager_->StartPlay(*data_);
+        playing_ = true;
+    }
+
+    void SceneEditor::Stop() {
+        if (!playing_) return;
+        if (manager_) manager_->StopPlay();
+        if (data_) *data_ = snapshot_;      // Play 中の変更(移動・追加・削除)を全部戻す
+        playing_ = false;
     }
 
     void SceneEditor::DeleteSelected() {
@@ -131,6 +147,13 @@ namespace EGGEngine {
         const ImVec2 imgMin = view.GetImageMin();
         const ImVec2 imgSize = view.GetGameViewImageSize();
 
+        // Play 中はゲーム入力(WASD 等)を優先するため、編集機能(ギズモ・G/R/S・選択・ドロップ)は全部止める
+        if (playing_) {
+            ImGui::GetWindowDrawList()->AddText(ImVec2(imgMin.x + 8, imgMin.y + 6),
+                IM_COL32(255, 200, 80, 255), "PLAYING  (Stop で編集に戻る)");
+            return;
+        }
+
         // ---------------- (1) AssetBrowser からのドロップ ----------------
         // 直前のアイテムが ImGui::Image であること。
         // ※ドラッグ中は IsItemHovered が false になるため、マウス位置は直接計算する
@@ -167,6 +190,7 @@ namespace EGGEngine {
         }
 
         // ---------------- (3) ギズモ ----------------
+        bool gizmoHot = false;   // このフレーム、ギズモにマウスが乗っている/操作中
         if (SceneObjectData* obj = data_->Find(selected_)) {
             float t[3] = { obj->translate.x, obj->translate.y, obj->translate.z };
             float r[3] = { obj->rotate.x, obj->rotate.y, obj->rotate.z };     // 度
@@ -189,6 +213,11 @@ namespace EGGEngine {
                 obj->scale = Vector3{ s[0], s[1], s[2] };
                 data_->dirty = true;
             }
+
+            // ImGuizmo::IsOver/IsUsing は「直近の Manipulate の状態」を返すので、
+            // 選択中(Manipulate を呼んだフレーム)にだけ参照する
+            gizmoHot = ImGuizmo::IsOver() || ImGuizmo::IsUsing();
+            if (gizmoHot) gizmoActiveFrame_ = ImGui::GetFrameCount();
 
             // ---------------- (4) コライダー(AABB)ワイヤー表示 ----------------
             ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -219,11 +248,22 @@ namespace EGGEngine {
         }
 
         // ---------------- (5) クリックで選択 ----------------
+        // 左ドラッグでカメラを回しただけで選択が外れないよう、
+        // 「押した位置からほぼ動かさずに離した」ときだけクリックとみなす。
+        // ギズモを掴んだクリックは選択処理に回さない。
         if (view.IsMouseOverGameImage() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)
-            && !ImGuizmo::IsOver() && !ImGuizmo::IsUsing() && !io.KeyAlt) {
-            Vector3 o, d;
-            if (view.GetMouseWorldRay(o, d)) selected_ = Pick(o, d);
+            && !gizmoHot && !io.KeyAlt) {
+            pickPending_ = true;
         }
+        if (pickPending_ && ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+            pickPending_ = false;
+            const ImVec2 drag = ImGui::GetMouseDragDelta(ImGuiMouseButton_Left, 0.0f);
+            if (drag.x * drag.x + drag.y * drag.y < 16.0f && view.IsMouseOverGameImage()) {
+                Vector3 o, d;
+                if (view.GetMouseWorldRay(o, d)) selected_ = Pick(o, d);
+            }
+        }
+        if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) pickPending_ = false;
 
         // ---------------- (6) HUD ----------------
         const char* opName = (op_ == ImGuizmo::TRANSLATE) ? "Move" : (op_ == ImGuizmo::ROTATE ? "Rotate" : "Scale");
@@ -304,6 +344,12 @@ namespace EGGEngine {
         }
         SceneData* data = ed->GetData();
 
+        if (ed->IsPlaying()) {
+            if (ImGui::Button("Stop")) ed->Stop();
+        } else {
+            if (ImGui::Button("Play")) ed->Play();
+        }
+        ImGui::SameLine();
         if (ImGui::Button(data->dirty ? "Save*" : "Save")) ed->Save();
         ImGui::SameLine();
         if (ImGui::Button("Duplicate")) ed->DuplicateSelected();
@@ -380,6 +426,58 @@ namespace EGGEngine {
         if (removeIndex >= 0) {
             obj->colliders.erase(obj->colliders.begin() + removeIndex);
             changed = true;
+        }
+
+        // ---------------- Components ----------------
+        // 編集中は実体を持たず、型名から一時インスタンスを作って
+        //   JSON → (Reflect/Read) → ImGui 編集 → (Reflect/Write) → JSON
+        // と往復させる。
+        ImGui::Separator();
+        ImGui::TextUnformatted("Components");
+
+        int removeComp = -1;
+        for (int i = 0; i < (int)obj->components.size(); ++i) {
+            ComponentData& cd = obj->components[i];
+            ImGui::PushID(1000 + i);
+            if (ImGui::CollapsingHeader(cd.type.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
+                auto comp = ComponentRegistry::Get().Create(cd.type);
+                if (!comp) {
+                    ImGui::TextDisabled("Unknown component type (未登録)");
+                } else {
+                    JsonReadVisitor reader(cd.params);
+                    comp->Reflect(reader);
+                    ImGuiPropertyVisitor editor;
+                    comp->Reflect(editor);
+                    if (editor.Changed()) {
+                        JsonWriteVisitor writer;
+                        comp->Reflect(writer);
+                        cd.params = writer.Result();
+                        changed = true;
+                    }
+                }
+                if (ImGui::Button("Remove Component")) removeComp = i;
+            }
+            ImGui::PopID();
+        }
+        if (removeComp >= 0) {
+            obj->components.erase(obj->components.begin() + removeComp);
+            changed = true;
+        }
+
+        if (ImGui::BeginCombo("##AddComponent", "Add Component...")) {
+            for (const auto& type : ComponentRegistry::Get().Types()) {
+                if (!ImGui::Selectable(type.c_str())) continue;
+                ComponentData cd;
+                cd.type = type;
+                if (auto comp = ComponentRegistry::Get().Create(type)) {
+                    JsonWriteVisitor writer;            // コード側の初期値を JSON 化
+                    comp->Reflect(writer);
+                    cd.params = writer.Result();
+                }
+                obj->components.push_back(std::move(cd));
+                changed = true;
+            }
+            ImGui::EndCombo();
         }
 
         if (changed) data->dirty = true;

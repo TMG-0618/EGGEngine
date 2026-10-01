@@ -16,6 +16,7 @@
 #include "EGGEngine/WorldTransform/WorldTransform.h"
 #include "EGGEngine/Camera/Camera.h"
 #include "EGGEngine/Light/Light.h"
+#include "EGGEngine/Component/Component.h"
 
 namespace EGGEngine {
 
@@ -76,8 +77,45 @@ namespace EGGEngine {
             }
         }
 
+        // ---------------- Play(コンポーネント実行) ----------------
+        // SceneData の components から実体を作って Start。以後 UpdateComponents で毎フレーム動く。
+        void StartPlay(SceneData& data) {
+            StopPlay();
+            for (const auto& o : data.objects) {
+                for (const auto& cd : o.components) {
+                    auto c = ComponentRegistry::Get().Create(cd.type);
+                    if (!c) {
+                        std::printf("[SceneObjectManager] unknown component: %s\n", cd.type.c_str());
+                        continue;
+                    }
+                    c->owner = GameObject(&data, o.id);
+                    JsonReadVisitor reader(cd.params);
+                    c->Reflect(reader);
+                    runtime_.push_back(std::move(c));
+                }
+            }
+            for (auto& c : runtime_) c->Start();
+            playing_ = true;
+        }
+
+        void StopPlay() {
+            runtime_.clear();
+            playing_ = false;
+        }
+
+        bool IsPlaying() const { return playing_; }
+
+        // Sync より前に呼ぶ(動かした結果を同じフレームで描画に反映するため)
+        void UpdateComponents(float dt) {
+            if (!playing_) return;
+            for (auto& c : runtime_) {
+                if (c->owner.IsValid()) c->Update(dt);   // 削除されたオブジェクトは飛ばす
+            }
+        }
+
         // シーン終了時。GPU が止まっている(または十分待った)状態で呼ぶ
         void Clear() {
+            StopPlay();
             instances_.clear();
             graveyard_.clear();
             models_.clear();
@@ -137,6 +175,9 @@ namespace EGGEngine {
         std::unordered_map<uint32_t, std::unique_ptr<Instance>> instances_;
         std::unordered_map<std::string, std::unique_ptr<Model>> models_;   // パス単位で共有
         std::vector<Grave> graveyard_;
+
+        std::vector<std::unique_ptr<Component>> runtime_;   // Play 中だけ存在する実体
+        bool playing_ = false;
     };
 
 } // namespace EGGEngine
