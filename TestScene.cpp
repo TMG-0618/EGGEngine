@@ -53,8 +53,8 @@ void TestScene::Initialize() {
 	TileMap::GetInstance()->RegisterTileType(0, cyberTexture);
 
 	// オブジェクトタイプも試すなら登録
-	// TileMap::GetInstance()->RegisterObjectType(TileMap::ObjectType::Goal, "Goal",
-	//     Model::CreateFromOBJ("goalFlag.obj"));
+	 TileMap::GetInstance()->RegisterObjectType(TileMap::ObjectType::Goal, "Goal",
+	     Model::CreateFromOBJ("goalFlag.obj"));
 
 	// 既存マップを読むならここでLoad（幅高さが一致しないと弾かれるので注意）
 	TileMap::GetInstance()->Load("resources/TileMap.json");

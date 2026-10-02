@@ -1,6 +1,32 @@
 {
     "height": 16,
-    "objects": [],
+    "objects": [
+        {
+            "objectType": 1,
+            "x": 5,
+            "y": 1
+        },
+        {
+            "objectType": 1,
+            "x": 6,
+            "y": 1
+        },
+        {
+            "objectType": 1,
+            "x": 7,
+            "y": 1
+        },
+        {
+            "objectType": 1,
+            "x": 8,
+            "y": 1
+        },
+        {
+            "objectType": 1,
+            "x": 9,
+            "y": 1
+        }
+    ],
     "tileSize": 1.0,
     "tiles": [
         {

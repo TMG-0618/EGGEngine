@@ -36,7 +36,7 @@
             "Game View": true,
             "Hierarchy": true,
             "Inspector": true,
-            "Tile Map": false,
+            "Tile Map": true,
             "格ゲーキャラメーカー": false
         },
         "9": {
