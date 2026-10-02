@@ -80,6 +80,8 @@ void TestScene::Initialize() {
 
 void TestScene::Update(float time) {
 
+	//assert(false && " assertのテスト");
+
 #ifdef _DEBUG
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
