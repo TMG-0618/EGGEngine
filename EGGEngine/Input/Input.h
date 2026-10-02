@@ -5,6 +5,7 @@
 #include <dinput.h>
 #include <Xinput.h>
 #include<algorithm>
+#include<wrl.h>
 #pragma comment(lib,"xinput.lib")
 #pragma comment(lib, "dinput8.lib")
 #pragma comment(lib, "dxguid.lib")
@@ -16,6 +17,8 @@ namespace EGGEngine {
 	/// </summary>
 	class Input {
 	public:
+
+		template <class T>using ComPtr = Microsoft::WRL::ComPtr<T>;
 
 		/// <summary>
 		/// マウスボタンの識別子
@@ -185,12 +188,12 @@ namespace EGGEngine {
 	private:
 		// キーボード
 		IDirectInput8* directInput_ = nullptr;
-		IDirectInputDevice8* keyboard_ = nullptr;
+		ComPtr<IDirectInputDevice8> keyboard_;
 		BYTE key_[256] = {};
 		BYTE preKey_[256] = {};
 
 		// マウス
-		IDirectInputDevice8* mouse_ = nullptr;
+		ComPtr<IDirectInputDevice8> mouse_;
 		DIMOUSESTATE2        mouseState_ = {};  // DIMOUSESTATE2 で最大8ボタン対応
 		DIMOUSESTATE2        preMouseState_ = {};
 
