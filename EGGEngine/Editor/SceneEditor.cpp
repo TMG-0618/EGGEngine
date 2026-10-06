@@ -2,14 +2,17 @@
 
 #include "SceneEditor.h"
 #include "EGGEngine/SceneData/SceneObjectManager.h"
+#include "EGGEngine/Animation/AnimationClip.h"
 #include "EGGEngine/Editor/Windows/GameViewWindow.h"
 #include "EGGEngine/Camera/Camera.h"
 
 #include <algorithm>
 #include <cctype>
+#include <functional>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <sstream>
 #include <system_error>
@@ -24,6 +27,36 @@ namespace EGGEngine {
         const float* Ptr(const Matrix4x4& m) {
             static_assert(sizeof(Matrix4x4) == sizeof(float) * 16, "Matrix4x4 must be 16 floats");
             return reinterpret_cast<const float*>(&m);
+        }
+
+        // ---- CameraComponent 関連: スターティングカメラはシーン内で常に1つだけ ----
+        // keep 以外の CameraComponent の isStarting を false にする
+        void EnforceSingleStartingCamera(SceneData& data, const ComponentData* keep) {
+            for (auto& o : data.objects) {
+                for (auto& c : o.components) {
+                    if (c.type == "CameraComponent" && &c != keep) c.params["isStarting"] = false;
+                }
+            }
+        }
+
+        bool HasStartingCamera(const SceneData& data) {
+            for (const auto& o : data.objects) {
+                for (const auto& c : o.components) {
+                    if (c.type == "CameraComponent" && c.params.value("isStarting", false)) return true;
+                }
+            }
+            return false;
+        }
+
+        // まだ使われていないカメラ番号(最大 + 1)
+        int NextCameraIndex(const SceneData& data) {
+            int next = 0;
+            for (const auto& o : data.objects) {
+                for (const auto& c : o.components) {
+                    if (c.type == "CameraComponent") next = (std::max)(next, c.params.value("cameraIndex", 0) + 1);
+                }
+            }
+            return next;
         }
 
         std::string Lower(std::string s) {
@@ -78,6 +111,7 @@ namespace EGGEngine {
     }
 
     void SceneEditor::ClearScene() {
+        EndAnimPreview();
         if (playing_) Stop();
         data_ = nullptr;
         manager_ = nullptr;
@@ -86,11 +120,13 @@ namespace EGGEngine {
 
     void SceneEditor::Save() {
         if (playing_) return;   // Play 中の動いた後のデータを保存しない
+        EndAnimPreview();       // プレビュー中のアニメ姿勢ではなく、元のポーズを保存する
         if (data_ && !savePath_.empty()) data_->SaveToFile(savePath_);
     }
 
     void SceneEditor::Play() {
         if (!data_ || !manager_ || playing_) return;
+        EndAnimPreview();                   // 元のポーズに戻してからスナップショットを取る
         snapshot_ = *data_;                 // 編集中の状態を退避
         manager_->StartPlay(*data_);
         playing_ = true;
@@ -127,7 +163,7 @@ namespace EGGEngine {
             if (!manager_->GetLocalBounds(obj.modelPath, bmin, bmax)) continue;
 
             // レイをオブジェクトのローカル空間へ。方向を正規化しないので t はワールドと同じ尺度
-            Matrix4x4 inv = Matrix4x4::Inverse(MakeWorldMatrix(obj));
+            Matrix4x4 inv = Matrix4x4::Inverse(ComputeWorldMatrix(*data_, obj));
             Vector3 lo = Matrix4x4::Transform(rayOrigin, inv);
             Vector3 lo2 = Matrix4x4::Transform(rayOrigin + rayDir, inv);
             float t;
@@ -198,6 +234,17 @@ namespace EGGEngine {
             float m[16];
             ImGuizmo::RecomposeMatrixFromComponents(t, r, s, m);
 
+            // 親がいる場合: ギズモはワールド姿勢で操作し、結果を親からの相対(ローカル)に戻して保存する
+            Matrix4x4 parentWorld = Matrix4x4::MakeIdentity();
+            if (const SceneObjectData* parentObj = data_->Find(obj->parentId)) {
+                parentWorld = ComputeWorldMatrix(*data_, *parentObj);
+            }
+            Matrix4x4 localMat;
+            std::memcpy(&localMat, m, sizeof(localMat));
+            const Matrix4x4 worldMat = Matrix4x4::Multiply(localMat, parentWorld);
+            float wm[16];
+            std::memcpy(wm, &worldMat, sizeof(wm));
+
             ImGuizmo::SetOrthographic(false);
             ImGuizmo::SetDrawlist();
             ImGuizmo::SetRect(imgMin.x, imgMin.y, imgSize.x, imgSize.y);
@@ -206,12 +253,18 @@ namespace EGGEngine {
             float snap[3] = { snapValue, snapValue, snapValue };
 
             if (ImGuizmo::Manipulate(Ptr(cam->GetViewMatrix()), Ptr(cam->GetProjectionMatrix()),
-                op_, mode_, m, nullptr, io.KeyCtrl ? snap : nullptr)) {
+                op_, mode_, wm, nullptr, io.KeyCtrl ? snap : nullptr)) {
+                // ワールド → 親からの相対(ローカル)へ戻してから TRS に分解
+                Matrix4x4 newWorld;
+                std::memcpy(&newWorld, wm, sizeof(newWorld));
+                const Matrix4x4 newLocal = Matrix4x4::Multiply(newWorld, Matrix4x4::Inverse(parentWorld));
+                std::memcpy(m, &newLocal, sizeof(m));
                 ImGuizmo::DecomposeMatrixToComponents(m, t, r, s);
                 obj->translate = Vector3{ t[0], t[1], t[2] };
                 obj->rotate = Vector3{ r[0], r[1], r[2] };
                 obj->scale = Vector3{ s[0], s[1], s[2] };
                 data_->dirty = true;
+                NotifyPoseEdited();
             }
 
             // ImGuizmo::IsOver/IsUsing は「直近の Manipulate の状態」を返すので、
@@ -221,7 +274,7 @@ namespace EGGEngine {
 
             // ---------------- (4) コライダー(AABB)ワイヤー表示 ----------------
             ImDrawList* dl = ImGui::GetWindowDrawList();
-            const Matrix4x4 world = MakeWorldMatrix(*obj);
+            const Matrix4x4 world = ComputeWorldMatrix(*data_, *obj);
             auto toScreen = [&](const Vector3& local, ImVec2& out) -> bool {
                 Vector3 w = Matrix4x4::Transform(local, world);
                 Vector3 n = Matrix4x4::Transform(w, cam->GetViewProjectionMatrix());
@@ -243,7 +296,7 @@ namespace EGGEngine {
                     ok = toScreen(corner, sp[i]);
                 }
                 if (!ok) continue;
-                for (auto& e : edges) dl->AddLine(sp[e[0]], sp[e[1]], IM_COL32(80, 255, 80, 255), 1.5f);
+                for (auto& e : edges) dl->AddLine(sp[e[0]], sp[e[1]], c.isTrigger ? IM_COL32(255, 160, 40, 255) : IM_COL32(80, 255, 80, 255), 1.5f);
             }
         }
 
@@ -357,10 +410,21 @@ namespace EGGEngine {
         if (ImGui::Button("Delete")) ed->DeleteSelected();
         ImGui::Separator();
 
-        for (const auto& o : data->objects) {
+        // 親子をインデントで表示(親が見つからないオブジェクトはルート扱い)
+        std::function<void(const SceneObjectData&, int)> drawNode = [&](const SceneObjectData& o, int depth) {
             char label[160];
             std::snprintf(label, sizeof(label), "%s##%u", o.name.c_str(), o.id);
+            if (depth > 0) ImGui::Indent(14.0f * depth);
             if (ImGui::Selectable(label, o.id == ed->GetSelected())) ed->Select(o.id);
+            if (depth > 0) ImGui::Unindent(14.0f * depth);
+            if (depth < 32) {
+                for (const auto& child : data->objects) {
+                    if (child.parentId == o.id) drawNode(child, depth + 1);
+                }
+            }
+            };
+        for (const auto& o : data->objects) {
+            if (o.parentId == 0 || !data->Find(o.parentId)) drawNode(o, 0);
         }
         ImGui::End();
     }
@@ -383,11 +447,33 @@ namespace EGGEngine {
         char buf[128];
         std::snprintf(buf, sizeof(buf), "%s", obj->name.c_str());
         if (ImGui::InputText("Name", buf, sizeof(buf))) { obj->name = buf; changed = true; }
+
+        char tagBuf[64];
+        std::snprintf(tagBuf, sizeof(tagBuf), "%s", obj->tag.c_str());
+        if (ImGui::InputText("Tag", tagBuf, sizeof(tagBuf))) { obj->tag = tagBuf; changed = true; }
+        changed |= ImGui::Checkbox("Active", &obj->active);
         ImGui::TextDisabled("%s", obj->modelPath.c_str());
 
-        changed |= ImGui::DragFloat3("Position", &obj->translate.x, 0.05f);
-        changed |= ImGui::DragFloat3("Rotation", &obj->rotate.x, 0.5f);
-        changed |= ImGui::DragFloat3("Scale", &obj->scale.x, 0.01f);
+        // 親の指定(子側で、シーン内の他オブジェクトから選ぶ。自分と自分の子孫は循環になるので出さない)
+        {
+            const SceneObjectData* cur = data->Find(obj->parentId);
+            if (ImGui::BeginCombo("Parent", cur ? cur->name.c_str() : "(none)")) {
+                if (ImGui::Selectable("(none)", obj->parentId == 0)) ed->SetParent(obj->id, 0);
+                for (const auto& cand : data->objects) {
+                    if (cand.id == obj->id || data->IsDescendant(cand.id, obj->id)) continue;
+                    char label[160];
+                    std::snprintf(label, sizeof(label), "%s##parent%u", cand.name.c_str(), cand.id);
+                    if (ImGui::Selectable(label, cand.id == obj->parentId)) ed->SetParent(obj->id, cand.id);
+                }
+                ImGui::EndCombo();
+            }
+        }
+
+        bool poseChanged = false;
+        poseChanged |= ImGui::DragFloat3("Position", &obj->translate.x, 0.05f);
+        poseChanged |= ImGui::DragFloat3("Rotation", &obj->rotate.x, 0.5f);
+        poseChanged |= ImGui::DragFloat3("Scale", &obj->scale.x, 0.01f);
+        if (poseChanged) { changed = true; ed->NotifyPoseEdited(); }
 
         ImGui::Separator();
         ImGui::TextUnformatted("Colliders");
@@ -417,6 +503,7 @@ namespace EGGEngine {
             ImGui::Separator();
             int typeIdx = (c.type == "Sphere") ? 1 : 0;
             if (ImGui::Combo("Type", &typeIdx, "AABB\0Sphere\0")) { c.type = typeIdx ? "Sphere" : "AABB"; changed = true; }
+            changed |= ImGui::Checkbox("Is Trigger", &c.isTrigger);
             changed |= ImGui::DragFloat3("Center", &c.center.x, 0.02f);
             if (c.type == "AABB") changed |= ImGui::DragFloat3("Size", &c.size.x, 0.02f);
             else changed |= ImGui::DragFloat("Radius", &c.radius, 0.02f, 0.0f, 1000.0f);
@@ -444,15 +531,22 @@ namespace EGGEngine {
                 if (!comp) {
                     ImGui::TextDisabled("Unknown component type (未登録)");
                 } else {
+                    comp->typeName = cd.type;
+                    comp->owner = GameObject(data, obj->id);   // KeyInput の target 候補(兄弟の動作一覧)に必要
                     JsonReadVisitor reader(cd.params);
                     comp->Reflect(reader);
-                    ImGuiPropertyVisitor editor;
+                    ImGuiPropertyVisitor editor(data, obj->id);
                     comp->Reflect(editor);
                     if (editor.Changed()) {
                         JsonWriteVisitor writer;
                         comp->Reflect(writer);
                         cd.params = writer.Result();
                         changed = true;
+
+                        // スターティングカメラは常に1つだけ: このカメラが開始カメラになったら、他のカメラの指定を外す
+                        if (cd.type == "CameraComponent" && cd.params.value("isStarting", false)) {
+                            EnforceSingleStartingCamera(*data, &cd);
+                        }
                     }
                 }
                 if (ImGui::Button("Remove Component")) removeComp = i;
@@ -473,6 +567,10 @@ namespace EGGEngine {
                     JsonWriteVisitor writer;            // コード側の初期値を JSON 化
                     comp->Reflect(writer);
                     cd.params = writer.Result();
+                }
+                if (type == "CameraComponent") {
+                    cd.params["cameraIndex"] = NextCameraIndex(*data);          // 使われていない番号を自動で振る
+                    cd.params["isStarting"] = !HasStartingCamera(*data);        // シーン最初のカメラは自動で開始カメラにする
                 }
                 obj->components.push_back(std::move(cd));
                 changed = true;
@@ -544,6 +642,263 @@ namespace EGGEngine {
                     ImGui::EndDragDropSource();
                 }
             }
+        }
+        ImGui::End();
+    }
+
+    // ============================================================
+    // 親子 / アニメーションプレビュー
+    // ============================================================
+    void SceneEditor::SetParent(uint32_t id, uint32_t newParentId) {
+        if (!data_) return;
+        SceneObjectData* obj = data_->Find(id);
+        if (!obj || obj->parentId == newParentId) return;
+        if (newParentId == id) return;
+        if (newParentId != 0 && data_->IsDescendant(newParentId, id)) return;   // 循環禁止
+
+        // 見た目(ワールド姿勢)を保ったまま付け替える: 新ローカル = 現ワールド × 新しい親ワールドの逆
+        const Matrix4x4 world = ComputeWorldMatrix(*data_, *obj);
+        Matrix4x4 newParentWorld = Matrix4x4::MakeIdentity();
+        if (const SceneObjectData* np = data_->Find(newParentId)) {
+            newParentWorld = ComputeWorldMatrix(*data_, *np);
+        }
+        const Matrix4x4 local = Matrix4x4::Multiply(world, Matrix4x4::Inverse(newParentWorld));
+
+        float m[16], t[3], r[3], s[3];
+        std::memcpy(m, &local, sizeof(m));
+        ImGuizmo::DecomposeMatrixToComponents(m, t, r, s);
+        obj->translate = Vector3{ t[0], t[1], t[2] };
+        obj->rotate = Vector3{ r[0], r[1], r[2] };
+        obj->scale = Vector3{ s[0], s[1], s[2] };
+        obj->parentId = newParentId;
+        data_->dirty = true;
+    }
+
+    bool SceneEditor::BeginAnimPreview(uint32_t id) {
+        if (!data_ || playing_) return false;
+        EndAnimPreview();
+        SceneObjectData* o = data_->Find(id);
+        if (!o) return false;
+        previewId_ = id;
+        previewBasePos_ = o->translate;
+        previewBaseRot_ = o->rotate;
+        previewBaseScale_ = o->scale;
+        poseEdited_ = false;
+        return true;
+    }
+
+    void SceneEditor::EndAnimPreview() {
+        if (previewId_ == 0) return;
+        if (data_) {
+            if (SceneObjectData* o = data_->Find(previewId_)) {
+                o->translate = previewBasePos_;
+                o->rotate = previewBaseRot_;
+                o->scale = previewBaseScale_;
+            }
+        }
+        previewId_ = 0;
+        poseEdited_ = false;
+    }
+
+    // ============================================================
+    // Animation ウィンドウ
+    // ============================================================
+    void AnimationWindow::Draw() {
+        if (!ImGui::Begin(GetName(), &isOpen_)) { ImGui::End(); return; }
+        auto* ed = SceneEditor::GetInstance();
+        SceneData* data = ed->GetData();
+        SceneObjectData* obj = data ? data->Find(ed->GetSelected()) : nullptr;
+
+        // 選択が変わった / Play 開始 / オブジェクト消失 → プレビュー解除(元のポーズに戻す)
+        if (ed->IsAnimPreviewing() && (!obj || obj->id != ed->GetAnimPreviewId() || ed->IsPlaying())) {
+            ed->EndAnimPreview();
+            previewPlaying_ = false;
+        }
+        if (!obj) {
+            ImGui::TextDisabled("オブジェクトを選択してください");
+            ImGui::End();
+            return;
+        }
+        if (ed->IsPlaying()) {
+            ImGui::TextDisabled("Play 中は編集できません");
+            ImGui::End();
+            return;
+        }
+
+        // 最初の TransformAnimation を編集対象にする
+        ComponentData* cd = nullptr;
+        for (auto& c : obj->components) {
+            if (c.type == "TransformAnimation") { cd = &c; break; }
+        }
+        if (!cd) {
+            ed->EndAnimPreview();
+            previewPlaying_ = false;
+            ImGui::TextDisabled("%s に TransformAnimation が付いていません", obj->name.c_str());
+            if (ImGui::Button("Add TransformAnimation")) {
+                ComponentData nc;
+                nc.type = "TransformAnimation";
+                if (auto comp = ComponentRegistry::Get().Create(nc.type)) {
+                    JsonWriteVisitor writer;
+                    comp->Reflect(writer);
+                    nc.params = writer.Result();
+                }
+                obj->components.push_back(std::move(nc));
+                data->dirty = true;
+            }
+            ImGui::End();
+            return;
+        }
+
+        AnimationClip clip = AnimationClip::FromJson(cd->params.value("keys", nlohmann::json::array()));
+        const bool smooth = cd->params.value("interpolation", std::string("Linear")) == "Smooth";
+        const bool loop = cd->params.value("loop", false);
+        bool clipChanged = false;
+
+        ImGui::TextUnformatted(obj->name.c_str());
+
+        // ---------------- 操作バー ----------------
+        bool previewing = ed->IsAnimPreviewing();
+        if (ImGui::Checkbox("Preview / Edit", &previewing)) {
+            if (previewing) ed->BeginAnimPreview(obj->id);
+            else { ed->EndAnimPreview(); previewPlaying_ = false; }
+        }
+        ImGui::SameLine();
+        ImGui::Checkbox("Auto Key", &autoKey_);
+        ImGui::SameLine();
+        if (ImGui::Button(previewPlaying_ ? "Pause" : "Play")) {
+            previewPlaying_ = !previewPlaying_;
+            if (previewPlaying_ && !ed->IsAnimPreviewing()) ed->BeginAnimPreview(obj->id);
+        }
+        ImGui::DragFloat("View Length (s)", &viewLength_, 0.1f, 0.5f, 600.0f);
+
+        // プレビュー再生で時間を進める
+        if (previewPlaying_ && ed->IsAnimPreviewing()) {
+            time_ += ImGui::GetIO().DeltaTime;
+            const float d = clip.Duration();
+            if (d <= 0.0f) {
+                previewPlaying_ = false;
+            } else if (time_ > d) {
+                if (loop) time_ = std::fmod(time_, d);
+                else { time_ = d; previewPlaying_ = false; }
+            }
+        }
+        time_ = std::clamp(time_, 0.0f, viewLength_);
+        ImGui::DragFloat("Time", &time_, 0.01f, 0.0f, viewLength_);
+
+        // ---------------- タイムライン ----------------
+        {
+            const float kHeight = 48.0f;
+            const ImVec2 p0 = ImGui::GetCursorScreenPos();
+            const float w = (std::max)(ImGui::GetContentRegionAvail().x, 50.0f);
+            ImGui::InvisibleButton("##timeline", ImVec2(w, kHeight));
+            const ImVec2 mouse = ImGui::GetMousePos();
+            auto timeToX = [&](float t) { return p0.x + (t / viewLength_) * w; };
+            const float keyCenterY = p0.y + kHeight * 0.62f;
+
+            if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) {
+                int hit = -1;
+                for (int i = 0; i < static_cast<int>(clip.keys.size()); ++i) {
+                    if (std::fabs(mouse.x - timeToX(clip.keys[i].time)) < 7.0f &&
+                        std::fabs(mouse.y - keyCenterY) < 9.0f) {
+                        hit = i;
+                    }
+                }
+                selectedKey_ = hit;
+                if (hit >= 0) { time_ = clip.keys[hit].time; draggingPlayhead_ = false; } else draggingPlayhead_ = true;     // キー以外を押したらスクラブ開始
+            }
+            if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) draggingPlayhead_ = false;
+            if (draggingPlayhead_) {
+                time_ = std::clamp((mouse.x - p0.x) / w * viewLength_, 0.0f, viewLength_);
+                time_ = std::round(time_ * 100.0f) / 100.0f;   // 0.01秒刻み
+                previewPlaying_ = false;
+            }
+
+            ImDrawList* dl = ImGui::GetWindowDrawList();
+            dl->AddRectFilled(p0, ImVec2(p0.x + w, p0.y + kHeight), IM_COL32(30, 30, 30, 255));
+            for (float sec = 0.0f; sec <= viewLength_ + 1e-4f; sec += 1.0f) {   // 1秒ごとの目盛り
+                const float x = timeToX(sec);
+                dl->AddLine(ImVec2(x, p0.y), ImVec2(x, p0.y + kHeight), IM_COL32(70, 70, 70, 255));
+                char buf[16];
+                std::snprintf(buf, sizeof(buf), "%.0f", sec);
+                dl->AddText(ImVec2(x + 3.0f, p0.y + 1.0f), IM_COL32(150, 150, 150, 255), buf);
+            }
+            for (int i = 0; i < static_cast<int>(clip.keys.size()); ++i) {      // キー(ひし形)
+                if (clip.keys[i].time > viewLength_ + 1e-4f) continue;
+                const float x = timeToX(clip.keys[i].time);
+                const float rad = 6.0f;
+                const ImU32 col = (i == selectedKey_) ? IM_COL32(255, 170, 40, 255) : IM_COL32(230, 230, 230, 255);
+                dl->AddQuadFilled(ImVec2(x - rad, keyCenterY), ImVec2(x, keyCenterY - rad),
+                    ImVec2(x + rad, keyCenterY), ImVec2(x, keyCenterY + rad), col);
+            }
+            const float px = timeToX(time_);                                     // 再生ヘッド
+            dl->AddLine(ImVec2(px, p0.y), ImVec2(px, p0.y + kHeight), IM_COL32(255, 80, 80, 255), 2.0f);
+        }
+
+        // ---------------- キー操作 ----------------
+        if (selectedKey_ >= static_cast<int>(clip.keys.size())) selectedKey_ = -1;
+
+        if (ImGui::Button("Add Key (current pose)")) {
+            Keyframe k;
+            k.time = time_;
+            k.position = obj->translate;
+            k.rotation = obj->rotate;
+            k.scale = obj->scale;
+            selectedKey_ = clip.SetKey(k);
+            clipChanged = true;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Delete Key") && selectedKey_ >= 0) {
+            clip.RemoveKey(selectedKey_);
+            selectedKey_ = -1;
+            clipChanged = true;
+        }
+
+        if (selectedKey_ >= 0) {
+            Keyframe& k = clip.keys[selectedKey_];
+            ImGui::Separator();
+            bool keyChanged = false;
+            float newTime = k.time;
+            if (ImGui::DragFloat("Key Time", &newTime, 0.01f, 0.0f, 600.0f)) {
+                k.time = (std::max)(newTime, 0.0f);
+                keyChanged = true;
+            }
+            keyChanged |= ImGui::DragFloat3("Key Position", &k.position.x, 0.05f);
+            keyChanged |= ImGui::DragFloat3("Key Rotation", &k.rotation.x, 0.5f);
+            keyChanged |= ImGui::DragFloat3("Key Scale", &k.scale.x, 0.01f);
+            if (keyChanged) {
+                const float t = k.time;
+                clip.Sort();                                   // 時刻を動かしたら並べ直す
+                selectedKey_ = clip.FindKey(t, 1e-6f);
+                clipChanged = true;
+            }
+        }
+
+        // ---------------- Auto Key とプレビュー反映 ----------------
+        const bool poseEdited = ed->ConsumePoseEdited();       // このフレーム、ギズモ / Inspector で動かされたか
+        if (ed->IsAnimPreviewing()) {
+            if (poseEdited && autoKey_) {
+                Keyframe k;
+                k.time = time_;
+                k.position = obj->translate;
+                k.rotation = obj->rotate;
+                k.scale = obj->scale;
+                selectedKey_ = clip.SetKey(k);
+                clipChanged = true;
+            }
+            Keyframe cur;
+            if (clip.Evaluate(time_, smooth, cur)) {           // 時刻 time_ のポーズで上書き表示
+                obj->translate = cur.position;
+                obj->rotate = cur.rotation;
+                obj->scale = cur.scale;
+            }
+            if (!autoKey_) {
+                ImGui::TextDisabled("Auto Key が OFF の間は、動かしてもプレビューのポーズに戻されます");
+            }
+        }
+
+        if (clipChanged) {
+            cd->params["keys"] = clip.ToJson();
+            data->dirty = true;
         }
         ImGui::End();
     }

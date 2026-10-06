@@ -9,10 +9,12 @@
 //   と使い分ける。パラメータを足すときは Reflect に1行足すだけ。
 // ============================================================
 #include <cstdint>
+#include <cstdio>
 #include <string>
 #include <vector>
 #include <externals/nlohmann/json.hpp>
 #include "EGGEngine/Math/Vector/Vector3/Vector3.h"
+#include "EGGEngine/SceneData/SceneData.h"
 #include "EGGEngine/Input/Input.h"          // DIK_ 定数
 #ifdef _DEBUG
 #include "externals/imgui/imgui.h"
@@ -26,6 +28,7 @@ namespace EGGEngine {
     inline const std::vector<KeyEntry>& KeyTable() {
 #define EGG_KEY(k) { #k, DIK_##k }
         static const std::vector<KeyEntry> table = {
+            { "None", 0 },   // 未設定
             EGG_KEY(A), EGG_KEY(B), EGG_KEY(C), EGG_KEY(D), EGG_KEY(E), EGG_KEY(F), EGG_KEY(G),
             EGG_KEY(H), EGG_KEY(I), EGG_KEY(J), EGG_KEY(K), EGG_KEY(L), EGG_KEY(M), EGG_KEY(N),
             EGG_KEY(O), EGG_KEY(P), EGG_KEY(Q), EGG_KEY(R), EGG_KEY(S), EGG_KEY(T), EGG_KEY(U),
@@ -45,6 +48,15 @@ namespace EGGEngine {
         virtual void Bool(const char* name, bool& value) = 0;
         virtual void Vec3(const char* name, Vector3& value, float dragSpeed = 0.1f) = 0;
         virtual void Key(const char* name, uint8_t& dikCode) = 0;
+        // 文字列を選択肢から選ぶ(動作の対象、モードなど)。options は表示用の候補一覧
+        virtual void Choice(const char* name, std::string& value, const std::vector<std::string>& options) = 0;
+        // 構造を持つパラメータ(キーフレーム列など)を JSON のまま保持する。専用エディタで編集する想定
+        // 自由入力の文字列(タグ名、イベント名など)
+        virtual void String(const char* name, std::string& value) = 0;
+        virtual void Int(const char* name, int& value) = 0;
+        // シーン内の別オブジェクトへの参照(id。0 = 未指定)。Inspector ではオブジェクト名のコンボボックスになる
+        virtual void ObjectRef(const char* name, uint32_t& objectId) = 0;
+        virtual void Json(const char* name, nlohmann::json& value) = 0;
     };
 
     // ---------------- JSON へ書き出し ----------------
@@ -56,6 +68,11 @@ namespace EGGEngine {
         void Key(const char* n, uint8_t& k) override {
             for (const auto& e : KeyTable()) if (e.code == k) { json_[n] = e.name; return; }
         }
+        void Choice(const char* n, std::string& v, const std::vector<std::string>&) override { json_[n] = v; }
+        void String(const char* n, std::string& v) override { json_[n] = v; }
+        void Int(const char* n, int& v) override { json_[n] = v; }
+        void ObjectRef(const char* n, uint32_t& v) override { json_[n] = v; }
+        void Json(const char* n, nlohmann::json& v) override { json_[n] = v; }
         const nlohmann::json& Result() const { return json_; }
 
     private:
@@ -85,6 +102,23 @@ namespace EGGEngine {
             for (const auto& e : KeyTable()) if (s == e.name) { k = e.code; return; }
         }
 
+        void Choice(const char* n, std::string& v, const std::vector<std::string>&) override {
+            if (json_.contains(n) && json_.at(n).is_string()) v = json_.at(n).get<std::string>();
+        }
+
+        void Int(const char* n, int& v) override {
+            if (json_.contains(n) && json_.at(n).is_number()) v = json_.at(n).get<int>();
+        }
+        void ObjectRef(const char* n, uint32_t& v) override {
+            if (json_.contains(n) && json_.at(n).is_number()) v = json_.at(n).get<uint32_t>();
+        }
+        void String(const char* n, std::string& v) override {
+            if (json_.contains(n) && json_.at(n).is_string()) v = json_.at(n).get<std::string>();
+        }
+        void Json(const char* n, nlohmann::json& v) override {
+            if (json_.contains(n)) v = json_.at(n);
+        }
+
     private:
         const nlohmann::json& json_;
     };
@@ -106,9 +140,55 @@ namespace EGGEngine {
                 ImGui::EndCombo();
             }
         }
+        void Choice(const char* n, std::string& v, const std::vector<std::string>& options) override {
+            if (ImGui::BeginCombo(n, v.empty() ? "(none)" : v.c_str())) {
+                if (ImGui::Selectable("(none)", v.empty())) { v.clear(); changed_ = true; }
+                for (const auto& o : options) {
+                    if (ImGui::Selectable(o.c_str(), o == v)) { v = o; changed_ = true; }
+                }
+                ImGui::EndCombo();
+            }
+        }
+        // scene   : ObjectRef の候補(シーン内のオブジェクト一覧)を出すために使う
+        // selfId  : 編集中のコンポーネントの持ち主。自分自身は候補から外す
+        explicit ImGuiPropertyVisitor(const SceneData* scene = nullptr, uint32_t selfId = 0)
+            : scene_(scene), selfId_(selfId) {
+        }
+
+        void Int(const char* n, int& v) override { changed_ |= ImGui::DragInt(n, &v, 0.1f); }
+
+        void ObjectRef(const char* n, uint32_t& id) override {
+            const SceneObjectData* cur = scene_ ? scene_->Find(id) : nullptr;
+            char preview[160];
+            if (cur)          std::snprintf(preview, sizeof(preview), "%s", cur->name.c_str());
+            else if (id == 0) std::snprintf(preview, sizeof(preview), "(none)");
+            else              std::snprintf(preview, sizeof(preview), "(missing #%u)", id);
+
+            if (ImGui::BeginCombo(n, preview)) {
+                if (ImGui::Selectable("(none)", id == 0)) { id = 0; changed_ = true; }
+                if (scene_) {
+                    for (const auto& o : scene_->objects) {
+                        if (o.id == selfId_) continue;
+                        char label[160];
+                        std::snprintf(label, sizeof(label), "%s##ref%u", o.name.c_str(), o.id);
+                        if (ImGui::Selectable(label, o.id == id)) { id = o.id; changed_ = true; }
+                    }
+                }
+                ImGui::EndCombo();
+            }
+        }
+
+        void String(const char* n, std::string& v) override {
+            char buf[128];
+            std::snprintf(buf, sizeof(buf), "%s", v.c_str());
+            if (ImGui::InputText(n, buf, sizeof(buf))) { v = buf; changed_ = true; }
+        }
+        void Json(const char*, nlohmann::json&) override {}   // 専用ウィンドウ(Animation 等)で編集する
         bool Changed() const { return changed_; }
 
     private:
+        const SceneData* scene_ = nullptr;
+        uint32_t selfId_ = 0;
         bool changed_ = false;
     };
 #endif

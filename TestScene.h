@@ -1,6 +1,5 @@
 #pragma once
 #include "EGGEngine/Core/EGGEngine.h"
-#include "EGGEngine/Particle/Particle.h"
 #include "EGGEngine/Core/Random.h"
 #include "EGGEngine/SceneData/SceneData.h"
 #include "EGGEngine/SceneData/SceneObjectManager.h"

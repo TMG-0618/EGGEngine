@@ -6,6 +6,7 @@
 #include "EGGEngine/Math/Vector/Vector3/Vector3.h"
 #include "EGGEngine/Math/Vector/Vector4/Vector4.h"
 #include "EGGEngine/Math/Matrix/Matrix4x4/Matrix4x4.h"
+#include"EGGEngine/Collision/Collision.h"
 
 /// ===================================================
 /// エンジン共通の構造体・定数定義

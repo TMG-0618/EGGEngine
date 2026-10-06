@@ -18,6 +18,7 @@ namespace EGGEngine {
         std::string type = "AABB";              // "AABB" | "Sphere"
         Vector3 center{ 0.0f, 0.0f, 0.0f };     // オブジェクトのローカル座標
         Vector3 size{ 1.0f, 1.0f, 1.0f };       // AABB: 全幅
+        bool isTrigger = false;                 // true: 押し出さず、重なったときにイベントだけ出す
         float radius = 0.5f;                    // Sphere
     };
 
@@ -36,6 +37,9 @@ namespace EGGEngine {
         Vector3 scale{ 1.0f, 1.0f, 1.0f };
         std::vector<ColliderData> colliders;
         std::vector<ComponentData> components;
+        std::string tag;                        // "Player" など。トリガーの反応相手の判定に使う
+        bool active = true;                     // false: 非表示・コンポーネント停止・トリガー判定なし
+        uint32_t parentId = 0;                  // 0 = 親なし。親がいる場合 translate/rotate/scale は親からの相対(ローカル)
     };
 
     class SceneData {
@@ -54,10 +58,30 @@ namespace EGGEngine {
             return objects.back().id;
         }
 
+        // 子孫も一緒に削除する(親だけ消えて子が宙に浮かないように)
         void Remove(uint32_t id) {
+            std::vector<uint32_t> victims{ id };
+            for (size_t i = 0; i < victims.size(); ++i) {
+                for (const auto& o : objects) {
+                    if (o.parentId == victims[i]) victims.push_back(o.id);
+                }
+            }
             objects.erase(std::remove_if(objects.begin(), objects.end(),
-                [id](const SceneObjectData& o) { return o.id == id; }), objects.end());
+                [&victims](const SceneObjectData& o) {
+                    return std::find(victims.begin(), victims.end(), o.id) != victims.end();
+                }), objects.end());
             dirty = true;
+        }
+
+        // id が ancestor の子孫(子・孫…)なら true。親子の循環を防ぐのに使う
+        bool IsDescendant(uint32_t id, uint32_t ancestor) const {
+            for (int guard = 0; guard < 1024 && id != 0; ++guard) {
+                const SceneObjectData* o = Find(id);
+                if (!o) return false;
+                id = o->parentId;
+                if (id == ancestor) return true;
+            }
+            return false;
         }
 
         uint32_t Duplicate(uint32_t id) {
@@ -93,7 +117,8 @@ namespace EGGEngine {
                         { "type", c.type },
                         { "center", V3(c.center) },
                         { "size", V3(c.size) },
-                        { "radius", c.radius } });
+                        { "radius", c.radius },
+                        { "isTrigger", c.isTrigger } });
                 }
                 // コンポーネントは "type" とパラメータを同じ階層に並べて保存(人が読みやすい形)
                 json components = json::array();
@@ -108,7 +133,10 @@ namespace EGGEngine {
                     { "rotate", V3(o.rotate) },
                     { "scale", V3(o.scale) },
                     { "colliders", colliders },
-                    { "components", components } });
+                    { "components", components },
+                    { "parent", o.parentId },
+                    { "tag", o.tag },
+                    { "active", o.active } });
             }
 
             std::filesystem::path p(path);
@@ -141,6 +169,9 @@ namespace EGGEngine {
                 o.translate = ReadV3(j, "translate", { 0.0f, 0.0f, 0.0f });
                 o.rotate = ReadV3(j, "rotate", { 0.0f, 0.0f, 0.0f });
                 o.scale = ReadV3(j, "scale", { 1.0f, 1.0f, 1.0f });
+                o.parentId = j.value("parent", 0u);
+                o.tag = j.value("tag", std::string());
+                o.active = j.value("active", true);
                 if (j.contains("colliders")) {
                     for (const auto& cj : j["colliders"]) {
                         ColliderData c;
@@ -148,6 +179,7 @@ namespace EGGEngine {
                         c.center = ReadV3(cj, "center", { 0.0f, 0.0f, 0.0f });
                         c.size = ReadV3(cj, "size", { 1.0f, 1.0f, 1.0f });
                         c.radius = cj.value("radius", 0.5f);
+                        c.isTrigger = cj.value("isTrigger", false);
                         o.colliders.push_back(c);
                     }
                 }

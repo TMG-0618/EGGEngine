@@ -19,8 +19,6 @@ void GameScene::Initialize() {
 
 	player_ = std::make_unique<Player>();
 
-
-
 	// --- TileMap本体 ---
 	TileMap::GetInstance()->Initialize(32, 256, 1.0f); // テスト用に小さめでOK
 

@@ -138,11 +138,14 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   <ItemGroup>
     <ClCompile Include="CG2ExamScene.cpp" />
     <ClCompile Include="EGGEngine\AxisIndicator\AxisIndicator.cpp" />
+    <ClCompile Include="EGGEngine\Collision\Collision.cpp" />
     <ClCompile Include="EGGEngine\Core\Random.cpp" />
     <ClCompile Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.cpp" />
+    <ClCompile Include="EGGEngine\Editor\BehaviorTreeEditorWindow.cpp" />
     <ClCompile Include="EGGEngine\Editor\SceneEditor.cpp" />
     <ClCompile Include="EGGEngine\Editor\TileMapEditorWindow.cpp" />
     <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.cpp" />
+    <ClCompile Include="EGGEngine\FieldManager\FieldManager.cpp" />
     <ClCompile Include="EGGEngine\FightCharacter\FightCharacter.cpp" />
     <ClCompile Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.cpp" />
     <ClCompile Include="EGGEngine\Light\Light.cpp" />
@@ -288,16 +291,24 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="CG2ExamScene.h" />
+    <ClInclude Include="EGGEngine\Animation\AnimationClip.h" />
     <ClInclude Include="EGGEngine\AxisIndicator\AxisIndicator.h" />
     <ClInclude Include="EGGEngine\Camera\CameraIncludeFile.h" />
+    <ClInclude Include="EGGEngine\Collision\Collision.h" />
+    <ClInclude Include="EGGEngine\Component\AIComponents.h" />
+    <ClInclude Include="EGGEngine\Component\BuiltinComponents.h" />
+    <ClInclude Include="EGGEngine\Component\CameraComponents.h" />
     <ClInclude Include="EGGEngine\Component\Component.h" />
     <ClInclude Include="EGGEngine\Component\PlayerController.h" />
     <ClInclude Include="EGGEngine\Component\PropertyVisitor.h" />
     <ClInclude Include="EGGEngine\Core\Random.h" />
     <ClInclude Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.h" />
+    <ClInclude Include="EGGEngine\Editor\BehaviorTreeEditorWindow.h" />
     <ClInclude Include="EGGEngine\Editor\SceneEditor.h" />
+    <ClInclude Include="EGGEngine\Editor\SceneSwitcher.h" />
     <ClInclude Include="EGGEngine\Editor\TileMapEditorWindow.h" />
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.h" />
+    <ClInclude Include="EGGEngine\FieldManager\FieldManager.h" />
     <ClInclude Include="EGGEngine\FightCharacter\FightCharacter.h" />
     <ClInclude Include="EGGEngine\FightCharacter\FightCharacterHitboxWorld.h" />
     <ClInclude Include="EGGEngine\FightCharacter\NumpadDirection.h" />
@@ -309,6 +320,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Particle\Particle.h" />
     <ClInclude Include="EGGEngine\PostEffect\PostEffect.h" />
     <ClInclude Include="EGGEngine\SceneData\SceneData.h" />
+    <ClInclude Include="EGGEngine\SceneData\SceneMath.h" />
     <ClInclude Include="EGGEngine\SceneData\SceneObjectManager.h" />
     <ClInclude Include="EGGEngine\Sphere\Sphere.h" />
     <ClInclude Include="EGGEngine\TileMap\TileMap.h" />

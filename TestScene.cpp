@@ -33,7 +33,7 @@ void TestScene::Initialize() {
 	sceneData_.LoadFromFile(kSceneFile);
 	sceneObjects_.Sync(sceneData_);
 
-	particle_ = Particle::Create(100, "resources/circle.png"); // maxInstance=10, テクスチャは適宜差し替え
+	particle_ = Particle::Create(100, "resources/circle.png");
 	particle_->SetInstanceCount(100);
 
 	for (uint32_t i = 0; i < 10; ++i) {
@@ -94,18 +94,17 @@ void TestScene::Update(float time) {
 		camera_->projectionMatrix = debugCamera_->GetCamera().GetProjectionMatrix();
 		camera_->TransferMatrix();
 
-	} else {
+	} else if (!sceneObjects_.ApplyActiveCamera(*camera_)) {
 		camera_->UpdateMatrix();
 		camera_->TransferMatrix();
-
 	}
 
 #else
-	// Release ではデバッグカメラを使わないので通常カメラのみ
-	camera_->UpdateMatrix();
-	camera_->TransferMatrix();
+	if (!sceneObjects_.ApplyActiveCamera(*camera_)) {
+		camera_->UpdateMatrix();
+		camera_->TransferMatrix();
+	}
 #endif
-
 	// コンポーネントを動かす(Play 中のみ。編集中は何もしない)
 	sceneObjects_.UpdateComponents(time);
 
