@@ -26,20 +26,30 @@ void AL3ActionXY2D::Initialize() {
 
 	// XY盤面にZ方向の通路レイヤーを5枚用意する。Q/Eで奥行きを移動する。
 	auto* tileMap = EGGEngine::TileMap::GetInstance();
-	tileMap->Initialize(40, 16, 5, 1.0f, EGGEngine::TileMap::LayerAxis::Z);
+	constexpr int fieldWidth = 64;
+	tileMap->Initialize(fieldWidth, 16, 5, 1.0f, EGGEngine::TileMap::LayerAxis::Z);
 	tileMap->RegisterTileType(0, EGGEngine::TextureManager::GetInstance()->Load("resources/tileCyber.png"));
 	tileMap->RegisterObjectType(EGGEngine::TileMap::ObjectType::Goal, "Goal",
 		EGGEngine::Model::CreateFromOBJ("goalFlag.obj"));
 	tileMap->RegisterObjectType(EGGEngine::TileMap::ObjectType::Spike, "Spike",
 		EGGEngine::Model::CreateFromOBJ("AL3Exam2Spike.obj"));
 	std::filesystem::create_directories("resources/maps");
-	if (!tileMap->Load(kTileMapFile)) {
-		for (int layer = 0; layer < 5; ++layer) {
-			for (int x = 0; x < 40; ++x) tileMap->SetTile(x, 0, layer, 0);
+	const bool loadedMap = tileMap->Load(kTileMapFile);
+	if (!loadedMap) {
+		for (int layer = 0; layer < tileMap->GetLayerCount(); ++layer) {
+			for (int x = 0; x < fieldWidth; ++x) tileMap->SetTile(x, 0, layer, 0);
 		}
-		tileMap->Save(kTileMapFile);
-		tileMap->ClearDirty();
 	}
+	// 既存マップの配置を保ったまま、ボス戦用に右方向へ24マス拡張する。
+	if (tileMap->GetWidth() < fieldWidth) tileMap->SetMapSize(fieldWidth, tileMap->GetHeight());
+	for (int layer = 0; layer < tileMap->GetLayerCount(); ++layer) {
+		for (int x = 0; x < fieldWidth; ++x) {
+			const auto* floor = tileMap->GetTile(x, 0, layer);
+			if (!floor || !floor->active || !floor->hasCollision) tileMap->SetTile(x, 0, layer, 0);
+		}
+	}
+	if (tileMap->IsDirty()) tileMap->Save(kTileMapFile);
+	tileMap->ClearDirty();
 
 	sceneData_.LoadFromFile(kSceneFile);
 	sceneObjects_.Sync(sceneData_);

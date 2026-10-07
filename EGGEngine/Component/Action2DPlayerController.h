@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <string>
+#include <vector>
 
 #include "EGGEngine/Component/Component.h"
 #include "EGGEngine/Input/Input.h"
@@ -15,6 +17,7 @@ namespace EGGEngine {
     class Action2DPlayerController : public Component {
     public:
         void Start() override {
+            lockedPosition_ = owner.GetWorldPosition();
             verticalVelocity_ = 0.0f;
             attackTimeLeft_ = 0.0f;
             attackCooldownLeft_ = 0.0f;
@@ -47,7 +50,10 @@ namespace EGGEngine {
             MoveAxis(position, 0, moveX * moveSpeed_ * dt);
             MoveAxis(position, 2, moveZ * depthSpeed_ * dt);
 
-            if (grounded_ && input->IsKeyTriggered(jumpKey_)) {
+            const bool jumpPressed = input->IsKeyTriggered(jumpKey_)
+                || (useGamePad_ && input->IsGamePadConnected()
+                    && input->IsGamePadButtonTriggered(ParseGamePadButton(jumpGamePadButton_)));
+            if (grounded_ && jumpPressed) {
                 verticalVelocity_ = jumpSpeed_;
                 grounded_ = false;
                 Raise("Action2D.Jump");
@@ -60,10 +66,17 @@ namespace EGGEngine {
                 verticalVelocity_ = 0.0f;
             }
 
+            if (lockX_) position.x = lockedPosition_.x;
+            if (lockY_) position.y = lockedPosition_.y;
+            if (lockZ_) position.z = lockedPosition_.z;
+
             owner.SetWorldPosition(position);
 
             attackCooldownLeft_ = (std::max)(0.0f, attackCooldownLeft_ - dt);
-            if (input->IsKeyTriggered(attackKey_) && attackCooldownLeft_ <= 0.0f) {
+            const bool attackPressed = input->IsKeyTriggered(attackKey_)
+                || (useGamePad_ && input->IsGamePadConnected()
+                    && input->IsGamePadButtonTriggered(ParseGamePadButton(attackGamePadButton_)));
+            if (attackPressed && attackCooldownLeft_ <= 0.0f) {
                 attackTimeLeft_ = attackDuration_;
                 attackCooldownLeft_ = attackCooldown_;
                 SetAttackHitbox(true);
@@ -87,6 +100,11 @@ namespace EGGEngine {
             v.Key("jumpKey", jumpKey_);
             v.Key("attackKey", attackKey_);
             v.Bool("useGamePad", useGamePad_);
+            v.Bool("lockX", lockX_);
+            v.Bool("lockY", lockY_);
+            v.Bool("lockZ", lockZ_);
+            v.Choice("jumpGamePadButton", jumpGamePadButton_, GamePadButtonOptions());
+            v.Choice("attackGamePadButton", attackGamePadButton_, GamePadButtonOptions());
             v.ObjectRef("attackHitbox", attackHitboxId_);
             v.Vec3("attackOffset", attackOffset_, 0.05f);
             v.Float("attackDuration", attackDuration_, 0.01f);
@@ -94,6 +112,22 @@ namespace EGGEngine {
         }
 
     private:
+        static const std::vector<std::string>& GamePadButtonOptions() {
+            static const std::vector<std::string> options{ "A", "B", "X", "Y", "LB", "RB", "Start", "Back" };
+            return options;
+        }
+
+        static Input::GamePadButton ParseGamePadButton(const std::string& name) {
+            if (name == "B") return Input::GamePadButton::B;
+            if (name == "X") return Input::GamePadButton::X;
+            if (name == "Y") return Input::GamePadButton::Y;
+            if (name == "LB") return Input::GamePadButton::LeftShoulder;
+            if (name == "RB") return Input::GamePadButton::RightShoulder;
+            if (name == "Start") return Input::GamePadButton::Start;
+            if (name == "Back") return Input::GamePadButton::Back;
+            return Input::GamePadButton::A;
+        }
+
         bool IsBlocked(const Vector3& position) const {
             TileMap* map = TileMap::GetInstance();
             return map && map->IntersectsSolidTiles(position, bodyHalfExtents_);
@@ -147,6 +181,11 @@ namespace EGGEngine {
         uint8_t jumpKey_ = DIK_SPACE;
         uint8_t attackKey_ = DIK_J;
         bool useGamePad_ = true;
+        bool lockX_ = false;
+        bool lockY_ = false;
+        bool lockZ_ = false;
+        std::string jumpGamePadButton_ = "A";
+        std::string attackGamePadButton_ = "X";
         uint32_t attackHitboxId_ = 0;
         Vector3 attackOffset_{ 0.8f, 0.0f, 0.0f };
         float attackDuration_ = 0.18f;
@@ -157,6 +196,7 @@ namespace EGGEngine {
         float attackCooldownLeft_ = 0.0f;
         bool grounded_ = false;
         float facingSign_ = 1.0f;
+        Vector3 lockedPosition_{};
     };
 
 } // namespace EGGEngine

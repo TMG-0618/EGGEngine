@@ -287,6 +287,174 @@
         },
         {
             "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 40,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 41,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 42,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 43,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 44,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 45,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 46,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 47,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 48,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 49,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 50,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 51,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 52,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 53,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 54,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 55,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 56,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 57,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 58,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 59,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 60,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 61,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 62,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 0,
+            "tileType": 0,
+            "x": 63,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
             "layer": 1,
             "tileType": 0,
             "x": 0,
@@ -567,6 +735,174 @@
         },
         {
             "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 40,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 41,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 42,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 43,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 44,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 45,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 46,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 47,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 48,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 49,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 50,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 51,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 52,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 53,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 54,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 55,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 56,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 57,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 58,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 59,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 60,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 61,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 62,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 1,
+            "tileType": 0,
+            "x": 63,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
             "layer": 2,
             "tileType": 0,
             "x": 0,
@@ -843,6 +1179,174 @@
             "layer": 2,
             "tileType": 0,
             "x": 39,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 40,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 41,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 42,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 43,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 44,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 45,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 46,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 47,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 48,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 49,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 50,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 51,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 52,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 53,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 54,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 55,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 56,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 57,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 58,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 59,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 60,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 61,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 62,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 2,
+            "tileType": 0,
+            "x": 63,
             "y": 0
         },
         {
@@ -1169,6 +1673,174 @@
         },
         {
             "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 40,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 41,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 42,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 43,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 44,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 45,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 46,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 47,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 48,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 49,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 50,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 51,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 52,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 53,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 54,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 55,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 56,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 57,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 58,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 59,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 60,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 61,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 62,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 3,
+            "tileType": 0,
+            "x": 63,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
             "layer": 4,
             "tileType": 0,
             "x": 0,
@@ -1446,7 +2118,175 @@
             "tileType": 0,
             "x": 39,
             "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 40,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 41,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 42,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 43,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 44,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 45,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 46,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 47,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 48,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 49,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 50,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 51,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 52,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 53,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 54,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 55,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 56,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 57,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 58,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 59,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 60,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 61,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 62,
+            "y": 0
+        },
+        {
+            "hasCollision": true,
+            "layer": 4,
+            "tileType": 0,
+            "x": 63,
+            "y": 0
         }
     ],
-    "width": 40
+    "width": 64
 }

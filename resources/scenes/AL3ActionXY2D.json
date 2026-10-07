@@ -21,26 +21,31 @@
             ],
             "components": [
                 {
-                    "attackCooldown": 0.35,
-                    "attackDuration": 0.18,
+                    "attackCooldown": 0.3499999940395355,
+                    "attackDuration": 0.18000000715255737,
+                    "attackGamePadButton": "X",
                     "attackHitbox": 2,
                     "attackKey": "J",
                     "attackOffset": [
-                        0.8,
+                        0.800000011920929,
                         0.0,
                         0.0
                     ],
                     "bodyHalfExtents": [
-                        0.45,
-                        0.6,
-                        0.35
+                        0.44999998807907104,
+                        0.6000000238418579,
+                        0.3499999940395355
                     ],
                     "depthSpeed": 3.0,
                     "farKey": "E",
                     "gravity": 20.0,
+                    "jumpGamePadButton": "A",
                     "jumpKey": "SPACE",
                     "jumpSpeed": 8.0,
                     "leftKey": "A",
+                    "lockX": false,
+                    "lockY": false,
+                    "lockZ": true,
                     "moveSpeed": 5.0,
                     "nearKey": "Q",
                     "rightKey": "D",
@@ -171,11 +176,27 @@
         },
         {
             "active": true,
-            "colliders": [],
+            "colliders": [
+                {
+                    "center": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "isTrigger": true,
+                    "radius": 1.0,
+                    "size": [
+                        2.0,
+                        2.0,
+                        2.0
+                    ],
+                    "type": "AABB"
+                }
+            ],
             "components": [],
             "id": 4,
             "model": "resources/bunny.obj",
-            "name": "bunny",
+            "name": "Boss (placeholder)",
             "parent": 0,
             "rotate": [
                 0.0,
@@ -187,11 +208,11 @@
                 1.0,
                 1.0
             ],
-            "tag": "",
+            "tag": "Enemy",
             "translate": [
-                35.251686096191406,
-                2.7972724437713623,
-                0.0
+                53.0,
+                1.5,
+                2.0
             ]
         }
     ],

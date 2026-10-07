@@ -183,6 +183,37 @@ namespace EGGEngine {
         const ImVec2 imgMin = view.GetImageMin();
         const ImVec2 imgSize = view.GetGameViewImageSize();
 
+        // PlayerAttack タグのコライダーを常時オレンジ色で重ねて、攻撃の届く範囲を確認できるようにする。
+        for (const auto& attack : data_->objects) {
+            if (attack.tag != "PlayerAttack" || attack.id == selected_) continue;
+            const Matrix4x4 world = ComputeWorldMatrix(*data_, attack);
+            auto toScreen = [&](const Vector3& local, ImVec2& out) -> bool {
+                const Vector3 w = Matrix4x4::Transform(local, world);
+                const Vector3 n = Matrix4x4::Transform(w, cam->GetViewProjectionMatrix());
+                if (n.z < 0.0f || n.z > 1.0f) return false;
+                out = ImVec2(imgMin.x + (n.x * 0.5f + 0.5f) * imgSize.x,
+                    imgMin.y + (1.0f - (n.y * 0.5f + 0.5f)) * imgSize.y);
+                return true;
+            };
+            static const int edges[12][2] = { { 0,1 },{ 1,3 },{ 3,2 },{ 2,0 },{ 4,5 },{ 5,7 },{ 7,6 },{ 6,4 },{ 0,4 },{ 1,5 },{ 2,6 },{ 3,7 } };
+            for (const auto& collider : attack.colliders) {
+                if (collider.type != "AABB") continue;
+                const Vector3 h{ collider.size.x * 0.5f, collider.size.y * 0.5f, collider.size.z * 0.5f };
+                ImVec2 points[8];
+                bool visible = true;
+                for (int i = 0; i < 8 && visible; ++i) {
+                    const Vector3 corner{ collider.center.x + ((i & 1) ? h.x : -h.x),
+                        collider.center.y + ((i & 2) ? h.y : -h.y),
+                        collider.center.z + ((i & 4) ? h.z : -h.z) };
+                    visible = toScreen(corner, points[i]);
+                }
+                if (!visible) continue;
+                ImDrawList* drawList = ImGui::GetWindowDrawList();
+                for (const auto& edge : edges) drawList->AddLine(points[edge[0]], points[edge[1]], IM_COL32(255, 100, 35, 255), 2.5f);
+                drawList->AddText(points[0], IM_COL32(255, 150, 70, 255), "Attack range");
+            }
+        }
+
         // Play 中はゲーム入力(WASD 等)を優先するため、編集機能(ギズモ・G/R/S・選択・ドロップ)は全部止める
         if (playing_) {
             ImGui::GetWindowDrawList()->AddText(ImVec2(imgMin.x + 8, imgMin.y + 6),
