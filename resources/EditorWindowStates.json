@@ -25,7 +25,7 @@
         },
         "4": {
             "Animation": false,
-            "Asset Browser": false,
+            "Asset Browser": true,
             "Behavior Tree": true,
             "Game View": true,
             "Hierarchy": true,

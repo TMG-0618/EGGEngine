@@ -4,10 +4,18 @@
             "active": true,
             "colliders": [
                 {
-                    "center": [0.0, 0.0, 0.0],
+                    "center": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
                     "isTrigger": true,
                     "radius": 0.5,
-                    "size": [0.9, 1.2, 0.7],
+                    "size": [
+                        0.8999999761581421,
+                        1.2000000476837158,
+                        0.699999988079071
+                    ],
                     "type": "AABB"
                 }
             ],
@@ -17,8 +25,16 @@
                     "attackDuration": 0.18,
                     "attackHitbox": 2,
                     "attackKey": "J",
-                    "attackOffset": [0.8, 0.0, 0.0],
-                    "bodyHalfExtents": [0.45, 0.6, 0.35],
+                    "attackOffset": [
+                        0.8,
+                        0.0,
+                        0.0
+                    ],
+                    "bodyHalfExtents": [
+                        0.45,
+                        0.6,
+                        0.35
+                    ],
                     "depthSpeed": 3.0,
                     "farKey": "E",
                     "gravity": 20.0,
@@ -28,27 +44,47 @@
                     "moveSpeed": 5.0,
                     "nearKey": "Q",
                     "rightKey": "D",
-                    "useGamePad": true,
-                    "type": "Action2DPlayerController"
+                    "type": "Action2DPlayerController",
+                    "useGamePad": true
                 }
             ],
             "id": 1,
             "model": "resources/AL3Exam2Player.obj",
             "name": "Player",
             "parent": 0,
-            "rotate": [0.0, 0.0, 0.0],
-            "scale": [1.0, 1.0, 1.0],
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
             "tag": "Player",
-            "translate": [6.0, 1.62, 2.0]
+            "translate": [
+                6.0,
+                1.6200000047683716,
+                2.0
+            ]
         },
         {
             "active": false,
             "colliders": [
                 {
-                    "center": [0.0, 0.0, 0.0],
+                    "center": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
                     "isTrigger": true,
                     "radius": 0.5,
-                    "size": [1.4, 1.2, 0.7],
+                    "size": [
+                        1.399999976158142,
+                        1.2000000476837158,
+                        0.699999988079071
+                    ],
                     "type": "AABB"
                 }
             ],
@@ -66,10 +102,22 @@
             "model": "",
             "name": "Player Attack Hitbox",
             "parent": 1,
-            "rotate": [0.0, 0.0, 0.0],
-            "scale": [1.0, 1.0, 1.0],
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
             "tag": "PlayerAttack",
-            "translate": [0.8, 0.0, 0.0]
+            "translate": [
+                0.800000011920929,
+                0.0,
+                0.0
+            ]
         },
         {
             "active": true,
@@ -85,9 +133,17 @@
                 },
                 {
                     "delay": 0.22,
-                    "lookAtOffset": [0.0, 0.5, 0.0],
+                    "lookAtOffset": [
+                        0.0,
+                        0.5,
+                        0.0
+                    ],
                     "lookAtTarget": true,
-                    "offset": [0.0, 3.0, -12.0],
+                    "offset": [
+                        0.0,
+                        3.0,
+                        -12.0
+                    ],
                     "target": 1,
                     "type": "FollowCamera"
                 }
@@ -96,10 +152,47 @@
             "model": "",
             "name": "Player Follow Camera",
             "parent": 0,
-            "rotate": [0.0, 0.0, 0.0],
-            "scale": [1.0, 1.0, 1.0],
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
             "tag": "",
-            "translate": [6.0, 4.62, -10.0]
+            "translate": [
+                6.0,
+                4.619999885559082,
+                -10.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 4,
+            "model": "resources/bunny.obj",
+            "name": "bunny",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                -0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                35.251686096191406,
+                2.7972724437713623,
+                0.0
+            ]
         }
     ],
     "version": 1
