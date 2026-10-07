@@ -183,9 +183,11 @@ namespace EGGEngine {
         const ImVec2 imgMin = view.GetImageMin();
         const ImVec2 imgSize = view.GetGameViewImageSize();
 
-        // PlayerAttack タグのコライダーを常時オレンジ色で重ねて、攻撃の届く範囲を確認できるようにする。
+        // プレイヤーとボスの攻撃コライダーを常時重ねて、攻撃の届く範囲を確認できるようにする。
         for (const auto& attack : data_->objects) {
-            if (attack.tag != "PlayerAttack" || attack.id == selected_) continue;
+            const bool playerAttack = attack.tag == "PlayerAttack";
+            const bool bossAttack = attack.tag == "BossAttack";
+            if ((!playerAttack && !bossAttack) || (!playing_ && attack.id == selected_)) continue;
             const Matrix4x4 world = ComputeWorldMatrix(*data_, attack);
             auto toScreen = [&](const Vector3& local, ImVec2& out) -> bool {
                 const Vector3 w = Matrix4x4::Transform(local, world);
@@ -209,8 +211,10 @@ namespace EGGEngine {
                 }
                 if (!visible) continue;
                 ImDrawList* drawList = ImGui::GetWindowDrawList();
-                for (const auto& edge : edges) drawList->AddLine(points[edge[0]], points[edge[1]], IM_COL32(255, 100, 35, 255), 2.5f);
-                drawList->AddText(points[0], IM_COL32(255, 150, 70, 255), "Attack range");
+                const ImU32 color = bossAttack ? IM_COL32(230, 70, 255, 255) : IM_COL32(255, 100, 35, 255);
+                const ImU32 labelColor = bossAttack ? IM_COL32(245, 150, 255, 255) : IM_COL32(255, 150, 70, 255);
+                for (const auto& edge : edges) drawList->AddLine(points[edge[0]], points[edge[1]], color, 2.5f);
+                drawList->AddText(points[0], labelColor, bossAttack ? "Boss attack range" : "Player attack range");
             }
         }
 

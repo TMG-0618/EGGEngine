@@ -51,6 +51,12 @@
                     "rightKey": "D",
                     "type": "Action2DPlayerController",
                     "useGamePad": true
+                },
+                {
+                    "damagePerHit": 1.0,
+                    "health": 5.0,
+                    "invulnerabilityDuration": 0.7,
+                    "type": "BossFightPlayerHealth"
                 }
             ],
             "id": 1,
@@ -193,7 +199,27 @@
                     "type": "AABB"
                 }
             ],
-            "components": [],
+            "components": [
+                {
+                    "eventPrefix": "AI.",
+                    "initialIntent": "距離を詰める",
+                    "tickInterval": 1.55,
+                    "tree": "BossBattle",
+                    "type": "BehaviorTreeAgent"
+                },
+                {
+                    "chargeHitbox": 7,
+                    "chargeRange": 12.0,
+                    "chargeSpeed": 17.0,
+                    "closeRange": 3.8,
+                    "closeSpeed": 4.2,
+                    "meleeHitbox": 6,
+                    "meleeRange": 4.8,
+                    "projectile": 5,
+                    "target": 1,
+                    "type": "Boss2DCombatController"
+                }
+            ],
             "id": 4,
             "model": "resources/bunny.obj",
             "name": "Boss (placeholder)",
@@ -214,6 +240,57 @@
                 1.5,
                 2.0
             ]
+        },
+        {
+            "active": false,
+            "colliders": [
+                { "center": [0.0, 0.0, 0.0], "isTrigger": true, "radius": 0.35, "size": [0.7, 0.7, 0.7], "type": "AABB" }
+            ],
+            "components": [
+                { "lifetime": 4.0, "speed": 12.0, "target": 1, "type": "BossProjectile" }
+            ],
+            "id": 5,
+            "model": "resources/renga.obj",
+            "name": "Boss Projectile",
+            "parent": 0,
+            "rotate": [0.0, 0.0, 0.0],
+            "scale": [0.25, 0.25, 0.25],
+            "tag": "BossProjectile",
+            "translate": [0.0, 0.0, 0.0]
+        },
+        {
+            "active": false,
+            "colliders": [
+                { "center": [0.0, 0.0, 0.0], "isTrigger": true, "radius": 2.0, "size": [4.8, 2.0, 0.8], "type": "AABB" }
+            ],
+            "components": [
+                { "deactivateSelf": false, "eventName": "Boss.MeleeHit", "filterTag": "Player", "respawnAfter": 0.0, "respawnOnEvent": "", "type": "TriggerEvent" }
+            ],
+            "id": 6,
+            "model": "",
+            "name": "Boss Melee Attack Area",
+            "parent": 4,
+            "rotate": [0.0, 0.0, 0.0],
+            "scale": [1.0, 1.0, 1.0],
+            "tag": "BossAttack",
+            "translate": [0.0, 0.0, 0.0]
+        },
+        {
+            "active": false,
+            "colliders": [
+                { "center": [0.0, 0.0, 0.0], "isTrigger": true, "radius": 0.8, "size": [1.8, 1.8, 0.8], "type": "AABB" }
+            ],
+            "components": [
+                { "deactivateSelf": false, "eventName": "Boss.ChargeHit", "filterTag": "Player", "respawnAfter": 0.0, "respawnOnEvent": "", "type": "TriggerEvent" }
+            ],
+            "id": 7,
+            "model": "",
+            "name": "Boss Charge Attack Area",
+            "parent": 4,
+            "rotate": [0.0, 0.0, 0.0],
+            "scale": [1.0, 1.0, 1.0],
+            "tag": "BossAttack",
+            "translate": [0.0, 0.0, 0.0]
         }
     ],
     "version": 1

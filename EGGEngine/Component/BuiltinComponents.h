@@ -9,6 +9,7 @@
 #include "EGGEngine/Component/CameraComponents.h"
 #include "EGGEngine/Component/AIComponents.h"
 #include "EGGEngine/Component/Action2DPlayerController.h"
+#include "EGGEngine/Component/Boss2DCombatComponents.h"
 
 namespace EGGEngine {
 
@@ -377,6 +378,9 @@ namespace EGGEngine {
         r.Register<SwitchCamera>("SwitchCamera");
         r.Register<BehaviorTreeAgent>("BehaviorTreeAgent");
         r.Register<Action2DPlayerController>("Action2DPlayerController");
+        r.Register<Boss2DCombatController>("Boss2DCombatController");
+        r.Register<BossProjectile>("BossProjectile");
+        r.Register<BossFightPlayerHealth>("BossFightPlayerHealth");
     }
 
 } // namespace EGGEngine

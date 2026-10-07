@@ -707,6 +707,9 @@
     <ClInclude Include="EGGEngine\Component\Action2DPlayerController.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\Component\Boss2DCombatComponents.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Component\CameraComponents.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>

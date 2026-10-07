@@ -299,6 +299,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Component\AIComponents.h" />
     <ClInclude Include="EGGEngine\Component\BuiltinComponents.h" />
     <ClInclude Include="EGGEngine\Component\Action2DPlayerController.h" />
+    <ClInclude Include="EGGEngine\Component\Boss2DCombatComponents.h" />
     <ClInclude Include="EGGEngine\Component\CameraComponents.h" />
     <ClInclude Include="EGGEngine\Component\Component.h" />
     <ClInclude Include="EGGEngine\Component\PlayerController.h" />
