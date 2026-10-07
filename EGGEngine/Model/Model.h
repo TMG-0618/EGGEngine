@@ -140,6 +140,9 @@ namespace EGGEngine {
 			float rotate,
 			const Vector2& translate);
 
+		const Vector3& GetBoundsMin() const { return boundsMin_; }
+		const Vector3& GetBoundsMax() const { return boundsMax_; }
+
 	private:
 		// OBJ / MTLパーサ
 		static ModelData         LoadObjFile(const std::string& directoryPath, const std::string& filename);
@@ -179,11 +182,13 @@ namespace EGGEngine {
 		static bool blendPipelinesInitialized_;
 		static std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, static_cast<size_t>(BlendMode::kCount)> blendPipelineStates_;
 
-		BlendMode blendMode_ = BlendMode::kNormal;
+		BlendMode blendMode_ = BlendMode::kNone;
 
 		Vector2 uvTranslate_ = { 0.0f,0.0f };
 		Vector2 uvScale_ = { 1.0f,1.0f };
 		float uvRotate_ = 0.0f;
+
+		Vector3 boundsMin_{ 0,0,0 }, boundsMax_{ 0,0,0 };
 	};
 
 }

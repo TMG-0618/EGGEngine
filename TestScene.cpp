@@ -1,6 +1,10 @@
 #include "TestScene.h"
 #include<numbers>
 #include<iostream>
+#include "EGGEngine/Component/BuiltinComponents.h"
+#ifdef _DEBUG
+#include "EGGEngine/Editor/SceneEditor.h"
+#endif
 
 using namespace EGGEngine;
 
@@ -16,17 +20,21 @@ void TestScene::Initialize() {
 
 	debugCamera_ = std::make_unique<DebugCamera>();
 	debugCamera_->Initialize();
-
-	model_ = Model::CreateFromOBJ("plane.obj");
-
-	modelWorldTransform_.Initialize();
-	modelWorldTransform_.rotate_ = { 0.0f, std::numbers::pi_v<float>, 0.0f };
+	debugCamera_->SetMode(debugCameraMode_);
 
 	light_ = std::make_unique<Light>();
 	light_->Initialize();
 	light_->SetLightingMode(LightingMode::kHalfLambert);
 
-	particle_ = Particle::Create(100, "resources/circle.png"); // maxInstance=10, テクスチャは適宜差し替え
+	// --- コンポーネント登録(本来はエンジン初期化で1回。二重登録は無視される) ---
+	RegisterBuiltinComponents();
+
+	// --- 配置データ読み込み → 実体生成 ---
+	// ファイルが無ければ空シーンのまま(エディタで配置して保存すれば作られる)
+	sceneData_.LoadFromFile(kSceneFile);
+	sceneObjects_.Sync(sceneData_);
+
+	particle_ = Particle::Create(100, "resources/circle.png");
 	particle_->SetInstanceCount(100);
 
 	for (uint32_t i = 0; i < 10; ++i) {
@@ -46,8 +54,8 @@ void TestScene::Initialize() {
 	TileMap::GetInstance()->RegisterTileType(0, cyberTexture);
 
 	// オブジェクトタイプも試すなら登録
-	// TileMap::GetInstance()->RegisterObjectType(TileMap::ObjectType::Goal, "Goal",
-	//     Model::CreateFromOBJ("goalFlag.obj"));
+	 TileMap::GetInstance()->RegisterObjectType(TileMap::ObjectType::Goal, "Goal",
+	     Model::CreateFromOBJ("goalFlag.obj"));
 
 	// 既存マップを読むならここでLoad（幅高さが一致しないと弾かれるので注意）
 	TileMap::GetInstance()->Load("resources/TileMap.json");
@@ -63,10 +71,17 @@ void TestScene::Initialize() {
 	Editor::GetInstance()->SetGameViewCamera(camera_.get());
 	Editor::GetInstance()->SetDebugCamera(debugCamera_.get());
 
+	// --- シーン配置エディタ(Hierarchy / Inspector / ギズモ)に、このシーンのデータを渡す ---
+	SceneEditor::GetInstance()->SetScene(&sceneData_, &sceneObjects_, kSceneFile);
+#else
+	// Release にはエディタが無いので、最初から Play 状態(コンポーネント実行開始)
+	sceneObjects_.StartPlay(sceneData_);
 #endif
 }
 
 void TestScene::Update(float time) {
+
+	//assert(false && " assertのテスト");
 
 #ifdef _DEBUG
 
@@ -80,25 +95,31 @@ void TestScene::Update(float time) {
 		camera_->projectionMatrix = debugCamera_->GetCamera().GetProjectionMatrix();
 		camera_->TransferMatrix();
 
-	} else {
+	} else if (!sceneObjects_.ApplyActiveCamera(*camera_)) {
 		camera_->UpdateMatrix();
 		camera_->TransferMatrix();
-
 	}
 
-
-
+#else
+	if (!sceneObjects_.ApplyActiveCamera(*camera_)) {
+		camera_->UpdateMatrix();
+		camera_->TransferMatrix();
+	}
 #endif
+	// コンポーネントを動かす(Play 中のみ。編集中は何もしない)
+	sceneObjects_.UpdateComponents(time);
+
+	// データ(SceneData) → 実体(Model/WorldTransform) を同期
+	// エディタでの追加・削除・移動はここで次フレームに反映される
+	sceneObjects_.Sync(sceneData_);
 
 	particle_->Update(*camera_, time);
-
-	modelWorldTransform_.TransferMatrix();
 }
 
 void TestScene::Draw() {
 
+	sceneObjects_.Draw(*camera_, *light_);
 
-	//model_->Draw(modelWorldTransform_, *camera_, *light_);
 	particle_->Draw();
 
 	TileMap::GetInstance()->Draw(*camera_, *light_);
@@ -153,19 +174,7 @@ void TestScene::DrawImGui() {
 
 	ImGui::End();
 
-	ImGui::Begin("plane");
-
-	ImGui::SliderFloat3("position", &modelWorldTransform_.translate_.x, -10.0f, 10.0f);
-	ImGui::SliderFloat3("rotate", &modelWorldTransform_.rotate_.x, -10.0f, 10.0f);
-	ImGui::SliderFloat3("scale", &modelWorldTransform_.scale_.x, -10.0f, 10.0f);
-
-	ImGui::ColorEdit4("color", &modelColor_.x);
-
-	model_->SetColor(modelColor_);
-
-	ImGui::Combo("blend mode", reinterpret_cast<int*>(&modelBlendMode_), "Normal\0None\0Add\0Subtract\0Multiply\0Screen\0");
-
-	ImGui::End();
+	// ※旧 "plane" ウィンドウは Hierarchy / Inspector に置き換えたので削除
 
 	ImGui::Begin("light");
 
@@ -205,4 +214,9 @@ void TestScene::DrawImGui() {
 #endif
 }
 
-void TestScene::Finalize() {}
+void TestScene::Finalize() {
+#ifdef _DEBUG
+	SceneEditor::GetInstance()->ClearScene();   // 破棄済みの SceneData を指さないように
+#endif
+	sceneObjects_.Clear();
+}

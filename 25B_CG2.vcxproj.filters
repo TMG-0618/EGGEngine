@@ -166,6 +166,24 @@
     <Filter Include="Game\Skydome">
       <UniqueIdentifier>{307db049-3b93-4f6a-b848-2cb8714f293e}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Game\Player">
+      <UniqueIdentifier>{1091c22b-46e1-470b-b9d5-b1db5fb528e7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\SceneData">
+      <UniqueIdentifier>{4f050503-6f56-428f-8df3-c780080d4432}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Component">
+      <UniqueIdentifier>{0036be9f-2a21-4a73-a408-05e4aa0d2626}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\FieldManager">
+      <UniqueIdentifier>{c4546f2e-0b07-4380-815e-45766cbc0552}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Animation">
+      <UniqueIdentifier>{b76096e9-5b14-4a43-acd9-5dbbd1f358f1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Scene\AL3ActionXY2D">
+      <UniqueIdentifier>{8aa89b99-58f8-449e-9a03-fcb3aaacae6a}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -358,8 +376,23 @@
     <ClCompile Include="EGGEngine\Time\Time.cpp">
       <Filter>EGGEngine\Time</Filter>
     </ClCompile>
-    <ClCompile Include="GameScene.cpp">
-      <Filter>Game</Filter>
+    <ClCompile Include="Player.cpp">
+      <Filter>Game\Player</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\SceneEditor.cpp">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Collision\Collision.cpp">
+      <Filter>EGGEngine\Collision</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\FieldManager\FieldManager.cpp">
+      <Filter>EGGEngine\FieldManager</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\BehaviorTreeEditorWindow.cpp">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="AL3ActionXY2D.cpp">
+      <Filter>Scene\AL3ActionXY2D</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -629,8 +662,59 @@
     <ClInclude Include="EGGEngine\Time\Time.h">
       <Filter>EGGEngine\Time</Filter>
     </ClInclude>
-    <ClInclude Include="GameScene.h">
-      <Filter>Game</Filter>
+    <ClInclude Include="Player.h">
+      <Filter>Game\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\SceneData\SceneData.h">
+      <Filter>EGGEngine\SceneData</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\SceneData\SceneObjectManager.h">
+      <Filter>EGGEngine\SceneData</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\SceneEditor.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\Component.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\PlayerController.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\PropertyVisitor.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Collision\Collision.h">
+      <Filter>EGGEngine\Collision</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\FieldManager\FieldManager.h">
+      <Filter>EGGEngine\FieldManager</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\BehaviorTreeEditorWindow.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\SceneSwitcher.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Animation\AnimationClip.h">
+      <Filter>EGGEngine\Animation</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\AIComponents.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\BuiltinComponents.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\Action2DPlayerController.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\CameraComponents.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\SceneData\SceneMath.h">
+      <Filter>EGGEngine\SceneData</Filter>
+    </ClInclude>
+    <ClInclude Include="AL3ActionXY2D.h">
+      <Filter>Scene\AL3ActionXY2D</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

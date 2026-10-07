@@ -1,6 +1,6 @@
 #include "DebugCamera.h"
 #include "EGGEngine/Input/Input.h"
-#include"EGGEngine/Editor/Editor.h"
+#include "EGGEngine/Editor/Editor.h"
 
 namespace EGGEngine {
 
@@ -11,46 +11,86 @@ namespace EGGEngine {
         camera_.nearZ = 0.1f;
         camera_.farZ = 2000.0f;
         camera_.Initialize();
+
+        // Reset()で戻す先として、初期状態を保存しておく
+        initialDistance_ = distance_;
+        initialTranslation_ = translation_;
+        initialMatRot_ = matRot_;
+    }
+
+    Vector3 DebugCamera::ComputePivot() const {
+        Vector3 forward = Matrix4x4::Transform({ 0, 0, distance_ }, matRot_);
+        return Vector3::Add(translation_, forward);
+    }
+
+    void DebugCamera::RecalculateTranslationFromPivot(const Vector3& pivot) {
+        Vector3 newForward = Matrix4x4::Transform({ 0, 0, distance_ }, matRot_);
+        translation_ = Vector3::Subtract(pivot, newForward);
+    }
+
+    void DebugCamera::Orbit(float deltaX, float deltaY) {
+        const float speed = 0.005f;
+
+        Vector3 pivot = ComputePivot();
+
+        Matrix4x4 matRotDelta = Matrix4x4::Multiply(
+            Matrix4x4::MakeRotateXMatrix(deltaY * speed),
+            Matrix4x4::MakeRotateYMatrix(deltaX * speed)
+        );
+        matRot_ = Matrix4x4::Multiply(matRotDelta, matRot_);
+
+        // 回転後も同じpivotを見続けるようにtranslation_を再計算
+        RecalculateTranslationFromPivot(pivot);
+    }
+
+    void DebugCamera::Pan(float deltaX, float deltaY) {
+        const float speed = 0.1f;
+
+        Vector3 move = { -deltaX * speed, deltaY * speed, 0 };
+        move = Matrix4x4::Transform(move, matRot_);
+        translation_ = Vector3::Add(translation_, move);
+    }
+
+    void DebugCamera::Zoom(float delta) {
+        const float speed = 0.2f;
+
+        Vector3 pivot = ComputePivot();
+
+        // distance_自体を変化させる (pivotとの距離が伸び縮みする)
+        distance_ += delta * speed;
+
+        // 距離が0以下やマイナスになると反転してしまうため下限を設ける
+        constexpr float kMinDistance = 0.1f;
+        if (distance_ < kMinDistance) {
+            distance_ = kMinDistance;
+        }
+
+        // distance_が変わってもpivotの位置は変えない
+        RecalculateTranslationFromPivot(pivot);
     }
 
     void DebugCamera::Update() {
 #ifdef _DEBUG
         if (!Editor::GetInstance()->IsGameViewActive())
-            return; // Game Viewにマウスが乗っていない/フォーカスされてない時は動かさない
+            return;
 
         if (!Editor::GetInstance()->IsCameraControlEnabled())
             return;
 #endif
 
-        if (Input::GetInstance()->IsMouseButtonDown(Input::MouseButton::Left)) {
-            const float speed = 0.005f;
+        auto* input = Input::GetInstance();
 
-            Vector3 forward = Matrix4x4::Transform({ 0, 0, distance_ }, matRot_);
-            Vector3 pivot = Vector3::Add(translation_, forward);
+        bool ctrlDownForReset =
+            input->IsKeyDown(DIK_LCONTROL) || input->IsKeyDown(DIK_RCONTROL);
 
-            Matrix4x4 matRotDelta = Matrix4x4::Multiply(
-                Matrix4x4::MakeRotateXMatrix(Input::GetInstance()->GetMouseDeltaY() * speed),
-                Matrix4x4::MakeRotateYMatrix(Input::GetInstance()->GetMouseDeltaX() * speed)
-            );
-            matRot_ = Matrix4x4::Multiply(matRotDelta, matRot_);
-
-            Vector3 newForward = Matrix4x4::Transform({ 0, 0, distance_ }, matRot_);
-            translation_ = Vector3::Subtract(pivot, newForward);
+        if (ctrlDownForReset && input->IsKeyTriggered(DIK_R)) {
+            Reset();
         }
 
-        if (Input::GetInstance()->IsMouseButtonDown(Input::MouseButton::Wheel)) {
-            const float speed = 0.01f;
-            Vector3 move = { -Input::GetInstance()->GetMouseDeltaX() * speed,
-                              Input::GetInstance()->GetMouseDeltaY() * speed, 0 };
-            move = Matrix4x4::Transform(move, matRot_);
-            translation_ = Vector3::Add(translation_, move);
-        }
-
-        if (Input::GetInstance()->GetMouseWheelDelta() != 0) {
-            const float speed = 0.02f;
-            Vector3 move = { 0, 0, Input::GetInstance()->GetMouseWheelDelta() * speed };
-            move = Matrix4x4::Transform(move, matRot_);
-            translation_ = Vector3::Add(translation_, move);
+        if (mode_ == Mode::Blender) {
+            UpdateBlender();
+        } else {
+            UpdateDefault();
         }
 
         // ワールド行列からビュー行列を計算してCameraに書き込む
@@ -63,10 +103,74 @@ namespace EGGEngine {
             camera_.viewMatrix, camera_.projectionMatrix);
     }
 
+    // ============================================================
+    // Default モード (既存の挙動そのまま)
+    // ============================================================
+    void DebugCamera::UpdateDefault() {
+        if (Input::GetInstance()->IsMouseButtonDown(Input::MouseButton::Left)) {
+            Orbit(
+                float(Input::GetInstance()->GetMouseDeltaX()),
+                float(Input::GetInstance()->GetMouseDeltaY()));
+        }
+
+        if (Input::GetInstance()->IsMouseButtonDown(Input::MouseButton::Wheel)) {
+            Pan(
+                float(Input::GetInstance()->GetMouseDeltaX()),
+                float(Input::GetInstance()->GetMouseDeltaY()));
+        }
+
+        if (Input::GetInstance()->GetMouseWheelDelta() != 0) {
+            // 既存仕様: 視点ごと前後に移動する(注視点は固定されない)ズーム
+            const float speed = 0.02f;
+            Vector3 move = { 0, 0, Input::GetInstance()->GetMouseWheelDelta() * speed };
+            move = Matrix4x4::Transform(move, matRot_);
+            translation_ = Vector3::Add(translation_, move);
+        }
+    }
+
+    // ============================================================
+    // Blender モード
+    // 中ボタン単体: 回転(オービット)
+    // Shift+中ボタン: 平行移動(パン)
+    // Ctrl+中ボタンドラッグ、もしくはホイール回転: ズーム(注視点固定)
+    // ============================================================
+    void DebugCamera::UpdateBlender() {
+        auto* input = Input::GetInstance();
+
+        bool shiftDown = input->IsKeyDown(DIK_LSHIFT) || input->IsKeyDown(DIK_RSHIFT);
+        bool ctrlDown = input->IsKeyDown(DIK_LCONTROL) || input->IsKeyDown(DIK_RCONTROL);
+
+        if (input->IsMouseButtonDown(Input::MouseButton::Wheel)) {
+            float dx = float(input->GetMouseDeltaX());
+            float dy = float(input->GetMouseDeltaY());
+
+            if (ctrlDown) {
+                // Ctrl+中ボタンドラッグ: 縦方向の動きをズーム量として使う
+                Zoom(dy);
+            } else if (shiftDown) {
+                Pan(dx, dy);
+            } else {
+                Orbit(dx, dy);
+            }
+        }
+
+        // ホイール回転によるズームは常に有効(Blenderの標準操作)
+        if (input->GetMouseWheelDelta() != 0) {
+            // ホイールを上に回す(正の値)ほど近づく感覚に合わせて符号を反転
+            Zoom(static_cast<float>(-input->GetMouseWheelDelta()) * 0.25f);
+        }
+    }
+
     void DebugCamera::MovePosition(const Vector2& delta)
     {
         translation_.x += delta.x;
         translation_.y += delta.y;
+    }
+
+    void DebugCamera::Reset() {
+        distance_ = initialDistance_;
+        translation_ = initialTranslation_;
+        matRot_ = initialMatRot_;
     }
 
 } // namespace EGGEngine

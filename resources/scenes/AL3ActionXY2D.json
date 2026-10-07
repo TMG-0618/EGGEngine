@@ -1,0 +1,220 @@
+{
+    "objects": [
+        {
+            "active": true,
+            "colliders": [
+                {
+                    "center": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "isTrigger": true,
+                    "radius": 0.5,
+                    "size": [
+                        0.8999999761581421,
+                        1.2000000476837158,
+                        0.699999988079071
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [
+                {
+                    "attackCooldown": 0.3499999940395355,
+                    "attackDuration": 0.18000000715255737,
+                    "attackGamePadButton": "X",
+                    "attackHitbox": 2,
+                    "attackKey": "J",
+                    "attackOffset": [
+                        0.800000011920929,
+                        0.0,
+                        0.0
+                    ],
+                    "bodyHalfExtents": [
+                        0.44999998807907104,
+                        0.6000000238418579,
+                        0.3499999940395355
+                    ],
+                    "depthSpeed": 3.0,
+                    "farKey": "E",
+                    "gravity": 20.0,
+                    "jumpGamePadButton": "A",
+                    "jumpKey": "SPACE",
+                    "jumpSpeed": 8.0,
+                    "leftKey": "A",
+                    "lockX": false,
+                    "lockY": false,
+                    "lockZ": true,
+                    "moveSpeed": 5.0,
+                    "nearKey": "Q",
+                    "rightKey": "D",
+                    "type": "Action2DPlayerController",
+                    "useGamePad": true
+                }
+            ],
+            "id": 1,
+            "model": "resources/AL3Exam2Player.obj",
+            "name": "Player",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "Player",
+            "translate": [
+                6.0,
+                1.6200000047683716,
+                2.0
+            ]
+        },
+        {
+            "active": false,
+            "colliders": [
+                {
+                    "center": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "isTrigger": true,
+                    "radius": 0.5,
+                    "size": [
+                        1.399999976158142,
+                        1.2000000476837158,
+                        0.699999988079071
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [
+                {
+                    "deactivateSelf": false,
+                    "eventName": "Action2D.PlayerHit",
+                    "filterTag": "Enemy",
+                    "respawnAfter": 0.0,
+                    "respawnOnEvent": "",
+                    "type": "TriggerEvent"
+                }
+            ],
+            "id": 2,
+            "model": "",
+            "name": "Player Attack Hitbox",
+            "parent": 1,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "PlayerAttack",
+            "translate": [
+                0.800000011920929,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "cameraIndex": 0,
+                    "farZ": 1000.0,
+                    "fov": 26.0,
+                    "isStarting": true,
+                    "nearZ": 0.1,
+                    "type": "CameraComponent"
+                },
+                {
+                    "delay": 0.22,
+                    "lookAtOffset": [
+                        0.0,
+                        0.5,
+                        0.0
+                    ],
+                    "lookAtTarget": true,
+                    "offset": [
+                        0.0,
+                        3.0,
+                        -12.0
+                    ],
+                    "target": 1,
+                    "type": "FollowCamera"
+                }
+            ],
+            "id": 3,
+            "model": "",
+            "name": "Player Follow Camera",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                6.0,
+                4.619999885559082,
+                -10.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [
+                {
+                    "center": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "isTrigger": true,
+                    "radius": 1.0,
+                    "size": [
+                        2.0,
+                        2.0,
+                        2.0
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [],
+            "id": 4,
+            "model": "resources/bunny.obj",
+            "name": "Boss (placeholder)",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                -0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "Enemy",
+            "translate": [
+                53.0,
+                1.5,
+                2.0
+            ]
+        }
+    ],
+    "version": 1
+}

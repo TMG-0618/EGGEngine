@@ -42,7 +42,7 @@ bool EGGEngine::IsEditorVisible()
 
 // ============================================================
 void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) {
-	CoInitializeEx(0, COINIT_MULTITHREADED);
+	CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 	SetUnhandledExceptionFilter(ExportDump);
 	std::filesystem::create_directory("logs");
 

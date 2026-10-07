@@ -80,6 +80,14 @@ namespace EGGEngine {
 	{
 		modelData_ = LoadObjFile(directoryPath, filename);
 
+		bool first = true;
+		for (auto& mesh : modelData_.meshes) for (auto& v : mesh.vertices) {
+			const Vector3 p{ v.position.x, v.position.y, v.position.z };
+			if (first) { boundsMin_ = boundsMax_ = p; first = false; continue; }
+			boundsMin_ = { (std::min)(boundsMin_.x,p.x), (std::min)(boundsMin_.y,p.y), (std::min)(boundsMin_.z,p.z) };
+			boundsMax_ = { (std::max)(boundsMax_.x,p.x), (std::max)(boundsMax_.y,p.y), (std::max)(boundsMax_.z,p.z) };
+		}
+
 		// --- 頂点バッファ生成 ---
 		for (auto& mesh : modelData_.meshes) {
 			size_t size = sizeof(VertexData) * mesh.vertices.size();
@@ -176,6 +184,7 @@ namespace EGGEngine {
 			switch (static_cast<BlendMode>(i)) {
 			case BlendMode::kNone:
 				rt.BlendEnable = FALSE;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
 				break;
 			case BlendMode::kNormal:
 				rt.BlendEnable = TRUE;
@@ -185,6 +194,7 @@ namespace EGGEngine {
 				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
 				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
 				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 				break;
 			case BlendMode::kAdd:
 				rt.BlendEnable = TRUE;
@@ -194,6 +204,7 @@ namespace EGGEngine {
 				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
 				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
 				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 				break;
 			case BlendMode::kSubtract:
 				rt.BlendEnable = TRUE;
@@ -203,6 +214,7 @@ namespace EGGEngine {
 				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
 				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
 				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 				break;
 			case BlendMode::kMultiply:
 				rt.BlendEnable = TRUE;
@@ -212,6 +224,7 @@ namespace EGGEngine {
 				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
 				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
 				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 				break;
 			case BlendMode::kScreen:
 				rt.BlendEnable = TRUE;
@@ -221,6 +234,7 @@ namespace EGGEngine {
 				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
 				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
 				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 				break;
 			default:
 				break;

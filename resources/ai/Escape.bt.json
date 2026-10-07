@@ -1,0 +1,86 @@
+{
+    "links": [
+        {
+            "from": 1,
+            "id": 3,
+            "intent": "",
+            "to": 2,
+            "weight": 1.0
+        },
+        {
+            "from": 2,
+            "id": 7,
+            "intent": "",
+            "to": 6,
+            "weight": 1.0
+        },
+        {
+            "from": 2,
+            "id": 18,
+            "intent": "",
+            "to": 17,
+            "weight": 1.0
+        },
+        {
+            "from": 17,
+            "id": 19,
+            "intent": "",
+            "to": 8,
+            "weight": 4.0
+        },
+        {
+            "from": 17,
+            "id": 20,
+            "intent": "",
+            "to": 10,
+            "weight": 1.0
+        }
+    ],
+    "name": "Escape",
+    "nodes": [
+        {
+            "id": 1,
+            "name": "Root",
+            "type": "Root",
+            "x": 2.1999969482421875,
+            "y": 0.0
+        },
+        {
+            "id": 2,
+            "name": "Sequence",
+            "type": "Sequence",
+            "x": 248.0,
+            "y": 0.54541015625
+        },
+        {
+            "id": 6,
+            "intent": "Attack",
+            "name": "狙いが攻撃に",
+            "type": "SetIntent",
+            "x": 512.0,
+            "y": -94.45458984375
+        },
+        {
+            "id": 8,
+            "name": "距離を取る",
+            "type": "Action",
+            "x": 787.1331176757813,
+            "y": 6.174468994140625
+        },
+        {
+            "id": 10,
+            "name": "横に回る",
+            "type": "Action",
+            "x": 787.133056640625,
+            "y": 86.03448486328125
+        },
+        {
+            "id": 17,
+            "name": "WeightedSelector",
+            "type": "WeightedSelector",
+            "x": 515.1132202148438,
+            "y": 62.872955322265625
+        }
+    ],
+    "version": 1
+}

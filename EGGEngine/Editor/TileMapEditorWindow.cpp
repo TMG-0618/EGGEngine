@@ -11,6 +11,8 @@
 #include "EGGEngine/Input/Input.h"
 #include "Editor.h"
 
+#include <algorithm>
+
 namespace EGGEngine {
 
     // ============================================================
@@ -83,9 +85,11 @@ namespace EGGEngine {
 
         Vector3 worldPosition;
 
-        if (!gameViewWindow_->GetMouseWorldPositionOnZPlane(
-            0.0f,
-            worldPosition))
+        const float layerCoordinate = currentLayer_ * tileMap_->GetTileSize();
+        const bool gotWorldPosition = tileMap_->GetLayerAxis() == TileMap::LayerAxis::Y
+            ? gameViewWindow_->GetMouseWorldPositionOnYPlane(layerCoordinate, worldPosition)
+            : gameViewWindow_->GetMouseWorldPositionOnZPlane(layerCoordinate, worldPosition);
+        if (!gotWorldPosition)
         {
             hoverTileX_ = -1;
             hoverTileY_ = -1;
@@ -97,7 +101,7 @@ namespace EGGEngine {
         int tileY;
 
         if (!tileMap_->WorldToTile(
-            worldPosition,
+            worldPosition, currentLayer_,
             tileX,
             tileY))
         {
@@ -133,6 +137,7 @@ namespace EGGEngine {
                     tileMap_->SetTile(
                         hoverTileX_,
                         hoverTileY_,
+                        currentLayer_,
                         selectedTileIndex_);
                 }
 
@@ -152,6 +157,7 @@ namespace EGGEngine {
                         tileMap_->SetObject(
                             hoverTileX_,
                             hoverTileY_,
+                            currentLayer_,
                             objectType);
                     }
                 }
@@ -177,7 +183,8 @@ namespace EGGEngine {
                 {
                     tileMap_->RemoveTile(
                         hoverTileX_,
-                        hoverTileY_);
+                        hoverTileY_,
+                        currentLayer_);
                 }
 
                 // ------------------------------------------------
@@ -188,7 +195,8 @@ namespace EGGEngine {
                 {
                     tileMap_->RemoveObject(
                         hoverTileX_,
-                        hoverTileY_);
+                        hoverTileY_,
+                        currentLayer_);
                 }
             }
         }
@@ -412,6 +420,45 @@ namespace EGGEngine {
             tileMap_->GetWidth(),
             tileMap_->GetHeight());
 
+        if (pendingMapWidth_ <= 0) pendingMapWidth_ = tileMap_->GetWidth();
+        if (pendingMapHeight_ <= 0) pendingMapHeight_ = tileMap_->GetHeight();
+        ImGui::InputInt("Map Width", &pendingMapWidth_);
+        ImGui::InputInt("Map Height", &pendingMapHeight_);
+        if (ImGui::Button("Apply Map Size")) {
+            pendingMapWidth_ = (std::clamp)(pendingMapWidth_, 1, 4096);
+            pendingMapHeight_ = (std::clamp)(pendingMapHeight_, 1, 4096);
+            const bool unchanged = pendingMapWidth_ == tileMap_->GetWidth()
+                && pendingMapHeight_ == tileMap_->GetHeight();
+            mapResizeRejected_ = !unchanged
+                && !tileMap_->SetMapSize(pendingMapWidth_, pendingMapHeight_);
+        }
+        if (mapResizeRejected_) {
+            ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.25f, 1.0f),
+                "Map is too large to allocate. Reduce width or height.");
+        }
+
+        const char* axisNames[] = { "Z axis (XY board)", "Y axis (XZ board)" };
+        int axis = tileMap_->GetLayerAxis() == TileMap::LayerAxis::Y ? 1 : 0;
+        if (ImGui::Combo("Layer Axis", &axis, axisNames, 2)) {
+            tileMap_->SetLayerAxis(axis == 1 ? TileMap::LayerAxis::Y : TileMap::LayerAxis::Z);
+        }
+        int layerCount = tileMap_->GetLayerCount();
+        if (ImGui::InputInt("Layer Count", &layerCount)) {
+            layerCount = (std::clamp)(layerCount, 1, 256);
+            const bool unchanged = layerCount == tileMap_->GetLayerCount();
+            layerResizeRejected_ = !unchanged && !tileMap_->SetLayerCount(layerCount);
+            currentLayer_ = (std::min)(currentLayer_, layerCount - 1);
+        }
+        if (layerResizeRejected_) {
+            ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.25f, 1.0f),
+                "Layer count exceeds the map allocation limit.");
+        }
+        ImGui::SliderInt("Editing Layer", &currentLayer_, 0, tileMap_->GetLayerCount() - 1);
+        if (tileMap_->IsDirty()) {
+            tileMap_->Save(mapFilePath_);
+            tileMap_->ClearDirty();
+        }
+
         ImGui::Text(
             "Tile Size : %.2f",
             tileMap_->GetTileSize());
@@ -558,7 +605,7 @@ namespace EGGEngine {
             for (int x = 0; x < mapWidth; ++x)
             {
                 const TileMap::Tile* tile =
-                    tileMap_->GetTile(x, y);
+                    tileMap_->GetTile(x, y, currentLayer_);
 
                 if (!tile || !tile->active)
                 {

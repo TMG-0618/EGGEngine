@@ -39,6 +39,9 @@ namespace EGGEngine
             return isFocused_;
         }
 
+        Camera* GetCamera() const { return camera_; }
+        ImVec2  GetImageMin() const { return imageMin_; }
+
         // ==========================================
         // GameView上のマウス
         // ==========================================
@@ -70,6 +73,10 @@ namespace EGGEngine
 
         bool GetMouseWorldPositionOnZPlane(
             float z,
+            Vector3& outWorldPosition) const;
+
+        bool GetMouseWorldPositionOnYPlane(
+            float y,
             Vector3& outWorldPosition) const;
 
 

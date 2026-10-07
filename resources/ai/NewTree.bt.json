@@ -1,0 +1,103 @@
+{
+    "links": [
+        {
+            "from": 4,
+            "id": 6,
+            "intent": "Attack",
+            "to": 2,
+            "weight": 9.0
+        },
+        {
+            "from": 4,
+            "id": 8,
+            "intent": "Attack",
+            "to": 7,
+            "weight": 1.0
+        },
+        {
+            "from": 4,
+            "id": 11,
+            "intent": "Escape",
+            "to": 10,
+            "weight": 9.0
+        },
+        {
+            "from": 4,
+            "id": 12,
+            "intent": "Escape",
+            "to": 9,
+            "weight": 1.0
+        },
+        {
+            "from": 1,
+            "id": 14,
+            "intent": "",
+            "to": 13,
+            "weight": 1.0
+        },
+        {
+            "from": 13,
+            "id": 15,
+            "intent": "",
+            "to": 4,
+            "weight": 1.0
+        }
+    ],
+    "name": "NewTree",
+    "nodes": [
+        {
+            "id": 1,
+            "name": "Root",
+            "type": "Root",
+            "x": -135.3000030517578,
+            "y": 1.100006103515625
+        },
+        {
+            "id": 2,
+            "name": "AttackTree",
+            "subTree": "Attack",
+            "type": "SubTree",
+            "x": 577.8727416992188,
+            "y": 43.736358642578125
+        },
+        {
+            "id": 4,
+            "name": "IfIntent",
+            "type": "IfIntent",
+            "x": 332.5999755859375,
+            "y": 5.5999755859375
+        },
+        {
+            "id": 7,
+            "name": "EscapeTree",
+            "subTree": "Escape",
+            "type": "SubTree",
+            "x": 578.9273071289063,
+            "y": 119.35464477539063
+        },
+        {
+            "id": 9,
+            "name": "AttackTree",
+            "subTree": "Attack",
+            "type": "SubTree",
+            "x": 576.3909301757813,
+            "y": -45.236328125
+        },
+        {
+            "id": 10,
+            "name": "EscapeTree",
+            "subTree": "Escape",
+            "type": "SubTree",
+            "x": 574.0908813476563,
+            "y": -137.72720336914063
+        },
+        {
+            "id": 13,
+            "name": "Sequence",
+            "type": "Sequence",
+            "x": 100.89089965820313,
+            "y": 2.545562744140625
+        }
+    ],
+    "version": 1
+}

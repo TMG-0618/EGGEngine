@@ -1,5 +1,7 @@
 #include "WindowApp.h"
 #include <cassert>
+#include <shellapi.h>
+#pragma comment(lib, "shell32.lib")
 
 void WindowApp::Initialize(const wchar_t* title, int32_t width, int32_t height) {
 	width_ = width;
@@ -23,6 +25,8 @@ void WindowApp::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 		wc_.hInstance, nullptr);
 
 	assert(hwnd_ != nullptr);
+
+	DragAcceptFiles(hwnd_, TRUE);
 	ShowWindow(hwnd_, SW_SHOW);
 }
 
@@ -65,6 +69,22 @@ LRESULT CALLBACK WindowApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARA
 		}
 
 		break;
+	}
+
+	case WM_DROPFILES: {
+		HDROP drop = (HDROP)wparam;
+		std::vector<std::filesystem::path> files;
+		UINT n = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
+		for (UINT i = 0; i < n; ++i) {
+			UINT len = DragQueryFileW(drop, i, nullptr, 0);
+			std::wstring buf(len + 1, L'\0');
+			DragQueryFileW(drop, i, buf.data(), len + 1);
+			buf.resize(len);
+			files.emplace_back(buf);
+		}
+		DragFinish(drop);
+		if (auto* w = GetInstance(); w && w->onDropFiles_) w->onDropFiles_(files);
+		return 0;
 	}
 
 	}

@@ -10,6 +10,10 @@
 #include <externals/nlohmann/json.hpp>
 #include <fstream>
 #include <filesystem>
+#include"SceneEditor.h"
+#include"EGGEngine/WindowApp/WindowApp.h"
+#include "SceneSwitcher.h"
+#include "BehaviorTreeEditorWindow.h"
 
 namespace fs = std::filesystem;
 using json = nlohmann::json;
@@ -35,6 +39,18 @@ namespace EGGEngine
         gameViewWindow_ = gameView.get();
         RegisterGameTexture();
         windows_.push_back(std::move(gameView)); // GameViewは全シーン共通なのでここでOK
+
+        windows_.push_back(std::make_unique<HierarchyWindow>());
+        windows_.push_back(std::make_unique<InspectorWindow>());
+        windows_.push_back(std::make_unique<AssetBrowserWindow>());
+        windows_.push_back(std::make_unique<AnimationWindow>());
+        windows_.push_back(std::make_unique<BehaviorTreeEditorWindow>());
+
+        WindowApp::GetInstance()->SetDropFilesCallback(
+            [](const std::vector<std::filesystem::path>& f) { SceneEditor::GetInstance()->ImportFiles(f); });
+
+
+
 #endif
 
         LoadWindowStatesFromFile();
@@ -75,6 +91,8 @@ namespace EGGEngine
 #ifdef _DEBUG
         if (ImGui::BeginMainMenuBar())
         {
+            SceneSwitcher::GetInstance()->DrawMenu();
+
             if (ImGui::BeginMenu("Windows"))
             {
                 for (const auto& window : windows_)
@@ -93,6 +111,8 @@ namespace EGGEngine
             }
             ImGui::EndMainMenuBar();
         }
+
+        SceneSwitcher::GetInstance()->DrawPopup();
 #endif
     }
 
@@ -274,7 +294,8 @@ namespace EGGEngine
 
     bool Editor::IsCameraControlEnabled() const
     {
-        return cameraControlEnabled_;
+        // ギズモにマウスが乗っている/ドラッグ中はカメラ操作を止める
+        return cameraControlEnabled_ && !SceneEditor::GetInstance()->IsGizmoActive();
     }
 
     void Editor::SetDebugCamera(DebugCamera* debugCamera)
@@ -306,11 +327,12 @@ namespace EGGEngine
         // 同名ウィンドウの二重登録を防ぐ
         const std::string name = window->GetName();
 
-        for (const auto& existing : windows_)
+        for (auto it = windows_.begin(); it != windows_.end(); ++it)
         {
-            if (std::string(existing->GetName()) == name)
+            if (std::string((*it)->GetName()) == name)
             {
-                return; // 既にあるので何もしない（必要ならassertでもよい）
+                windows_.erase(it);
+                break;
             }
         }
 

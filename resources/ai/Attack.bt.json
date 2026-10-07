@@ -1,0 +1,100 @@
+{
+    "links": [
+        {
+            "from": 1,
+            "id": 5,
+            "intent": "",
+            "to": 4,
+            "weight": 1.0
+        },
+        {
+            "from": 4,
+            "id": 6,
+            "intent": "",
+            "to": 2,
+            "weight": 1.0
+        },
+        {
+            "from": 4,
+            "id": 16,
+            "intent": "",
+            "to": 15,
+            "weight": 1.0
+        },
+        {
+            "from": 15,
+            "id": 17,
+            "intent": "",
+            "to": 9,
+            "weight": 1.0
+        },
+        {
+            "from": 15,
+            "id": 18,
+            "intent": "",
+            "to": 11,
+            "weight": 1.0
+        },
+        {
+            "from": 15,
+            "id": 19,
+            "intent": "",
+            "to": 13,
+            "weight": 1.0
+        }
+    ],
+    "name": "Attack",
+    "nodes": [
+        {
+            "id": 1,
+            "name": "Root",
+            "type": "Root",
+            "x": -37.0,
+            "y": 75.0
+        },
+        {
+            "id": 2,
+            "intent": "Escape",
+            "name": "狙いを逃げに変更",
+            "type": "SetIntent",
+            "x": 447.0,
+            "y": 15.0
+        },
+        {
+            "id": 4,
+            "name": "攻撃",
+            "type": "Sequence",
+            "x": 185.0,
+            "y": 74.0
+        },
+        {
+            "id": 9,
+            "name": "パンチ",
+            "type": "Action",
+            "x": 698.0,
+            "y": 90.0
+        },
+        {
+            "id": 11,
+            "name": "キック",
+            "type": "Action",
+            "x": 698.0,
+            "y": 185.0
+        },
+        {
+            "id": 13,
+            "name": "弾撃ち",
+            "type": "Action",
+            "x": 692.0,
+            "y": 275.0
+        },
+        {
+            "id": 15,
+            "name": "WeightedSelector",
+            "type": "WeightedSelector",
+            "x": 429.8730773925781,
+            "y": 180.272705078125
+        }
+    ],
+    "version": 1
+}

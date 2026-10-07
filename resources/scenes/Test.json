@@ -1,0 +1,419 @@
+{
+    "objects": [
+        {
+            "active": true,
+            "colliders": [
+                {
+                    "center": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "isTrigger": false,
+                    "radius": 0.5,
+                    "size": [
+                        2.0,
+                        2.0,
+                        2.0
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [
+                {
+                    "direction": [
+                        1.0,
+                        0.0,
+                        0.0
+                    ],
+                    "local": false,
+                    "speed": 5.0,
+                    "type": "MoveAction"
+                },
+                {
+                    "direction": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "local": false,
+                    "speed": 5.0,
+                    "type": "MoveAction"
+                },
+                {
+                    "mode": "Hold",
+                    "negativeKey": "A",
+                    "padAxis": "LeftStickX",
+                    "positiveKey": "D",
+                    "scale": 1.0,
+                    "target": "MoveAction",
+                    "type": "KeyInput"
+                },
+                {
+                    "mode": "Hold",
+                    "negativeKey": "S",
+                    "padAxis": "LeftStickY",
+                    "positiveKey": "W",
+                    "scale": 1.0,
+                    "target": "MoveAction#2",
+                    "type": "KeyInput"
+                },
+                {
+                    "checkpointEvent": "Checkpoint",
+                    "respawnEvent": "Respawn",
+                    "type": "Respawnable"
+                }
+            ],
+            "id": 1,
+            "model": "resources/plane.obj",
+            "name": "player",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                180.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "Player",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "animatePosition": true,
+                    "animateRotation": true,
+                    "animateScale": true,
+                    "delay": 0.5,
+                    "interpolation": "Smooth",
+                    "keys": [
+                        {
+                            "position": [
+                                2.0,
+                                0.0,
+                                0.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                180.0,
+                                0.0
+                            ],
+                            "scale": [
+                                0.5,
+                                0.5,
+                                0.5
+                            ],
+                            "time": 0.0
+                        },
+                        {
+                            "position": [
+                                2.0,
+                                1.0,
+                                0.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                180.0,
+                                90.0
+                            ],
+                            "scale": [
+                                0.8,
+                                0.8,
+                                0.8
+                            ],
+                            "time": 1.0
+                        },
+                        {
+                            "position": [
+                                2.0,
+                                0.0,
+                                0.0
+                            ],
+                            "rotation": [
+                                0.0,
+                                180.0,
+                                180.0
+                            ],
+                            "scale": [
+                                0.5,
+                                0.5,
+                                0.5
+                            ],
+                            "time": 2.0
+                        }
+                    ],
+                    "loop": true,
+                    "playOnStart": true,
+                    "speed": 1.0,
+                    "type": "TransformAnimation"
+                }
+            ],
+            "id": 2,
+            "model": "resources/plane.obj",
+            "name": "child",
+            "parent": 1,
+            "rotate": [
+                0.0,
+                180.0,
+                0.0
+            ],
+            "scale": [
+                0.5,
+                0.5,
+                0.5
+            ],
+            "tag": "",
+            "translate": [
+                2.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [
+                {
+                    "center": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "isTrigger": true,
+                    "radius": 0.5,
+                    "size": [
+                        2.0,
+                        2.0,
+                        2.0
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [
+                {
+                    "deactivateSelf": true,
+                    "eventName": "ItemTaken",
+                    "filterTag": "Player",
+                    "respawnAfter": 3.0,
+                    "respawnOnEvent": "Respawn",
+                    "type": "TriggerEvent"
+                }
+            ],
+            "id": 3,
+            "model": "resources/plane.obj",
+            "name": "orb",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                180.0,
+                0.0
+            ],
+            "scale": [
+                0.5,
+                0.5,
+                0.5
+            ],
+            "tag": "Item",
+            "translate": [
+                4.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [
+                {
+                    "center": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "isTrigger": true,
+                    "radius": 0.5,
+                    "size": [
+                        2.0,
+                        2.0,
+                        2.0
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [
+                {
+                    "deactivateSelf": false,
+                    "eventName": "Respawn",
+                    "filterTag": "Player",
+                    "respawnAfter": 0.0,
+                    "respawnOnEvent": "",
+                    "type": "TriggerEvent"
+                }
+            ],
+            "id": 4,
+            "model": "resources/plane.obj",
+            "name": "spike",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                180.0,
+                0.0
+            ],
+            "scale": [
+                0.5,
+                0.5,
+                0.5
+            ],
+            "tag": "Hazard",
+            "translate": [
+                -4.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "cameraIndex": 0,
+                    "farZ": 1000.0,
+                    "fov": 26.0,
+                    "isStarting": true,
+                    "nearZ": 0.1,
+                    "type": "CameraComponent"
+                },
+                {
+                    "delay": 0.3,
+                    "lookAtOffset": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "lookAtTarget": false,
+                    "offset": [
+                        0.0,
+                        0.0,
+                        -20.0
+                    ],
+                    "target": 1,
+                    "type": "FollowCamera"
+                }
+            ],
+            "id": 5,
+            "model": "",
+            "name": "followCamera",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                -20.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "cameraIndex": 1,
+                    "farZ": 1000.0,
+                    "fov": 30.0,
+                    "isStarting": false,
+                    "nearZ": 0.1,
+                    "type": "CameraComponent"
+                }
+            ],
+            "id": 6,
+            "model": "",
+            "name": "topCamera",
+            "parent": 0,
+            "rotate": [
+                90.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                25.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "cameraIndex": 1,
+                    "type": "SwitchCamera"
+                },
+                {
+                    "cameraIndex": 0,
+                    "type": "SwitchCamera"
+                },
+                {
+                    "mode": "Pressed",
+                    "negativeKey": "None",
+                    "padAxis": "None",
+                    "positiveKey": "C",
+                    "scale": 1.0,
+                    "target": "SwitchCamera",
+                    "type": "KeyInput"
+                },
+                {
+                    "mode": "Pressed",
+                    "negativeKey": "None",
+                    "padAxis": "None",
+                    "positiveKey": "V",
+                    "scale": 1.0,
+                    "target": "SwitchCamera#2",
+                    "type": "KeyInput"
+                }
+            ],
+            "id": 7,
+            "model": "",
+            "name": "cameraSwitcher",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        }
+    ],
+    "version": 1
+}

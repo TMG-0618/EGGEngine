@@ -95,6 +95,11 @@ namespace EGGEngine {
 
         int hoverTileX_ = -1;
         int hoverTileY_ = -1;
+        int currentLayer_ = 0;
+        int pendingMapWidth_ = 0;
+        int pendingMapHeight_ = 0;
+        bool mapResizeRejected_ = false;
+        bool layerResizeRejected_ = false;
 
         bool showStageOverview_ = true;
 
