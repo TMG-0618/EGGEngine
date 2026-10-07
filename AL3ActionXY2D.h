@@ -1,5 +1,7 @@
 #pragma once
 #include"EGGEngine/Core/EGGEngine.h"
+#include "EGGEngine/SceneData/SceneData.h"
+#include "EGGEngine/SceneData/SceneObjectManager.h"
 class AL3ActionXY2D : public IScene{
 
 public:
@@ -21,6 +23,13 @@ private:
 
     //light
     std::unique_ptr<EGGEngine::Light> light_ = nullptr;
+
+    EGGEngine::SceneData sceneData_;
+    EGGEngine::SceneObjectManager sceneObjects_;
+    bool debugCameraActive_ = false;
+
+    static constexpr const char* kSceneFile = "resources/scenes/AL3ActionXY2D.json";
+    static constexpr const char* kTileMapFile = "resources/maps/AL3ActionXY2D_TileMap.json";
 
 };
 

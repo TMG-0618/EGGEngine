@@ -28,8 +28,8 @@
             "Asset Browser": false,
             "Behavior Tree": true,
             "Game View": true,
-            "Hierarchy": false,
-            "Inspector": false,
+            "Hierarchy": true,
+            "Inspector": true,
             "Tile Map": true,
             "格ゲーキャラメーカー": true
         },

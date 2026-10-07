@@ -376,9 +376,6 @@
     <ClCompile Include="EGGEngine\Time\Time.cpp">
       <Filter>EGGEngine\Time</Filter>
     </ClCompile>
-    <ClCompile Include="GameScene.cpp">
-      <Filter>Game</Filter>
-    </ClCompile>
     <ClCompile Include="Player.cpp">
       <Filter>Game\Player</Filter>
     </ClCompile>
@@ -665,9 +662,6 @@
     <ClInclude Include="EGGEngine\Time\Time.h">
       <Filter>EGGEngine\Time</Filter>
     </ClInclude>
-    <ClInclude Include="GameScene.h">
-      <Filter>Game</Filter>
-    </ClInclude>
     <ClInclude Include="Player.h">
       <Filter>Game\Player</Filter>
     </ClInclude>
@@ -708,6 +702,9 @@
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\BuiltinComponents.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\Action2DPlayerController.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\CameraComponents.h">

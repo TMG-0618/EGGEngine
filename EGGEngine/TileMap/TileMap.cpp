@@ -718,6 +718,34 @@ namespace EGGEngine
             layer >= 0 && layer < layerCount_;
     }
 
+    bool TileMap::IntersectsSolidTiles(const Vector3& center, const Vector3& halfExtents) const
+    {
+        if (tileSize_ <= 0.0f || halfExtents.x < 0.0f || halfExtents.y < 0.0f || halfExtents.z < 0.0f) return false;
+        constexpr float epsilon = 0.00001f;
+        const bool layersOnZ = layerAxis_ == LayerAxis::Z;
+        const float secondCenter = layersOnZ ? center.y : center.z;
+        const float secondHalf = layersOnZ ? halfExtents.y : halfExtents.z;
+        const float layerCenter = layersOnZ ? center.z : center.y;
+        const float layerHalf = layersOnZ ? halfExtents.z : halfExtents.y;
+
+        const int minX = (std::max)(0, static_cast<int>(std::floor((center.x - halfExtents.x + epsilon) / tileSize_)));
+        const int maxX = (std::min)(width_ - 1, static_cast<int>(std::floor((center.x + halfExtents.x - epsilon) / tileSize_)));
+        const int minSecond = (std::max)(0, static_cast<int>(std::floor((secondCenter - secondHalf + epsilon) / tileSize_)));
+        const int maxSecond = (std::min)(height_ - 1, static_cast<int>(std::floor((secondCenter + secondHalf - epsilon) / tileSize_)));
+        const int minLayer = (std::max)(0, static_cast<int>(std::ceil((layerCenter - layerHalf - tileSize_ * 0.5f - epsilon) / tileSize_)));
+        const int maxLayer = (std::min)(layerCount_ - 1, static_cast<int>(std::floor((layerCenter + layerHalf + tileSize_ * 0.5f + epsilon) / tileSize_)));
+
+        for (int layer = minLayer; layer <= maxLayer; ++layer) {
+            for (int second = minSecond; second <= maxSecond; ++second) {
+                for (int x = minX; x <= maxX; ++x) {
+                    const Tile* tile = &tiles_[GetIndex(x, second, layer)];
+                    if (tile->active && tile->hasCollision) return true;
+                }
+            }
+        }
+        return false;
+    }
+
 
     // ============================================================
     // GetTileWorldPosition

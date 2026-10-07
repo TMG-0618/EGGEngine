@@ -182,7 +182,7 @@ namespace EGGEngine {
 		static bool blendPipelinesInitialized_;
 		static std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, static_cast<size_t>(BlendMode::kCount)> blendPipelineStates_;
 
-		BlendMode blendMode_ = BlendMode::kNormal;
+		BlendMode blendMode_ = BlendMode::kNone;
 
 		Vector2 uvTranslate_ = { 0.0f,0.0f };
 		Vector2 uvScale_ = { 1.0f,1.0f };

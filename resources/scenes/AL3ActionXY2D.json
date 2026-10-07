@@ -1,0 +1,106 @@
+{
+    "objects": [
+        {
+            "active": true,
+            "colliders": [
+                {
+                    "center": [0.0, 0.0, 0.0],
+                    "isTrigger": true,
+                    "radius": 0.5,
+                    "size": [0.9, 1.2, 0.7],
+                    "type": "AABB"
+                }
+            ],
+            "components": [
+                {
+                    "attackCooldown": 0.35,
+                    "attackDuration": 0.18,
+                    "attackHitbox": 2,
+                    "attackKey": "J",
+                    "attackOffset": [0.8, 0.0, 0.0],
+                    "bodyHalfExtents": [0.45, 0.6, 0.35],
+                    "depthSpeed": 3.0,
+                    "farKey": "E",
+                    "gravity": 20.0,
+                    "jumpKey": "SPACE",
+                    "jumpSpeed": 8.0,
+                    "leftKey": "A",
+                    "moveSpeed": 5.0,
+                    "nearKey": "Q",
+                    "rightKey": "D",
+                    "useGamePad": true,
+                    "type": "Action2DPlayerController"
+                }
+            ],
+            "id": 1,
+            "model": "resources/AL3Exam2Player.obj",
+            "name": "Player",
+            "parent": 0,
+            "rotate": [0.0, 0.0, 0.0],
+            "scale": [1.0, 1.0, 1.0],
+            "tag": "Player",
+            "translate": [6.0, 1.62, 2.0]
+        },
+        {
+            "active": false,
+            "colliders": [
+                {
+                    "center": [0.0, 0.0, 0.0],
+                    "isTrigger": true,
+                    "radius": 0.5,
+                    "size": [1.4, 1.2, 0.7],
+                    "type": "AABB"
+                }
+            ],
+            "components": [
+                {
+                    "deactivateSelf": false,
+                    "eventName": "Action2D.PlayerHit",
+                    "filterTag": "Enemy",
+                    "respawnAfter": 0.0,
+                    "respawnOnEvent": "",
+                    "type": "TriggerEvent"
+                }
+            ],
+            "id": 2,
+            "model": "",
+            "name": "Player Attack Hitbox",
+            "parent": 1,
+            "rotate": [0.0, 0.0, 0.0],
+            "scale": [1.0, 1.0, 1.0],
+            "tag": "PlayerAttack",
+            "translate": [0.8, 0.0, 0.0]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "cameraIndex": 0,
+                    "farZ": 1000.0,
+                    "fov": 26.0,
+                    "isStarting": true,
+                    "nearZ": 0.1,
+                    "type": "CameraComponent"
+                },
+                {
+                    "delay": 0.22,
+                    "lookAtOffset": [0.0, 0.5, 0.0],
+                    "lookAtTarget": true,
+                    "offset": [0.0, 3.0, -12.0],
+                    "target": 1,
+                    "type": "FollowCamera"
+                }
+            ],
+            "id": 3,
+            "model": "",
+            "name": "Player Follow Camera",
+            "parent": 0,
+            "rotate": [0.0, 0.0, 0.0],
+            "scale": [1.0, 1.0, 1.0],
+            "tag": "",
+            "translate": [6.0, 4.62, -10.0]
+        }
+    ],
+    "version": 1
+}

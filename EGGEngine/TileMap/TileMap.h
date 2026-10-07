@@ -213,6 +213,7 @@ namespace EGGEngine
             int x,
             int y) const;
         bool IsValidPosition(int x, int y, int layer) const;
+        bool IntersectsSolidTiles(const Vector3& center, const Vector3& halfExtents) const;
 
         Vector3 GetTileWorldPosition(
             int x,

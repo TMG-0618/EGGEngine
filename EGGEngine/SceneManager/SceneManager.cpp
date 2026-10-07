@@ -6,7 +6,6 @@
 #endif
 
 // ---- シーンのインクルードはここにまとめる ----
-#include "GameScene.h"
 #include "CG3Scene.h"
 #include "TRScene.h"
 #include"CG2ExamScene.h"

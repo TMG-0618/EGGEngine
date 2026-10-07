@@ -8,6 +8,7 @@
 #include "EGGEngine/Animation/AnimationClip.h"
 #include "EGGEngine/Component/CameraComponents.h"
 #include "EGGEngine/Component/AIComponents.h"
+#include "EGGEngine/Component/Action2DPlayerController.h"
 
 namespace EGGEngine {
 
@@ -375,6 +376,7 @@ namespace EGGEngine {
         r.Register<FollowCamera>("FollowCamera");
         r.Register<SwitchCamera>("SwitchCamera");
         r.Register<BehaviorTreeAgent>("BehaviorTreeAgent");
+        r.Register<Action2DPlayerController>("Action2DPlayerController");
     }
 
 } // namespace EGGEngine
