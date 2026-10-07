@@ -30,6 +30,7 @@
 #include "EGGEngine/SceneData/SceneMath.h"
 #include "EGGEngine/Component/Component.h"
 #include "EGGEngine/Component/CameraComponents.h"
+#include "EGGEngine/Collision/Collision.h"
 
 namespace EGGEngine {
 
@@ -161,12 +162,22 @@ namespace EGGEngine {
             runtime_.clear();
             groups_.clear();
             prevTriggerPairs_.clear();
+            prevCollisionPairs_.clear();
             activeCamera_ = nullptr;
             playData_ = nullptr;
             playing_ = false;
         }
 
         bool IsPlaying() const { return playing_; }
+
+        template <class T>
+        T* GetComponent(uint32_t ownerId) {
+            for (auto& component : runtime_) {
+                if (component->owner.GetId() != ownerId) continue;
+                if (auto* typed = dynamic_cast<T*>(component.get())) return typed;
+            }
+            return nullptr;
+        }
 
         // Sync より前に呼ぶ(動かした結果を同じフレームで描画に反映するため)
         //   Update → トリガー判定 → LateUpdate の順
@@ -324,100 +335,104 @@ namespace EGGEngine {
             activeCamera_ = lowest;
         }
 
-        // ---------------- トリガー判定 ----------------
-        // 各コライダーをワールド空間の AABB にして重なりを調べる。
-        // ・回転したボックスは、それを囲む AABB で判定する(やや大きめ)
-        // ・球は、それを囲む AABB で判定する
-        // ・少なくとも片方が isTrigger のコライダーの組だけが対象。押し出しなどの物理は行わない
-        struct TriggerBox { Vector3 mn; Vector3 mx; bool trigger; };
-        struct TriggerEntry { uint32_t id; std::vector<TriggerBox> boxes; bool hasTrigger; };
+        // ---------------- シーンコライダー判定 ----------------
+        // 回転したボックスはワールド外接AABBで扱う。押し出し等の物理処理は行わない。
+        struct WorldCollider {
+            bool trigger = false;
+            bool sphere = false;
+            CollisionShapes::AABB aabb{};
+            CollisionShapes::Sphere ball{};
+        };
+        struct ColliderEntry { uint32_t id = 0; std::vector<WorldCollider> colliders; };
 
-        static TriggerBox MakeWorldBox(const ColliderData& c, const Matrix4x4& world) {
-            TriggerBox b;
-            b.trigger = c.isTrigger;
-            b.mn = Vector3{ FLT_MAX, FLT_MAX, FLT_MAX };
-            b.mx = Vector3{ -FLT_MAX, -FLT_MAX, -FLT_MAX };
-            auto add = [&b](const Vector3& p) {
-                b.mn.x = (std::min)(b.mn.x, p.x); b.mn.y = (std::min)(b.mn.y, p.y); b.mn.z = (std::min)(b.mn.z, p.z);
-                b.mx.x = (std::max)(b.mx.x, p.x); b.mx.y = (std::max)(b.mx.y, p.y); b.mx.z = (std::max)(b.mx.z, p.z);
-                };
-
-            if (c.type == "Sphere") {
+        static WorldCollider MakeWorldCollider(const ColliderData& c, const Matrix4x4& world) {
+            WorldCollider result;
+            result.trigger = c.isTrigger;
+            result.sphere = c.type == "Sphere";
+            if (result.sphere) {
                 const Vector3 centre = Matrix4x4::Transform(c.center, world);
-                // 拡縮込みの半径: 各軸の単位ベクトルがワールドでどれだけ伸びるかの最大値
                 auto stretch = [&](const Vector3& axis) {
-                    const Vector3 p = Matrix4x4::Transform(
-                        Vector3{ c.center.x + axis.x, c.center.y + axis.y, c.center.z + axis.z }, world);
-                    const float dx = p.x - centre.x, dy = p.y - centre.y, dz = p.z - centre.z;
-                    return std::sqrt(dx * dx + dy * dy + dz * dz);
-                    };
-                const float r = c.radius * (std::max)({ stretch(Vector3{ 1.0f, 0.0f, 0.0f }),
-                                                        stretch(Vector3{ 0.0f, 1.0f, 0.0f }),
-                                                        stretch(Vector3{ 0.0f, 0.0f, 1.0f }) });
-                add(Vector3{ centre.x - r, centre.y - r, centre.z - r });
-                add(Vector3{ centre.x + r, centre.y + r, centre.z + r });
-            } else {
-                const Vector3 h{ c.size.x * 0.5f, c.size.y * 0.5f, c.size.z * 0.5f };
-                for (int i = 0; i < 8; ++i) {
-                    add(Matrix4x4::Transform(Vector3{
-                        c.center.x + ((i & 1) ? h.x : -h.x),
-                        c.center.y + ((i & 2) ? h.y : -h.y),
-                        c.center.z + ((i & 4) ? h.z : -h.z) }, world));
-                }
+                    return Vector3::Length(Matrix4x4::Transform(c.center + axis, world) - centre);
+                };
+                result.ball = { centre, c.radius * (std::max)({ stretch({ 1.0f, 0.0f, 0.0f }),
+                    stretch({ 0.0f, 1.0f, 0.0f }), stretch({ 0.0f, 0.0f, 1.0f }) }) };
+                return result;
             }
-            return b;
+
+            Vector3 mn{ FLT_MAX, FLT_MAX, FLT_MAX };
+            Vector3 mx{ -FLT_MAX, -FLT_MAX, -FLT_MAX };
+            const Vector3 h{ c.size.x * 0.5f, c.size.y * 0.5f, c.size.z * 0.5f };
+            for (int i = 0; i < 8; ++i) {
+                const Vector3 p = Matrix4x4::Transform(Vector3{
+                    c.center.x + ((i & 1) ? h.x : -h.x),
+                    c.center.y + ((i & 2) ? h.y : -h.y),
+                    c.center.z + ((i & 4) ? h.z : -h.z) }, world);
+                mn.x = (std::min)(mn.x, p.x); mn.y = (std::min)(mn.y, p.y); mn.z = (std::min)(mn.z, p.z);
+                mx.x = (std::max)(mx.x, p.x); mx.y = (std::max)(mx.y, p.y); mx.z = (std::max)(mx.z, p.z);
+            }
+            result.aabb = { mn, mx };
+            return result;
         }
 
-        static bool Overlap(const TriggerBox& a, const TriggerBox& b) {
-            return a.mn.x <= b.mx.x && a.mx.x >= b.mn.x
-                && a.mn.y <= b.mx.y && a.mx.y >= b.mn.y
-                && a.mn.z <= b.mx.z && a.mx.z >= b.mn.z;
+        static bool Overlap(const WorldCollider& a, const WorldCollider& b) {
+            if (a.sphere && b.sphere) return Collision::IsCollision(a.ball, b.ball);
+            if (a.sphere) return Collision::IsCollision(b.aabb, a.ball);
+            if (b.sphere) return Collision::IsCollision(a.aabb, b.ball);
+            return Collision::IsCollision(a.aabb, b.aabb);
         }
 
         void UpdateTriggers() {
             if (!playData_) return;
 
             // 有効でコライダーを持つオブジェクトだけを集める
-            std::vector<TriggerEntry> entries;
+            std::vector<ColliderEntry> entries;
             for (const auto& o : playData_->objects) {
                 if (!o.active || o.colliders.empty()) continue;
-                TriggerEntry e;
+                ColliderEntry e;
                 e.id = o.id;
-                e.hasTrigger = false;
                 const Matrix4x4 world = ComputeWorldMatrix(*playData_, o);
                 for (const auto& c : o.colliders) {
-                    e.boxes.push_back(MakeWorldBox(c, world));
-                    if (c.isTrigger) e.hasTrigger = true;
+                    e.colliders.push_back(MakeWorldCollider(c, world));
                 }
                 entries.push_back(std::move(e));
             }
 
             // 重なっているオブジェクトの組(小さい id が first)
-            std::set<std::pair<uint32_t, uint32_t>> now;
+            std::set<std::pair<uint32_t, uint32_t>> nowTriggers, nowCollisions;
             for (size_t i = 0; i < entries.size(); ++i) {
                 for (size_t j = i + 1; j < entries.size(); ++j) {
-                    const TriggerEntry& a = entries[i];
-                    const TriggerEntry& b = entries[j];
-                    if (!a.hasTrigger && !b.hasTrigger) continue;
-                    bool hit = false;
-                    for (const auto& ba : a.boxes) {
-                        for (const auto& bb : b.boxes) {
-                            if ((ba.trigger || bb.trigger) && Overlap(ba, bb)) { hit = true; break; }
+                    const ColliderEntry& a = entries[i];
+                    const ColliderEntry& b = entries[j];
+                    bool triggerHit = false, collisionHit = false;
+                    for (const auto& ca : a.colliders) {
+                        for (const auto& cb : b.colliders) {
+                            if (!Overlap(ca, cb)) continue;
+                            if (ca.trigger || cb.trigger) triggerHit = true;
+                            else collisionHit = true;
                         }
-                        if (hit) break;
+                        if (triggerHit && collisionHit) break;
                     }
-                    if (hit) now.insert({ (std::min)(a.id, b.id), (std::max)(a.id, b.id) });
+                    const auto pair = std::make_pair((std::min)(a.id, b.id), (std::max)(a.id, b.id));
+                    if (triggerHit) nowTriggers.insert(pair);
+                    if (collisionHit) nowCollisions.insert(pair);
                 }
             }
 
             // 前フレームとの差分から Enter / Exit を求める(通知中にデータが変わっても安全なよう、先に確定させる)
             std::vector<std::pair<uint32_t, uint32_t>> entered, exited;
-            for (const auto& p : now) if (!prevTriggerPairs_.count(p)) entered.push_back(p);
-            for (const auto& p : prevTriggerPairs_) if (!now.count(p)) exited.push_back(p);
-            prevTriggerPairs_ = std::move(now);
+            for (const auto& p : nowTriggers) if (!prevTriggerPairs_.count(p)) entered.push_back(p);
+            for (const auto& p : prevTriggerPairs_) if (!nowTriggers.count(p)) exited.push_back(p);
+            prevTriggerPairs_ = std::move(nowTriggers);
 
             for (const auto& p : entered) DispatchTrigger(p.first, p.second, true);
             for (const auto& p : exited) DispatchTrigger(p.first, p.second, false);
+
+            std::vector<std::pair<uint32_t, uint32_t>> collisionEntered, collisionExited;
+            for (const auto& p : nowCollisions) if (!prevCollisionPairs_.count(p)) collisionEntered.push_back(p);
+            for (const auto& p : prevCollisionPairs_) if (!nowCollisions.count(p)) collisionExited.push_back(p);
+            prevCollisionPairs_ = std::move(nowCollisions);
+            for (const auto& p : collisionEntered) DispatchCollision(p.first, p.second, true);
+            for (const auto& p : collisionExited) DispatchCollision(p.first, p.second, false);
         }
 
         // 組の両方のオブジェクトのコンポーネントに通知する
@@ -437,6 +452,22 @@ namespace EGGEngine {
             notify(idB, a);
         }
 
+        void DispatchCollision(uint32_t idA, uint32_t idB, bool enter) {
+            const GameObject a(playData_, idA);
+            const GameObject b(playData_, idB);
+            auto notify = [&](uint32_t id, const GameObject& other) {
+                auto it = groups_.find(id);
+                if (it == groups_.end()) return;
+                for (Component* c : it->second) {
+                    if (!CanRun(*c)) continue;
+                    if (enter) c->OnCollisionEnter(other);
+                    else c->OnCollisionExit(other);
+                }
+            };
+            notify(idA, b);
+            notify(idB, a);
+        }
+
         std::unordered_map<uint32_t, std::unique_ptr<Instance>> instances_;
         std::unordered_map<std::string, std::unique_ptr<Model>> models_;   // パス単位で共有
         std::vector<Grave> graveyard_;
@@ -445,6 +476,7 @@ namespace EGGEngine {
         std::vector<std::unique_ptr<Component>> runtime_;
         std::unordered_map<uint32_t, std::vector<Component*>> groups_;      // オブジェクト id → そのコンポーネント
         std::set<std::pair<uint32_t, uint32_t>> prevTriggerPairs_;
+        std::set<std::pair<uint32_t, uint32_t>> prevCollisionPairs_;
         std::function<void(const std::string&, GameObject)> eventHandler_;
         CameraComponent* activeCamera_ = nullptr;
         SceneData* playData_ = nullptr;

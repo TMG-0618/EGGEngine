@@ -75,6 +75,10 @@ namespace EGGEngine
             float z,
             Vector3& outWorldPosition) const;
 
+        bool GetMouseWorldPositionOnYPlane(
+            float y,
+            Vector3& outWorldPosition) const;
+
 
 
         bool GetVisibleWorldRect(

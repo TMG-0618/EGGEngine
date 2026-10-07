@@ -1,7 +1,7 @@
 #include "TestScene.h"
 #include<numbers>
 #include<iostream>
-#include "EGGEngine/Component/PlayerController.h"
+#include "EGGEngine/Component/BuiltinComponents.h"
 #ifdef _DEBUG
 #include "EGGEngine/Editor/SceneEditor.h"
 #endif
@@ -20,13 +20,14 @@ void TestScene::Initialize() {
 
 	debugCamera_ = std::make_unique<DebugCamera>();
 	debugCamera_->Initialize();
+	debugCamera_->SetMode(debugCameraMode_);
 
 	light_ = std::make_unique<Light>();
 	light_->Initialize();
 	light_->SetLightingMode(LightingMode::kHalfLambert);
 
 	// --- コンポーネント登録(本来はエンジン初期化で1回。二重登録は無視される) ---
-	ComponentRegistry::Get().Register<PlayerController>("PlayerController");
+	RegisterBuiltinComponents();
 
 	// --- 配置データ読み込み → 実体生成 ---
 	// ファイルが無ければ空シーンのまま(エディタで配置して保存すれば作られる)

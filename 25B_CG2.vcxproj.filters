@@ -181,6 +181,9 @@
     <Filter Include="EGGEngine\Animation">
       <UniqueIdentifier>{b76096e9-5b14-4a43-acd9-5dbbd1f358f1}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Scene\AL3ActionXY2D">
+      <UniqueIdentifier>{8aa89b99-58f8-449e-9a03-fcb3aaacae6a}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="externals\imgui\imgui.cpp">
@@ -390,6 +393,9 @@
     </ClCompile>
     <ClCompile Include="EGGEngine\Editor\BehaviorTreeEditorWindow.cpp">
       <Filter>EGGEngine\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="AL3ActionXY2D.cpp">
+      <Filter>Scene\AL3ActionXY2D</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -709,6 +715,9 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\SceneData\SceneMath.h">
       <Filter>EGGEngine\SceneData</Filter>
+    </ClInclude>
+    <ClInclude Include="AL3ActionXY2D.h">
+      <Filter>Scene\AL3ActionXY2D</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

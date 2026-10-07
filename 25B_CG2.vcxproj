@@ -136,6 +136,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="AL3ActionXY2D.cpp" />
     <ClCompile Include="CG2ExamScene.cpp" />
     <ClCompile Include="EGGEngine\AxisIndicator\AxisIndicator.cpp" />
     <ClCompile Include="EGGEngine\Collision\Collision.cpp" />
@@ -290,6 +291,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="AL3ActionXY2D.h" />
     <ClInclude Include="CG2ExamScene.h" />
     <ClInclude Include="EGGEngine\Animation\AnimationClip.h" />
     <ClInclude Include="EGGEngine\AxisIndicator\AxisIndicator.h" />

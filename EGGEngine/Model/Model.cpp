@@ -184,6 +184,7 @@ namespace EGGEngine {
 			switch (static_cast<BlendMode>(i)) {
 			case BlendMode::kNone:
 				rt.BlendEnable = FALSE;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
 				break;
 			case BlendMode::kNormal:
 				rt.BlendEnable = TRUE;
@@ -193,6 +194,7 @@ namespace EGGEngine {
 				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
 				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
 				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 				break;
 			case BlendMode::kAdd:
 				rt.BlendEnable = TRUE;
@@ -202,6 +204,7 @@ namespace EGGEngine {
 				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
 				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
 				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 				break;
 			case BlendMode::kSubtract:
 				rt.BlendEnable = TRUE;
@@ -211,6 +214,7 @@ namespace EGGEngine {
 				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
 				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
 				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 				break;
 			case BlendMode::kMultiply:
 				rt.BlendEnable = TRUE;
@@ -220,6 +224,7 @@ namespace EGGEngine {
 				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
 				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
 				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 				break;
 			case BlendMode::kScreen:
 				rt.BlendEnable = TRUE;
@@ -229,6 +234,7 @@ namespace EGGEngine {
 				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
 				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
 				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 				break;
 			default:
 				break;

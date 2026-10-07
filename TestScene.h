@@ -20,6 +20,7 @@ private:
     std::unique_ptr<EGGEngine::Camera> camera_;
 
     std::unique_ptr<EGGEngine::DebugCamera> debugCamera_;
+    EGGEngine::DebugCamera::Mode debugCameraMode_ = EGGEngine::DebugCamera::Mode::Blender;
 
     //light
     std::unique_ptr<EGGEngine::Light> light_;

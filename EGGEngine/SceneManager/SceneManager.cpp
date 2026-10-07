@@ -11,6 +11,7 @@
 #include "TRScene.h"
 #include"CG2ExamScene.h"
 #include"TestScene.h"
+#include"AL3ActionXY2D.h"
 // --------------------------------------------
 
 using namespace EGGEngine;
@@ -32,6 +33,7 @@ namespace {
     const SceneEntry kSceneTable[] = {
         { SceneID::CG3,   "CG3",   &MakeScene<CG3Scene> },
         { SceneID::Test,   "Test",   &MakeScene<TestScene> },
+        { SceneID::Action2DXY,   "Action2DXY",   &MakeScene<AL3ActionXY2D> },
     };
 
 } // namespace

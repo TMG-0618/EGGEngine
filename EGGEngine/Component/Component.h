@@ -111,6 +111,8 @@ namespace EGGEngine {
         // ---- トリガー / イベントのフック(必要なものだけ override する) ----
         virtual void OnTriggerEnter(GameObject /*other*/) {}    // トリガーコライダーに重なった瞬間
         virtual void OnTriggerExit(GameObject /*other*/) {}     // 重なりが解けた瞬間
+        virtual void OnCollisionEnter(GameObject /*other*/) {}  // 非トリガーコライダー同士が接触した瞬間
+        virtual void OnCollisionExit(GameObject /*other*/) {}   // 非トリガーコライダー同士の接触が解けた瞬間
         virtual void OnEvent(const std::string& /*name*/, GameObject /*sender*/) {}   // 誰かが Raise したイベント
         virtual bool RunsWhenInactive() const { return false; } // true: 無効(非表示)中も Update / イベント受信を続ける
 

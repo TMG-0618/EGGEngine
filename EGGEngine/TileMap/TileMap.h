@@ -20,6 +20,9 @@ namespace EGGEngine
     {
     public:
 
+        // 盤面をX-Y平面に置いてZをレイヤーにするか、X-Z平面に置いてYをレイヤーにするか。
+        enum class LayerAxis { Z, Y };
+
         // ============================================================
         // オブジェクトの種類
         // ============================================================
@@ -130,6 +133,14 @@ namespace EGGEngine
             int height,
             float tileSize);
 
+        // height は盤面の2軸目、layerCount は積層数。既存の3引数版はZレイヤー1枚。
+        void Initialize(int width, int height, int layerCount, float tileSize, LayerAxis layerAxis = LayerAxis::Z);
+        bool SetLayerAxis(LayerAxis layerAxis);
+        bool SetLayerCount(int layerCount);
+        bool SetMapSize(int width, int height);
+        LayerAxis GetLayerAxis() const { return layerAxis_; }
+        int GetLayerCount() const { return layerCount_; }
+
 
         // ============================================================
         // 描画
@@ -150,10 +161,12 @@ namespace EGGEngine
             int x,
             int y,
             int tileType);
+        void SetTile(int x, int y, int layer, int tileType);
 
         void RemoveTile(
             int x,
             int y);
+        void RemoveTile(int x, int y, int layer);
 
 
         // ============================================================
@@ -164,14 +177,17 @@ namespace EGGEngine
             int x,
             int y,
             ObjectType objectType);
+        void SetObject(int x, int y, int layer, ObjectType objectType);
 
         void RemoveObject(
             int x,
             int y);
+        void RemoveObject(int x, int y, int layer);
 
         ObjectType GetObjectType(
             int x,
             int y) const;
+        ObjectType GetObjectType(int x, int y, int layer) const;
 
 
         // ============================================================
@@ -185,6 +201,8 @@ namespace EGGEngine
         const Tile* GetTile(
             int x,
             int y) const;
+        Tile* GetTile(int x, int y, int layer);
+        const Tile* GetTile(int x, int y, int layer) const;
 
 
         // ============================================================
@@ -194,19 +212,23 @@ namespace EGGEngine
         bool IsValidPosition(
             int x,
             int y) const;
+        bool IsValidPosition(int x, int y, int layer) const;
 
         Vector3 GetTileWorldPosition(
             int x,
             int y) const;
+        Vector3 GetTileWorldPosition(int x, int y, int layer) const;
 
         bool WorldToTile(
             const Vector3& worldPosition,
             int& outX,
             int& outY) const;
+        bool WorldToTile(const Vector3& worldPosition, int layer, int& outX, int& outY) const;
 
         int GetIndex(
             int x,
             int y) const;
+        int GetIndex(int x, int y, int layer) const;
 
 
         // ============================================================
@@ -293,6 +315,7 @@ namespace EGGEngine
 
         bool IsGoal(
             const Vector3& worldPosition) const;
+        bool IsGoal(const Vector3& worldPosition, int layer) const;
 
         // ============================================================
         // ダッシュオーブ
@@ -300,14 +323,17 @@ namespace EGGEngine
 
         bool TryConsumeDashRecovery(
             const Vector3& worldPosition);
+        bool TryConsumeDashRecovery(const Vector3& worldPosition, int layer);
 
         void RespawnDashRecoveries();
 
 		//棘判定
         bool IsSpike(const Vector3& worldPosition) const;
+        bool IsSpike(const Vector3& worldPosition, int layer) const;
 
 		//チェックポイント判定
         bool IsCheckpoint(const Vector3& worldPosition) const;
+        bool IsCheckpoint(const Vector3& worldPosition, int layer) const;
 
     private:
 
@@ -333,6 +359,10 @@ namespace EGGEngine
         int width_ = 0;
 
         int height_ = 0;
+
+        int layerCount_ = 1;
+
+        LayerAxis layerAxis_ = LayerAxis::Z;
 
         float tileSize_ = 1.0f;
 
@@ -363,7 +393,8 @@ namespace EGGEngine
         std::vector<ObjectDefinition> objectDefinitions_;
 
         // ダッシュオーブの配置場所
-        std::vector<std::pair<int, int>> dashRecoveryPositions_;
+        struct DashRecoveryPosition { int x; int y; int layer; };
+        std::vector<DashRecoveryPosition> dashRecoveryPositions_;
 
         // ============================================================
         // Save状態

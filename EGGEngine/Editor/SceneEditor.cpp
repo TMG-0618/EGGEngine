@@ -285,6 +285,29 @@ namespace EGGEngine {
                 };
             static const int edges[12][2] = { { 0,1 },{ 1,3 },{ 3,2 },{ 2,0 },{ 4,5 },{ 5,7 },{ 7,6 },{ 6,4 },{ 0,4 },{ 1,5 },{ 2,6 },{ 3,7 } };
             for (const auto& c : obj->colliders) {
+                const ImU32 color = c.isTrigger ? IM_COL32(255, 160, 40, 255) : IM_COL32(80, 255, 80, 255);
+                if (c.type == "Sphere") {
+                    constexpr int segments = 32;
+                    for (int plane = 0; plane < 3; ++plane) {
+                        ImVec2 previous{};
+                        bool previousValid = false;
+                        for (int step = 0; step <= segments; ++step) {
+                            const float angle = 6.28318530718f * step / segments;
+                            const float a = std::cos(angle) * c.radius;
+                            const float b = std::sin(angle) * c.radius;
+                            Vector3 point = c.center;
+                            if (plane == 0) { point.x += a; point.y += b; }
+                            else if (plane == 1) { point.x += a; point.z += b; }
+                            else { point.y += a; point.z += b; }
+                            ImVec2 screen{};
+                            const bool valid = toScreen(point, screen);
+                            if (valid && previousValid) dl->AddLine(previous, screen, color, 1.5f);
+                            previous = screen;
+                            previousValid = valid;
+                        }
+                    }
+                    continue;
+                }
                 if (c.type != "AABB") continue;
                 Vector3 h{ c.size.x * 0.5f, c.size.y * 0.5f, c.size.z * 0.5f };
                 ImVec2 sp[8];
@@ -296,7 +319,7 @@ namespace EGGEngine {
                     ok = toScreen(corner, sp[i]);
                 }
                 if (!ok) continue;
-                for (auto& e : edges) dl->AddLine(sp[e[0]], sp[e[1]], c.isTrigger ? IM_COL32(255, 160, 40, 255) : IM_COL32(80, 255, 80, 255), 1.5f);
+                for (auto& e : edges) dl->AddLine(sp[e[0]], sp[e[1]], color, 1.5f);
             }
         }
 

@@ -240,6 +240,21 @@ namespace EGGEngine
         return true;
     }
 
+    bool GameViewWindow::GetMouseWorldPositionOnYPlane(
+        float y,
+        Vector3& outWorldPosition) const
+    {
+        Vector3 rayOrigin;
+        Vector3 rayDirection;
+        if (!GetMouseWorldRay(rayOrigin, rayDirection) || std::abs(rayDirection.y) < 0.00001f) {
+            return false;
+        }
+        const float t = (y - rayOrigin.y) / rayDirection.y;
+        if (t < 0.0f) return false;
+        outWorldPosition = rayOrigin + rayDirection * t;
+        return true;
+    }
+
 
     bool GameViewWindow::GetVisibleWorldRect(
         Vector2& min,
