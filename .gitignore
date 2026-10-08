@@ -371,3 +371,8 @@ imgui.ini
 Dumps/
 
 !resources/**/*.obj
+# ---- C# スクリプト (EGGEngine が自動生成) ----
+Library/
+Assets/Scripts/GameScripts.csproj
+EGGEngine/Scripting/Managed/EGGEngine.ScriptCore.csproj
+.egg_tmp/

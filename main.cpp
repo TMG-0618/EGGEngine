@@ -12,7 +12,7 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
         1280,
         720);
 
-    SceneManager::GetInstance()->Initialize(SceneID::Action2DXY);
+    SceneManager::GetInstance()->InitializeWithProjectSettings(SceneID::Action2DXY);
 
     while (!EGGEngine::Update())
     {

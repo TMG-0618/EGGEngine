@@ -1,6 +1,6 @@
 #include "CG3Scene.h"
 #include<numbers>
-#include "EGGEngine/Component/PlayerController.h"
+#include "Assets/NativeComponents/PlayerController.h"
 #ifdef _DEBUG
 #include "EGGEngine/Editor/SceneEditor.h"
 #endif

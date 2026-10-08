@@ -7,8 +7,6 @@
 #include <dxgi1_6.h>
 #include <dxgidebug.h>
 #include <DXCAPI.H>
-#include "DirectXTex.h"
-#include "d3dx12.h"
 #include "Descriptor/DescriptorManager.h"
 #include "Descriptor/SRVManager.h"
 #include "Descriptor/RTVManager.h"
@@ -17,6 +15,13 @@
 #pragma comment(lib, "dxgi.lib")
 #pragma comment(lib, "dxguid.lib")
 #pragma comment(lib, "dxcompiler.lib")
+
+// DirectXTex の型は参照でしか使わないので前方宣言にする(DirectXTex.h / d3dx12.h はとても大きいため、
+// これをインクルードする全ファイルのコンパイルが遅くなる。必要な .cpp で直接インクルードする)
+namespace DirectX {
+	struct TexMetadata;
+	class ScratchImage;
+}
 
 class WindowApp;
 

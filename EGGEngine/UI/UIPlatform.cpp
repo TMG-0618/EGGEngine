@@ -8,6 +8,7 @@
 #include <unordered_map>
 
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
+#include "DirectXTex.h"
 #include "EGGEngine/TextureManager/TextureManager.h"
 #include "EGGEngine/Model/Model.h"
 #include "EGGEngine/WindowApp/WindowApp.h"

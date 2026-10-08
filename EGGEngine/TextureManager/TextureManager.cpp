@@ -1,4 +1,5 @@
 #include "TextureManager.h"
+#include "DirectXTex.h"
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include <cassert>
 

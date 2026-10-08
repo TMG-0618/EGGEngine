@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <functional>
 #include <map>
 #include <memory>
@@ -39,24 +40,13 @@ namespace EGGEngine {
         bool IsActiveInHierarchy() const { auto* d = Data(); return d && data_->IsActiveInHierarchy(*d); }
 
         // 自分と子孫(子・孫…)の有効フラグをまとめて切り替える
-        void SetActiveRecursive(bool active) {
-            if (!data_) return;
-            std::vector<uint32_t> ids{ id_ };
-            for (size_t i = 0; i < ids.size() && i < 4096; ++i) {
-                for (auto& o : data_->objects) {
-                    if (o.id == ids[i]) o.active = active;
-                    else if (o.parentId == ids[i]) ids.push_back(o.id);
-                }
-            }
-        }
+        void SetActiveRecursive(bool active);
 
         // 同じシーンから、タグが一致する最初のオブジェクトを探す(無ければ無効な持ち手)
-        GameObject FindWithTag(const std::string& tag) const {
-            if (data_ && !tag.empty()) {
-                for (const auto& o : data_->objects) if (o.tag == tag) return GameObject(data_, o.id);
-            }
-            return GameObject(data_, 0);
-        }
+        GameObject FindWithTag(const std::string& tag) const;
+
+        // 同じシーンから、名前が一致する最初のオブジェクトを探す(無ければ無効な持ち手)
+        GameObject FindWithName(const std::string& name) const;
 
         // ---- ローカル(親からの相対。親がいなければワールドと同じ) ----
         Vector3 GetPosition() const { auto* d = Data(); return d ? d->translate : Vector3{ 0.0f, 0.0f, 0.0f }; }
@@ -72,24 +62,12 @@ namespace EGGEngine {
         }
 
         // ---- ワールド(親を辿った結果) ----
-        Matrix4x4 GetWorldMatrix() const {
-            auto* d = Data();
-            return d ? ComputeWorldMatrix(*data_, *d) : Matrix4x4::MakeIdentity();
-        }
+        Matrix4x4 GetWorldMatrix() const;
         Vector3 GetWorldPosition() const {
             return Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, GetWorldMatrix());
         }
         // ワールド座標で位置を指定する(親がいれば、親からの相対位置に変換して保存する)
-        void SetWorldPosition(const Vector3& worldPos) {
-            auto* d = Data();
-            if (!d) return;
-            if (const SceneObjectData* parent = data_->Find(d->parentId)) {
-                const Matrix4x4 inv = Matrix4x4::Inverse(ComputeWorldMatrix(*data_, *parent));
-                d->translate = Matrix4x4::Transform(worldPos, inv);
-            } else {
-                d->translate = worldPos;
-            }
-        }
+        void SetWorldPosition(const Vector3& worldPos);
 
         // このオブジェクトに付いている「動作コンポーネント(ActionComponent)」の名前一覧。
         // 同じ型が複数ある場合は 2つ目以降に "#2", "#3" が付く。 例: "MoveAction", "MoveAction#2"
@@ -205,18 +183,17 @@ namespace EGGEngine {
             order_.push_back(type);
         }
 
-        std::unique_ptr<Component> Create(const std::string& type) const {
-            auto it = factories_.find(type);
-            if (it == factories_.end()) return nullptr;
-            return it->second();
-        }
+        // 型を使わずに生成関数で登録する(C# スクリプトのように、実行中に増減するもの用)。登録できたら true
+        bool RegisterFactory(const std::string& type, std::function<std::unique_ptr<Component>()> factory, bool isAction = false);
+
+        // 登録を外す(C# スクリプトの読み込み直し用)
+        void Unregister(const std::string& type);
+
+        std::unique_ptr<Component> Create(const std::string& type) const;
 
         bool IsRegistered(const std::string& type) const { return factories_.count(type) != 0; }
 
-        bool IsAction(const std::string& type) const {
-            auto it = isAction_.find(type);
-            return it != isAction_.end() && it->second;
-        }
+        bool IsAction(const std::string& type) const;
 
         const std::vector<std::string>& Types() const { return order_; }
 
@@ -226,17 +203,5 @@ namespace EGGEngine {
         std::vector<std::string> order_;
     };
 
-    inline std::vector<std::string> GameObject::GetActionLabels() const {
-        std::vector<std::string> labels;
-        const SceneObjectData* d = Data();
-        if (!d) return labels;
-        std::map<std::string, int> count;
-        for (const auto& c : d->components) {
-            if (!ComponentRegistry::Get().IsAction(c.type)) continue;
-            const int n = ++count[c.type];
-            labels.push_back(n == 1 ? c.type : c.type + "#" + std::to_string(n));
-        }
-        return labels;
-    }
 
 } // namespace EGGEngine

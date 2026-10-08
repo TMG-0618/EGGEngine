@@ -9,6 +9,7 @@
 #include "EGGEngine/UI/UIPlatform.h"
 #include "EGGEngine/SceneManager/SceneManager.h"
 #include "EGGEngine/Editor/SceneSwitcher.h"
+#include "EGGEngine/Scripting/ScriptEngine.h"
 
 #include <algorithm>
 #include <cctype>
@@ -1027,7 +1028,11 @@ namespace EGGEngine {
             if (ImGui::CollapsingHeader(cd.type.c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
                 auto comp = ComponentRegistry::Get().Create(cd.type);
                 if (!comp) {
-                    ImGui::TextDisabled("Unknown component type (未登録)");
+                    if (ScriptEngine::GetInstance()->HasScriptFile(cd.type)) {
+                        ImGui::TextDisabled("C# スクリプトがまだ読み込まれていません (コンパイル待ち / エラー)");
+                    } else {
+                        ImGui::TextDisabled("Unknown component type (未登録)");
+                    }
                 } else {
                     comp->typeName = cd.type;
                     comp->owner = GameObject(data, obj->id);   // KeyInput の target 候補(兄弟の動作一覧)に必要
@@ -1065,6 +1070,10 @@ namespace EGGEngine {
                     }
                     ImGui::SameLine();
                 }
+                if (ScriptEngine::GetInstance()->HasScriptFile(cd.type)) {
+                    if (ImGui::Button("Edit Script")) ScriptEngine::GetInstance()->OpenScript(cd.type);
+                    ImGui::SameLine();
+                }
                 if (ImGui::Button("Remove Component")) removeComp = i;
             }
             ImGui::PopID();
@@ -1074,9 +1083,16 @@ namespace EGGEngine {
             changed = true;
         }
 
+        ScriptEngine::GetInstance()->DrawInspectorStatus();
+        bool openNewScript = false;
         if (ImGui::BeginCombo("##AddComponent", "Add Component...")) {
+            // C# で新しいコンポーネントを書く(Assets/Scripts に .cs を作って VSCode で開く)
+            if (ImGui::Selectable("+ New C# Component...")) openNewScript = true;
+            ImGui::Separator();
             for (const auto& type : ComponentRegistry::Get().Types()) {
-                if (!ImGui::Selectable(type.c_str())) continue;
+                const bool isScript = ScriptEngine::GetInstance()->IsScriptType(type);
+                const std::string label = isScript ? type + "  (C#)" : type;
+                if (!ImGui::Selectable(label.c_str())) continue;
                 ComponentData cd;
                 cd.type = type;
                 if (auto comp = ComponentRegistry::Get().Create(type)) {
@@ -1092,6 +1108,15 @@ namespace EGGEngine {
                 changed = true;
             }
             ImGui::EndCombo();
+        }
+        if (openNewScript) ImGui::OpenPopup(ScriptEngine::kNewScriptPopupId);
+        std::string createdScript;
+        if (ScriptEngine::GetInstance()->DrawNewScriptPopup(createdScript)) {
+            // コンパイルが終わると、このコンポーネントが C# の型として使えるようになる
+            ComponentData cd;
+            cd.type = createdScript;
+            obj->components.push_back(std::move(cd));
+            changed = true;
         }
 
         if (changed) data->dirty = true;

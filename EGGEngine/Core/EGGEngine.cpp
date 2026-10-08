@@ -1,5 +1,6 @@
 #include "EGGEngine.h"
 #include "EGGEngine/UI/UIPlatform.h"
+#include "EGGEngine/Scripting/ScriptEngine.h"
 #include <Windows.h>
 #include <filesystem>
 #include <chrono>
@@ -83,6 +84,9 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 		ImGuiManager::GetInstance(),
 		Renderer::GetInstance()->GetSceneTexture()
 	);
+
+	// C# スクリプト(ビルド済みがあれば読み込み、エディタでは変更を監視して自動コンパイル)
+	EGGEngine::ScriptEngine::GetInstance()->Initialize();
 }
 
 bool EGGEngine::Update()
@@ -94,6 +98,7 @@ bool EGGEngine::Update()
 	Time::GetInstance()->Update();
 	Input::GetInstance()->Update();
 	AxisIndicator::GetInstance()->Update();
+	EGGEngine::ScriptEngine::GetInstance()->Update();
 
 #ifdef _DEBUG
 	Editor::GetInstance()->Update();
@@ -162,6 +167,7 @@ void EGGEngine::Run()
 }
 
 void EGGEngine::Finalize() {
+	EGGEngine::ScriptEngine::GetInstance()->Finalize();
 	AxisIndicator::GetInstance()->Finalize();
 #ifdef _DEBUG
 	Editor::GetInstance()->Finalize(); //ImGuiManagerより前に呼んでおく

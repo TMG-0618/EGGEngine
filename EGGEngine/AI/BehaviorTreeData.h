@@ -96,41 +96,13 @@ namespace EGGEngine::AI {
         }
 
         // 追加して保存する。空 / 重複なら false
-        bool Add(std::string name) {
-            const size_t b = name.find_first_not_of(" \t");
-            const size_t e = name.find_last_not_of(" \t");
-            if (b == std::string::npos) return false;
-            name = name.substr(b, e - b + 1);
-            if (Contains(name)) return false;
-            intents_.push_back(name);
-            Save();
-            return true;
-        }
+        bool Add(std::string name);
 
-        void Remove(const std::string& name) {
-            intents_.erase(std::remove(intents_.begin(), intents_.end(), name), intents_.end());
-            Save();
-        }
+        void Remove(const std::string& name);
 
-        void Load() {
-            intents_.clear();
-            std::ifstream f(kPath);
-            if (!f.is_open()) return;
-            nlohmann::json root = nlohmann::json::parse(f, nullptr, false);
-            if (root.is_discarded() || !root.contains("intents") || !root["intents"].is_array()) return;
-            for (const auto& j : root["intents"]) {
-                if (j.is_string() && !Contains(j.get<std::string>())) intents_.push_back(j.get<std::string>());
-            }
-        }
+        void Load();
 
-        void Save() const {
-            nlohmann::json root;
-            root["intents"] = intents_;
-            std::error_code ec;
-            std::filesystem::create_directories(std::filesystem::path(kPath).parent_path(), ec);
-            std::ofstream f(kPath);
-            if (f.is_open()) f << root.dump(4);
-        }
+        void Save() const;
 
     private:
         IntentRegistry() { Load(); }
@@ -165,191 +137,41 @@ namespace EGGEngine::AI {
         std::vector<BTLink> links;
 
         // Root だけがある空のツリーにする
-        void InitEmpty() {
-            nodes.clear();
-            links.clear();
-            nextId_ = 1;
-            AddNode(NodeType::Root, "Root", 0.0f, 0.0f);
-        }
+        void InitEmpty();
 
-        uint32_t AddNode(NodeType type, const std::string& nodeName, float x, float y) {
-            BTNode n;
-            n.id = nextId_++;
-            n.type = type;
-            n.name = nodeName;
-            n.x = x;
-            n.y = y;
-            nodes.push_back(std::move(n));
-            return nodes.back().id;
-        }
+        uint32_t AddNode(NodeType type, const std::string& nodeName, float x, float y);
 
         BTNode* FindNode(uint32_t id) { for (auto& n : nodes) if (n.id == id) return &n; return nullptr; }
         const BTNode* FindNode(uint32_t id) const { for (auto& n : nodes) if (n.id == id) return &n; return nullptr; }
         BTLink* FindLink(uint32_t id) { for (auto& l : links) if (l.id == id) return &l; return nullptr; }
         const BTLink* FindLink(uint32_t id) const { for (auto& l : links) if (l.id == id) return &l; return nullptr; }
 
-        uint32_t RootId() const {
-            for (const auto& n : nodes) if (n.type == NodeType::Root) return n.id;
-            return 0;
-        }
+        uint32_t RootId() const;
 
         // Root 以外を削除(つながっているリンクも消える。子は切り離されて残る)
-        void RemoveNode(uint32_t id) {
-            const BTNode* n = FindNode(id);
-            if (!n || n->type == NodeType::Root) return;
-            links.erase(std::remove_if(links.begin(), links.end(),
-                [id](const BTLink& l) { return l.from == id || l.to == id; }), links.end());
-            nodes.erase(std::remove_if(nodes.begin(), nodes.end(),
-                [id](const BTNode& x) { return x.id == id; }), nodes.end());
-        }
+        void RemoveNode(uint32_t id);
 
-        void RemoveLink(uint32_t id) {
-            links.erase(std::remove_if(links.begin(), links.end(),
-                [id](const BTLink& l) { return l.id == id; }), links.end());
-        }
+        void RemoveLink(uint32_t id);
 
         // nodeId の子リンク。子ノードの y(上→下)の順。Sequence の実行順はこの順
-        std::vector<const BTLink*> ChildLinks(uint32_t nodeId) const {
-            std::vector<const BTLink*> out;
-            for (const auto& l : links) if (l.from == nodeId) out.push_back(&l);
-            std::stable_sort(out.begin(), out.end(), [this](const BTLink* a, const BTLink* b) {
-                const BTNode* na = FindNode(a->to);
-                const BTNode* nb = FindNode(b->to);
-                const float ya = na ? na->y : 0.0f;
-                const float yb = nb ? nb->y : 0.0f;
-                if (ya != yb) return ya < yb;
-                return a->id < b->id;
-                });
-            return out;
-        }
+        std::vector<const BTLink*> ChildLinks(uint32_t nodeId) const;
 
-        const BTLink* ParentLink(uint32_t nodeId) const {
-            for (const auto& l : links) if (l.to == nodeId) return &l;
-            return nullptr;
-        }
+        const BTLink* ParentLink(uint32_t nodeId) const;
 
         // node が ancestor 自身、またはその子孫なら true
-        bool IsDescendant(uint32_t node, uint32_t ancestor) const {
-            uint32_t cur = node;
-            for (int guard = 0; guard < 1024; ++guard) {
-                if (cur == ancestor) return true;
-                const BTLink* p = ParentLink(cur);
-                if (!p) return false;
-                cur = p->from;
-            }
-            return false;
-        }
+        bool IsDescendant(uint32_t node, uint32_t ancestor) const;
 
         // from の出力 → to の入力 をつなぐ。ルールに反する場合は何もせず false
         //   ・出力ピンを持たないノード(Action など) / 入力ピンを持たないノード(Root) は不可
         //   ・循環になる接続は不可
         //   ・子は親を1つしか持てない(既存の親リンクは付け替える)
         //   ・Root の子は1つだけ(既存の子は外れる)
-        bool Connect(uint32_t from, uint32_t to) {
-            const BTNode* f = FindNode(from);
-            const BTNode* t = FindNode(to);
-            if (!f || !t || from == to) return false;
-            if (!HasOutput(f->type) || !HasInput(t->type)) return false;
-            if (IsDescendant(from, to)) return false;
-            for (const auto& l : links) if (l.from == from && l.to == to) return false;
-
-            links.erase(std::remove_if(links.begin(), links.end(),
-                [to](const BTLink& l) { return l.to == to; }), links.end());
-            if (f->type == NodeType::Root) {
-                links.erase(std::remove_if(links.begin(), links.end(),
-                    [from](const BTLink& l) { return l.from == from; }), links.end());
-            }
-
-            BTLink l;
-            l.id = nextId_++;
-            l.from = from;
-            l.to = to;
-            links.push_back(std::move(l));
-            return true;
-        }
+        bool Connect(uint32_t from, uint32_t to);
 
         // ---------------- JSON ----------------
-        bool SaveToFile(const std::string& path) const {
-            using json = nlohmann::json;
-            json root;
-            root["version"] = 1;
-            root["name"] = name;
-            root["nodes"] = json::array();
-            for (const auto& n : nodes) {
-                json j;
-                j["id"] = n.id;
-                j["type"] = ToString(n.type);
-                j["name"] = n.name;
-                j["x"] = n.x;
-                j["y"] = n.y;
-                if (!n.intent.empty())  j["intent"] = n.intent;
-                if (!n.subTree.empty()) j["subTree"] = n.subTree;
-                root["nodes"].push_back(std::move(j));
-            }
-            root["links"] = json::array();
-            for (const auto& l : links) {
-                json j;
-                j["id"] = l.id;
-                j["from"] = l.from;
-                j["to"] = l.to;
-                j["weight"] = l.weight;
-                j["intent"] = l.intent;
-                root["links"].push_back(std::move(j));
-            }
+        bool SaveToFile(const std::string& path) const;
 
-            std::filesystem::path p(path);
-            std::error_code ec;
-            if (p.has_parent_path()) std::filesystem::create_directories(p.parent_path(), ec);
-            std::ofstream f(p);
-            if (!f.is_open()) return false;
-            f << root.dump(4);
-            return true;
-        }
-
-        bool LoadFromFile(const std::string& path) {
-            std::ifstream f(path);
-            if (!f.is_open()) return false;
-            nlohmann::json root = nlohmann::json::parse(f, nullptr, false);
-            if (root.is_discarded() || !root.contains("nodes") || !root["nodes"].is_array()) return false;
-
-            nodes.clear();
-            links.clear();
-            nextId_ = 1;
-            name = root.value("name", std::string());
-
-            for (const auto& j : root["nodes"]) {
-                BTNode n;
-                NodeType t;
-                if (!NodeTypeFromString(j.value("type", std::string()), t)) continue;
-                n.id = j.value("id", 0u);
-                if (n.id == 0 || FindNode(n.id)) continue;
-                n.type = t;
-                n.name = j.value("name", std::string());
-                n.x = j.value("x", 0.0f);
-                n.y = j.value("y", 0.0f);
-                n.intent = j.value("intent", std::string());
-                n.subTree = j.value("subTree", std::string());
-                nextId_ = (std::max)(nextId_, n.id + 1);
-                nodes.push_back(std::move(n));
-            }
-
-            if (root.contains("links") && root["links"].is_array()) {
-                for (const auto& j : root["links"]) {
-                    BTLink l;
-                    l.id = j.value("id", 0u);
-                    l.from = j.value("from", 0u);
-                    l.to = j.value("to", 0u);
-                    if (l.id == 0 || FindLink(l.id) || !FindNode(l.from) || !FindNode(l.to)) continue;
-                    l.weight = j.value("weight", 1.0f);
-                    l.intent = j.value("intent", std::string());
-                    nextId_ = (std::max)(nextId_, l.id + 1);
-                    links.push_back(std::move(l));
-                }
-            }
-
-            if (RootId() == 0) AddNode(NodeType::Root, "Root", 0.0f, 0.0f);   // Root が無いファイルでも編集できるように
-            return true;
-        }
+        bool LoadFromFile(const std::string& path);
 
     private:
         uint32_t nextId_ = 1;

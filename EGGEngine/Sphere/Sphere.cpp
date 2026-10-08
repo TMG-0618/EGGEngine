@@ -1,4 +1,5 @@
 #include "Sphere.h"
+#include "d3dx12.h"   // UpdateSubresources など(DirectXCommon.h からは外したので直接インクルード)
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include "EGGEngine/TextureManager/TextureManager.h"
 #include "EGGEngine/Camera/Camera.h"

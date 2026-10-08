@@ -3,9 +3,9 @@
 using namespace EGGEngine;
 
 void Skydome::Initialize(Model* model) {
-
+#ifdef _DEBUG
 	assert(model);
-
+#endif
 	model_ = model;
 
 	worldTransform_.Initialize();

@@ -17,13 +17,6 @@
 #include "EGGEngine/Math/Vector/Vector4/Vector4.h"
 #include "EGGEngine/SceneData/SceneData.h"
 #include "EGGEngine/Input/Input.h"          // DIK_ 定数
-#ifdef _DEBUG
-#include <algorithm>
-#include <cctype>
-#include <filesystem>
-#include <map>
-#include "externals/imgui/imgui.h"
-#endif
 
 namespace EGGEngine {
 
@@ -103,17 +96,8 @@ namespace EGGEngine {
         void Bool(const char* n, bool& v) override {
             if (json_.contains(n) && json_.at(n).is_boolean()) v = json_.at(n).get<bool>();
         }
-        void Vec3(const char* n, Vector3& v, float) override {
-            if (json_.contains(n) && json_.at(n).is_array() && json_.at(n).size() == 3) {
-                const auto& a = json_.at(n);
-                v = Vector3{ a[0].get<float>(), a[1].get<float>(), a[2].get<float>() };
-            }
-        }
-        void Key(const char* n, uint8_t& k) override {
-            if (!json_.contains(n) || !json_.at(n).is_string()) return;
-            const std::string s = json_.at(n).get<std::string>();
-            for (const auto& e : KeyTable()) if (s == e.name) { k = e.code; return; }
-        }
+        void Vec3(const char* n, Vector3& v, float) override;
+        void Key(const char* n, uint8_t& k) override;
 
         void Choice(const char* n, std::string& v, const std::vector<std::string>&) override {
             if (json_.contains(n) && json_.at(n).is_string()) v = json_.at(n).get<std::string>();
@@ -131,12 +115,7 @@ namespace EGGEngine {
         void Json(const char* n, nlohmann::json& v) override {
             if (json_.contains(n)) v = json_.at(n);
         }
-        void Color(const char* n, Vector4& v) override {
-            if (!json_.contains(n) || !json_.at(n).is_array() || json_.at(n).size() != 4) return;
-            const auto& a = json_.at(n);
-            for (const auto& e : a) if (!e.is_number()) return;
-            v = Vector4{ a[0].get<float>(), a[1].get<float>(), a[2].get<float>(), a[3].get<float>() };
-        }
+        void Color(const char* n, Vector4& v) override;
 
     private:
         const nlohmann::json& json_;
@@ -146,127 +125,44 @@ namespace EGGEngine {
     // ---------------- Inspector 表示 ----------------
     class ImGuiPropertyVisitor : public PropertyVisitor {
     public:
-        void Float(const char* n, float& v, float speed) override { changed_ |= ImGui::DragFloat(n, &v, speed); }
-        void Bool(const char* n, bool& v) override { changed_ |= ImGui::Checkbox(n, &v); }
-        void Vec3(const char* n, Vector3& v, float speed) override { changed_ |= ImGui::DragFloat3(n, &v.x, speed); }
-        void Key(const char* n, uint8_t& k) override {
-            const char* current = "?";
-            for (const auto& e : KeyTable()) if (e.code == k) current = e.name;
-            if (ImGui::BeginCombo(n, current)) {
-                for (const auto& e : KeyTable()) {
-                    if (ImGui::Selectable(e.name, e.code == k)) { k = e.code; changed_ = true; }
-                }
-                ImGui::EndCombo();
-            }
-        }
-        void Choice(const char* n, std::string& v, const std::vector<std::string>& options) override {
-            if (ImGui::BeginCombo(n, v.empty() ? "(none)" : v.c_str())) {
-                if (ImGui::Selectable("(none)", v.empty())) { v.clear(); changed_ = true; }
-                for (const auto& o : options) {
-                    if (ImGui::Selectable(o.c_str(), o == v)) { v = o; changed_ = true; }
-                }
-                ImGui::EndCombo();
-            }
-        }
+        void Float(const char* n, float& v, float speed) override;
+        void Bool(const char* n, bool& v) override;
+        void Vec3(const char* n, Vector3& v, float speed) override;
+        void Key(const char* n, uint8_t& k) override;
+        void Choice(const char* n, std::string& v, const std::vector<std::string>& options) override;
         // scene   : ObjectRef の候補(シーン内のオブジェクト一覧)を出すために使う
         // selfId  : 編集中のコンポーネントの持ち主。自分自身は候補から外す
         explicit ImGuiPropertyVisitor(const SceneData* scene = nullptr, uint32_t selfId = 0)
             : scene_(scene), selfId_(selfId) {
         }
 
-        void Int(const char* n, int& v) override { changed_ |= ImGui::DragInt(n, &v, 0.1f); }
+        void Int(const char* n, int& v) override;
 
-        void ObjectRef(const char* n, uint32_t& id) override {
-            const SceneObjectData* cur = scene_ ? scene_->Find(id) : nullptr;
-            char preview[160];
-            if (cur)          std::snprintf(preview, sizeof(preview), "%s", cur->name.c_str());
-            else if (id == 0) std::snprintf(preview, sizeof(preview), "(none)");
-            else              std::snprintf(preview, sizeof(preview), "(missing #%u)", id);
+        void ObjectRef(const char* n, uint32_t& id) override;
 
-            if (ImGui::BeginCombo(n, preview)) {
-                if (ImGui::Selectable("(none)", id == 0)) { id = 0; changed_ = true; }
-                if (scene_) {
-                    for (const auto& o : scene_->objects) {
-                        if (o.id == selfId_) continue;
-                        char label[160];
-                        std::snprintf(label, sizeof(label), "%s##ref%u", o.name.c_str(), o.id);
-                        if (ImGui::Selectable(label, o.id == id)) { id = o.id; changed_ = true; }
-                    }
-                }
-                ImGui::EndCombo();
-            }
-        }
+        void String(const char* n, std::string& v) override;
+        void Json(const char*, nlohmann::json&) override;   // 専用ウィンドウ(Animation 等)で編集する
 
-        void String(const char* n, std::string& v) override {
-            char buf[128];
-            std::snprintf(buf, sizeof(buf), "%s", v.c_str());
-            if (ImGui::InputText(n, buf, sizeof(buf))) { v = buf; changed_ = true; }
-        }
-        void Json(const char*, nlohmann::json&) override {}   // 専用ウィンドウ(Animation 等)で編集する
+        void Color(const char* n, Vector4& v) override;
 
-        void Color(const char* n, Vector4& v) override { changed_ |= ImGui::ColorEdit4(n, &v.x); }
-
-        void Text(const char* n, std::string& v) override {
-            char buf[1024];
-            std::snprintf(buf, sizeof(buf), "%s", v.c_str());
-            const ImVec2 size(0.0f, ImGui::GetTextLineHeight() * 4.0f);
-            if (ImGui::InputTextMultiline(n, buf, sizeof(buf), size)) { v = buf; changed_ = true; }
-        }
+        void Text(const char* n, std::string& v) override;
 
         // Project ウィンドウからドラッグするときの種類名(画像)
         static constexpr const char* kTexturePayload = "ASSET_TEXTURE";
 
-        void Asset(const char* n, std::string& path, const char* extensions) override {
-            const std::string preview = path.empty() ? std::string("(none)") : std::filesystem::path(path).filename().string();
-            if (ImGui::BeginCombo(n, preview.c_str())) {
-                // 一覧は、コンボを開いた瞬間に作り直す(ファイルの追加・削除を反映するため)
-                std::vector<std::string>& files = AssetList(extensions);
-                if (ImGui::IsWindowAppearing()) files = ScanAssets(extensions);
-                if (ImGui::Selectable("(none)", path.empty())) { path.clear(); changed_ = true; }
-                for (const auto& file : files) {
-                    if (ImGui::Selectable(file.c_str(), file == path)) { path = file; changed_ = true; }
-                }
-                ImGui::EndCombo();
-            }
-            if (ImGui::BeginDragDropTarget()) {
-                if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(kTexturePayload)) {
-                    const std::string dropped(static_cast<const char*>(payload->Data));
-                    if (MatchesExtension(dropped, extensions)) { path = dropped; changed_ = true; }
-                }
-                ImGui::EndDragDropTarget();
-            }
-        }
+        void Asset(const char* n, std::string& path, const char* extensions) override;
 
         // path の拡張子が、";" 区切りの extensions のどれかと一致するか(大文字小文字は区別しない)
-        static bool MatchesExtension(const std::string& path, const char* extensions) {
-            std::string ext = std::filesystem::path(path).extension().string();
-            std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-            if (ext.empty()) return false;
-            const std::string list = std::string(";") + (extensions ? extensions : "") + ";";
-            return list.find(";" + ext + ";") != std::string::npos;
-        }
+        static bool MatchesExtension(const std::string& path, const char* extensions);
 
         bool Changed() const { return changed_; }
 
     private:
         // extensions ごとのファイル一覧(Inspector を描くたびに探し直さないよう覚えておく)
-        static std::vector<std::string>& AssetList(const char* extensions) {
-            static std::map<std::string, std::vector<std::string>> lists;
-            return lists[extensions ? extensions : ""];
-        }
+        static std::vector<std::string>& AssetList(const char* extensions);
 
         // resources 以下から、該当する拡張子のファイルを全部探す
-        static std::vector<std::string> ScanAssets(const char* extensions) {
-            std::vector<std::string> files;
-            std::error_code ec;
-            for (std::filesystem::recursive_directory_iterator it("resources", ec), end; !ec && it != end; it.increment(ec)) {
-                if (!it->is_regular_file(ec)) continue;
-                const std::string file = it->path().generic_string();
-                if (MatchesExtension(file, extensions)) files.push_back(file);
-            }
-            std::sort(files.begin(), files.end());
-            return files;
-        }
+        static std::vector<std::string> ScanAssets(const char* extensions);
 
         const SceneData* scene_ = nullptr;
         uint32_t selfId_ = 0;

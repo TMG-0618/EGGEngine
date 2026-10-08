@@ -1,4 +1,5 @@
 #include "Renderer.h"
+#include <cassert>
 
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 

@@ -26,6 +26,7 @@
         "4": {
             "Animation": false,
             "Behavior Tree": true,
+            "Console": false,
             "Game View": true,
             "Hierarchy": true,
             "Inspector": true,
@@ -36,6 +37,7 @@
         "5": {
             "Animation": true,
             "Behavior Tree": true,
+            "Console": false,
             "Game View": true,
             "Hierarchy": true,
             "Inspector": true,

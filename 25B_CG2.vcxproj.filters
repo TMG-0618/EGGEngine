@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="imgui">
@@ -175,6 +175,21 @@
     <Filter Include="EGGEngine\UI">
       <UniqueIdentifier>{7c1e5b2a-9d44-4f0e-8a63-2b5f0c9e41d7}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\Scripting">
+      <UniqueIdentifier>{368ab371-3dbb-4d15-89de-ddbd1949980b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Scripting\Managed">
+      <UniqueIdentifier>{240f887c-4043-453f-b13a-32a63f7f4a23}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets">
+      <UniqueIdentifier>{517911ef-8d9b-4149-9e8a-b76cf1ace9a5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Assets\NativeComponents">
+      <UniqueIdentifier>{600c1954-7029-43c1-af80-593bf6bc3445}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\AI">
+      <UniqueIdentifier>{3d07aa99-a584-4a36-bb77-c54ae853e03c}</UniqueIdentifier>
+    </Filter>
     <Filter Include="EGGEngine\Component">
       <UniqueIdentifier>{0036be9f-2a21-4a73-a408-05e4aa0d2626}</UniqueIdentifier>
     </Filter>
@@ -263,6 +278,54 @@
     </ClCompile>
     <ClCompile Include="EGGEngine\Core\EGGEngine.cpp">
       <Filter>EGGEngine\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Scripting\ScriptHost.cpp">
+      <Filter>EGGEngine\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Scripting\ScriptEngine.cpp">
+      <Filter>EGGEngine\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Scripting\ScriptComponent.cpp">
+      <Filter>EGGEngine\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="Assets\NativeComponents\GameComponents.cpp">
+      <Filter>Assets\NativeComponents</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\SceneData\SceneObjectManager.cpp">
+      <Filter>EGGEngine\SceneData</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\SceneData\SceneData.cpp">
+      <Filter>EGGEngine\SceneData</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Component\BuiltinComponents.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Component\UIComponents.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Component\CameraComponents.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Component\RigidbodyComponent.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Component\PropertyVisitor.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Component\Component.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\AI\BehaviorTreeData.cpp">
+      <Filter>EGGEngine\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\AI\BehaviorTreeRunner.cpp">
+      <Filter>EGGEngine\AI</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Animation\AnimationClip.cpp">
+      <Filter>EGGEngine\Animation</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\SceneSwitcher.cpp">
+      <Filter>EGGEngine\Editor</Filter>
     </ClCompile>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="CG3Scene.cpp">
@@ -686,8 +749,8 @@
     <ClInclude Include="EGGEngine\Component\Component.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
-    <ClInclude Include="EGGEngine\Component\PlayerController.h">
-      <Filter>EGGEngine\Component</Filter>
+    <ClInclude Include="Assets\NativeComponents\PlayerController.h">
+      <Filter>Assets\NativeComponents</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\PropertyVisitor.h">
       <Filter>EGGEngine\Component</Filter>
@@ -716,6 +779,30 @@
     <ClInclude Include="EGGEngine\Editor\ProjectSettingsWindow.h">
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\Scripting\ScriptInterop.h">
+      <Filter>EGGEngine\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Scripting\ScriptHost.h">
+      <Filter>EGGEngine\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Scripting\ScriptProject.h">
+      <Filter>EGGEngine\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Scripting\ScriptEngine.h">
+      <Filter>EGGEngine\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Scripting\ScriptComponent.h">
+      <Filter>EGGEngine\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\ScriptConsoleWindow.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\AI\BehaviorTreeData.h">
+      <Filter>EGGEngine\AI</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\AI\BehaviorTreeRunner.h">
+      <Filter>EGGEngine\AI</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Editor\BehaviorTreeEditorWindow.h">
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
@@ -731,11 +818,11 @@
     <ClInclude Include="EGGEngine\Component\BuiltinComponents.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
-    <ClInclude Include="EGGEngine\Component\Action2DPlayerController.h">
-      <Filter>EGGEngine\Component</Filter>
+    <ClInclude Include="Assets\NativeComponents\Action2DPlayerController.h">
+      <Filter>Assets\NativeComponents</Filter>
     </ClInclude>
-    <ClInclude Include="EGGEngine\Component\Boss2DCombatComponents.h">
-      <Filter>EGGEngine\Component</Filter>
+    <ClInclude Include="Assets\NativeComponents\Boss2DCombatComponents.h">
+      <Filter>Assets\NativeComponents</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\CameraComponents.h">
       <Filter>EGGEngine\Component</Filter>
@@ -753,6 +840,27 @@
     </Text>
   </ItemGroup>
   <ItemGroup>
+    <None Include="EGGEngine\Scripting\Managed\Bridge.cs">
+      <Filter>EGGEngine\Scripting\Managed</Filter>
+    </None>
+    <None Include="EGGEngine\Scripting\Managed\Component.cs">
+      <Filter>EGGEngine\Scripting\Managed</Filter>
+    </None>
+    <None Include="EGGEngine\Scripting\Managed\EngineServices.cs">
+      <Filter>EGGEngine\Scripting\Managed</Filter>
+    </None>
+    <None Include="EGGEngine\Scripting\Managed\GameObject.cs">
+      <Filter>EGGEngine\Scripting\Managed</Filter>
+    </None>
+    <None Include="EGGEngine\Scripting\Managed\Interop.cs">
+      <Filter>EGGEngine\Scripting\Managed</Filter>
+    </None>
+    <None Include="EGGEngine\Scripting\Managed\MathTypes.cs">
+      <Filter>EGGEngine\Scripting\Managed</Filter>
+    </None>
+    <None Include="EGGEngine\Scripting\Managed\Native.cs">
+      <Filter>EGGEngine\Scripting\Managed</Filter>
+    </None>
     <None Include="EGGEngine\Shader\Object3d.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>

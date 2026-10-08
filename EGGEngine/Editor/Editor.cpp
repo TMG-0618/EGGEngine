@@ -15,6 +15,8 @@
 #include "SceneSwitcher.h"
 #include "ProjectSettingsWindow.h"
 #include"BehaviorTreeEditorWindow.h"
+#include "ScriptConsoleWindow.h"
+#include "EGGEngine/Scripting/ScriptEngine.h"
 
 namespace fs = std::filesystem;
 using json = nlohmann::json;
@@ -46,6 +48,7 @@ namespace EGGEngine
         windows_.push_back(std::make_unique<ProjectWindow>());
         windows_.push_back(std::make_unique<AnimationWindow>());
         windows_.push_back(std::make_unique<BehaviorTreeEditorWindow>());
+        windows_.push_back(std::make_unique<ScriptConsoleWindow>());
 
         WindowApp::GetInstance()->SetDropFilesCallback(
             [](const std::vector<std::filesystem::path>& f) { SceneEditor::GetInstance()->ImportFiles(f); });
@@ -112,6 +115,7 @@ namespace EGGEngine
             }
 
             ProjectSettingsWindow::GetInstance()->DrawMenu();
+            ScriptEngine::GetInstance()->DrawMenu();
 
             ImGui::EndMainMenuBar();
         }

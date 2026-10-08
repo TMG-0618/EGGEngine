@@ -3,7 +3,10 @@
 #include <string>
 #include <wrl.h>
 #include <d3d12.h>
-#include "DirectXTex.h"
+
+namespace DirectX {
+	class ScratchImage;   // DirectXTex.h(大きい)は TextureManager.cpp でインクルードする
+}
 
 namespace EGGEngine {
 

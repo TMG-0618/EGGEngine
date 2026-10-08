@@ -232,6 +232,22 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Scripting\ScriptHost.cpp" />
+    <ClCompile Include="EGGEngine\Scripting\ScriptEngine.cpp" />
+    <ClCompile Include="EGGEngine\Scripting\ScriptComponent.cpp" />
+    <ClCompile Include="Assets\NativeComponents\GameComponents.cpp" />
+    <ClCompile Include="EGGEngine\SceneData\SceneObjectManager.cpp" />
+    <ClCompile Include="EGGEngine\SceneData\SceneData.cpp" />
+    <ClCompile Include="EGGEngine\Component\BuiltinComponents.cpp" />
+    <ClCompile Include="EGGEngine\Component\UIComponents.cpp" />
+    <ClCompile Include="EGGEngine\Component\CameraComponents.cpp" />
+    <ClCompile Include="EGGEngine\Component\RigidbodyComponent.cpp" />
+    <ClCompile Include="EGGEngine\Component\PropertyVisitor.cpp" />
+    <ClCompile Include="EGGEngine\Component\Component.cpp" />
+    <ClCompile Include="EGGEngine\AI\BehaviorTreeData.cpp" />
+    <ClCompile Include="EGGEngine\AI\BehaviorTreeRunner.cpp" />
+    <ClCompile Include="EGGEngine\Animation\AnimationClip.cpp" />
+    <ClCompile Include="EGGEngine\Editor\SceneSwitcher.cpp" />
     <ClCompile Include="main.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
       <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
@@ -300,15 +316,23 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Collision\Collision.h" />
     <ClInclude Include="EGGEngine\Component\AIComponents.h" />
     <ClInclude Include="EGGEngine\Component\BuiltinComponents.h" />
-    <ClInclude Include="EGGEngine\Component\Action2DPlayerController.h" />
-    <ClInclude Include="EGGEngine\Component\Boss2DCombatComponents.h" />
+    <ClInclude Include="Assets\NativeComponents\Action2DPlayerController.h" />
+    <ClInclude Include="Assets\NativeComponents\Boss2DCombatComponents.h" />
     <ClInclude Include="EGGEngine\Component\CameraComponents.h" />
     <ClInclude Include="EGGEngine\Component\Component.h" />
-    <ClInclude Include="EGGEngine\Component\PlayerController.h" />
+    <ClInclude Include="Assets\NativeComponents\PlayerController.h" />
     <ClInclude Include="EGGEngine\Component\PropertyVisitor.h" />
     <ClInclude Include="EGGEngine\Core\Random.h" />
     <ClInclude Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.h" />
     <ClInclude Include="EGGEngine\Editor\BehaviorTreeEditorWindow.h" />
+    <ClInclude Include="EGGEngine\AI\BehaviorTreeData.h" />
+    <ClInclude Include="EGGEngine\AI\BehaviorTreeRunner.h" />
+    <ClInclude Include="EGGEngine\Scripting\ScriptInterop.h" />
+    <ClInclude Include="EGGEngine\Scripting\ScriptHost.h" />
+    <ClInclude Include="EGGEngine\Scripting\ScriptProject.h" />
+    <ClInclude Include="EGGEngine\Scripting\ScriptEngine.h" />
+    <ClInclude Include="EGGEngine\Scripting\ScriptComponent.h" />
+    <ClInclude Include="EGGEngine\Editor\ScriptConsoleWindow.h" />
     <ClInclude Include="EGGEngine\Component\RigidbodyComponent.h" />
     <ClInclude Include="EGGEngine\Component\UIComponents.h" />
     <ClInclude Include="EGGEngine\UI\UIPlatform.h" />
@@ -408,6 +432,13 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   </ItemGroup>
   <ItemGroup>
     <None Include="EGGEngine\Shader\Object3d.hlsli" />
+    <None Include="EGGEngine\Scripting\Managed\Bridge.cs" />
+    <None Include="EGGEngine\Scripting\Managed\Component.cs" />
+    <None Include="EGGEngine\Scripting\Managed\EngineServices.cs" />
+    <None Include="EGGEngine\Scripting\Managed\GameObject.cs" />
+    <None Include="EGGEngine\Scripting\Managed\Interop.cs" />
+    <None Include="EGGEngine\Scripting\Managed\MathTypes.cs" />
+    <None Include="EGGEngine\Scripting\Managed\Native.cs" />
     <None Include="EGGEngine\Shader\Particle.hlsli" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

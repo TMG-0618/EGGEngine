@@ -1,4 +1,6 @@
 #include "DirectXCommon.h"
+#include "DirectXTex.h"
+#include "d3dx12.h"
 #include "EGGEngine/WindowApp/WindowApp.h"
 #include <cassert>
 #include <format>

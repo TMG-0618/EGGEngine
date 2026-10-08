@@ -53,12 +53,7 @@ namespace EGGEngine {
     public:
         void Start() override { tint_ = { 1.0f, 1.0f, 1.0f, 1.0f }; }
 
-        void Reflect(PropertyVisitor& v) override {
-            v.Asset("texture", texture_, UIPlatform::kImageExtensions);
-            v.Float("width", width_, 1.0f);
-            v.Float("height", height_, 1.0f);
-            v.Color("color", color_);
-        }
+        void Reflect(PropertyVisitor& v) override;
 
         const std::string& GetTexture() const { return texture_; }
         void SetTexture(const std::string& path) { texture_ = path; }
@@ -97,14 +92,7 @@ namespace EGGEngine {
     // ============================================================
     class UITextComponent final : public Component {
     public:
-        void Reflect(PropertyVisitor& v) override {
-            v.Text("text", text_);
-            v.String("font", font_);
-            v.Float("fontSize", fontSize_, 0.5f);
-            v.Bool("bold", bold_);
-            v.Choice("align", align_, Alignments());
-            v.Color("color", color_);
-        }
+        void Reflect(PropertyVisitor& v) override;
 
         const std::string& GetContent() const { return text_; }
         void SetContent(const std::string& text) { text_ = text; }
@@ -118,10 +106,7 @@ namespace EGGEngine {
         void SetColor(const Vector4& color) { color_ = color; }
 
     private:
-        static const std::vector<std::string>& Alignments() {
-            static const std::vector<std::string> a = { "Left", "Center", "Right" };
-            return a;
-        }
+        static const std::vector<std::string>& Alignments();
 
         std::string text_ = "New Text";
         std::string font_ = "Yu Gothic UI";
@@ -158,44 +143,11 @@ namespace EGGEngine {
     // ============================================================
     class UIButtonComponent final : public Component {
     public:
-        void Start() override {
-            baseScale_ = owner.GetScale();
-            highlighted_ = false;
-            blend_ = 0.0f;
-            image_ = nullptr;
-            for (Component* c : siblings) {
-                if (auto* image = dynamic_cast<UIImageComponent*>(c)) { image_ = image; break; }
-            }
-        }
+        void Start() override;
 
-        void Update(float dt) override {
-            // 選ばれている度合い(0〜1)を目標へなめらかに近づけ、それを大きさと色に反映する
-            const float target = highlighted_ ? 1.0f : 0.0f;
-            const float step = 1.0f - std::exp(-(std::max)(0.0f, scaleSpeed_) * (std::max)(0.0f, dt));
-            blend_ += (target - blend_) * step;
-            if (std::fabs(target - blend_) < 0.001f) blend_ = target;
+        void Update(float dt) override;
 
-            const float scale = 1.0f + (highlightScale_ - 1.0f) * blend_;
-            owner.SetScale(Vector3{ baseScale_.x * scale, baseScale_.y * scale, baseScale_.z });
-            if (image_) {
-                image_->SetTint(Vector4{
-                    1.0f + (highlightColor_.x - 1.0f) * blend_, 1.0f + (highlightColor_.y - 1.0f) * blend_,
-                    1.0f + (highlightColor_.z - 1.0f) * blend_, 1.0f + (highlightColor_.w - 1.0f) * blend_ });
-            }
-        }
-
-        void Reflect(PropertyVisitor& v) override {
-            v.Bool("useMouse", useMouse_);
-            v.Bool("useKeys", useKeys_);
-            v.Bool("selectedOnStart", selectedOnStart_);
-            v.Float("highlightScale", highlightScale_, 0.01f);
-            v.Float("scaleSpeed", scaleSpeed_, 0.1f);
-            v.Color("highlightColor", highlightColor_);
-            v.Choice("onClick", action_, Actions());
-            v.Choice("scene", sceneName_, UIPlatform::GetSceneNames());
-            v.ObjectRef("target", targetObjectId_);
-            v.String("clickEvent", clickEvent_);
-        }
+        void Reflect(PropertyVisitor& v) override;
 
         bool UsesMouse() const { return useMouse_; }
         bool UsesKeys() const { return useKeys_; }
@@ -205,34 +157,12 @@ namespace EGGEngine {
         void SetHighlighted(bool highlighted) { highlighted_ = highlighted; }
 
         // 押されたときの処理(SceneObjectManager から呼ばれる。コードから直接呼んでもよい)
-        void Click() {
-            Raise(clickEvent_);
-            GameObject target = owner.WithId(targetObjectId_);
-            if (action_ == "ChangeScene") {
-                if (!sceneName_.empty()) UIPlatform::RequestSceneChange(sceneName_);
-            } else if (action_ == "Show") {
-                Show(target);
-            } else if (action_ == "Hide") {
-                target.SetActive(false);
-            } else if (action_ == "Toggle") {
-                if (target.IsActive()) target.SetActive(false);
-                else Show(target);
-            } else if (action_ == "Quit") {
-                UIPlatform::RequestQuit();
-            }
-        }
+        void Click();
 
     private:
-        static const std::vector<std::string>& Actions() {
-            static const std::vector<std::string> a = { "ChangeScene", "Show", "Hide", "Toggle", "Quit" };
-            return a;
-        }
+        static const std::vector<std::string>& Actions();
 
-        void Show(GameObject target) {
-            if (!target.IsValid()) return;
-            target.SetActive(true);
-            if (events) events->FocusUI(target.GetId(), owner.GetId());
-        }
+        void Show(GameObject target);
 
         bool useMouse_ = true;
         bool useKeys_ = true;
