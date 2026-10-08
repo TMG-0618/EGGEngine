@@ -1,4 +1,5 @@
 #include "EGGEngine.h"
+#include "EGGEngine/UI/UIPlatform.h"
 #include <Windows.h>
 #include <filesystem>
 #include <chrono>
@@ -132,6 +133,9 @@ void EGGEngine::Run()
 	Renderer::GetInstance()->BeginFrame();
 
 	SceneManager::GetInstance()->Draw();
+
+	// シーンが描き終わった後に、UI(SceneObjectManager が予約したスプライト)を一番手前へ描く
+	UIPlatform::FlushDrawQueue();
 
 	Renderer::GetInstance()->EndFrame();
 

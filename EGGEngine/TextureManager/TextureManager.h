@@ -51,6 +51,19 @@ namespace EGGEngine {
 		/// <summary>ハンドルで指定したテクスチャを解放する。</summary>
 		static bool Unload(uint32_t handle);
 
+		/// <summary>
+		/// メモリ上の画像からテクスチャを作ってハンドルを返す(UI の文字など、実行時に作る画像用)。
+		/// name は識別用の名前。ファイルパスと被らないものにすること(Load の再利用判定に使われるため)。
+		/// Load と同じく、描画コマンドを積む前(Update 中)に呼ぶこと。
+		/// </summary>
+		static uint32_t CreateFromImage(const DirectX::ScratchImage& image, const std::string& name);
+
+		/// <summary>
+		/// テクスチャを解放し、SRV スロットも返却する。CreateFromImage で作ったテクスチャ用。
+		/// (そのテクスチャを使った描画が GPU 上で終わってから呼ぶこと)
+		/// </summary>
+		static bool Release(uint32_t handle);
+
 		// -----------------------------------------------
 		// インスタンスメソッド
 		// -----------------------------------------------

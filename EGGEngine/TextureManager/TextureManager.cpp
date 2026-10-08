@@ -16,6 +16,45 @@ namespace EGGEngine {
 	}
 
 	// ============================================================
+	// CreateFromImage ― メモリ上の画像から作る(LoadInternal のファイル読み込みが無い版)
+	// ============================================================
+	uint32_t TextureManager::CreateFromImage(const DirectX::ScratchImage& image, const std::string& name) {
+		TextureManager* self = GetInstance();
+
+		uint32_t slot = UINT(kNumDescriptors);
+		for (uint32_t i = 0; i < kNumDescriptors; ++i) {
+			if (!self->textures_[i].inUse) { slot = i; break; }
+		}
+		assert(slot < kNumDescriptors && "TextureManager: スロットが満杯です");
+
+		auto* dx = DirectXCommon::GetInstance();
+		const DirectX::TexMetadata& meta = image.GetMetadata();
+		Microsoft::WRL::ComPtr<ID3D12Resource> resource = dx->CreateTextureResource(meta);
+		auto intermediate = dx->UploadTextureData(resource, image);
+		D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = dx->CreateTextureSRV(resource, meta);
+		dx->ExecuteCommandsImmediately();
+
+		Texture& tex = self->textures_[slot];
+		tex.resource = resource;
+		tex.gpuHandle = gpuHandle;
+		tex.filePath = name;
+		tex.inUse = true;
+		return slot;
+	}
+
+	// ============================================================
+	// Release ― テクスチャと SRV スロットの両方を返す
+	// ============================================================
+	bool TextureManager::Release(uint32_t handle) {
+		TextureManager* self = GetInstance();
+		if (handle >= kNumDescriptors) return false;
+		if (!self->textures_[handle].inUse) return false;
+		DirectXCommon::GetInstance()->FreeTextureSRV(self->textures_[handle].gpuHandle);
+		self->textures_[handle] = Texture{};
+		return true;
+	}
+
+	// ============================================================
 	// ResetAll
 	// ============================================================
 	void TextureManager::ResetAll() {

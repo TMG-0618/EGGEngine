@@ -4,10 +4,12 @@
 #include <cstdio>
 #include <cstdlib>
 #include "EGGEngine/Component/Component.h"
+#include "EGGEngine/Component/RigidbodyComponent.h"
 #include "EGGEngine/Input/Input.h"
 #include "EGGEngine/Animation/AnimationClip.h"
 #include "EGGEngine/Component/CameraComponents.h"
 #include "EGGEngine/Component/AIComponents.h"
+#include "EGGEngine/Component/UIComponents.h"
 #include "EGGEngine/Component/Action2DPlayerController.h"
 #include "EGGEngine/Component/Boss2DCombatComponents.h"
 
@@ -373,10 +375,12 @@ namespace EGGEngine {
         r.Register<TransformAnimation>("TransformAnimation");
         r.Register<TriggerEvent>("TriggerEvent");
         r.Register<Respawnable>("Respawnable");
+        r.Register<RigidbodyComponent>("Rigidbody");
         r.Register<CameraComponent>("CameraComponent");
         r.Register<FollowCamera>("FollowCamera");
         r.Register<SwitchCamera>("SwitchCamera");
         r.Register<BehaviorTreeAgent>("BehaviorTreeAgent");
+        RegisterUIComponents();
         r.Register<Action2DPlayerController>("Action2DPlayerController");
         r.Register<Boss2DCombatController>("Boss2DCombatController");
         r.Register<BossProjectile>("BossProjectile");

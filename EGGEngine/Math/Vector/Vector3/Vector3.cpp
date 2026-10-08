@@ -58,6 +58,11 @@ float Vector3::Length(const Vector3& v) {
 	return result;
 }
 
+float Vector3::Distance(const Vector3& v1, const Vector3& v2) {
+	Vector3 diff = Subtract(v1, v2);
+	return Length(diff);
+}
+
 Vector3 Vector3::Normalize(const Vector3& v) {
 
 	Vector3 result;

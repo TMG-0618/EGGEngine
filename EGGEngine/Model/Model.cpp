@@ -52,6 +52,14 @@ namespace EGGEngine {
 		return model;
 	}
 
+	ID3D12PipelineState* Model::GetBlendPipelineState(BlendMode mode) {
+		if (!blendPipelinesInitialized_) {
+			InitializeBlendPipelines();
+			blendPipelinesInitialized_ = true;
+		}
+		return blendPipelineStates_[static_cast<size_t>(mode)].Get();
+	}
+
 	void Model::StaticFinalize() {
 		dummyTextureResource_.Reset();
 		dummyTextureSrvHandleGPU_ = {};
@@ -177,16 +185,23 @@ namespace EGGEngine {
 		baseDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
 
 		for (size_t i = 0; i < static_cast<size_t>(BlendMode::kCount); ++i) {
+
 			D3D12_GRAPHICS_PIPELINE_STATE_DESC desc = baseDesc;
+
 			auto& rt = desc.BlendState.RenderTarget[0];
 			rt.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
 
 			switch (static_cast<BlendMode>(i)) {
+
 			case BlendMode::kNone:
+
 				rt.BlendEnable = FALSE;
 				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
 				break;
+
+
 			case BlendMode::kNormal:
+
 				rt.BlendEnable = TRUE;
 				rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
 				rt.DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
@@ -196,7 +211,10 @@ namespace EGGEngine {
 				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
 				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 				break;
+
+
 			case BlendMode::kAdd:
+
 				rt.BlendEnable = TRUE;
 				rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
 				rt.DestBlend = D3D12_BLEND_ONE;
@@ -206,27 +224,36 @@ namespace EGGEngine {
 				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
 				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 				break;
+
+
 			case BlendMode::kSubtract:
+
 				rt.BlendEnable = TRUE;
 				rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
 				rt.DestBlend = D3D12_BLEND_ONE;
-				rt.BlendOp = D3D12_BLEND_OP_REV_SUBTRACT; // Dest*1 - Src*SrcA
+				rt.BlendOp = D3D12_BLEND_OP_REV_SUBTRACT;
 				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
 				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
 				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
 				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 				break;
+
+
 			case BlendMode::kMultiply:
+
 				rt.BlendEnable = TRUE;
 				rt.SrcBlend = D3D12_BLEND_ZERO;
-				rt.DestBlend = D3D12_BLEND_SRC_COLOR; // Dest * Src
+				rt.DestBlend = D3D12_BLEND_SRC_COLOR;
 				rt.BlendOp = D3D12_BLEND_OP_ADD;
 				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
 				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
 				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
 				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 				break;
+
+
 			case BlendMode::kScreen:
+
 				rt.BlendEnable = TRUE;
 				rt.SrcBlend = D3D12_BLEND_INV_DEST_COLOR;
 				rt.DestBlend = D3D12_BLEND_ONE;
@@ -236,11 +263,16 @@ namespace EGGEngine {
 				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
 				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
 				break;
+
 			default:
 				break;
 			}
 
-			HRESULT hr = device->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&blendPipelineStates_[i]));
+			HRESULT hr = device->CreateGraphicsPipelineState(
+				&desc,
+				IID_PPV_ARGS(&blendPipelineStates_[i])
+			);
+
 			assert(SUCCEEDED(hr));
 		}
 	}

@@ -15,6 +15,11 @@ namespace EGGEngine {
         Vector3 min;
         Vector3 max;
         Vector4 color;
+        bool oriented = false;
+        Vector3 center{ 0.0f, 0.0f, 0.0f };
+        Vector3 axisX{ 1.0f, 0.0f, 0.0f };
+        Vector3 axisY{ 0.0f, 1.0f, 0.0f };
+        Vector3 axisZ{ 0.0f, 0.0f, 1.0f };
     };
 
     class HitboxDebugRenderer

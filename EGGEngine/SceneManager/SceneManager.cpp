@@ -1,4 +1,12 @@
 #include "SceneManager.h"
+#include <algorithm>
+#include <cctype>
+#include <chrono>
+#include <cstdio>
+#include <filesystem>
+#include "DataScene.h"
+#include "EGGEngine/Core/ProjectSettings.h"
+#include "EGGEngine/SceneData/SceneData.h"
 #include"EGGEngine/Editor/Editor.h"
 #include"EGGEngine/TileMap/TileMap.h"
 #ifdef _DEBUG
@@ -14,6 +22,8 @@
 // --------------------------------------------
 
 using namespace EGGEngine;
+
+namespace EGGEngine { bool IsEditorVisible(); }   // EGGEngine.cpp (F12 でエディタを隠しているか)
 
 namespace {
 
@@ -37,77 +47,246 @@ namespace {
 
 } // namespace
 
-    SceneManager* SceneManager::GetInstance() {
-        static SceneManager instance;
-        return &instance;
-    }
+SceneManager* SceneManager::GetInstance() {
+    static SceneManager instance;
+    return &instance;
+}
 
-    void SceneManager::Initialize(SceneID initialScene) {
+void SceneManager::InitializeWithProjectSettings(SceneID fallbackScene) {
+    const ProjectSettings& settings = ProjectSettings::Get();
+    bool useStartScene = !settings.startScene.empty();
 #ifdef _DEBUG
-        // エディタ(メニューバー)にシーン一覧と切り替え要求の呼び出し先を渡す
-        std::vector<SceneSwitcher::SceneInfo> list;
-        for (const auto& entry : kSceneTable) {
-            list.push_back({ entry.id, entry.name });
-        }
-        SceneSwitcher::GetInstance()->SetScenes(
-            std::move(list),
-            [](SceneID id) { SceneManager::GetInstance()->RequestChange(id); });
+    useStartScene = useStartScene && settings.useStartSceneInEditor;
+#endif
+    SceneID id = fallbackScene;
+    std::string dataScenePath;
+    if (useStartScene && !ResolveScene(settings.startScene, settings.startScenePath, id, dataScenePath)) {
+        std::printf("[SceneManager] start scene not found: %s\n", settings.startScene.c_str());
+        id = fallbackScene;
+        dataScenePath.clear();
+    }
+    Initialize(id, dataScenePath);
+}
+
+void SceneManager::Initialize(SceneID initialScene, const std::string& dataScenePath) {
+#ifdef _DEBUG
+    // エディタ(メニューバー)にシーン一覧と切り替え要求の呼び出し先を渡す
+    std::vector<SceneSwitcher::SceneInfo> list;
+    for (const auto& entry : kSceneTable) {
+        list.push_back({ entry.id, entry.name });
+    }
+    SceneSwitcher::GetInstance()->SetScenes(
+        std::move(list),
+        [](SceneID id, const std::string& dataScenePath) { SceneManager::GetInstance()->RequestChange(id, dataScenePath); });
 #endif
 
-        currentScene_ = CreateScene(initialScene);
+    currentDataPath_ = (initialScene == SceneID::Data) ? dataScenePath : std::string();
+    currentScene_ = CreateScene(initialScene);
+    currentScene_->Initialize();
+
+#ifdef _DEBUG
+    SceneSwitcher::GetInstance()->SetCurrent(initialScene, currentDataPath_);
+    Editor::GetInstance()->OnSceneChanged(initialScene);
+#endif
+}
+
+void SceneManager::Update(float time) {
+    // ── ゲーム中(UI のボタンなど)から予約された切り替え ─────────
+    // シーンの Update の外であるここで処理する(Play の停止などを安全に行うため)
+    if (gameRequest_ != SceneID::None) {
+        const SceneID requested = gameRequest_;
+        const std::string requestedPath = gameRequestPath_;
+        gameRequest_ = SceneID::None;
+        gameRequestPath_.clear();
+#ifdef _DEBUG
+        // エディタ表示中は Scene メニューと同じ道を通す(Play 停止 → 未保存の変更があれば確認ダイアログ)
+        // どちらの場合も、Play 中だったなら切り替え先でも Play を続ける
+        if (EGGEngine::IsEditorVisible()) {
+            SceneSwitcher::GetInstance()->RequestFromGame(requested, requestedPath);
+        } else {
+            SceneSwitcher::GetInstance()->KeepPlayingAfterSwitch();
+            RequestChange(requested, requestedPath);
+        }
+#else
+        RequestChange(requested, requestedPath);
+#endif
+    }
+
+    // ── フレーム先頭で切り替えチェック ──────────────────────
+    if (nextScene_ != SceneID::None) {
+        currentScene_->Finalize();
+        currentScene_.reset();                  // 旧シーンを先に破棄(Player などが TileMap を参照しているため)
+        TileMap::GetInstance()->Finalize();     // シーン固有の状態(登録・配置・モデル)を全部捨てる
+        // データシーンは、どのファイルを開くかを先に決めておく(DataScene::Initialize が読む)
+        currentDataPath_ = (nextScene_ == SceneID::Data) ? nextDataPath_ : std::string();
+        currentScene_ = CreateScene(nextScene_);
         currentScene_->Initialize();
-
 #ifdef _DEBUG
-        SceneSwitcher::GetInstance()->SetCurrent(initialScene);
-        Editor::GetInstance()->OnSceneChanged(initialScene);
+        SceneSwitcher::GetInstance()->SetCurrent(nextScene_, currentDataPath_);
+        Editor::GetInstance()->OnSceneChanged(nextScene_);
 #endif
+        nextScene_ = SceneID::None;
+        nextDataPath_.clear();
     }
+    // ────────────────────────────────────────────────────────
 
+    currentScene_->Update(time);
+}
 
-    void SceneManager::Update(float time) {
-        // ── フレーム先頭で切り替えチェック ──────────────────────
-        if (nextScene_ != SceneID::None) {
-            currentScene_->Finalize();
-            currentScene_.reset();                  // 旧シーンを先に破棄(Player などが TileMap を参照しているため)
-            TileMap::GetInstance()->Finalize();     // シーン固有の状態(登録・配置・モデル)を全部捨てる
-            currentScene_ = CreateScene(nextScene_);
-            currentScene_->Initialize();
-#ifdef _DEBUG
-            SceneSwitcher::GetInstance()->SetCurrent(nextScene_);
-            Editor::GetInstance()->OnSceneChanged(nextScene_);
-#endif
-            nextScene_ = SceneID::None;
-        }
-        // ────────────────────────────────────────────────────────
+void SceneManager::Draw() {
+    currentScene_->Draw();
+}
 
-        currentScene_->Update(time);
+void SceneManager::DrawImGui() {
+    currentScene_->DrawImGui();
+}
+
+void SceneManager::Finalize() {
+    if (currentScene_) {
+        currentScene_->Finalize();
+        currentScene_.reset();
     }
+}
 
+void SceneManager::RequestChange(SceneID id) {
+    nextScene_ = id; // 即時切り替えはせずフラグを立てるだけ
+    nextDataPath_.clear();
+}
 
-    void SceneManager::Draw() {
-        currentScene_->Draw();
+void SceneManager::RequestChange(SceneID id, const std::string& dataScenePath) {
+    nextScene_ = id;
+    nextDataPath_ = (id == SceneID::Data) ? dataScenePath : std::string();
+}
+
+std::vector<std::string> SceneManager::GetCodeSceneNames() {
+    std::vector<std::string> names;
+    for (const auto& entry : kSceneTable) names.push_back(entry.name);
+    return names;
+}
+
+std::vector<std::string> SceneManager::GetSceneNames() {
+    std::vector<std::string> names = GetCodeSceneNames();
+    for (const auto& scene : GetDataScenes()) names.push_back(scene.name);
+    return names;
+}
+
+bool SceneManager::ResolveScene(const std::string& name, const std::string& pathHint, SceneID& outId, std::string& outPath) {
+    // pathHint があるのはデータシーンとして選ばれたもの。そのファイルが今もあれば、それを使う
+    std::error_code ec;
+    if (!pathHint.empty() && IsDataSceneFile(pathHint) && std::filesystem::is_regular_file(pathHint, ec)) {
+        outId = SceneID::Data;
+        outPath = pathHint;
+        return true;
     }
-
-    void SceneManager::DrawImGui() {
-        currentScene_->DrawImGui();
-    }
-
-    void SceneManager::Finalize() {
-        if (currentScene_) {
-            currentScene_->Finalize();
-            currentScene_.reset();
-        }
-    }
-
-    void SceneManager::RequestChange(SceneID id) {
-        nextScene_ = id; // 即時切り替えはせずフラグを立てるだけ
-    }
-
-    // ── シーンのファクトリ ────────────────────────────────────
-    // 新しいシーンを追加したら case を1行足すだけ
-    std::unique_ptr<IScene> SceneManager::CreateScene(SceneID id) {
+    if (name.empty()) return false;
+    // コードで作ったシーン(シーン表)を先に探し、無ければデータシーンから名前で探す
+    if (pathHint.empty()) {
         for (const auto& entry : kSceneTable) {
-            if (entry.id == id) return entry.create();
+            if (name == entry.name) {
+                outId = entry.id;
+                outPath.clear();
+                return true;
+            }
         }
-        return nullptr;
     }
+    for (const auto& scene : GetDataScenes(true)) {
+        if (name == scene.name) {
+            outId = SceneID::Data;
+            outPath = scene.path;
+            return true;
+        }
+    }
+    return false;
+}
+
+void SceneManager::RequestChangeByName(const std::string& name) {
+    SceneID id = SceneID::None;
+    std::string path;
+    if (ResolveScene(name, std::string(), id, path)) {
+        gameRequest_ = id;
+        gameRequestPath_ = path;
+        return;
+    }
+    std::printf("[SceneManager] scene not found: %s\n", name.c_str());
+}
+
+// ── データシーン ─────────────────────────────────────────
+bool SceneManager::IsDataSceneFile(const std::string& path) {
+    std::string lower = path;
+    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    const std::string extension = kDataSceneExtension;
+    return lower.size() > extension.size() &&
+        lower.compare(lower.size() - extension.size(), extension.size(), extension) == 0;
+}
+
+std::string SceneManager::DataSceneName(const std::string& path) {
+    std::string name = std::filesystem::path(path).filename().string();
+    if (IsDataSceneFile(name)) name.erase(name.size() - std::string(kDataSceneExtension).size());
+    return name;
+}
+
+std::vector<SceneManager::DataSceneInfo> SceneManager::GetDataScenes(bool rescan) {
+    // Inspector が毎フレーム呼ぶので、フォルダを探すのは数秒に1回だけにする
+    static std::vector<DataSceneInfo> cache;
+    static std::chrono::steady_clock::time_point lastScan;
+    static bool scanned = false;
+
+    const auto now = std::chrono::steady_clock::now();
+    if (!scanned || rescan || now - lastScan > std::chrono::seconds(2)) {
+        scanned = true;
+        lastScan = now;
+        cache.clear();
+        std::error_code ec;
+        for (std::filesystem::recursive_directory_iterator it("resources", ec), end; !ec && it != end; it.increment(ec)) {
+            if (!it->is_regular_file(ec)) continue;
+            const std::string path = it->path().generic_string();
+            if (IsDataSceneFile(path)) cache.push_back({ DataSceneName(path), path });
+        }
+        std::sort(cache.begin(), cache.end(), [](const DataSceneInfo& a, const DataSceneInfo& b) { return a.name < b.name; });
+    }
+    return cache;
+}
+
+std::string SceneManager::CreateDataScene(const std::string& directory, const std::string& name) {
+    // ファイル名に使えない文字を取り除く
+    std::string base;
+    for (const char c : name) {
+        if (std::string("\\/:*?\"<>|").find(c) == std::string::npos) base += c;
+    }
+    while (!base.empty() && (base.back() == ' ' || base.back() == '.')) base.pop_back();
+    if (base.empty()) base = "NewScene";
+
+    std::error_code ec;
+    const std::filesystem::path folder = directory.empty() ? std::filesystem::path("resources/scenes") : std::filesystem::path(directory);
+    std::filesystem::create_directories(folder, ec);
+
+    // 同じ名前があれば 001, 002 … を付ける
+    std::filesystem::path file = folder / (base + kDataSceneExtension);
+    for (int number = 1; number < 1000 && std::filesystem::exists(file, ec); ++number) {
+        char suffix[16];
+        std::snprintf(suffix, sizeof(suffix), "%03d", number);
+        file = folder / (base + suffix + kDataSceneExtension);
+    }
+    if (std::filesystem::exists(file, ec)) return std::string();
+
+    // 最初から置いておく物: ゲーム用のカメラ1つ(無いとゲーム中の視点が決まらないため)
+    SceneData data;
+    const uint32_t cameraId = data.AddNamed("Camera", "", Vector3{ 0.0f, 2.0f, -10.0f });
+    if (SceneObjectData* camera = data.Find(cameraId)) {
+        camera->components.push_back({ "CameraComponent", nlohmann::json{ { "cameraIndex", 0 }, { "isStarting", true } } });
+    }
+    const std::string path = file.generic_string();
+    if (!data.SaveToFile(path)) return std::string();
+    GetDataScenes(true);    // 一覧をすぐ更新する
+    return path;
+}
+
+// ── シーンのファクトリ ────────────────────────────────────
+// 上の kSceneTable から探して生成する
+std::unique_ptr<IScene> SceneManager::CreateScene(SceneID id) {
+    if (id == SceneID::Data) return std::make_unique<DataScene>();
+    for (const auto& entry : kSceneTable) {
+        if (entry.id == id) return entry.create();
+    }
+    return nullptr;
+}

@@ -13,7 +13,8 @@
 #include"SceneEditor.h"
 #include"EGGEngine/WindowApp/WindowApp.h"
 #include "SceneSwitcher.h"
-#include "BehaviorTreeEditorWindow.h"
+#include "ProjectSettingsWindow.h"
+#include"BehaviorTreeEditorWindow.h"
 
 namespace fs = std::filesystem;
 using json = nlohmann::json;
@@ -42,7 +43,7 @@ namespace EGGEngine
 
         windows_.push_back(std::make_unique<HierarchyWindow>());
         windows_.push_back(std::make_unique<InspectorWindow>());
-        windows_.push_back(std::make_unique<AssetBrowserWindow>());
+        windows_.push_back(std::make_unique<ProjectWindow>());
         windows_.push_back(std::make_unique<AnimationWindow>());
         windows_.push_back(std::make_unique<BehaviorTreeEditorWindow>());
 
@@ -109,10 +110,14 @@ namespace EGGEngine
                 }
                 ImGui::EndMenu();
             }
+
+            ProjectSettingsWindow::GetInstance()->DrawMenu();
+
             ImGui::EndMainMenuBar();
         }
 
         SceneSwitcher::GetInstance()->DrawPopup();
+        ProjectSettingsWindow::GetInstance()->Draw();
 #endif
     }
 
@@ -145,8 +150,12 @@ namespace EGGEngine
             }
 
             // このシーンで一度も記録が無いウィンドウは、初期状態(閉じておく。Game Viewは開いたままでも良い)
-            if (std::string(window->GetName()) != "Game View")
-                window->SetOpen(false);
+            // データシーン(Project の「+」で作るシーン)はエディタで組み立てるのが前提なので、
+            // 配置に使うウィンドウは最初から開いておく
+            const std::string name = window->GetName();
+            if (name == "Game View") continue;
+            const bool usedForEditing = (name == "Hierarchy" || name == "Inspector" || name == "Project");
+            window->SetOpen(scene == SceneID::Data && usedForEditing);
         }
     }
 
@@ -270,7 +279,9 @@ namespace EGGEngine
             std::unordered_map<std::string, bool> windowMap;
             for (auto& [windowName, isOpen] : sceneJson.items())
             {
-                windowMap[windowName] = isOpen.get<bool>();
+                // 「Asset Browser」は「Project」に名前を変えた。前の名前で保存された開閉状態を引き継ぐ
+                const std::string key = (windowName == "Asset Browser") ? std::string("Project") : windowName;
+                windowMap[key] = isOpen.get<bool>();
             }
 
             sceneWindowStates_[sceneId] = windowMap;

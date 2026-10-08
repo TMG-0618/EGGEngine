@@ -143,6 +143,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Core\Random.cpp" />
     <ClCompile Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.cpp" />
     <ClCompile Include="EGGEngine\Editor\BehaviorTreeEditorWindow.cpp" />
+    <ClCompile Include="EGGEngine\UI\UIPlatform.cpp" />
+    <ClCompile Include="EGGEngine\SceneManager\DataScene.cpp" />
     <ClCompile Include="EGGEngine\Editor\SceneEditor.cpp" />
     <ClCompile Include="EGGEngine\Editor\TileMapEditorWindow.cpp" />
     <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.cpp" />
@@ -307,6 +309,12 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Core\Random.h" />
     <ClInclude Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.h" />
     <ClInclude Include="EGGEngine\Editor\BehaviorTreeEditorWindow.h" />
+    <ClInclude Include="EGGEngine\Component\RigidbodyComponent.h" />
+    <ClInclude Include="EGGEngine\Component\UIComponents.h" />
+    <ClInclude Include="EGGEngine\UI\UIPlatform.h" />
+    <ClInclude Include="EGGEngine\SceneManager\DataScene.h" />
+    <ClInclude Include="EGGEngine\Core\ProjectSettings.h" />
+    <ClInclude Include="EGGEngine\Editor\ProjectSettingsWindow.h" />
     <ClInclude Include="EGGEngine\Editor\SceneEditor.h" />
     <ClInclude Include="EGGEngine\Editor\SceneSwitcher.h" />
     <ClInclude Include="EGGEngine\Editor\TileMapEditorWindow.h" />

@@ -93,6 +93,12 @@ public:
 		const Microsoft::WRL::ComPtr<ID3D12Resource>& textureResource,
 		const DirectX::TexMetadata& metadata);
 
+	/// <summary>
+	/// CreateTextureSRV() で確保した SRV スロットを返却する(次の CreateTextureSRV で再利用される)。
+	/// 作り直しが多いテクスチャ(UI の文字など)でヒープを使い切らないために使う。
+	/// </summary>
+	void FreeTextureSRV(D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle);
+
 	/// <summary>HLSLシェーダをコンパイルする</summary>
 	Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(
 		const std::wstring& filePath, const wchar_t* profile);

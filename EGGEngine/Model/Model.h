@@ -73,6 +73,12 @@ namespace EGGEngine {
 		/// </summary>
 		static void StaticFinalize();
 
+		/// <summary>
+		/// ブレンドモード別の PSO を返す(まだ無ければここで作る)。
+		/// Object3D 用の RootSignature を使う他の描画(UI のスプライトなど)が、αブレンドで描くために使う。
+		/// </summary>
+		static ID3D12PipelineState* GetBlendPipelineState(BlendMode mode);
+
 		// -----------------------------------------------
 		// 静的メソッド (描画前後の共通設定)
 		// -----------------------------------------------

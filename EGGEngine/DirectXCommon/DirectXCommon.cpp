@@ -365,6 +365,20 @@ D3D12_GPU_DESCRIPTOR_HANDLE DirectXCommon::CreateTextureSRV(
 	return allocation.gpuHandle;
 }
 
+void DirectXCommon::FreeTextureSRV(D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle)
+{
+	ID3D12DescriptorHeap* heap = descriptorManager_.GetSRVHeap();
+	const UINT descriptorSize = descriptorManager_.GetSRVDescriptorSize();
+	if (!heap || descriptorSize == 0) return;
+
+	// GPU ハンドルのアドレスから、ヒープ内の番号を逆算する
+	const UINT64 start = heap->GetGPUDescriptorHandleForHeapStart().ptr;
+	if (gpuHandle.ptr < start) return;
+	const UINT64 index = (gpuHandle.ptr - start) / descriptorSize;
+	if (index == 0 || index >= descriptorManager_.GetSRVCount()) return;
+	srvManager_.Free(static_cast<uint32_t>(index));
+}
+
 Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShader(
 	const std::wstring& filePath, const wchar_t* profile)
 {

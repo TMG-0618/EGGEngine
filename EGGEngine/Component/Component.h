@@ -35,6 +35,28 @@ namespace EGGEngine {
         // 有効フラグ。false の間は描画されず、(RunsWhenInactive でない)コンポーネントは動かず、トリガー判定も受けない
         bool IsActive() const { auto* d = Data(); return d && d->active; }
         void SetActive(bool active) { if (auto* d = Data()) d->active = active; }
+        // 自分と、親・その親… が全部有効か(Play 中に実際に動く / 見えるのはこれが true のとき)
+        bool IsActiveInHierarchy() const { auto* d = Data(); return d && data_->IsActiveInHierarchy(*d); }
+
+        // 自分と子孫(子・孫…)の有効フラグをまとめて切り替える
+        void SetActiveRecursive(bool active) {
+            if (!data_) return;
+            std::vector<uint32_t> ids{ id_ };
+            for (size_t i = 0; i < ids.size() && i < 4096; ++i) {
+                for (auto& o : data_->objects) {
+                    if (o.id == ids[i]) o.active = active;
+                    else if (o.parentId == ids[i]) ids.push_back(o.id);
+                }
+            }
+        }
+
+        // 同じシーンから、タグが一致する最初のオブジェクトを探す(無ければ無効な持ち手)
+        GameObject FindWithTag(const std::string& tag) const {
+            if (data_ && !tag.empty()) {
+                for (const auto& o : data_->objects) if (o.tag == tag) return GameObject(data_, o.id);
+            }
+            return GameObject(data_, 0);
+        }
 
         // ---- ローカル(親からの相対。親がいなければワールドと同じ) ----
         Vector3 GetPosition() const { auto* d = Data(); return d ? d->translate : Vector3{ 0.0f, 0.0f, 0.0f }; }
@@ -85,6 +107,8 @@ namespace EGGEngine {
     // IEventSink : シーンの機能への窓口(SceneObjectManager が実装する)
     //   コンポーネントは Play 中、これを通してイベント送信・カメラ切り替えを行う
     // ============================================================
+    class Component;
+
     class IEventSink {
     public:
         virtual ~IEventSink() = default;
@@ -92,6 +116,21 @@ namespace EGGEngine {
         virtual void RaiseEvent(const std::string& name, GameObject sender) = 0;
         // ゲーム中に使うカメラを、カメラ番号(CameraComponent::cameraIndex)で切り替える
         virtual void SetActiveCamera(int cameraIndex) = 0;
+
+        // ---- Play 中のオブジェクト生成 / 削除(プレハブ的な使い方) ----
+        // sourceId のオブジェクト(と子孫)を、コライダー・コンポーネントごと複製して worldPosition に出す。
+        // 複製は有効(active)になり、コンポーネントの Start はこの中で呼ばれる。失敗時は無効な持ち手を返す。
+        virtual GameObject Instantiate(uint32_t /*sourceId*/, const Vector3& /*worldPosition*/) { return GameObject(); }
+        // オブジェクト(と子孫)を消す。すぐ無効になり、実際の削除はフレームの区切りで行われる。
+        virtual void Destroy(uint32_t /*objectId*/) {}
+        // そのオブジェクトに付いている実行中コンポーネントの一覧(無ければ nullptr)
+        virtual const std::vector<Component*>* GetComponents(uint32_t /*objectId*/) { return nullptr; }
+
+        // ---- UI ----
+        // rootId 以下(自分と子孫)のボタンだけを操作対象にする(オプション画面などを開いたとき用)。
+        // rootId が無効(非表示)になると自動で解除され、選択は returnButtonId のボタンへ戻る。
+        // rootId 以下にボタンが1つも無ければ何もしない。
+        virtual void FocusUI(uint32_t /*rootId*/, uint32_t /*returnButtonId*/) {}
     };
 
     // ============================================================
@@ -118,6 +157,21 @@ namespace EGGEngine {
 
         void Raise(const std::string& name) { if (events && !name.empty()) events->RaiseEvent(name, owner); }
         IEventSink* events = nullptr;           // Play 中に SceneObjectManager が設定する
+
+        // ---- Play 中のオブジェクト生成 / 削除 / 他オブジェクトのコンポーネント取得 ----
+        GameObject Instantiate(uint32_t sourceId, const Vector3& worldPosition) {
+            return events ? events->Instantiate(sourceId, worldPosition) : GameObject();
+        }
+        void Destroy(GameObject target) { if (events) events->Destroy(target.GetId()); }
+        template <class T>
+        T* FindComponent(GameObject target) const {
+            const std::vector<Component*>* list = events ? events->GetComponents(target.GetId()) : nullptr;
+            if (!list) return nullptr;
+            for (Component* c : *list) {
+                if (auto* typed = dynamic_cast<T*>(c)) return typed;
+            }
+            return nullptr;
+        }
 
         GameObject owner;                       // このコンポーネントが付いているオブジェクト
         std::string typeName;                   // 登録名("MoveAction" など)
@@ -156,6 +210,8 @@ namespace EGGEngine {
             if (it == factories_.end()) return nullptr;
             return it->second();
         }
+
+        bool IsRegistered(const std::string& type) const { return factories_.count(type) != 0; }
 
         bool IsAction(const std::string& type) const {
             auto it = isAction_.find(type);

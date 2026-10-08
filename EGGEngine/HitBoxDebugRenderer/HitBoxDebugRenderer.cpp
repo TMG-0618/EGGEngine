@@ -140,7 +140,10 @@ namespace EGGEngine {
                 for (int i = 0; i < 2; i++)
                 {
                     VertexData v{};
-                    Vector3& p = corners[e[i]];
+                    Vector3 p = corners[e[i]];
+                    if (box.oriented) {
+                        p = box.center + box.axisX * p.x + box.axisY * p.y + box.axisZ * p.z;
+                    }
                     v.position = { p.x, p.y, p.z, 1.0f };
                     v.texcoord = { 0.0f, 0.0f };
                     v.normal = { 0.0f, 0.0f, -1.0f };

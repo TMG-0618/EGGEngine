@@ -4,13 +4,16 @@
 //   エディタはこれを書き換え、SceneObjectManager がこれを見て実体を同期する。
 // ============================================================
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <string>
 #include <vector>
 #include <externals/nlohmann/json.hpp>
 #include "EGGEngine/Math/Vector/Vector3/Vector3.h"
+#include "EGGEngine/Math/Vector/Vector4/Vector4.h"
 
 namespace EGGEngine {
 
@@ -26,6 +29,14 @@ namespace EGGEngine {
     struct ComponentData {
         std::string type;                                        // "PlayerController"
         nlohmann::json params = nlohmann::json::object();
+    };
+
+    // Scene-wide directional lighting used by SceneObjectManager for all placed models.
+    struct SceneLightingData {
+        Vector3 direction{ 0.0f, -1.0f, 0.0f };
+        Vector4 color{ 1.0f, 1.0f, 1.0f, 1.0f };
+        float intensity = 1.0f;
+        int mode = 1; // 0: Lambert, 1: Half-Lambert, 2: unlit
     };
 
     struct SceneObjectData {
@@ -45,17 +56,90 @@ namespace EGGEngine {
     class SceneData {
     public:
         std::vector<SceneObjectData> objects;
+        SceneLightingData lighting;
         bool dirty = false;                     // 未保存の変更あり
 
+        // 名前はモデルのファイル名から付ける。同じ名前が既にあれば末尾に 001, 002 … が付く
         uint32_t Add(const std::string& modelPath, const Vector3& position) {
+            return AddNamed(std::filesystem::path(modelPath).stem().string(), modelPath, position);
+        }
+
+        // 名前を指定して追加する(同じ名前が既にあれば末尾に 001, 002 … が付く)。modelPath は空でもよい
+        uint32_t AddNamed(const std::string& name, const std::string& modelPath, const Vector3& position, uint32_t parentId = 0) {
             SceneObjectData o;
             o.id = nextId_++;
             o.modelPath = modelPath;
-            o.name = std::filesystem::path(modelPath).stem().string();
+            o.name = MakeUniqueName(name);
             o.translate = position;
+            o.parentId = Find(parentId) ? parentId : 0;
             objects.push_back(std::move(o));
             dirty = true;
             return objects.back().id;
+        }
+
+        // シーン内でまだ使われていない名前を返す。
+        //   "Cube" が無ければ "Cube"。あれば "Cube001", "Cube002" … の空いている最初の番号。
+        //   "Cube001" のように既に番号付きの名前を渡した場合は、番号を外した "Cube" から数え直す。
+        std::string MakeUniqueName(const std::string& desired) const {
+            auto used = [this](const std::string& name) {
+                for (const auto& o : objects) if (o.name == name) return true;
+                return false;
+            };
+            if (desired.empty() || !used(desired)) return desired;
+
+            std::string stem = desired;
+            size_t digits = 0;
+            while (digits < stem.size() && std::isdigit(static_cast<unsigned char>(stem[stem.size() - 1 - digits]))) ++digits;
+            if (digits >= 3 && digits < stem.size()) stem.erase(stem.size() - digits);
+
+            for (int number = 1; number < 100000; ++number) {
+                char suffix[16];
+                std::snprintf(suffix, sizeof(suffix), "%03d", number);
+                const std::string candidate = stem + suffix;
+                if (!used(candidate)) return candidate;
+            }
+            return desired;
+        }
+
+        // 同じ親を持つ兄弟の中で、順番を1つ前(direction < 0)/ 後ろ(direction > 0)へ動かす。
+        // ヒエラルキーの並び順 = UI の重なり順(後ろにあるほど手前に描かれる)なので、その入れ替えに使う。
+        // 端にいて動かせないときは false
+        bool MoveAmongSiblings(uint32_t id, int direction) {
+            size_t index = objects.size();
+            for (size_t i = 0; i < objects.size(); ++i) {
+                if (objects[i].id == id) { index = i; break; }
+            }
+            if (index >= objects.size() || direction == 0) return false;
+            const uint32_t parentId = objects[index].parentId;
+            if (direction < 0) {
+                for (size_t i = index; i-- > 0;) {
+                    if (objects[i].parentId != parentId) continue;
+                    std::swap(objects[i], objects[index]);
+                    dirty = true;
+                    return true;
+                }
+            } else {
+                for (size_t i = index + 1; i < objects.size(); ++i) {
+                    if (objects[i].parentId != parentId) continue;
+                    std::swap(objects[i], objects[index]);
+                    dirty = true;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // 自分と、親・その親… が全部有効なら true。
+        // Play 中の描画・コンポーネント実行・当たり判定は、これが true のオブジェクトだけが対象
+        // (親を無効にすれば、子もまとめて消える)
+        bool IsActiveInHierarchy(const SceneObjectData& object) const {
+            const SceneObjectData* current = &object;
+            for (int guard = 0; guard < 64 && current; ++guard) {
+                if (!current->active) return false;
+                if (current->parentId == 0) return true;
+                current = Find(current->parentId);
+            }
+            return true;
         }
 
         // 子孫も一緒に削除する(親だけ消えて子が宙に浮かないように)
@@ -84,15 +168,47 @@ namespace EGGEngine {
             return false;
         }
 
+        // 複製する(子・孫も一緒に)。複製の名前は、末尾に 001, 002 … を付けて重複を避ける
         uint32_t Duplicate(uint32_t id) {
-            const SceneObjectData* src = Find(id);
-            if (!src) return 0;
-            SceneObjectData copy = *src;        // push_back 前にコピー(参照無効化対策)
-            copy.id = nextId_++;
-            copy.name += "_copy";
-            objects.push_back(std::move(copy));
+            const std::vector<uint32_t> created = CloneTree(id);
+            if (created.empty()) return 0;
+            if (SceneObjectData* root = Find(created.front())) {
+                const std::string original = root->name;
+                root->name.clear();                     // 自分自身を「使用中」に数えないため
+                root->name = MakeUniqueName(original);
+            }
             dirty = true;
-            return objects.back().id;
+            return created.front();
+        }
+
+        // Play 中の生成用: オブジェクトと子孫を丸ごと複製する(親子関係は複製同士で張り直す)。
+        // 戻り値は新しい id の一覧(先頭が複製のルート)。元が無ければ空。
+        std::vector<uint32_t> CloneTree(uint32_t id) {
+            std::vector<uint32_t> created;
+            if (!Find(id)) return created;
+            std::vector<uint32_t> sources{ id };
+            for (size_t i = 0; i < sources.size() && i < 4096; ++i) {
+                for (const auto& o : objects) {
+                    if (o.parentId == sources[i] && o.id != sources[i]) sources.push_back(o.id);
+                }
+            }
+            std::vector<SceneObjectData> copies;     // objects への push_back 前に全部コピー(参照無効化対策)
+            copies.reserve(sources.size());
+            for (size_t i = 0; i < sources.size(); ++i) {
+                SceneObjectData copy = *Find(sources[i]);
+                copy.id = nextId_++;
+                if (i > 0) {
+                    for (size_t p = 0; p < i; ++p) {
+                        if (sources[p] == copy.parentId) { copy.parentId = copies[p].id; break; }
+                    }
+                }
+                copies.push_back(std::move(copy));
+            }
+            for (auto& copy : copies) {
+                created.push_back(copy.id);
+                objects.push_back(std::move(copy));
+            }
+            return created;
         }
 
         SceneObjectData* Find(uint32_t id) {
@@ -109,6 +225,12 @@ namespace EGGEngine {
             using json = nlohmann::json;
             json root;
             root["version"] = 1;
+            root["lighting"] = {
+                { "direction", V3(lighting.direction) },
+                { "color", V4(lighting.color) },
+                { "intensity", lighting.intensity },
+                { "mode", lighting.mode }
+            };
             root["objects"] = json::array();
             for (const auto& o : objects) {
                 json colliders = json::array();
@@ -155,11 +277,21 @@ namespace EGGEngine {
             objects.clear();
             nextId_ = 1;
             dirty = false;
+            lighting = SceneLightingData{};
 
             std::ifstream f(path);
             if (!f.is_open()) return false;
             json root = json::parse(f, nullptr, /*exceptions*/ false);
             if (root.is_discarded() || !root.contains("objects")) return false;
+
+            if (root.contains("lighting") && root["lighting"].is_object()) {
+                const auto& lj = root["lighting"];
+                lighting.direction = ReadV3(lj, "direction", lighting.direction);
+                lighting.color = ReadV4(lj, "color", lighting.color);
+                lighting.intensity = lj.value("intensity", lighting.intensity);
+                lighting.mode = lj.value("mode", lighting.mode);
+                lighting.mode = (std::clamp)(lighting.mode, 0, 2);
+            }
 
             for (const auto& j : root["objects"]) {
                 SceneObjectData o;
@@ -200,11 +332,18 @@ namespace EGGEngine {
 
     private:
         static nlohmann::json V3(const Vector3& v) { return nlohmann::json::array({ v.x, v.y, v.z }); }
+        static nlohmann::json V4(const Vector4& v) { return nlohmann::json::array({ v.x, v.y, v.z, v.w }); }
 
         static Vector3 ReadV3(const nlohmann::json& j, const char* key, Vector3 def) {
             auto it = j.find(key);
             if (it == j.end() || !it->is_array() || it->size() != 3) return def;
             return Vector3{ (*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>() };
+        }
+
+        static Vector4 ReadV4(const nlohmann::json& j, const char* key, Vector4 def) {
+            auto it = j.find(key);
+            if (it == j.end() || !it->is_array() || it->size() != 4) return def;
+            return Vector4{ (*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>(), (*it)[3].get<float>() };
         }
 
         uint32_t nextId_ = 1;

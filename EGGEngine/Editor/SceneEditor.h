@@ -39,6 +39,20 @@ public:
     void DeleteSelected();
     void DuplicateSelected();
 
+    // ---- オブジェクトの追加(ヒエラルキーの「+」や、画像のドロップから呼ぶ) ----
+    // 追加したオブジェクトは選択状態になる。名前が被ったら末尾に 001, 002 … が付く。
+    // UI のまとまり(UICanvas 付きの「UI」)を追加する
+    uint32_t AddCanvas();
+    // UI の部品を追加する。kind : "Image" / "Text" / "Button"
+    //   parentId が 0 なら、選択中の UI(無ければシーン内の UI、それも無ければ新しく作った UI)の子にする
+    uint32_t AddUIElement(const std::string& kind, uint32_t parentId = 0);
+    // 画像ファイルを UIImage として追加する。position は画面上の位置(基準解像度 1280 x 720 のピクセル)
+    uint32_t AddUIImageFromFile(const std::string& texturePath, uint32_t parentId, const Vector3& position);
+    // 基本の形などを追加する。kind : "Cube" / "Sphere" / "Empty"
+    uint32_t AddPrimitive(const std::string& kind);
+    // 新しい UI 部品の親にする UI(選択中の物が属する UI → シーン内の最初の UI → 無ければ新しく作る)
+    uint32_t EnsureCanvas();
+
     // Play: 現在の SceneData を退避してコンポーネントを実行 / Stop: 退避したデータに戻す
     void Play();
     void Stop();
@@ -75,6 +89,9 @@ public:
 
 private:
     uint32_t Pick(const Vector3& rayOrigin, const Vector3& rayDir) const;
+    // Game View 上の UI 編集(白い枠・選択中の部品の枠・ドラッグでの移動 / 大きさ変更)。
+    // マウスが UI の操作に使われている間は true(3D 側の選択やカメラ操作を止めるため)
+    bool DrawUIOverlay(GameViewWindow& view);
     void ImportObjDependencies(const std::filesystem::path& srcObj);
 
     SceneData* data_ = nullptr;
@@ -117,9 +134,16 @@ public:
     void Draw() override;
 };
 
-class AssetBrowserWindow : public EditorWindow {
+// ============================================================
+// Project ウィンドウ(旧 Asset Browser) : resources 以下のファイルを見る / 使う / 作る
+//   ・フォルダはダブルクリックで中へ
+//   ・.obj は Game View へドラッグで配置、画像は Game View か Hierarchy へドラッグで UI に
+//   ・「+」→ Scene : 今見ているフォルダに、新しいシーン(*.scene.json)を作る
+//   ・シーンのファイルはダブルクリックで開く
+// ============================================================
+class ProjectWindow : public EditorWindow {
 public:
-    const char* GetName() const override { return "Asset Browser"; }
+    const char* GetName() const override { return "Project"; }
     void Update() override {}
     void Draw() override;
 
@@ -132,6 +156,11 @@ private:
     std::vector<Entry> entries_;
     bool needRefresh_ = true;
     uint32_t importSerial_ = 0;
+
+    // 「+」→ Scene の名前入力
+    bool openNewScenePopup_ = false;
+    char newSceneName_[64] = "NewScene";
+    std::string newSceneMessage_;
 };
 
 // ============================================================

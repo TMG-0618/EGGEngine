@@ -6,5 +6,9 @@ enum class SceneID {
     CG3,
     CG2Exam,
     Test,
-    Action2DXY
+    Action2DXY,
+
+    // シーンデータ(resources 以下の *.scene.json)だけで動くシーン。
+    // エディタの Project ウィンドウの「+」→ Scene で作る。どのファイルを開くかは SceneManager が持つ
+    Data,
 };

@@ -8,6 +8,10 @@ public:
 	void Initialize();
 	void Update();
 
+	// Freeze game time for the requested number of rendered frames.
+	void RequestHitStop(int frameCount);
+	int GetHitStopFramesRemaining() const;
+
 	// 実際の経過時間
 	float GetDeltaTime() const;
 
@@ -37,6 +41,8 @@ private:
 	float gameDeltaTime_ = 1.0f / 60.0f;
 
 	float timeScale_ = 1.0f;
+	int hitStopFramesRemaining_ = 0;
+	bool hitStopActiveThisFrame_ = false;
 
 	float fps_ = 60.0f;
 

@@ -172,6 +172,9 @@
     <Filter Include="EGGEngine\SceneData">
       <UniqueIdentifier>{4f050503-6f56-428f-8df3-c780080d4432}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\UI">
+      <UniqueIdentifier>{7c1e5b2a-9d44-4f0e-8a63-2b5f0c9e41d7}</UniqueIdentifier>
+    </Filter>
     <Filter Include="EGGEngine\Component">
       <UniqueIdentifier>{0036be9f-2a21-4a73-a408-05e4aa0d2626}</UniqueIdentifier>
     </Filter>
@@ -387,6 +390,12 @@
     </ClCompile>
     <ClCompile Include="EGGEngine\FieldManager\FieldManager.cpp">
       <Filter>EGGEngine\FieldManager</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\UI\UIPlatform.cpp">
+      <Filter>EGGEngine\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\SceneManager\DataScene.cpp">
+      <Filter>EGGEngine\SceneManager</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Editor\BehaviorTreeEditorWindow.cpp">
       <Filter>EGGEngine\Editor</Filter>
@@ -688,6 +697,24 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\FieldManager\FieldManager.h">
       <Filter>EGGEngine\FieldManager</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\RigidbodyComponent.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\UIComponents.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\UI\UIPlatform.h">
+      <Filter>EGGEngine\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\SceneManager\DataScene.h">
+      <Filter>EGGEngine\SceneManager</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Core\ProjectSettings.h">
+      <Filter>EGGEngine\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\ProjectSettingsWindow.h">
+      <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Editor\BehaviorTreeEditorWindow.h">
       <Filter>EGGEngine\Editor</Filter>

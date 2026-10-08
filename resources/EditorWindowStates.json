@@ -6,40 +6,40 @@
         },
         "2": {
             "Animation": true,
-            "Asset Browser": true,
             "Behavior Tree": true,
             "Game View": true,
             "Hierarchy": true,
             "Inspector": true,
+            "Project": true,
             "Tile Map": true
         },
         "3": {
             "Animation": false,
-            "Asset Browser": false,
             "Behavior Tree": false,
             "Game View": true,
             "Hierarchy": false,
             "Inspector": false,
+            "Project": false,
             "Tile Map": false,
             "格ゲーキャラメーカー": false
         },
         "4": {
             "Animation": false,
-            "Asset Browser": true,
             "Behavior Tree": true,
             "Game View": true,
             "Hierarchy": true,
             "Inspector": true,
+            "Project": true,
             "Tile Map": true,
             "格ゲーキャラメーカー": true
         },
         "5": {
             "Animation": true,
-            "Asset Browser": true,
             "Behavior Tree": true,
             "Game View": true,
             "Hierarchy": true,
             "Inspector": true,
+            "Project": true,
             "Tile Map": true,
             "格ゲーキャラメーカー": false
         },
@@ -55,11 +55,11 @@
         },
         "8": {
             "Animation": false,
-            "Asset Browser": true,
             "Behavior Tree": false,
             "Game View": true,
             "Hierarchy": true,
             "Inspector": true,
+            "Project": true,
             "Tile Map": true,
             "格ゲーキャラメーカー": false
         },

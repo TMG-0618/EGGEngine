@@ -24,6 +24,8 @@ void Time::Initialize() {
 	gameDeltaTime_ = 1.0f / 60.0f;
 
 	timeScale_ = 1.0f;
+	hitStopFramesRemaining_ = 0;
+	hitStopActiveThisFrame_ = false;
 
 	fps_ = 60.0f;
 
@@ -45,8 +47,14 @@ void Time::Update() {
 
 	previousTime = currentTime;
 
-	// TimeScaleを適用
-	gameDeltaTime_ = deltaTime_ * timeScale_;
+	// Hit stop takes precedence over the normal time scale, without changing it.
+	hitStopActiveThisFrame_ = hitStopFramesRemaining_ > 0;
+	if (hitStopActiveThisFrame_) {
+		gameDeltaTime_ = 0.0f;
+		--hitStopFramesRemaining_;
+	} else {
+		gameDeltaTime_ = deltaTime_ * timeScale_;
+	}
 
 
 	// =========================================================
@@ -67,6 +75,15 @@ void Time::Update() {
 		fpsFrameCount_ = 0;
 		fpsElapsedTime_ = 0.0f;
 	}
+}
+
+void Time::RequestHitStop(int frameCount) {
+	if (frameCount <= 0) return;
+	hitStopFramesRemaining_ = (std::max)(hitStopFramesRemaining_, frameCount);
+}
+
+int Time::GetHitStopFramesRemaining() const {
+	return hitStopFramesRemaining_ + (hitStopActiveThisFrame_ ? 1 : 0);
 }
 
 float Time::GetDeltaTime() const {
