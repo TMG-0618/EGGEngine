@@ -9,6 +9,7 @@
 //   EGGEngine/Scripting/Managed/EGGEngine.ScriptCore.csproj … 自動生成
 //   Library/ScriptAssemblies/                 … ビルド結果(GameScripts.dll, EGGEngine.ScriptCore.dll)
 //   Library/ScriptRuntime/                    … 実行中に使う ScriptCore のコピー(ビルドで上書きできるように)
+//   ../generated/obj/Scripts/                 … dotnet build の中間ファイル(obj)。ソースのフォルダには作らない
 //
 //   ※ エンジンの他の部分には依存しない(単体でテストできるようにしてある)
 // ============================================================
@@ -45,7 +46,12 @@ namespace EGGEngine::Scripting::Project {
     inline std::string CoreCsproj(const std::string& tfm) {
         std::ostringstream s;
         s << "<!-- EGGEngine が自動生成するファイルです。編集しても上書きされます -->\n"
-             "<Project Sdk=\"Microsoft.NET.Sdk\">\n"
+             "<Project>\n"
+             "  <!-- 中間ファイル(obj)はリポジトリ直下の generated/obj に出す。ソースのフォルダを汚さないため -->\n"
+             "  <PropertyGroup>\n"
+             "    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)../../../../generated/obj/Scripts/EGGEngine.ScriptCore/</BaseIntermediateOutputPath>\n"
+             "  </PropertyGroup>\n"
+             "  <Import Project=\"Sdk.props\" Sdk=\"Microsoft.NET.Sdk\" />\n"
              "  <PropertyGroup>\n"
              "    <TargetFramework>" << tfm << "</TargetFramework>\n"
              "    <AssemblyName>" << kCoreAssemblyName << "</AssemblyName>\n"
@@ -57,10 +63,12 @@ namespace EGGEngine::Scripting::Project {
              "    <RollForward>Major</RollForward>\n"
              "    <Deterministic>true</Deterministic>\n"
              "    <NuGetAudit>false</NuGetAudit>\n"
+             "    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>\n"
              "    <OutputPath>$(MSBuildThisFileDirectory)../../../Library/ScriptAssemblies/</OutputPath>\n"
              "    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>\n"
              "    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>\n"
              "  </PropertyGroup>\n"
+             "  <Import Project=\"Sdk.targets\" Sdk=\"Microsoft.NET.Sdk\" />\n"
              "</Project>\n";
         return s.str();
     }
@@ -68,7 +76,12 @@ namespace EGGEngine::Scripting::Project {
     inline std::string GameCsproj(const std::string& tfm) {
         std::ostringstream s;
         s << "<!-- EGGEngine が自動生成するファイルです。編集しても上書きされます -->\n"
-             "<Project Sdk=\"Microsoft.NET.Sdk\">\n"
+             "<Project>\n"
+             "  <!-- 中間ファイル(obj)はリポジトリ直下の generated/obj に出す。ソースのフォルダを汚さないため -->\n"
+             "  <PropertyGroup>\n"
+             "    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)../../../generated/obj/Scripts/GameScripts/</BaseIntermediateOutputPath>\n"
+             "  </PropertyGroup>\n"
+             "  <Import Project=\"Sdk.props\" Sdk=\"Microsoft.NET.Sdk\" />\n"
              "  <PropertyGroup>\n"
              "    <TargetFramework>" << tfm << "</TargetFramework>\n"
              "    <AssemblyName>" << kGameAssemblyName << "</AssemblyName>\n"
@@ -80,6 +93,7 @@ namespace EGGEngine::Scripting::Project {
              "    <NuGetAudit>false</NuGetAudit>\n"
              "    <!-- CS0649: Inspector から入るので代入していないフィールドの警告は出さない / IDE0051: Start などが未使用扱いになるのを止める -->\n"
              "    <NoWarn>$(NoWarn);CS0649;CS0169;CS0414;IDE0051;IDE0044</NoWarn>\n"
+             "    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>\n"
              "    <OutputPath>$(MSBuildThisFileDirectory)../../Library/ScriptAssemblies/</OutputPath>\n"
              "    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>\n"
              "    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>\n"
@@ -89,6 +103,7 @@ namespace EGGEngine::Scripting::Project {
              "      <Private>false</Private>\n"
              "    </ProjectReference>\n"
              "  </ItemGroup>\n"
+             "  <Import Project=\"Sdk.targets\" Sdk=\"Microsoft.NET.Sdk\" />\n"
              "</Project>\n";
         return s.str();
     }
