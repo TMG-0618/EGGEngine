@@ -41,6 +41,7 @@ namespace {
 
     const SceneEntry kSceneTable[] = {
         { SceneID::CG3,   "CG3",   &MakeScene<CG3Scene> },
+        { SceneID::CG2Exam,   "CG2Exam",   &MakeScene<CG2ExamScene> },
         { SceneID::Test,   "Test",   &MakeScene<TestScene> },
         { SceneID::Action2DXY,   "Action2DXY",   &MakeScene<AL3ActionXY2D> },
     };

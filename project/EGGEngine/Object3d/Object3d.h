@@ -2,6 +2,9 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <wrl.h>
+#include <d3d12.h>
+#include "EGGEngine/Core/MyEngineTypes.h"
 #include "EGGEngine/WorldTransform/WorldTransform.h"
 
 /// <summary>
@@ -10,6 +13,8 @@
 ///   ・モデルデータ (頂点・マテリアル・テクスチャ) は ModelManager が一括で持っていて、
 ///     Object3d はそれをポインタで借りるだけ。同じモデルを何個のオブジェクトで使っても読み込みは 1 回。
 ///   ・ワールド行列 (WorldTransform) はオブジェクトごとに 1 つずつ持つので、座標は個別に指定できる。
+///   ・色・UV 変換もオブジェクトごとに持てるので、同じモデルでもオブジェクトごとに色を変えられる
+///     (設定していない項目は、モデル側の値 (MTL の色や Model::SetColor) がそのまま使われる)。
 ///   ・SetModel でいつでも別のモデルに切り替えられる。
 ///
 /// 使い方:
@@ -23,6 +28,10 @@
 ///
 ///   // モデルの切り替え
 ///   player->SetModel("bunny.obj");
+///
+///   // 同じモデルを使う別オブジェクトだけ赤くする (ファイルは読み直さない)
+///   std::unique_ptr<Object3d> enemy = Object3d::Create("teapot.obj");
+///   enemy->SetColor({ 1.0f, 0.2f, 0.2f, 1.0f });
 /// </summary>
 namespace EGGEngine {
 
@@ -43,13 +52,13 @@ namespace EGGEngine {
 		static std::unique_ptr<Object3d> Create(const std::string& filename, const std::string& directoryPath = "resources");
 
 		Object3d() = default;
-		~Object3d() = default;
+		~Object3d();
 
 		// WorldTransform が GPU バッファを持つのでコピーはできない
 		Object3d(const Object3d&) = delete;
 		Object3d& operator=(const Object3d&) = delete;
 
-		/// <summary>ワールド行列用の定数バッファを作る (Create を使う場合は呼ばなくてよい)</summary>
+		/// <summary>ワールド行列・マテリアル用の定数バッファを作る (Create を使う場合は呼ばなくてよい)</summary>
 		void Initialize();
 
 		/// <summary>ワールド行列を計算して GPU に送る。座標などを変えたら Draw の前に呼ぶ</summary>
@@ -72,6 +81,26 @@ namespace EGGEngine {
 		void SetModel(const std::string& filename, const std::string& directoryPath = "resources");
 
 		Model* GetModel() const { return model_; }
+
+		// -----------------------------------------------
+		// マテリアル (このオブジェクトだけの色・UV 変換)
+		// -----------------------------------------------
+
+		/// <summary>このオブジェクトだけの色 (RGBA 0～1、テクスチャに掛け算される) を設定する</summary>
+		void SetColor(const Vector4& color) { color_ = color; hasColor_ = true; }
+
+		/// <summary>色の設定をやめて、モデルの色に戻す</summary>
+		void ResetColor() { hasColor_ = false; }
+
+		/// <summary>実際に使われる色 (未設定ならモデルの色)</summary>
+		Vector4 GetColor() const;
+		bool HasColor() const { return hasColor_; }
+
+		/// <summary>このオブジェクトだけの UV 変換 (テクスチャのスクロールなど) を設定する</summary>
+		void SetUVTransform(const Vector2& scale, float rotate, const Vector2& translate);
+
+		/// <summary>UV 変換の設定をやめて、モデルの UV 変換に戻す</summary>
+		void ResetUVTransform() { hasUVTransform_ = false; }
 
 		// -----------------------------------------------
 		// トランスフォーム
@@ -103,6 +132,21 @@ namespace EGGEngine {
 
 		// このオブジェクト専用のワールド変換 (スケール・回転・平行移動とワールド行列)
 		WorldTransform worldTransform_;
+
+		// このオブジェクト専用のマテリアル定数バッファ (色・UV を上書きしたときだけ描画に使う)
+		Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
+		Material* materialData_ = nullptr;
+
+		Vector4   color_ = { 1.0f, 1.0f, 1.0f, 1.0f };
+		bool      hasColor_ = false;
+		Matrix4x4 uvTransform_ = Matrix4x4::MakeIdentity();
+		bool      hasUVTransform_ = false;
+
+		/// <summary>色か UV のどちらかを上書きしているか (false ならモデルのマテリアルで描く)</summary>
+		bool HasOwnMaterial() const { return hasColor_ || hasUVTransform_; }
+
+		/// <summary>モデルのマテリアルをもとに、上書きした項目だけ差し替えて定数バッファへ書き込む</summary>
+		void UpdateMaterial();
 	};
 
 } // namespace EGGEngine

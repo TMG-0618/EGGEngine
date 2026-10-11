@@ -3,6 +3,7 @@
 #include "EGGEngine/ModelManager/ModelManager.h"
 #include "EGGEngine/Camera/Camera.h"
 #include "EGGEngine/Light/Light.h"
+#include "EGGEngine/DirectXCommon/DirectXCommon.h"
 
 namespace EGGEngine {
 
@@ -20,8 +21,19 @@ namespace EGGEngine {
 		return Create(ModelManager::Load(filename, directoryPath));
 	}
 
+	Object3d::~Object3d() {
+		if (materialResource_) materialResource_->Unmap(0, nullptr);
+	}
+
 	void Object3d::Initialize() {
 		worldTransform_.Initialize();
+
+		// オブジェクトごとのマテリアル (色・UV を上書きしたときに使う)
+		materialResource_ = DirectXCommon::GetInstance()->CreateBufferResource(sizeof(Material));
+		materialResource_->SetName(L"Object3dMaterialConstBuffer");
+		materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
+		*materialData_ = Material{};
+		materialData_->uvTransform = Matrix4x4::MakeIdentity();
 	}
 
 	void Object3d::Update() {
@@ -31,15 +43,55 @@ namespace EGGEngine {
 
 	// ============================================================
 	// Draw
+	//   色も UV も上書きしていなければモデルのマテリアルで、
+	//   どちらかを上書きしていればこのオブジェクトのマテリアルで描く
 	// ============================================================
 	void Object3d::Draw(const Camera& camera, const Light& light) {
 		if (!model_) return;
-		model_->Draw(worldTransform_, camera, light);
+		if (HasOwnMaterial() && materialData_) {
+			UpdateMaterial();
+			model_->DrawWithMaterial(worldTransform_, camera, light, materialResource_->GetGPUVirtualAddress());
+		} else {
+			model_->Draw(worldTransform_, camera, light);
+		}
 	}
 
 	void Object3d::Draw(const Camera& camera, const Light& light, uint32_t textureHandle) {
 		if (!model_) return;
-		model_->DrawWithTexture(worldTransform_, camera, light, textureHandle);
+		if (HasOwnMaterial() && materialData_) {
+			UpdateMaterial();
+			model_->DrawWithMaterial(worldTransform_, camera, light, materialResource_->GetGPUVirtualAddress(), textureHandle);
+		} else {
+			model_->DrawWithTexture(worldTransform_, camera, light, textureHandle);
+		}
+	}
+
+	// ============================================================
+	// マテリアル
+	// ============================================================
+	void Object3d::SetUVTransform(const Vector2& scale, float rotate, const Vector2& translate) {
+		uvTransform_ = Matrix4x4::MakeAffinMatrix(
+			{ scale.x, scale.y, 1.0f },
+			{ 0.0f, 0.0f, rotate },
+			{ translate.x, translate.y, 0.0f });
+		hasUVTransform_ = true;
+	}
+
+	Vector4 Object3d::GetColor() const {
+		if (hasColor_) return color_;
+		const Material* modelMaterial = model_ ? model_->GetMaterial() : nullptr;
+		return modelMaterial ? modelMaterial->color : Vector4{ 1.0f, 1.0f, 1.0f, 1.0f };
+	}
+
+	void Object3d::UpdateMaterial() {
+		// まずモデルのマテリアルを丸ごと写す (ライティング設定や、上書きしていない項目はモデルの値)
+		const Material* modelMaterial = model_ ? model_->GetMaterial() : nullptr;
+		if (modelMaterial) {
+			*materialData_ = *modelMaterial;
+		}
+		// 上書きした項目だけ差し替える
+		if (hasColor_) materialData_->color = color_;
+		if (hasUVTransform_) materialData_->uvTransform = uvTransform_;
 	}
 
 	void Object3d::SetModel(const std::string& filename, const std::string& directoryPath) {

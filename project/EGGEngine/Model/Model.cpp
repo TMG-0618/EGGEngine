@@ -412,6 +412,27 @@ namespace EGGEngine {
 	void Model::DrawMeshes(const WorldTransform& worldTransform, const Camera& camera,
 		const Light& light, D3D12_GPU_DESCRIPTOR_HANDLE srvHandle)
 	{
+		assert(materialResource_ && "CreateFromOBJ で作ったモデルで呼ぶこと");
+		DrawMeshesInternal(worldTransform, camera, light, srvHandle, materialResource_->GetGPUVirtualAddress());
+	}
+
+	void Model::DrawWithMaterial(const WorldTransform& worldTransform, const Camera& camera,
+		const Light& light, D3D12_GPU_VIRTUAL_ADDRESS materialAddress)
+	{
+		DrawMeshesInternal(worldTransform, camera, light, textureSrvHandleGPU_, materialAddress);
+	}
+
+	void Model::DrawWithMaterial(const WorldTransform& worldTransform, const Camera& camera,
+		const Light& light, D3D12_GPU_VIRTUAL_ADDRESS materialAddress, uint32_t textureHandle)
+	{
+		D3D12_GPU_DESCRIPTOR_HANDLE handle =
+			TextureManager::GetInstance()->GetGPUSRVHandle(textureHandle);
+		DrawMeshesInternal(worldTransform, camera, light, handle, materialAddress);
+	}
+
+	void Model::DrawMeshesInternal(const WorldTransform& worldTransform, const Camera& camera,
+		const Light& light, D3D12_GPU_DESCRIPTOR_HANDLE srvHandle, D3D12_GPU_VIRTUAL_ADDRESS materialAddress)
+	{
 		if (!blendPipelinesInitialized_) {
 			InitializeBlendPipelines();
 			blendPipelinesInitialized_ = true;
@@ -423,7 +444,7 @@ namespace EGGEngine {
 		cmd->SetGraphicsRootSignature(dx->GetObject3DPipeline().rootSignature.Get());
 		cmd->SetPipelineState(blendPipelineStates_[static_cast<size_t>(blendMode_)].Get());
 
-		cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
+		cmd->SetGraphicsRootConstantBufferView(0, materialAddress);   // 色・UV 変換 (モデルのもの or オブジェクトのもの)
 		cmd->SetGraphicsRootConstantBufferView(1, worldTransform.GetConstBuffer()->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootDescriptorTable(2, srvHandle);   // ← ここだけ差し替え
 		cmd->SetGraphicsRootConstantBufferView(3, light.GetConstBuffer()->GetGPUVirtualAddress());

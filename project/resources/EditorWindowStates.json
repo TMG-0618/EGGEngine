@@ -7,6 +7,7 @@
         "2": {
             "Animation": true,
             "Behavior Tree": true,
+            "Console": false,
             "Game View": true,
             "Hierarchy": true,
             "Inspector": true,
@@ -19,8 +20,8 @@
             "Console": false,
             "Game View": true,
             "Hierarchy": false,
-            "Inspector": false,
-            "Project": false,
+            "Inspector": true,
+            "Project": true,
             "Tile Map": false,
             "格ゲーキャラメーカー": false
         },

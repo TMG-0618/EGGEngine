@@ -131,11 +131,31 @@ namespace EGGEngine {
 			const Light& light,
 			D3D12_GPU_DESCRIPTOR_HANDLE srvHandle);
 
+		/// <summary>
+		/// モデルのマテリアルの代わりに、外から渡したマテリアル (色・UV 変換などの定数バッファ) で描画する。
+		/// 同じモデルを共有したまま、オブジェクトごとに色を変えるために使う (Object3d が使用)。
+		/// </summary>
+		/// <param name="materialAddress">Material 構造体が入った定数バッファの GPU アドレス</param>
+		void DrawWithMaterial(const WorldTransform& worldTransform,
+			const Camera& camera,
+			const Light& light,
+			D3D12_GPU_VIRTUAL_ADDRESS materialAddress);
+
+		/// <summary>外から渡したマテリアルで、テクスチャも差し替えて描画する</summary>
+		void DrawWithMaterial(const WorldTransform& worldTransform,
+			const Camera& camera,
+			const Light& light,
+			D3D12_GPU_VIRTUAL_ADDRESS materialAddress,
+			uint32_t textureHandle);
+
 		//ゲッター/セッター
 		const D3D12_VERTEX_BUFFER_VIEW& GetVertexBufferView(size_t index) const { return vertexBufferViews_[index]; }
 		UINT GetVertexCount(size_t index) const { return UINT(modelData_.meshes[index].vertices.size()); }
 		D3D12_GPU_DESCRIPTOR_HANDLE GetTextureSrvHandle() const { return textureSrvHandleGPU_; }
 		void SetColor(const Vector4& color);
+
+		/// <summary>モデル自身のマテリアル (色・ライティング・UV 変換)。まだ作られていなければ nullptr</summary>
+		const Material* GetMaterial() const { return materialData_; }
 
 		/// <summary>ブレンドモードを設定する (デフォルトは kNormal)</summary>
 		void SetBlendMode(BlendMode mode) { blendMode_ = mode; }
@@ -150,6 +170,13 @@ namespace EGGEngine {
 		const Vector3& GetBoundsMax() const { return boundsMax_; }
 
 	private:
+		/// <summary>描画の本体。マテリアルの定数バッファとテクスチャを指定して全メッシュを描く</summary>
+		void DrawMeshesInternal(const WorldTransform& worldTransform,
+			const Camera& camera,
+			const Light& light,
+			D3D12_GPU_DESCRIPTOR_HANDLE srvHandle,
+			D3D12_GPU_VIRTUAL_ADDRESS materialAddress);
+
 		// OBJ / MTLパーサ
 		static ModelData         LoadObjFile(const std::string& directoryPath, const std::string& filename);
 		static std::map<std::string, MaterialData>

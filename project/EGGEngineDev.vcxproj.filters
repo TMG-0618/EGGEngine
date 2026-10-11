@@ -480,28 +480,34 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <FxCompile Include="EGGEngine\Shader\Object3d.PS.hlsl">
+    <FxCompile Include="resources\Shader\FullScreenQuad.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="EGGEngine\Shader\Object3d.VS.hlsl">
+    <FxCompile Include="resources\Shader\FullScreenQuad.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="EGGEngine\Shader\FullScreenQuad.PS.hlsl">
+    <FxCompile Include="resources\Shader\HBlur.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="EGGEngine\Shader\FullScreenQuad.VS.hlsl">
+    <FxCompile Include="resources\Shader\Object3d.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="EGGEngine\Shader\HBlur.PS.hlsl">
+    <FxCompile Include="resources\Shader\Object3d.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="EGGEngine\Shader\VBlur.PS.hlsl">
+    <FxCompile Include="resources\Shader\Particle.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="EGGEngine\Shader\Particle.PS.hlsl">
+    <FxCompile Include="resources\Shader\Particle.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="EGGEngine\Shader\Particle.VS.hlsl">
+    <FxCompile Include="resources\Shader\VBlur.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\Blur.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\Blur.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
   </ItemGroup>
@@ -883,6 +889,12 @@
       <Filter>EGGEngine\Shader</Filter>
     </None>
     <None Include="EGGEngine\Shader\Particle.hlsli">
+      <Filter>EGGEngine\Shader</Filter>
+    </None>
+    <None Include="resources\Shader\Object3d.hlsli">
+      <Filter>EGGEngine\Shader</Filter>
+    </None>
+    <None Include="resources\Shader\Particle.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
   </ItemGroup>

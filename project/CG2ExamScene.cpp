@@ -93,11 +93,23 @@ void CG2ExamScene::Initialize() {
 	// Object3d : モデルは ModelManager が一括管理しているので、
 	// 同じモデルを使うオブジェクトが何個あってもファイルを読むのは 1 回だけ
 	// (0 番と 1 番は上の modelUtahTeapot_ と同じ teapot.obj を共有している)
+	// 色はオブジェクトごとに持てるので、同じモデルでも 0 番は赤、1 番は青で描ける
+	const Vector4 initialColors[kObject3dCount] = {
+		{ 1.0f, 0.3f, 0.3f, 1.0f },
+		{ 0.3f, 0.5f, 1.0f, 1.0f },
+		{ 1.0f, 1.0f, 1.0f, 1.0f },
+	};
 	for (int i = 0; i < kObject3dCount; ++i) {
 		objectModelIndex_[i] = (i < 2) ? 0 : 1;
 		objects_[i] = Object3d::Create(kObject3dModelFiles[objectModelIndex_[i]]);
 		objects_[i]->SetTranslate({ -6.0f + 6.0f * static_cast<float>(i), 5.0f, 0.0f });
 		objects_[i]->SetRotate({ 0.0f, std::numbers::pi_v<float>, 0.0f });
+
+		objectColor_[i] = initialColors[i];
+		objectUseColor_[i] = (i < 2);
+		if (objectUseColor_[i]) {
+			objects_[i]->SetColor(objectColor_[i]);
+		}
 	}
 
 	//Audio::GetInstance()->Initialize();
@@ -457,6 +469,15 @@ void CG2ExamScene::DrawImGui() {
 			ImGui::DragFloat3("Translate", &wt.translate_.x, 0.1f, -100.0f, 100.0f);
 			ImGui::DragFloat3("Rotate", &wt.rotate_.x, 0.01f, -100.0f, 100.0f);
 			ImGui::DragFloat3("Scale", &wt.scale_.x, 0.1f, -100.0f, 100.0f);
+
+			// オブジェクトごとの色 (オフにするとモデルの色に戻る)
+			ImGui::Checkbox("Use Color", &objectUseColor_[i]);
+			ImGui::ColorEdit4("Color", &objectColor_[i].x);
+			if (objectUseColor_[i]) {
+				objects_[i]->SetColor(objectColor_[i]);
+			} else {
+				objects_[i]->ResetColor();
+			}
 
 			ImGui::PopID();
 		}

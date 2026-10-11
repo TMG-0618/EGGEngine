@@ -89,6 +89,8 @@ private:
     static constexpr int kObject3dCount = 3;
     std::array<std::unique_ptr<EGGEngine::Object3d>, kObject3dCount> objects_;
     std::array<int, kObject3dCount> objectModelIndex_{};   // ImGui の切り替え用 (kObject3dModelFiles の番号)
+    std::array<bool, kObject3dCount> objectUseColor_{};     // オブジェクトごとの色を使うか
+    std::array<Vector4, kObject3dCount> objectColor_{};     // オブジェクトごとの色
     bool isVisibleObject3d_ = true;
 
     // 描画ON/OFF
