@@ -1,6 +1,7 @@
 #pragma once
 #include"EGGEngine/Core/EGGEngine.h"
 #include<memory>
+#include<array>
 class CG2ExamScene : public IScene {
 public:
     CG2ExamScene() = default;
@@ -38,7 +39,7 @@ private:
     Vector2 spriteTextureRectSize_ = { 256.0f, 256.0f };
     bool isVisibleSprite_ = true;
 
-    std::unique_ptr<EGGEngine::Model> modelPlane_ = nullptr;
+    EGGEngine::Model* modelPlane_ = nullptr;   // 実体は ModelManager が持つ
     EGGEngine::WorldTransform worldTransformPlane_;
 
 
@@ -58,29 +59,37 @@ private:
     EGGEngine::LightingMode lightingMode_ = EGGEngine::LightingMode::kHalfLambert;
 
     //UtahTeapot
-    std::unique_ptr<EGGEngine::Model> modelUtahTeapot_ = nullptr;
+    EGGEngine::Model* modelUtahTeapot_ = nullptr;   // 実体は ModelManager が持つ
     EGGEngine::WorldTransform worldTransformUtahTeapot_;
 
 
     //StanfordBunny
-    std::unique_ptr<EGGEngine::Model> modelStanfordBunny_ = nullptr;
+    EGGEngine::Model* modelStanfordBunny_ = nullptr;   // 実体は ModelManager が持つ
     EGGEngine::WorldTransform worldTransformStanfordBunny_;
 
     //MultiMesh
-    std::unique_ptr<EGGEngine::Model> modelMultiMesh_ = nullptr;
+    EGGEngine::Model* modelMultiMesh_ = nullptr;   // 実体は ModelManager が持つ
     EGGEngine::WorldTransform worldTransformMultiMesh_;
 
     //MultiMaterial
-    std::unique_ptr<EGGEngine::Model> modelMultiMaterial_ = nullptr;
+    EGGEngine::Model* modelMultiMaterial_ = nullptr;   // 実体は ModelManager が持つ
     EGGEngine::WorldTransform worldTransformMultiMaterial_;
 
     //スザンヌ
-    std::unique_ptr<EGGEngine::Model> modelSuzanne_ = nullptr;
+    EGGEngine::Model* modelSuzanne_ = nullptr;   // 実体は ModelManager が持つ
     EGGEngine::WorldTransform worldTransformSuzanne_;
 
     //Blur
     bool isBlurOn_ = false;
     std::unique_ptr<EGGEngine::PostEffect> postEffect_ = nullptr;
+
+    ///================================
+    /// Object3d (ModelManager が一括管理しているモデルを借りて描く 3D オブジェクト)
+    ///================================
+    static constexpr int kObject3dCount = 3;
+    std::array<std::unique_ptr<EGGEngine::Object3d>, kObject3dCount> objects_;
+    std::array<int, kObject3dCount> objectModelIndex_{};   // ImGui の切り替え用 (kObject3dModelFiles の番号)
+    bool isVisibleObject3d_ = true;
 
     // 描画ON/OFF
     bool isVisiblePlane_ = true;

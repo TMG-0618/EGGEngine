@@ -175,6 +175,7 @@ void EGGEngine::Finalize() {
 	ImGuiManager::GetInstance()->Finalize();  // DirectXCommon::Finalize() より前
 	Renderer::GetInstance()->Finalize();
 	TileMap::GetInstance()->Finalize();
+	ModelManager::GetInstance()->Finalize();  // 全モデルを解放 (DirectXCommon::Finalize() より前)
 	Model::StaticFinalize();
 	DirectXCommon::GetInstance()->Finalize();
 	WindowApp::GetInstance()->Finalize();

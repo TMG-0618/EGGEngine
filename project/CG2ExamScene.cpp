@@ -1,6 +1,19 @@
 #include "CG2ExamScene.h"
 #include<numbers>
 #include <algorithm>
+#include <iterator>
+#include <string>
+
+namespace {
+	// Object3d で切り替えられるモデル (ModelManager::Load に渡すファイル名)
+	const char* const kObject3dModelFiles[] = {
+		"teapot.obj",
+		"bunny.obj",
+		"suzanne.obj",
+		"multiMesh.obj",
+	};
+	constexpr int kObject3dModelFileCount = static_cast<int>(std::size(kObject3dModelFiles));
+}
 
 using namespace EGGEngine;
 
@@ -41,7 +54,7 @@ void CG2ExamScene::Initialize() {
 	spriteUVChecker_->SetScale(spriteScale_);
 	spriteUVChecker_->SetUVTransform(uvScale_, uvRotate_, uvTranslate_);
 
-	modelPlane_ = Model::CreateFromOBJ("plane.obj");
+	modelPlane_ = ModelManager::Load("plane.obj");
 	worldTransformPlane_.Initialize();
 	worldTransformPlane_.rotate_.y = std::numbers::pi_v<float>;
 	worldTransformPlane_.translate_ = { -8.0f,0.0f,0.0f };
@@ -51,31 +64,41 @@ void CG2ExamScene::Initialize() {
 	worldTransformSphere_.Initialize();
 	worldTransformSphere_.translate_ = { 0.0f,0.0f,0.0f };
 
-	modelUtahTeapot_ = Model::CreateFromOBJ("teapot.obj");
+	modelUtahTeapot_ = ModelManager::Load("teapot.obj");
 	worldTransformUtahTeapot_.Initialize();
 	worldTransformUtahTeapot_.rotate_.y = std::numbers::pi_v<float>;
 	worldTransformUtahTeapot_.translate_ = { 8.0f,0.0f,0.0f };
 
-	modelStanfordBunny_ = Model::CreateFromOBJ("bunny.obj");
+	modelStanfordBunny_ = ModelManager::Load("bunny.obj");
 	worldTransformStanfordBunny_.Initialize();
 	worldTransformStanfordBunny_.rotate_.y = std::numbers::pi_v<float>;
 	worldTransformStanfordBunny_.translate_ = { 0.0f,0.0f,8.0f };
 
 
-	modelMultiMesh_ = Model::CreateFromOBJ("multiMesh.obj");
+	modelMultiMesh_ = ModelManager::Load("multiMesh.obj");
 	worldTransformMultiMesh_.Initialize();
 	worldTransformMultiMesh_.rotate_.y = std::numbers::pi_v<float>;
 	worldTransformMultiMesh_.translate_ = { -8.0f,0.0f,8.0f };
 
-	modelMultiMaterial_ = Model::CreateFromOBJ("multiMaterial.obj");
+	modelMultiMaterial_ = ModelManager::Load("multiMaterial.obj");
 	worldTransformMultiMaterial_.Initialize();
 	worldTransformMultiMaterial_.rotate_.y = std::numbers::pi_v<float>;
 	worldTransformMultiMaterial_.translate_ = { 8.0f,0.0f,8.0f };
 
-	modelSuzanne_ = Model::CreateFromOBJ("suzanne.obj");
+	modelSuzanne_ = ModelManager::Load("suzanne.obj");
 	worldTransformSuzanne_.Initialize();
 	worldTransformSuzanne_.rotate_.y = std::numbers::pi_v<float>;
 	worldTransformSuzanne_.translate_ = { 0.0f,0.0f,16.0f };
+
+	// Object3d : モデルは ModelManager が一括管理しているので、
+	// 同じモデルを使うオブジェクトが何個あってもファイルを読むのは 1 回だけ
+	// (0 番と 1 番は上の modelUtahTeapot_ と同じ teapot.obj を共有している)
+	for (int i = 0; i < kObject3dCount; ++i) {
+		objectModelIndex_[i] = (i < 2) ? 0 : 1;
+		objects_[i] = Object3d::Create(kObject3dModelFiles[objectModelIndex_[i]]);
+		objects_[i]->SetTranslate({ -6.0f + 6.0f * static_cast<float>(i), 5.0f, 0.0f });
+		objects_[i]->SetRotate({ 0.0f, std::numbers::pi_v<float>, 0.0f });
+	}
 
 	//Audio::GetInstance()->Initialize();
 	Audio::GetInstance()->SoundLoadWave("resources/se_suc03.wav", "pinpon");
@@ -118,6 +141,11 @@ void CG2ExamScene::Update(float time) {
 	worldTransformMultiMesh_.TransferMatrix();
 	worldTransformMultiMaterial_.TransferMatrix();
 	worldTransformSuzanne_.TransferMatrix();
+
+	// オブジェクトごとのワールド行列を更新
+	for (auto& object : objects_) {
+		object->Update();
+	}
 }
 
 void CG2ExamScene::Draw() {
@@ -163,6 +191,12 @@ void CG2ExamScene::Draw() {
 		modelSuzanne_->Draw(worldTransformSuzanne_, *camera_, *light_);
 	}
 
+	if (isVisibleObject3d_) {
+		for (auto& object : objects_) {
+			object->Draw(*camera_, *light_);
+		}
+	}
+
 	if (isBlurOn_) {
 		postEffect_->EndScene();
 	}
@@ -188,6 +222,7 @@ void CG2ExamScene::DrawImGui() {
 	ImGui::Checkbox("MultiMesh", &isVisibleMultiMesh_);
 	ImGui::Checkbox("MultiMaterial", &isVisibleMultiMaterial_);
 	ImGui::Checkbox("Suzanne", &isVisibleSuzanne_);
+	ImGui::Checkbox("Object3d", &isVisibleObject3d_);
 
 	ImGui::End();
 
@@ -399,6 +434,32 @@ void CG2ExamScene::DrawImGui() {
 			uvScale,
 			uvRotate,
 			uvTranslate);
+
+		ImGui::End();
+	}
+
+	if (isVisibleObject3d_) {
+		ImGui::Begin("Object3d");
+
+		ImGui::Text("ModelManager : %d models loaded",
+			static_cast<int>(ModelManager::GetInstance()->GetLoadedCount()));
+
+		for (int i = 0; i < kObject3dCount; ++i) {
+			ImGui::PushID(i);
+			ImGui::SeparatorText(("Object " + std::to_string(i)).c_str());
+
+			// モデルの切り替え (読み込み済みなら ModelManager がそのまま返すのでファイルは読まない)
+			if (ImGui::Combo("Model", &objectModelIndex_[i], kObject3dModelFiles, kObject3dModelFileCount)) {
+				objects_[i]->SetModel(kObject3dModelFiles[objectModelIndex_[i]]);
+			}
+
+			WorldTransform& wt = objects_[i]->GetWorldTransform();
+			ImGui::DragFloat3("Translate", &wt.translate_.x, 0.1f, -100.0f, 100.0f);
+			ImGui::DragFloat3("Rotate", &wt.rotate_.x, 0.01f, -100.0f, 100.0f);
+			ImGui::DragFloat3("Scale", &wt.scale_.x, 0.1f, -100.0f, 100.0f);
+
+			ImGui::PopID();
+		}
 
 		ImGui::End();
 	}

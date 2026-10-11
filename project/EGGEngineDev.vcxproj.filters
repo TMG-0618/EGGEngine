@@ -22,6 +22,12 @@
     <Filter Include="EGGEngine\Model">
       <UniqueIdentifier>{11944cfd-d3e2-409f-afc3-980c08e547d5}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\ModelManager">
+      <UniqueIdentifier>{7a5040de-9533-404e-acf8-db5aa7e7db21}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Object3d">
+      <UniqueIdentifier>{c6c9c52d-4bda-4301-af80-d58995b175bd}</UniqueIdentifier>
+    </Filter>
     <Filter Include="EGGEngine\Input">
       <UniqueIdentifier>{465198f5-1f55-4302-89c8-02d2167fbec4}</UniqueIdentifier>
     </Filter>
@@ -242,6 +248,12 @@
     </ClCompile>
     <ClCompile Include="EGGEngine\Model\Model.cpp">
       <Filter>EGGEngine\Model</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\ModelManager\ModelManager.cpp">
+      <Filter>EGGEngine\ModelManager</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Object3d\Object3d.cpp">
+      <Filter>EGGEngine\Object3d</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\ResourceObject\ResourceObject.cpp">
       <Filter>EGGEngine\ResourceObject</Filter>
@@ -535,6 +547,12 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\Model\Model.h">
       <Filter>EGGEngine\Model</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\ModelManager\ModelManager.h">
+      <Filter>EGGEngine\ModelManager</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Object3d\Object3d.h">
+      <Filter>EGGEngine\Object3d</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\ResourceObject\ResourceObject.h">
       <Filter>EGGEngine\ResourceObject</Filter>

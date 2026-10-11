@@ -5,6 +5,8 @@
 #include "EGGEngine/Audio/Audio.h"
 #include "EGGEngine/Camera/CameraIncludeFile.h"
 #include "EGGEngine/Model/Model.h"
+#include "EGGEngine/ModelManager/ModelManager.h"
+#include "EGGEngine/Object3d/Object3d.h"
 #include "EGGEngine/WorldTransform/WorldTransform.h"
 #include "EGGEngine/Core/MyEngineTypes.h"
 #include"EGGEngine/Math/MathIncludeFile.h"
