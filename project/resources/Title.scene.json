@@ -1,0 +1,193 @@
+{
+    "lighting": {
+        "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "direction": [
+            0.0,
+            -1.0,
+            0.0
+        ],
+        "intensity": 1.0,
+        "mode": 1
+    },
+    "objects": [
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "cameraIndex": 0,
+                    "isStarting": true,
+                    "type": "CameraComponent"
+                }
+            ],
+            "id": 1,
+            "model": "",
+            "name": "Camera",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                2.0,
+                -10.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "sortOrder": 0,
+                    "type": "UICanvas"
+                }
+            ],
+            "id": 2,
+            "model": "",
+            "name": "UI",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 148.0696563720703,
+                    "texture": "resources/DashCountText.png",
+                    "type": "UIImage",
+                    "width": 307.2892761230469
+                },
+                {
+                    "clickEvent": "",
+                    "highlightColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "highlightScale": 1.2000000476837158,
+                    "onClick": "ChangeScene",
+                    "scaleSpeed": 14.0,
+                    "scene": "Action2DXY",
+                    "selectedOnStart": true,
+                    "target": 0,
+                    "type": "UIButton",
+                    "useKeys": true,
+                    "useMouse": true
+                }
+            ],
+            "id": 4,
+            "model": "",
+            "name": "DashCountText",
+            "parent": 2,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                624.390625,
+                354.42498779296875,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 128.0,
+                    "texture": "resources/DashCount.png",
+                    "type": "UIImage",
+                    "width": 128.0
+                },
+                {
+                    "clickEvent": "",
+                    "highlightColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "highlightScale": 1.149999976158142,
+                    "onClick": "Quit",
+                    "scaleSpeed": 14.0,
+                    "scene": "Title",
+                    "selectedOnStart": false,
+                    "target": 0,
+                    "type": "UIButton",
+                    "useKeys": true,
+                    "useMouse": true
+                }
+            ],
+            "id": 5,
+            "model": "",
+            "name": "DashCount",
+            "parent": 2,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                618.815185546875,
+                551.7767944335938,
+                0.0
+            ]
+        }
+    ],
+    "version": 1
+}

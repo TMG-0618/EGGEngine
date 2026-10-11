@@ -1,0 +1,5 @@
+{
+    "startScene": "Title",
+    "startScenePath": "resources/Title.scene.json",
+    "useStartSceneInEditor": true
+}

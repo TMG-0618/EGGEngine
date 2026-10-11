@@ -1,0 +1,96 @@
+#pragma once
+#include <memory>
+#include <string>
+#include <vector>
+#include "IScene.h"
+#include "SceneID.h"
+
+namespace EGGEngine {
+
+    class SceneManager {
+    public:
+        // シングルトン
+        static SceneManager* GetInstance();
+
+        // 初期シーンを指定して起動(データシーンから始める場合は SceneID::Data とファイルパスを渡す)
+        void Initialize(SceneID initialScene, const std::string& dataScenePath = std::string());
+
+        // Project Settings(resources/ProjectSettings.json)の Start Scene から起動する。
+        //   Release ビルド(exe) : Start Scene が設定されていればそれ。未設定 / 見つからなければ fallbackScene
+        //   Debug ビルド(エディタ): 設定で「エディタの起動時も Start Scene から始める」がオンのときだけ Start Scene。
+        //                          それ以外は fallbackScene(作業中のシーンを直接開けるように)
+        void InitializeWithProjectSettings(SceneID fallbackScene);
+
+        // Update冒頭で切り替えチェック → 現シーンのUpdate呼び出し
+        void Update(float time);
+
+        // 現シーンのDraw呼び出し
+        void Draw();
+
+        void DrawImGui();
+
+        // 終了処理
+        void Finalize();
+
+        // 任意のタイミングで呼ぶ。次フレーム先頭で切り替わる
+        void RequestChange(SceneID id);
+
+        // ============================================================
+        // データシーン : コードを書かずに、シーンデータ(*.scene.json)だけで作るシーン
+        //   中身は DataScene が読み込んで動かす(配置したオブジェクト・コンポーネント・UI がそのまま動く)。
+        //   エディタの Project ウィンドウの「+」→ Scene で作成し、ダブルクリックで開く。
+        //   名前(ファイル名から .scene.json を除いたもの)は、UIButton の scene の選択肢にも出る。
+        // ============================================================
+        static constexpr const char* kDataSceneExtension = ".scene.json";
+
+        struct DataSceneInfo {
+            std::string name;       // 例: "BossFightTitle"
+            std::string path;       // 例: "resources/scenes/BossFightTitle.scene.json"
+        };
+        // resources 以下にあるデータシーンの一覧(名前順)。数秒ごとに探し直す。rescan = true ですぐ探し直す
+        static std::vector<DataSceneInfo> GetDataScenes(bool rescan = false);
+        // path がデータシーンのファイル(*.scene.json)か
+        static bool IsDataSceneFile(const std::string& path);
+        // データシーンのファイル名から、表示用の名前を取り出す
+        static std::string DataSceneName(const std::string& path);
+        // 新しいデータシーンのファイルを directory に作る(カメラを1つ置いた状態)。
+        // 同じ名前のファイルが既にあれば、末尾に 001, 002 … を付ける。作ったファイルのパスを返す(失敗時は空)
+        static std::string CreateDataScene(const std::string& directory, const std::string& name);
+
+        // データシーンへ切り替える(次フレーム先頭で切り替わる)
+        void RequestChange(SceneID id, const std::string& dataScenePath);
+        void RequestChangeToDataScene(const std::string& path) { RequestChange(SceneID::Data, path); }
+        // 今開いているデータシーンのファイル(データシーンでなければ空)。DataScene が読み込みに使う
+        const std::string& GetDataScenePath() const { return currentDataPath_; }
+
+        // ---- ゲーム中(UI のボタンなど)からの切り替え ----
+        // コードで作ったシーン(SceneManager.cpp の kSceneTable)の名前の一覧
+        static std::vector<std::string> GetCodeSceneNames();
+        // 名前からシーンを探す。コードのシーン → pathHint のデータシーン(ファイルがあれば) → 同じ名前のデータシーン の順。
+        // 見つかれば true(データシーンなら outId = SceneID::Data、outPath = ファイル)
+        static bool ResolveScene(const std::string& name, const std::string& pathHint, SceneID& outId, std::string& outPath);
+        // 切り替え先にできるシーンの名前の一覧。Inspector の選択肢に使う
+        // (シーン表(SceneManager.cpp の kSceneTable)に書いた名前 + データシーンの名前)
+        static std::vector<std::string> GetSceneNames();
+        // 名前でシーンを切り替える。コンポーネントの Update / イベントの途中から呼んでも安全(次フレーム先頭で処理)。
+        // エディタ表示中は Scene メニューと同じ手順(Play 停止 → 未保存なら確認)を通る。
+        void RequestChangeByName(const std::string& name);
+
+    private:
+        SceneManager() = default;
+        ~SceneManager() = default;
+        SceneManager(const SceneManager&) = delete;
+        SceneManager& operator=(const SceneManager&) = delete;
+
+        // IDからシーンインスタンスを生成するファクトリ
+        std::unique_ptr<IScene> CreateScene(SceneID id);
+
+        std::unique_ptr<IScene> currentScene_ = nullptr;
+        SceneID                 nextScene_ = SceneID::None; // None = 切り替えなし
+        SceneID                 gameRequest_ = SceneID::None; // RequestChangeByName で予約されたシーン
+        std::string             gameRequestPath_;             //   └ データシーンの場合のファイル
+        std::string             nextDataPath_;                // nextScene_ がデータシーンの場合のファイル
+        std::string             currentDataPath_;             // 今開いているデータシーンのファイル
+    };
+
+} // namespace EGGEngine

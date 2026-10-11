@@ -1,0 +1,459 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Development|x64">
+      <Configuration>Development</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{acffdfae-485a-451c-92f9-12e1f2d8dc21}</ProjectGuid>
+    <RootNamespace>EGGEngineDev</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Development|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Development|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Development|x64'">
+    <OutDir>$(SolutionDir)..\generated\outputs\$(Configuration)\</OutDir>
+    <IntDir>$(SolutionDir)..\generated\obj\$(ProjectName)\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <IntDir>$(SolutionDir)..\generated\obj\$(ProjectName)\$(Configuration)\</IntDir>
+    <OutDir>$(SolutionDir)..\generated\outputs\$(Configuration)\</OutDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <IntDir>$(SolutionDir)..\generated\obj\$(ProjectName)\$(Configuration)\</IntDir>
+    <OutDir>$(SolutionDir)..\generated\outputs\$(Configuration)\</OutDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_DEBUG;_WINDOWS;USE_IMGUI;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalOptions>/utf-8  /ignore:4049 %(AdditionalOptions)</AdditionalOptions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <AdditionalIncludeDirectories>$(ProjectDir)externals\DirectXTex; $(ProjectDir)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <TreatLinkerWarningAsErrors>true</TreatLinkerWarningAsErrors>
+      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(ProjectDir)externals\DirectXTex\Bin\Desktop_2022\x64\Debug</AdditionalLibraryDirectories>
+    </Link>
+    <PostBuildEvent>
+      <Command>copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxcompiler.dll" "$(TargetDir)dxcompiler.dll"
+copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dxil.dll"</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <AdditionalIncludeDirectories>$(ProjectDir)externals\DirectXTex; $(ProjectDir)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(ProjectDir)externals\DirectXTex\Bin\Desktop_2022\x64\Debug</AdditionalLibraryDirectories>
+    </Link>
+    <PostBuildEvent>
+      <Command>copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxcompiler.dll" "$(TargetDir)dxcompiler.dll"
+copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dxil.dll"</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Development|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SDLCheck>true</SDLCheck>
+      <PreprocessorDefinitions>_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <AdditionalIncludeDirectories>$(ProjectDir)externals\DirectXTex; $(ProjectDir)</AdditionalIncludeDirectories>
+      <Optimization>Disabled</Optimization>
+      <WholeProgramOptimization>false</WholeProgramOptimization>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <AdditionalDependencies>$(CoreLibraryDependencies);%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(ProjectDir)externals\DirectXTex\Bin\Desktop_2022\x64\Debug</AdditionalLibraryDirectories>
+      <LinkTimeCodeGeneration />
+    </Link>
+    <PostBuildEvent>
+      <Command>copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxcompiler.dll" "$(TargetDir)dxcompiler.dll"
+copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dxil.dll"</Command>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="AL3ActionXY2D.cpp" />
+    <ClCompile Include="CG2ExamScene.cpp" />
+    <ClCompile Include="EGGEngine\AxisIndicator\AxisIndicator.cpp" />
+    <ClCompile Include="EGGEngine\Collision\Collision.cpp" />
+    <ClCompile Include="EGGEngine\Core\Random.cpp" />
+    <ClCompile Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.cpp" />
+    <ClCompile Include="EGGEngine\Editor\BehaviorTreeEditorWindow.cpp" />
+    <ClCompile Include="EGGEngine\UI\UIPlatform.cpp" />
+    <ClCompile Include="EGGEngine\SceneManager\DataScene.cpp" />
+    <ClCompile Include="EGGEngine\Editor\SceneEditor.cpp" />
+    <ClCompile Include="EGGEngine\Editor\TileMapEditorWindow.cpp" />
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.cpp" />
+    <ClCompile Include="EGGEngine\FieldManager\FieldManager.cpp" />
+    <ClCompile Include="EGGEngine\FightCharacter\FightCharacter.cpp" />
+    <ClCompile Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.cpp" />
+    <ClCompile Include="EGGEngine\Light\Light.cpp" />
+    <ClCompile Include="EGGEngine\Particle\Particle.cpp" />
+    <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp" />
+    <ClCompile Include="EGGEngine\Sphere\Sphere.cpp" />
+    <ClCompile Include="EGGEngine\TextureManager\TextureManager.cpp" />
+    <ClCompile Include="EGGEngine\TileMap\TileMap.cpp" />
+    <ClCompile Include="EGGEngine\Time\Time.cpp" />
+    <ClCompile Include="EGGEngine\DirectXCommon\Descriptor\DescriptorManager.cpp" />
+    <ClCompile Include="EGGEngine\DirectXCommon\Descriptor\RTVManager.cpp" />
+    <ClCompile Include="EGGEngine\DirectXCommon\Descriptor\SRVManager.cpp" />
+    <ClCompile Include="EGGEngine\Editor\Editor.cpp" />
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\AnimationEditor.cpp" />
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterEditorWindow.cpp" />
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\HitBoxEditor.cpp" />
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\TimelineEditor.cpp" />
+    <ClCompile Include="EGGEngine\Editor\Windows\GameViewWindow.cpp" />
+    <ClCompile Include="EGGEngine\FullScreenQuad\FullScreenQuad.cpp" />
+    <ClCompile Include="EGGEngine\GraphicsPipeline\GraphicsPipeline.cpp" />
+    <ClCompile Include="EGGEngine\ImGuiManager\ImGuiManager.cpp" />
+    <ClCompile Include="EGGEngine\Renderer\Renderer.cpp" />
+    <ClCompile Include="EGGEngine\RenderTexture\RenderTexture.cpp" />
+    <ClCompile Include="EGGEngine\SceneManager\SceneManager.cpp" />
+    <ClCompile Include="externals\ImGuizmo\ImCurveEdit.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="externals\ImGuizmo\ImGuizmo.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="externals\ImGuizmo\ImSequencer.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="CG3Scene.cpp" />
+    <ClCompile Include="EGGEngine\Audio\Audio.cpp" />
+    <ClCompile Include="EGGEngine\Camera\Camera.cpp" />
+    <ClCompile Include="EGGEngine\Camera\DebugCamera\DebugCamera.cpp" />
+    <ClCompile Include="EGGEngine\Core\EGGEngine.cpp" />
+    <ClCompile Include="EGGEngine\DirectXCommon\DirectXCommon.cpp" />
+    <ClCompile Include="EGGEngine\Input\Input.cpp" />
+    <ClCompile Include="EGGEngine\Math\Matrix\Matrix3x3\Matrix3x3.cpp" />
+    <ClCompile Include="EGGEngine\Math\Matrix\Matrix4x4\Matrix4x4.cpp" />
+    <ClCompile Include="EGGEngine\Math\Vector\Vector2\Vector2.cpp" />
+    <ClCompile Include="EGGEngine\Math\Vector\Vector3\Vector3.cpp" />
+    <ClCompile Include="EGGEngine\Math\Vector\Vector4\Vector4.cpp" />
+    <ClCompile Include="EGGEngine\Model\Model.cpp" />
+    <ClCompile Include="EGGEngine\ResourceObject\ResourceObject.cpp" />
+    <ClCompile Include="EGGEngine\Sprite\Sprite.cpp" />
+    <ClCompile Include="EGGEngine\Tetrahedron\Tetrahedron.cpp" />
+    <ClCompile Include="EGGEngine\Triangle\Triangle.cpp" />
+    <ClCompile Include="EGGEngine\WindowApp\WindowApp.cpp" />
+    <ClCompile Include="EGGEngine\WorldTransform\WorldTransform.cpp" />
+    <ClCompile Include="externals\imgui\imgui.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="externals\imgui\imgui_demo.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="externals\imgui\imgui_draw.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="externals\imgui\imgui_impl_dx12.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="externals\imgui\imgui_impl_win32.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="externals\imgui\imgui_tables.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="externals\imgui\imgui_widgets.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Scripting\ScriptHost.cpp" />
+    <ClCompile Include="EGGEngine\Scripting\ScriptEngine.cpp" />
+    <ClCompile Include="EGGEngine\Scripting\ScriptComponent.cpp" />
+    <ClCompile Include="Assets\NativeComponents\GameComponents.cpp" />
+    <ClCompile Include="EGGEngine\SceneData\SceneObjectManager.cpp" />
+    <ClCompile Include="EGGEngine\SceneData\SceneData.cpp" />
+    <ClCompile Include="EGGEngine\Component\BuiltinComponents.cpp" />
+    <ClCompile Include="EGGEngine\Component\UIComponents.cpp" />
+    <ClCompile Include="EGGEngine\Component\CameraComponents.cpp" />
+    <ClCompile Include="EGGEngine\Component\RigidbodyComponent.cpp" />
+    <ClCompile Include="EGGEngine\Component\PropertyVisitor.cpp" />
+    <ClCompile Include="EGGEngine\Component\Component.cpp" />
+    <ClCompile Include="EGGEngine\AI\BehaviorTreeData.cpp" />
+    <ClCompile Include="EGGEngine\AI\BehaviorTreeRunner.cpp" />
+    <ClCompile Include="EGGEngine\Animation\AnimationClip.cpp" />
+    <ClCompile Include="EGGEngine\Editor\SceneSwitcher.cpp" />
+    <ClCompile Include="main.cpp">
+      <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
+      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
+      <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Development|x64'">_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="Player.cpp" />
+    <ClCompile Include="Skydome.cpp" />
+    <ClCompile Include="TestScene.cpp" />
+    <ClCompile Include="TRDemoPlayer.cpp" />
+    <ClCompile Include="TRScene.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="EGGEngine\Shader\FullScreenQuad.VS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Development|x64'">Vertex</ShaderType>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\HBlur.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\Object3d.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\Object3d.VS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\FullScreenQuad.PS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Development|x64'">Pixel</ShaderType>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\Particle.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\Particle.VS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="EGGEngine\Shader\VBlur.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="AL3ActionXY2D.h" />
+    <ClInclude Include="CG2ExamScene.h" />
+    <ClInclude Include="EGGEngine\Animation\AnimationClip.h" />
+    <ClInclude Include="EGGEngine\AxisIndicator\AxisIndicator.h" />
+    <ClInclude Include="EGGEngine\Camera\CameraIncludeFile.h" />
+    <ClInclude Include="EGGEngine\Collision\Collision.h" />
+    <ClInclude Include="EGGEngine\Component\AIComponents.h" />
+    <ClInclude Include="EGGEngine\Component\BuiltinComponents.h" />
+    <ClInclude Include="Assets\NativeComponents\Action2DPlayerController.h" />
+    <ClInclude Include="Assets\NativeComponents\Boss2DCombatComponents.h" />
+    <ClInclude Include="EGGEngine\Component\CameraComponents.h" />
+    <ClInclude Include="EGGEngine\Component\Component.h" />
+    <ClInclude Include="Assets\NativeComponents\PlayerController.h" />
+    <ClInclude Include="EGGEngine\Component\PropertyVisitor.h" />
+    <ClInclude Include="EGGEngine\Core\Random.h" />
+    <ClInclude Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.h" />
+    <ClInclude Include="EGGEngine\Editor\BehaviorTreeEditorWindow.h" />
+    <ClInclude Include="EGGEngine\AI\BehaviorTreeData.h" />
+    <ClInclude Include="EGGEngine\AI\BehaviorTreeRunner.h" />
+    <ClInclude Include="EGGEngine\Scripting\ScriptInterop.h" />
+    <ClInclude Include="EGGEngine\Scripting\ScriptHost.h" />
+    <ClInclude Include="EGGEngine\Scripting\ScriptProject.h" />
+    <ClInclude Include="EGGEngine\Scripting\ScriptEngine.h" />
+    <ClInclude Include="EGGEngine\Scripting\ScriptComponent.h" />
+    <ClInclude Include="EGGEngine\Editor\ScriptConsoleWindow.h" />
+    <ClInclude Include="EGGEngine\Component\RigidbodyComponent.h" />
+    <ClInclude Include="EGGEngine\Component\UIComponents.h" />
+    <ClInclude Include="EGGEngine\UI\UIPlatform.h" />
+    <ClInclude Include="EGGEngine\SceneManager\DataScene.h" />
+    <ClInclude Include="EGGEngine\Core\ProjectSettings.h" />
+    <ClInclude Include="EGGEngine\Editor\ProjectSettingsWindow.h" />
+    <ClInclude Include="EGGEngine\Editor\SceneEditor.h" />
+    <ClInclude Include="EGGEngine\Editor\SceneSwitcher.h" />
+    <ClInclude Include="EGGEngine\Editor\TileMapEditorWindow.h" />
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.h" />
+    <ClInclude Include="EGGEngine\FieldManager\FieldManager.h" />
+    <ClInclude Include="EGGEngine\FightCharacter\FightCharacter.h" />
+    <ClInclude Include="EGGEngine\FightCharacter\FightCharacterHitboxWorld.h" />
+    <ClInclude Include="EGGEngine\FightCharacter\NumpadDirection.h" />
+    <ClInclude Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.h" />
+    <ClInclude Include="EGGEngine\Light\Light.h" />
+    <ClInclude Include="EGGEngine\Math\MathIncludeFile.h" />
+    <ClInclude Include="EGGEngine\Math\Matrix\MatrixIncludeFile.h" />
+    <ClInclude Include="EGGEngine\Math\Vector\VectorIncludeFile.h" />
+    <ClInclude Include="EGGEngine\Particle\Particle.h" />
+    <ClInclude Include="EGGEngine\PostEffect\PostEffect.h" />
+    <ClInclude Include="EGGEngine\SceneData\SceneData.h" />
+    <ClInclude Include="EGGEngine\SceneData\SceneMath.h" />
+    <ClInclude Include="EGGEngine\SceneData\SceneObjectManager.h" />
+    <ClInclude Include="EGGEngine\Sphere\Sphere.h" />
+    <ClInclude Include="EGGEngine\TileMap\TileMap.h" />
+    <ClInclude Include="EGGEngine\Time\Time.h" />
+    <ClInclude Include="EGGEngine\DirectXCommon\Descriptor\DescriptorManager.h" />
+    <ClInclude Include="EGGEngine\DirectXCommon\Descriptor\RTVManager.h" />
+    <ClInclude Include="EGGEngine\DirectXCommon\Descriptor\SRVManager.h" />
+    <ClInclude Include="EGGEngine\Editor\Editor.h" />
+    <ClInclude Include="EGGEngine\Editor\EditorWindow.h" />
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\AnimationEditor.h" />
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterDataUtility.h" />
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterEditorWindow.h" />
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\ActionData.h" />
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\BoneData.h" />
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\CharacterData.h" />
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\HitBoxData.h" />
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\TimelineData.h" />
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\HitBoxEditor.h" />
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\TimelineEditor.h" />
+    <ClInclude Include="EGGEngine\Editor\Windows\GameViewWindow.h" />
+    <ClInclude Include="EGGEngine\FullScreenQuad\FullScreenQuad.h" />
+    <ClInclude Include="EGGEngine\GraphicsPipeline\GraphicsPipeline.h" />
+    <ClInclude Include="EGGEngine\ImGuiManager\ImGuiManager.h" />
+    <ClInclude Include="EGGEngine\Renderer\Renderer.h" />
+    <ClInclude Include="EGGEngine\RenderTexture\RenderTexture.h" />
+    <ClInclude Include="EGGEngine\SceneManager\IScene.h" />
+    <ClInclude Include="EGGEngine\SceneManager\SceneManager.h" />
+    <ClInclude Include="EGGEngine\TextureManager\TextureManager.h" />
+    <ClInclude Include="externals\ImGuizmo\ImCurveEdit.h" />
+    <ClInclude Include="externals\ImGuizmo\ImGuizmo.h" />
+    <ClInclude Include="externals\ImGuizmo\ImSequencer.h" />
+    <ClInclude Include="CG3Scene.h" />
+    <ClInclude Include="EGGEngine\Audio\Audio.h" />
+    <ClInclude Include="EGGEngine\Camera\Camera.h" />
+    <ClInclude Include="EGGEngine\Camera\DebugCamera\DebugCamera.h" />
+    <ClInclude Include="EGGEngine\Core\EGGEngine.h" />
+    <ClInclude Include="EGGEngine\Core\MyEnginetypes.h" />
+    <ClInclude Include="EGGEngine\DirectXCommon\DirectXCommon.h" />
+    <ClInclude Include="EGGEngine\Input\Input.h" />
+    <ClInclude Include="EGGEngine\Math\Matrix\Matrix3x3\Matrix3x3.h" />
+    <ClInclude Include="EGGEngine\Math\Matrix\Matrix4x4\Matrix4x4.h" />
+    <ClInclude Include="EGGEngine\Math\Vector\Vector2\Vector2.h" />
+    <ClInclude Include="EGGEngine\Math\Vector\Vector3\Vector3.h" />
+    <ClInclude Include="EGGEngine\Math\Vector\Vector4\Vector4.h" />
+    <ClInclude Include="EGGEngine\Model\Model.h" />
+    <ClInclude Include="EGGEngine\ResourceObject\ResourceObject.h" />
+    <ClInclude Include="EGGEngine\Sprite\Sprite.h" />
+    <ClInclude Include="EGGEngine\Tetrahedron\Tetrahedron.h" />
+    <ClInclude Include="EGGEngine\Triangle\Triangle.h" />
+    <ClInclude Include="EGGEngine\WindowApp\WindowApp.h" />
+    <ClInclude Include="EGGEngine\WorldTransform\WorldTransform.h" />
+    <ClInclude Include="externals\imgui\imconfig.h" />
+    <ClInclude Include="externals\imgui\imgui.h" />
+    <ClInclude Include="externals\imgui\imgui_impl_dx12.h" />
+    <ClInclude Include="externals\imgui\imgui_impl_win32.h" />
+    <ClInclude Include="externals\imgui\imgui_internal.h" />
+    <ClInclude Include="externals\imgui\imstb_rectpack.h" />
+    <ClInclude Include="externals\imgui\imstb_textedit.h" />
+    <ClInclude Include="externals\imgui\imstb_truetype.h" />
+    <ClInclude Include="Player.h" />
+    <ClInclude Include="SceneId.h" />
+    <ClInclude Include="Skydome.h" />
+    <ClInclude Include="TestScene.h" />
+    <ClInclude Include="TRDemoPlayer.h" />
+    <ClInclude Include="TRScene.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="externals\imgui\LICENSE.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj">
+      <Project>{371b9fa9-4c90-4ac6-a123-aced756d6c77}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="EGGEngine\Shader\Object3d.hlsli" />
+    <None Include="EGGEngine\Scripting\Managed\Bridge.cs" />
+    <None Include="EGGEngine\Scripting\Managed\Component.cs" />
+    <None Include="EGGEngine\Scripting\Managed\EngineServices.cs" />
+    <None Include="EGGEngine\Scripting\Managed\GameObject.cs" />
+    <None Include="EGGEngine\Scripting\Managed\Interop.cs" />
+    <None Include="EGGEngine\Scripting\Managed\MathTypes.cs" />
+    <None Include="EGGEngine\Scripting\Managed\Native.cs" />
+    <None Include="EGGEngine\Shader\Particle.hlsli" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>
