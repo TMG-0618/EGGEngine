@@ -1,0 +1,188 @@
+#pragma once
+#ifdef _DEBUG
+
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <vector>
+
+#include "EGGEngine/Editor/EditorWindow.h"
+#include "externals/imgui/imgui.h"
+#include "externals/ImGuizmo/ImGuizmo.h"
+#include "EGGEngine/SceneData/SceneData.h"
+
+namespace EGGEngine {
+
+class SceneObjectManager;
+class GameViewWindow;
+
+// ============================================================
+// SceneEditor : 「今編集しているシーン」の SceneData を保持する窓口
+//   各エディタウィンドウはここ経由で SceneData を読み書きする
+// ============================================================
+class SceneEditor {
+public:
+    static SceneEditor* GetInstance();
+
+    void SetScene(SceneData* data, SceneObjectManager* manager, const std::string& savePath);
+    void ClearScene();
+    bool HasScene() const { return data_ != nullptr; }
+    bool HasUnsavedChanges() const { return data_ != nullptr && data_->dirty; }
+
+    SceneData* GetData() const { return data_; }
+    SceneObjectManager* GetManager() const { return manager_; }
+
+    uint32_t GetSelected() const { return selected_; }
+    void Select(uint32_t id) { selected_ = id; }
+
+    void Save();
+    void DeleteSelected();
+    void DuplicateSelected();
+
+    // ---- オブジェクトの追加(ヒエラルキーの「+」や、画像のドロップから呼ぶ) ----
+    // 追加したオブジェクトは選択状態になる。名前が被ったら末尾に 001, 002 … が付く。
+    // UI のまとまり(UICanvas 付きの「UI」)を追加する
+    uint32_t AddCanvas();
+    // UI の部品を追加する。kind : "Image" / "Text" / "Button"
+    //   parentId が 0 なら、選択中の UI(無ければシーン内の UI、それも無ければ新しく作った UI)の子にする
+    uint32_t AddUIElement(const std::string& kind, uint32_t parentId = 0);
+    // 画像ファイルを UIImage として追加する。position は画面上の位置(基準解像度 1280 x 720 のピクセル)
+    uint32_t AddUIImageFromFile(const std::string& texturePath, uint32_t parentId, const Vector3& position);
+    // 基本の形などを追加する。kind : "Cube" / "Sphere" / "Empty"
+    uint32_t AddPrimitive(const std::string& kind);
+    // 新しい UI 部品の親にする UI(選択中の物が属する UI → シーン内の最初の UI → 無ければ新しく作る)
+    uint32_t EnsureCanvas();
+
+    // Play: 現在の SceneData を退避してコンポーネントを実行 / Stop: 退避したデータに戻す
+    void Play();
+    void Stop();
+    bool IsPlaying() const { return playing_; }
+
+    // 親の付け替え。見た目(ワールド姿勢)が変わらないよう、ローカル値を計算し直す。循環になる指定は無視
+    void SetParent(uint32_t id, uint32_t newParentId);
+
+    // ギズモ / Inspector がポーズ(位置・回転・拡縮)を編集したことの通知(Animation ウィンドウの Auto Key 用)
+    void NotifyPoseEdited() { if (previewId_ != 0) poseEdited_ = true; }
+    bool ConsumePoseEdited() { const bool v = poseEdited_; poseEdited_ = false; return v; }
+
+    // アニメーションのプレビュー: 編集中にオブジェクトの姿勢をカーブで一時的に上書きする。
+    // Begin で元のポーズを退避し、End で書き戻す(Save / Play 時にも自動で End される)
+    bool BeginAnimPreview(uint32_t id);
+    void EndAnimPreview();
+    bool IsAnimPreviewing() const { return previewId_ != 0; }
+    uint32_t GetAnimPreviewId() const { return previewId_; }
+
+    // GameViewWindow::Draw() の ImGui::Image 直後に呼ぶ(D&D受け取り / ギズモ / ピック / コライダー表示)
+    void DrawGameViewOverlay(GameViewWindow& view);
+
+    // カメラ操作の抑制用。ギズモにマウスが乗っている/ドラッグ中なら true。
+    // Scene::Update(DebugCamera) → Editor::End(ギズモ判定) の順なので、
+    // 「直近1フレーム以内にギズモが反応していたか」で判定する
+    bool IsGizmoActive() const {
+        return ImGui::GetCurrentContext() && (ImGui::GetFrameCount() - gizmoActiveFrame_) <= 1;
+    }
+
+    // Explorer からのファイルドロップ取り込み
+    void SetImportDirectory(const std::filesystem::path& dir) { importDir_ = dir; }
+    void ImportFiles(const std::vector<std::filesystem::path>& files);
+    uint32_t GetImportSerial() const { return importSerial_; }
+
+private:
+    uint32_t Pick(const Vector3& rayOrigin, const Vector3& rayDir) const;
+    // Game View 上の UI 編集(白い枠・選択中の部品の枠・ドラッグでの移動 / 大きさ変更)。
+    // マウスが UI の操作に使われている間は true(3D 側の選択やカメラ操作を止めるため)
+    bool DrawUIOverlay(GameViewWindow& view);
+    void ImportObjDependencies(const std::filesystem::path& srcObj);
+
+    SceneData* data_ = nullptr;
+    SceneObjectManager* manager_ = nullptr;
+    std::string savePath_;
+    uint32_t selected_ = 0;
+
+    int  gizmoActiveFrame_ = -1000;   // ギズモが反応した最後の ImGui フレーム番号
+    bool pickPending_ = false;        // 左クリック押下中(離したときに選択判定する)
+
+    bool playing_ = false;
+    SceneData snapshot_;              // Play 開始時点のデータ(Stop で書き戻す)
+
+    bool poseEdited_ = false;
+    uint32_t previewId_ = 0;          // プレビュー中のオブジェクト(0 = していない)
+    Vector3 previewBasePos_{ 0.0f, 0.0f, 0.0f };
+    Vector3 previewBaseRot_{ 0.0f, 0.0f, 0.0f };
+    Vector3 previewBaseScale_{ 1.0f, 1.0f, 1.0f };
+
+    ImGuizmo::OPERATION op_ = ImGuizmo::TRANSLATE;
+    ImGuizmo::MODE mode_ = ImGuizmo::WORLD;
+
+    std::filesystem::path importDir_{ "resources" };
+    uint32_t importSerial_ = 0;
+};
+
+// ---------------- Windows ----------------
+
+class HierarchyWindow : public EditorWindow {
+public:
+    const char* GetName() const override { return "Hierarchy"; }
+    void Update() override {}
+    void Draw() override;
+};
+
+class InspectorWindow : public EditorWindow {
+public:
+    const char* GetName() const override { return "Inspector"; }
+    void Update() override {}
+    void Draw() override;
+};
+
+// ============================================================
+// Project ウィンドウ(旧 Asset Browser) : resources 以下のファイルを見る / 使う / 作る
+//   ・フォルダはダブルクリックで中へ
+//   ・.obj は Game View へドラッグで配置、画像は Game View か Hierarchy へドラッグで UI に
+//   ・「+」→ Scene : 今見ているフォルダに、新しいシーン(*.scene.json)を作る
+//   ・シーンのファイルはダブルクリックで開く
+// ============================================================
+class ProjectWindow : public EditorWindow {
+public:
+    const char* GetName() const override { return "Project"; }
+    void Update() override {}
+    void Draw() override;
+
+private:
+    struct Entry { std::filesystem::path path; bool isDir; };
+    void Refresh();
+
+    std::filesystem::path root_{ "resources" };
+    std::filesystem::path current_{ "resources" };
+    std::vector<Entry> entries_;
+    bool needRefresh_ = true;
+    uint32_t importSerial_ = 0;
+
+    // 「+」→ Scene の名前入力
+    bool openNewScenePopup_ = false;
+    char newSceneName_[64] = "NewScene";
+    std::string newSceneMessage_;
+};
+
+// ============================================================
+// Animation ウィンドウ : 選択中オブジェクトの TransformAnimation のキーフレームを編集する
+//   Preview / Edit : ON の間、タイムライン上の時刻のポーズでオブジェクトを表示する
+//   Auto Key       : ON の間、ギズモ / Inspector で動かした姿勢を、その時刻のキーとして記録する
+// ============================================================
+class AnimationWindow : public EditorWindow {
+public:
+    const char* GetName() const override { return "Animation"; }
+    void Update() override {}
+    void Draw() override;
+
+private:
+    float time_ = 0.0f;
+    float viewLength_ = 5.0f;         // タイムラインに表示する長さ(秒)
+    bool autoKey_ = true;
+    bool previewPlaying_ = false;
+    bool draggingPlayhead_ = false;
+    int selectedKey_ = -1;
+};
+
+} // namespace EGGEngine
+
+#endif
