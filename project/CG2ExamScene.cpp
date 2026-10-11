@@ -1,5 +1,6 @@
 #include "CG2ExamScene.h"
 #include<numbers>
+#include <algorithm>
 
 using namespace EGGEngine;
 
@@ -243,6 +244,20 @@ void CG2ExamScene::DrawImGui() {
 		ImGui::DragFloat2("uvScale", &uvScale_.x, 0.01f, -100.0f, 100.0f);
 
 		spriteUVChecker_->SetUVTransform(uvScale_, uvRotate_, uvTranslate_);
+
+		ImGui::SeparatorText("textureRect");
+
+		const Vector2& texSize = spriteUVChecker_->GetTextureActualSize();
+		const float rectMax = (std::max)(texSize.x, texSize.y);
+		ImGui::Checkbox("Use TextureRect", &useSpriteTextureRect_);
+		ImGui::DragFloat2("rectLeftTop", &spriteTextureRectLeftTop_.x, 1.0f, 0.0f, rectMax);
+		ImGui::DragFloat2("rectSize", &spriteTextureRectSize_.x, 1.0f, 0.0f, rectMax);
+
+		if (useSpriteTextureRect_) {
+			spriteUVChecker_->SetTextureRect(spriteTextureRectLeftTop_, spriteTextureRectSize_);
+		} else {
+			spriteUVChecker_->ResetTextureRect();
+		}
 
 		ImGui::End();
 

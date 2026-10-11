@@ -32,6 +32,10 @@ private:
     Vector2 uvTranslate_{};
     Vector2 uvScale_ = { 1.0f,1.0 };
     float uvRotate_= 0.0f;
+    // 切り取り範囲 (テクスチャのピクセル)
+    bool useSpriteTextureRect_ = false;
+    Vector2 spriteTextureRectLeftTop_ = { 0.0f, 0.0f };
+    Vector2 spriteTextureRectSize_ = { 256.0f, 256.0f };
     bool isVisibleSprite_ = true;
 
     std::unique_ptr<EGGEngine::Model> modelPlane_ = nullptr;

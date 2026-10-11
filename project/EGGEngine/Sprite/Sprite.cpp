@@ -2,6 +2,7 @@
 #include "EGGEngine/TextureManager/TextureManager.h"
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include "EGGEngine/Math/Matrix/Matrix4x4/Matrix4x4.h"
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 
@@ -104,8 +105,7 @@ namespace EGGEngine {
         // サイズをテクスチャに合わせてリセット
         size_ = textureSizeActual_;
         scale_ = { 1.0f, 1.0f };
-        texLeftTop_ = { 0.0f, 0.0f };
-        texSize_ = { 0.0f, 0.0f };
+        ResetTextureRect();
 
         textureReady_ = true;
         isDirty_ = true;
@@ -119,6 +119,27 @@ namespace EGGEngine {
         // TextureManager::Load は静的関数 (内部で GetInstance() を使う)
         uint32_t handle = TextureManager::Load(textureFilePath);
         SetTextureHandle(handle);
+    }
+
+    // ============================================================
+    // SetTextureRect / ResetTextureRect ― 表示範囲 (切り取り) の指定
+    //   ここでは値を覚えるだけ。テクスチャの外に出ないようにする補正は
+    //   UpdateVertices で行う (後からテクスチャを差し替えても正しく収まるように)
+    // ============================================================
+    void Sprite::SetTextureRect(const Vector2& leftTop, const Vector2& size)
+    {
+        texRectLeftTop_ = leftTop;
+        texRectSize_ = size;
+        hasTextureRect_ = true;
+        isDirty_ = true;
+    }
+
+    void Sprite::ResetTextureRect()
+    {
+        texRectLeftTop_ = { 0.0f, 0.0f };
+        texRectSize_ = { 0.0f, 0.0f };
+        hasTextureRect_ = false;
+        isDirty_ = true;
     }
 
     // ============================================================
@@ -173,25 +194,38 @@ namespace EGGEngine {
         const float screenW = static_cast<float>(dx->GetBackBufferWidth());
         const float screenH = static_cast<float>(dx->GetBackBufferHeight());
 
-        // 実際の描画サイズ = テクスチャサイズ × スケール
-        const float drawW = size_.x * scale_.x;
-        const float drawH = size_.y * scale_.y;
+        // テクスチャ全体を表示したときの描画サイズ = サイズ × スケール
+        const float fullW = size_.x * scale_.x;
+        const float fullH = size_.y * scale_.y;
 
-        // UV 範囲
-        Vector2 uvLT = {
-            texLeftTop_.x / textureSizeActual_.x,
-            texLeftTop_.y / textureSizeActual_.y
-        };
-        Vector2 uvSz = (texSize_.x == 0.0f && texSize_.y == 0.0f)
-            ? Vector2{ 1.0f, 1.0f }
-        : Vector2{ texSize_.x / textureSizeActual_.x, texSize_.y / textureSizeActual_.y };
+        // 表示範囲 (テクスチャのピクセル)。指定が無ければテクスチャ全体
+        const float texW = textureSizeActual_.x;
+        const float texH = textureSizeActual_.y;
+        float rectX = 0.0f, rectY = 0.0f, rectW = texW, rectH = texH;
+        if (hasTextureRect_) {
+            // テクスチャの外にはみ出さないように収める (負のサイズは 0 = 何も描かない)
+            rectX = std::clamp(texRectLeftTop_.x, 0.0f, texW);
+            rectY = std::clamp(texRectLeftTop_.y, 0.0f, texH);
+            rectW = std::clamp(texRectSize_.x, 0.0f, texW - rectX);
+            rectH = std::clamp(texRectSize_.y, 0.0f, texH - rectY);
+        }
+
+        // 実際に描く大きさ。1 ピクセルあたりの大きさは全体表示のときと同じにするので、
+        // 切り取っても拡縮は変わらず、範囲の外が途切れるだけになる
+        const float drawW = fullW * (rectW / texW);
+        const float drawH = fullH * (rectH / texH);
+
+        // UV 範囲 (0～1)
+        const Vector2 uvLT = { rectX / texW, rectY / texH };
+        const Vector2 uvSz = { rectW / texW, rectH / texH };
 
         // ローカル空間 (アンカーポイントを原点とする)
-        // anchorPoint_ = {0,0} なら左上原点、{0.5,0.5} なら中心、{1,1} なら右下が原点になる
-        float left = -drawW * anchorPoint_.x;
-        float right = drawW * (1.0f - anchorPoint_.x);
-        float top = -drawH * anchorPoint_.y;
-        float bottom = drawH * (1.0f - anchorPoint_.y);
+        // anchorPoint_ = {0,0} なら左上原点、{0.5,0.5} なら中心、{1,1} なら右下が原点になる。
+        // 左上はテクスチャ全体の大きさで決めるので、切り取り範囲を変えても左上は動かない
+        float left = -fullW * anchorPoint_.x;
+        float top = -fullH * anchorPoint_.y;
+        float right = left + drawW;
+        float bottom = top + drawH;
 
         // 回転してスクリーン座標へ (ピボット = アンカーポイント = position_ そのもの)
         float cosR = std::cos(rotation_);

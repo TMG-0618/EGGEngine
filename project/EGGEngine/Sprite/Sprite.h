@@ -88,11 +88,24 @@ namespace EGGEngine {
         /// <summary>アンカーポイントを設定する (0.0～1.0、{0,0}=左上、{0.5,0.5}=中心、{1,1}=右下)</summary>
         void SetAnchorPoint(const Vector2& anchorPoint) { anchorPoint_ = anchorPoint; isDirty_ = true; }
 
-        /// <summary>テクスチャ UV 左上を設定する (ピクセル単位)</summary>
-        void SetTextureLeftTop(const Vector2& leftTop) { texLeftTop_ = leftTop; isDirty_ = true; }
+        /// <summary>
+        /// テクスチャの表示範囲 (切り取り範囲) を指定する。単位はテクスチャのピクセル。
+        /// 左上の位置・拡縮・回転・アンカーはそのままで、範囲の外側が描かれなくなるだけ
+        /// (切り取った部分が引き伸ばされることはない)。
+        /// 範囲がテクスチャからはみ出した分は、描画時にテクスチャの内側へ収める。
+        ///
+        /// 例:
+        ///   // 横 256px の HP バーを 7 割だけ見せる
+        ///   hpBar->SetTextureRect({ 0.0f, 0.0f }, { 256.0f * 0.7f, 32.0f });
+        ///   // 32x32 のコマが横に並んだスプライトシートの 3 コマ目を表示する
+        ///   chara->SetTextureRect({ 32.0f * 2, 0.0f }, { 32.0f, 32.0f });
+        /// </summary>
+        /// <param name="leftTop">切り取り範囲の左上 (テクスチャのピクセル座標)</param>
+        /// <param name="size">切り取り範囲の幅・高さ (ピクセル)</param>
+        void SetTextureRect(const Vector2& leftTop, const Vector2& size);
 
-        /// <summary>テクスチャ UV サイズを設定する (ピクセル単位、{0,0} でテクスチャ全体)</summary>
-        void SetTextureSize(const Vector2& size) { texSize_ = size;       isDirty_ = true; }
+        /// <summary>切り取りを解除し、テクスチャ全体を表示する</summary>
+        void ResetTextureRect();
 
         void SetUVScale(const Vector2& scale);
         void SetUVRotation(float rotation);
@@ -112,6 +125,13 @@ namespace EGGEngine {
         const Vector4& GetColor()         const { return materialData_->color; }
         const Vector2& GetAnchorPoint()   const { return anchorPoint_; }
         uint32_t       GetTextureHandle() const { return textureHandle_; }
+
+        /// <summary>切り取りを指定しているか</summary>
+        bool           HasTextureRect()        const { return hasTextureRect_; }
+        const Vector2& GetTextureRectLeftTop() const { return texRectLeftTop_; }
+        const Vector2& GetTextureRectSize()    const { return texRectSize_; }
+        /// <summary>テクスチャの実サイズ (ピクセル)</summary>
+        const Vector2& GetTextureActualSize()  const { return textureSizeActual_; }
 
         const Vector2& GetUVScale() const { return uvScale_; }
         float GetUVRotation() const { return uvRotation_; }
@@ -173,9 +193,10 @@ namespace EGGEngine {
         /// <summary>アンカーポイント (0.0～1.0、{0,0}=左上、{0.5,0.5}=中心)</summary>
         Vector2 anchorPoint_ = { 0.0f, 0.0f };
 
-        // UV
-        Vector2 texLeftTop_ = { 0.0f, 0.0f };
-        Vector2 texSize_ = { 0.0f, 0.0f }; // {0,0} = テクスチャ全体
+        // テクスチャの切り取り範囲 (ピクセル)。hasTextureRect_ == false ならテクスチャ全体
+        Vector2 texRectLeftTop_ = { 0.0f, 0.0f };
+        Vector2 texRectSize_ = { 0.0f, 0.0f };
+        bool    hasTextureRect_ = false;
 
         bool isDirty_ = true;
         bool textureReady_ = false; // SetTextureHandle() 済みかどうか
