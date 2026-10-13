@@ -90,7 +90,7 @@ namespace EGGEngine {
         std::vector<LogEntry> GetLogs() const;
         void ClearLogs();
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         // ---- エディタ UI ----
         static constexpr const char* kNewScriptPopupId = "New C# Component";
         void DrawMenu();                                // メインメニューの「Scripts」
@@ -145,11 +145,10 @@ namespace EGGEngine {
         bool pendingReload_ = false;
         bool compileQueued_ = false;
 
-        mutable std::mutex mutex_;      // logs_ / lastErrors_ / buildResult_
-        std::deque<LogEntry> logs_;
+        mutable std::mutex mutex_;      // lastErrors_ / buildResult_
         std::vector<std::string> lastErrors_;
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         char newScriptName_[64] = "NewComponent";
         std::string newScriptError_;
 #endif

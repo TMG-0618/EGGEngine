@@ -1,5 +1,5 @@
 #include "TimelineEditor.h"
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include<cmath>
 #include<algorithm>
 #include"externals/imgui/imgui.h"

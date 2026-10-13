@@ -1,6 +1,6 @@
 #include "EGGEngine/Component/PropertyVisitor.h"
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
@@ -30,7 +30,7 @@ namespace EGGEngine {
         v = Vector4{ a[0].get<float>(), a[1].get<float>(), a[2].get<float>(), a[3].get<float>() };
     }
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
     void ImGuiPropertyVisitor::Float(const char* n, float& v, float speed) { changed_ |= ImGui::DragFloat(n, &v, speed); }
 
     void ImGuiPropertyVisitor::Bool(const char* n, bool& v) { changed_ |= ImGui::Checkbox(n, &v); }

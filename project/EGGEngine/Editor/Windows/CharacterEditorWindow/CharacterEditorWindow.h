@@ -1,7 +1,7 @@
 // CharacterEditorWindow.h
 #pragma once
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include <string>
 #include <vector>
 #include <memory>

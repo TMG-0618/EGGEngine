@@ -5,7 +5,7 @@
 
 #include <filesystem>
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include "EGGEngine/Editor/Editor.h"
 #include "EGGEngine/Editor/SceneEditor.h"
 #include "EGGEngine/Editor/TileMapEditorWindow.h"
@@ -54,7 +54,7 @@ void AL3ActionXY2D::Initialize() {
 	sceneData_.LoadFromFile(kSceneFile);
 	sceneObjects_.Sync(sceneData_);
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 	auto tileMapWindow = std::make_unique<EGGEngine::TileMapEditorWindow>();
 	tileMapWindow->SetTileMap(tileMap);
 	tileMapWindow->SetGameViewWindow(EGGEngine::Editor::GetInstance()->GetGameViewWindow());
@@ -70,7 +70,7 @@ void AL3ActionXY2D::Initialize() {
 }
 
 void AL3ActionXY2D::Update(float time) {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 	if (EGGEngine::Input::GetInstance()->IsKeyTriggered(DIK_C)) debugCameraActive_ = !debugCameraActive_;
 	if (debugCameraActive_) {
 		debugCamera_->Update();
@@ -99,7 +99,7 @@ void AL3ActionXY2D::Draw() {
 void AL3ActionXY2D::DrawImGui() {}
 
 void AL3ActionXY2D::Finalize() {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 	EGGEngine::SceneEditor::GetInstance()->ClearScene();
 	EGGEngine::Editor::GetInstance()->RemoveWindow("Tile Map");
 #endif

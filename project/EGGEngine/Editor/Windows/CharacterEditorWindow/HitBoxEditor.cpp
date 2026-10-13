@@ -1,5 +1,5 @@
 #include "HitBoxEditor.h"
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include "externals/ImGuizmo/ImGuizmo.h"
 #include "externals/imgui/imgui.h"
 #include "EditorImageCache.h"

@@ -1,6 +1,6 @@
 #pragma once
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
 #include "EGGEngine/Editor/EditorWindow.h"
 

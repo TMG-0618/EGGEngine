@@ -119,7 +119,7 @@ void CG2ExamScene::Initialize() {
 
 void CG2ExamScene::Update(float time) {
 	time;
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
 		debugCameraActive_ = !debugCameraActive_;

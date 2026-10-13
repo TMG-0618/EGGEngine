@@ -8,7 +8,7 @@
 #include <cmath>
 #include <algorithm>
 #include"EGGEngine/Audio/Audio.h"
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include "externals/ImGui/imgui.h"
 #endif
 
@@ -612,7 +612,7 @@ void Player::Draw(const Camera& camera, const Light& light)
 
 void Player::DrawImGui() {
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
     ImGui::Begin("Player");
     ImGui::Text("Position: (%.2f, %.2f, %.2f)", worldTransform_.translate_.x, worldTransform_.translate_.y, worldTransform_.translate_.z);
     ImGui::Text("VelocityY: %.2f", velocityY_);

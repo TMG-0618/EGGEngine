@@ -5,7 +5,7 @@ namespace EGGEngine {
 
     namespace {
         // 当たり判定の表示設定 (エディタの Gizmos メニューから変える)
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         SceneObjectManager::ColliderGizmoMode gColliderGizmoMode = SceneObjectManager::ColliderGizmoMode::AttackAndSelected;
 #else
         SceneObjectManager::ColliderGizmoMode gColliderGizmoMode = SceneObjectManager::ColliderGizmoMode::Off;

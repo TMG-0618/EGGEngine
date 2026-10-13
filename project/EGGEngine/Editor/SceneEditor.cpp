@@ -1,4 +1,4 @@
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
 #include "SceneEditor.h"
 #include "EGGEngine/SceneData/SceneObjectManager.h"

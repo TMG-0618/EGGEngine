@@ -4,7 +4,7 @@
 #include <wrl.h>
 #include <vector>
 #include <unordered_map>
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include "externals/imgui/imgui.h"
 #endif
 
@@ -40,7 +40,7 @@ namespace EGGEngine {
         void Render();
         void Finalize();
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         ImTextureID RegisterTexture(
             ID3D12Resource* resource,
             const D3D12_SHADER_RESOURCE_VIEW_DESC& srvDesc);
@@ -67,7 +67,7 @@ namespace EGGEngine {
 
         bool dockspaceOpen_ = true;
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         std::unordered_map<ImTextureID, RegisteredTexture> textures_;
 #endif
     };

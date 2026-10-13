@@ -13,7 +13,7 @@
 #include "EGGEngine/Model/Model.h"
 #include "EGGEngine/WindowApp/WindowApp.h"
 #include "EGGEngine/SceneManager/SceneManager.h"
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include "EGGEngine/Editor/Editor.h"
 #include "EGGEngine/Editor/Windows/GameViewWindow.h"
 #endif
@@ -58,7 +58,7 @@ namespace EGGEngine {
         // 入力
         // ============================================================
         bool GetPointerPosition(Vector2& out) {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
             if (IsEditorVisible()) {
                 // エディタ表示中、ゲーム画面は Game View ウィンドウの中に縮小表示されている
                 GameViewWindow* view = Editor::GetInstance()->GetGameViewWindow();

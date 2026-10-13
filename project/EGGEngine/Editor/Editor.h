@@ -4,7 +4,7 @@
 #include <vector>
 #include <unordered_map>
 #include <string>
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include"externals/imgui/imgui.h"
 #endif
 
@@ -13,7 +13,7 @@
 namespace EGGEngine
 {
 	class EditorWindow;
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 	class GameViewWindow;
 #endif
 	class ImGuiManager;
@@ -39,7 +39,7 @@ namespace EGGEngine
 		void End();
 		void Draw();
 		void Update();
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 		bool IsGameViewActive() const;
 
 		void SetGameViewCamera(Camera* camera);
@@ -59,7 +59,7 @@ namespace EGGEngine
 
 		ImGuiManager* GetImGuiManager() const { return imgui_; }
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 		void SetCameraControlEnabled(bool enabled);
 		bool IsCameraControlEnabled() const;
 #endif
@@ -80,13 +80,13 @@ namespace EGGEngine
 	private:
 
 		std::vector<std::unique_ptr<EditorWindow>> windows_;
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 		GameViewWindow* gameViewWindow_ = nullptr;
 		DebugCamera* debugCamera_ = nullptr;
 #endif
 		ImGuiManager* imgui_ = nullptr;
 		RenderTexture* renderTexture_ = nullptr;
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 		ImTextureID gameTextureID_ = 0;
 #endif
 
@@ -99,7 +99,7 @@ namespace EGGEngine
 
 		static constexpr const char* kSaveFilePath = "resources/EditorWindowStates.json";
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 		bool cameraControlEnabled_ = true;
 #endif
 	};

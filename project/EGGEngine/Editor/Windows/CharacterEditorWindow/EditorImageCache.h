@@ -1,6 +1,6 @@
 // EditorImageCache.h
 #pragma once
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include <string>
 #include <unordered_map>
 #include "externals/imgui/imgui.h"

@@ -17,7 +17,7 @@ namespace EGGEngine
         static Renderer* GetInstance();
 
         void Initialize(uint32_t width, uint32_t height
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
             , EGGEngine::Editor* editor
             , EGGEngine::ImGuiManager* imgui
 #endif
@@ -46,7 +46,7 @@ namespace EGGEngine
         GraphicsPipeline compositePipeline_;
 
         FullscreenQuad fullscreenQuad_;
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         Editor* editor_ = nullptr;
         ImGuiManager* imgui_ = nullptr;
 #endif

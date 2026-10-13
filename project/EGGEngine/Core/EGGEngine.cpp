@@ -74,7 +74,7 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 	Renderer::GetInstance()->Initialize(
 		DirectXCommon::GetInstance()->GetBackBufferWidth(),
 		DirectXCommon::GetInstance()->GetBackBufferHeight()
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 		, Editor::GetInstance(),
 		ImGuiManager::GetInstance()
 #endif
@@ -99,12 +99,13 @@ bool EGGEngine::Update()
 	{
 		return true;
 	}
+	DebugLog::BeginFrame();   // 前のフレームの DebugLog::Print を消す
 	Time::GetInstance()->Update();
 	Input::GetInstance()->Update();
 	AxisIndicator::GetInstance()->Update();
 	EGGEngine::ScriptEngine::GetInstance()->Update();
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 	Editor::GetInstance()->Update();
 #endif
 
@@ -125,7 +126,7 @@ bool EGGEngine::Update()
 		window->ResetResized();
 	}
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 	if (Input::GetInstance()->IsKeyTriggered(DIK_F12))
 	{
 		ToggleEditorVisible();
@@ -151,7 +152,7 @@ void EGGEngine::Run()
 
 	Renderer::GetInstance()->EndFrame();
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
 	if (editorVisible_) // ← 追加：フラグがtrueの時だけEditor経由で描画
 	{
@@ -176,7 +177,7 @@ void EGGEngine::Run()
 void EGGEngine::Finalize() {
 	EGGEngine::ScriptEngine::GetInstance()->Finalize();
 	AxisIndicator::GetInstance()->Finalize();
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 	Editor::GetInstance()->Finalize(); //ImGuiManagerより前に呼んでおく
 #endif
 	ImGuiManager::GetInstance()->Finalize();  // DirectXCommon::Finalize() より前

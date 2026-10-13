@@ -16,6 +16,7 @@
 #include "ProjectSettingsWindow.h"
 #include"BehaviorTreeEditorWindow.h"
 #include "ScriptConsoleWindow.h"
+#include "DebugTextWindow.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
 #include "EGGEngine/SceneData/SceneObjectManager.h"
 
@@ -38,7 +39,7 @@ namespace EGGEngine
         imgui_ = imgui;
         renderTexture_ = &renderTexture;
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         auto gameView = std::make_unique<GameViewWindow>();
         gameViewWindow_ = gameView.get();
         RegisterGameTexture();
@@ -50,6 +51,7 @@ namespace EGGEngine
         windows_.push_back(std::make_unique<AnimationWindow>());
         windows_.push_back(std::make_unique<BehaviorTreeEditorWindow>());
         windows_.push_back(std::make_unique<ScriptConsoleWindow>());
+        windows_.push_back(std::make_unique<DebugTextWindow>());
 
         WindowApp::GetInstance()->SetDropFilesCallback(
             [](const std::vector<std::filesystem::path>& f) { SceneEditor::GetInstance()->ImportFiles(f); });
@@ -63,7 +65,7 @@ namespace EGGEngine
 
     void Editor::Finalize()
     {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         SaveCurrentSceneWindowStates(); // 今開いているシーンの状態も保存対象に含める
         SaveWindowStatesToFile();
 #endif
@@ -93,7 +95,7 @@ namespace EGGEngine
 
     void Editor::DrawMenuBar()
     {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         if (ImGui::BeginMainMenuBar())
         {
             SceneSwitcher::GetInstance()->DrawMenu();
@@ -195,7 +197,7 @@ namespace EGGEngine
 
     void Editor::RegisterGameTexture()
     {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         gameTextureID_ =
             imgui_->RegisterTexture(
                 renderTexture_->GetResource(),
@@ -207,7 +209,7 @@ namespace EGGEngine
 
     void Editor::ReleaseGameTexture()
     {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         if (gameTextureID_ == 0)
             return;
 
@@ -219,7 +221,7 @@ namespace EGGEngine
 
     void Editor::Begin()
     {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
         imgui_->NewFrame();
 
@@ -232,7 +234,7 @@ namespace EGGEngine
 
     void Editor::End()
     {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
         Draw();
 
@@ -242,7 +244,7 @@ namespace EGGEngine
 #endif
     }
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
     bool Editor::IsGameViewActive() const
     {
         return gameViewWindow_ &&
@@ -309,7 +311,7 @@ namespace EGGEngine
         }
     }
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
     void Editor::SetGameViewCamera(Camera* camera)
     {
@@ -348,7 +350,7 @@ namespace EGGEngine
 
 #endif
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
     void Editor::AddWindow(std::unique_ptr<EditorWindow> window)
     {
         if (!window)
@@ -391,7 +393,7 @@ namespace EGGEngine
     }
 
 #endif
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
     void Editor::RemoveWindow(const std::string& name)
     {
         windows_.erase(

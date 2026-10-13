@@ -9,6 +9,7 @@
 #include "EGGEngine/Object3d/Object3d.h"
 #include "EGGEngine/WorldTransform/WorldTransform.h"
 #include "EGGEngine/Core/MyEngineTypes.h"
+#include "EGGEngine/DebugLog/DebugLog.h"
 #include"EGGEngine/Math/MathIncludeFile.h"
 #include "EGGEngine/Math/Vector/Vector3/Vector3.h"
 #include "EGGEngine/Math/Matrix/Matrix4x4/Matrix4x4.h"

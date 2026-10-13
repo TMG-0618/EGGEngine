@@ -3,7 +3,7 @@
 
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include "EGGEngine/Editor/Editor.h"
 #include "EGGEngine/ImGuiManager/ImGuiManager.h"
 #endif
@@ -22,7 +22,7 @@ Renderer* Renderer::GetInstance()
 }
 
 void Renderer::Initialize(uint32_t width, uint32_t height
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
     ,Editor* editor,
     ImGuiManager* imgui
 #endif
@@ -35,7 +35,7 @@ void Renderer::Initialize(uint32_t width, uint32_t height
     compositePipeline_.Create(
         L"resources/Shader/FullscreenQuad.VS.hlsl",
         L"resources/Shader/FullscreenQuad.PS.hlsl");
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 	imgui_ = imgui;
 	editor_ = editor;
 #endif

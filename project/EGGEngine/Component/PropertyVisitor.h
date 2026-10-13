@@ -121,7 +121,7 @@ namespace EGGEngine {
         const nlohmann::json& json_;
     };
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
     // ---------------- Inspector 表示 ----------------
     class ImGuiPropertyVisitor : public PropertyVisitor {
     public:

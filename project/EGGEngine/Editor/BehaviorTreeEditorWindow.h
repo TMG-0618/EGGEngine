@@ -12,7 +12,7 @@
 //
 //   サイドパネル(左) : ツリーの選択・保存 / 狙い(Intent)の追加 / 選択ノードの設定 / Dry Run
 // ============================================================
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
 #include <functional>
 #include <map>

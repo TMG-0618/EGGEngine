@@ -1,6 +1,6 @@
 #include "ImGuiManager.h"
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include "externals/imgui/imgui.h"
 #include "externals/imgui/imgui_impl_dx12.h"
 #include "externals/imgui/imgui_impl_win32.h"
@@ -14,7 +14,7 @@ namespace EGGEngine {
 		D3D12_CPU_DESCRIPTOR_HANDLE* out_cpu,
 		D3D12_GPU_DESCRIPTOR_HANDLE* out_gpu)
 	{
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 		ImGuiManager* mgr = static_cast<ImGuiManager*>(info->UserData);
 		assert(!mgr->freeSrvSlots_.empty() && "ImGui SRV heap is full");
 
@@ -32,7 +32,7 @@ namespace EGGEngine {
 		D3D12_CPU_DESCRIPTOR_HANDLE cpu,
 		D3D12_GPU_DESCRIPTOR_HANDLE /*gpu*/)
 	{
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 		ImGuiManager* mgr = static_cast<ImGuiManager*>(info->UserData);
 		SIZE_T base = mgr->srvHeap_->GetCPUDescriptorHandleForHeapStart().ptr;
 		uint32_t slot = static_cast<uint32_t>((cpu.ptr - base) / mgr->srvDescriptorSize_);
@@ -42,7 +42,7 @@ namespace EGGEngine {
 
 	void ImGuiManager::Initialize()
 	{
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 		auto* dxc = DirectXCommon::GetInstance();
 		auto  device = dxc->GetDevice();
 
@@ -101,7 +101,7 @@ namespace EGGEngine {
 
 	void ImGuiManager::NewFrame()
 	{
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 		ImGui_ImplDX12_NewFrame();
 		ImGui_ImplWin32_NewFrame();
 		ImGui::NewFrame();
@@ -111,7 +111,7 @@ namespace EGGEngine {
 
 	void ImGuiManager::BeginDockspace()
 	{
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
 		ImGui::SetNextWindowPos(viewport->WorkPos);
 		ImGui::SetNextWindowSize(viewport->WorkSize);
@@ -139,14 +139,14 @@ namespace EGGEngine {
 
 	void ImGuiManager::EndDockspace()
 	{
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 		ImGui::End();
 #endif
 	}
 
 	void ImGuiManager::BeginGameView()
 	{
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
 		ImGui::Begin("Game View");
 		ImGui::PopStyleVar();
@@ -155,7 +155,7 @@ namespace EGGEngine {
 
 	void ImGuiManager::EndGameView(const RenderTexture& renderTexture)
 	{
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 		(void)renderTexture;
 		ImGui::End();
 #endif
@@ -166,7 +166,7 @@ namespace EGGEngine {
 		printf("%p\n", this);
 		printf("%p\n", srvHeap_.Get());
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 		ImGui::Render();
 
 		auto* dxc = DirectXCommon::GetInstance();
@@ -190,7 +190,7 @@ namespace EGGEngine {
 
 	void ImGuiManager::Finalize()
 	{
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 		ImGui_ImplDX12_Shutdown();
 		ImGui_ImplWin32_Shutdown();
 		ImGui::DestroyContext();
@@ -199,7 +199,7 @@ namespace EGGEngine {
 #endif
 	}
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 	ImTextureID ImGuiManager::RegisterTexture(
 		ID3D12Resource* resource,
 		const D3D12_SHADER_RESOURCE_VIEW_DESC& srvDesc)

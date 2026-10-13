@@ -25,6 +25,9 @@
     <Filter Include="EGGEngine\ModelManager">
       <UniqueIdentifier>{7a5040de-9533-404e-acf8-db5aa7e7db21}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\DebugLog">
+      <UniqueIdentifier>{5aa330d7-c511-4d7c-b282-fcce8ccab394}</UniqueIdentifier>
+    </Filter>
     <Filter Include="EGGEngine\LineRenderer">
       <UniqueIdentifier>{fadbb8ea-c005-4ad3-ab3d-4a7392ce9641}</UniqueIdentifier>
     </Filter>
@@ -260,6 +263,9 @@
     </ClCompile>
     <ClCompile Include="EGGEngine\LineRenderer\LineRenderer.cpp">
       <Filter>EGGEngine\LineRenderer</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\DebugLog\DebugLog.cpp">
+      <Filter>EGGEngine\DebugLog</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\ResourceObject\ResourceObject.cpp">
       <Filter>EGGEngine\ResourceObject</Filter>
@@ -569,6 +575,9 @@
     <ClInclude Include="EGGEngine\LineRenderer\LineRenderer.h">
       <Filter>EGGEngine\LineRenderer</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\DebugLog\DebugLog.h">
+      <Filter>EGGEngine\DebugLog</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\ResourceObject\ResourceObject.h">
       <Filter>EGGEngine\ResourceObject</Filter>
     </ClInclude>
@@ -828,6 +837,9 @@
       <Filter>EGGEngine\Scripting</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Editor\ScriptConsoleWindow.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\DebugTextWindow.h">
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\AI\BehaviorTreeData.h">
