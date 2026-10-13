@@ -149,6 +149,8 @@ namespace EGGEngine {
 
         // Project ウィンドウからドラッグするときの種類名(画像)
         static constexpr const char* kTexturePayload = "ASSET_TEXTURE";
+        // Project ウィンドウからドラッグするときの種類名(画像・モデル以外のファイル。フォントなど)
+        static constexpr const char* kAssetPayload = "ASSET_FILE";
 
         void Asset(const char* n, std::string& path, const char* extensions) override;
 

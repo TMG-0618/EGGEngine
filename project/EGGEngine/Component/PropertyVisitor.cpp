@@ -111,9 +111,11 @@ namespace EGGEngine {
             ImGui::EndCombo();
         }
         if (ImGui::BeginDragDropTarget()) {
-            if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(kTexturePayload)) {
-                const std::string dropped(static_cast<const char*>(payload->Data));
-                if (MatchesExtension(dropped, extensions)) { path = dropped; changed_ = true; }
+            for (const char* type : { kTexturePayload, kAssetPayload }) {
+                if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload(type)) {
+                    const std::string dropped(static_cast<const char*>(payload->Data));
+                    if (MatchesExtension(dropped, extensions)) { path = dropped; changed_ = true; }
+                }
             }
             ImGui::EndDragDropTarget();
         }

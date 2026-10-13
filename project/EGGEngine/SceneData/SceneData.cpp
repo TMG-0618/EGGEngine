@@ -60,6 +60,32 @@ namespace EGGEngine {
         return false;
     }
 
+    bool SceneData::MoveToSiblingEdge(uint32_t id, bool toLast) {
+        size_t index = objects.size();
+        for (size_t i = 0; i < objects.size(); ++i) {
+            if (objects[i].id == id) { index = i; break; }
+        }
+        if (index >= objects.size()) return false;
+        const uint32_t parentId = objects[index].parentId;
+
+        // 移動先: 一番後ろ (前) にいる兄弟の位置
+        size_t target = index;
+        if (toLast) {
+            for (size_t i = index + 1; i < objects.size(); ++i) if (objects[i].parentId == parentId) target = i;
+        } else {
+            for (size_t i = index; i-- > 0;) if (objects[i].parentId == parentId) target = i;
+        }
+        if (target == index) return false;
+
+        // 取り出して入れ直す (間にある他のオブジェクトの順番は変えない)
+        SceneObjectData moving = std::move(objects[index]);
+        objects.erase(objects.begin() + static_cast<std::ptrdiff_t>(index));
+        // 後ろへ動かすときは、取り出した分だけ移動先が 1 つ前にずれる → target の位置に入れると、その兄弟のすぐ後ろになる
+        objects.insert(objects.begin() + static_cast<std::ptrdiff_t>(target), std::move(moving));
+        dirty = true;
+        return true;
+    }
+
     bool SceneData::IsActiveInHierarchy(const SceneObjectData& object) const {
         const SceneObjectData* current = &object;
         for (int guard = 0; guard < 64 && current; ++guard) {

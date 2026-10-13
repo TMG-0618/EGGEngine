@@ -1,5 +1,6 @@
 #include "EGGEngine/SceneData/SceneObjectManager.h"
 #include "EGGEngine/LineRenderer/LineRenderer.h"
+#include <chrono>
 
 namespace EGGEngine {
 
@@ -163,6 +164,30 @@ namespace EGGEngine {
 
         UIPlatform::BeginDraw();
         for (const UIElement& e : uiElements_) {
+            if (e.glyphCount > 0) {
+                // 1 文字ずつ: 文字アトラスから、その文字の cell だけを切り取って描く
+                auto glyphs = uiGlyphSprites_.find(UIKey{ e.id, 1 });
+                if (glyphs == uiGlyphSprites_.end()) continue;
+                for (size_t k = 0; k < e.glyphCount && k < glyphs->second.size(); ++k) {
+                    const UIGlyphDraw& g = uiGlyphDraws_[e.glyphStart + k];
+                    if (!glyphs->second[k] || g.cellSize.x <= 0.0f || g.cellSize.y <= 0.0f) continue;
+                    Sprite& sprite = *glyphs->second[k];
+                    sprite.SetTextureHandle(g.texture);
+                    const Vector2& textureSize = sprite.GetTextureActualSize();
+                    const float drawWidth = g.size.x * sx, drawHeight = g.size.y * sy;
+                    // テクスチャ全体を「cell が drawWidth x drawHeight になる倍率」で置いたことにして、cell だけ切り取る。
+                    // アンカーを cell の中心にして、その文字の真ん中を軸に回転・拡大する
+                    sprite.SetSize(Vector2{ textureSize.x * drawWidth / g.cellSize.x, textureSize.y * drawHeight / g.cellSize.y });
+                    sprite.SetTextureRect(g.cellPos, g.cellSize);
+                    sprite.SetAnchorPoint(Vector2{ g.cellSize.x / (2.0f * textureSize.x), g.cellSize.y / (2.0f * textureSize.y) });
+                    sprite.SetPosition(Vector2{ g.center.x * sx, g.center.y * sy });
+                    sprite.SetScale(Vector2{ 1.0f, 1.0f });
+                    sprite.SetRotation(g.rotation);
+                    sprite.SetColor(g.color);
+                    sprite.Draw();
+                }
+                continue;
+            }
             auto it = uiVisuals_.find(UIKey{ e.id, e.isText ? 1 : 0 });
             if (it == uiVisuals_.end() || !it->second) continue;
             Sprite& sprite = *it->second;
@@ -182,6 +207,8 @@ namespace EGGEngine {
     void SceneObjectManager::StartPlay(SceneData& data) {
         StopPlay();
         playData_ = &data;
+        // 文字の出方 (Typewriter など) は、Play を始めた所から再生する
+        for (auto& [key, text] : uiTexts_) text.startTime = UITime();
 
         std::vector<uint32_t> ids;
         ids.reserve(data.objects.size());
@@ -363,6 +390,8 @@ namespace EGGEngine {
         uiTexts_.clear();
         uiGraveyard_.clear();
         uiVisuals_.clear();
+        uiGlyphSprites_.clear();
+        uiGlyphDraws_.clear();
         uiElements_.clear();
         editorFocus_ = 0;
     }
@@ -928,6 +957,7 @@ namespace EGGEngine {
 
     void SceneObjectManager::SyncUI(const SceneData& data) {
         uiElements_.clear();
+        uiGlyphDraws_.clear();
 
         for (auto& grave : uiGraveyard_) --grave.framesLeft;
         for (auto& grave : uiGraveyard_) {
@@ -976,6 +1006,132 @@ namespace EGGEngine {
             RetireUI(nullptr, it->second.handle);
             it = uiTexts_.erase(it);
         }
+        for (auto it = uiGlyphSprites_.begin(); it != uiGlyphSprites_.end();) {
+            if (alive.count(it->first)) { ++it; continue; }
+            for (auto& sprite : it->second) RetireUI(std::move(sprite), UIPlatform::kInvalidTexture);
+            it = uiGlyphSprites_.erase(it);
+        }
+    }
+
+    double SceneObjectManager::UITime() {
+        static const auto start = std::chrono::steady_clock::now();
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    }
+
+    namespace {
+        // 0～1 を、少し行き過ぎてから戻る形にする (ぽんと飛び出す動き用)
+        float EaseOutBack(float t) {
+            constexpr float c1 = 1.70158f, c3 = c1 + 1.0f;
+            const float u = t - 1.0f;
+            return 1.0f + c3 * u * u * u + c1 * u * u;
+        }
+
+        // 色相 (0～1) → RGB
+        Vector4 HueToColor(float hue) {
+            hue -= std::floor(hue);
+            const float h = hue * 6.0f;
+            const float x = 1.0f - std::fabs(std::fmod(h, 2.0f) - 1.0f);
+            if (h < 1.0f) return { 1.0f, x, 0.0f, 1.0f };
+            if (h < 2.0f) return { x, 1.0f, 0.0f, 1.0f };
+            if (h < 3.0f) return { 0.0f, 1.0f, x, 1.0f };
+            if (h < 4.0f) return { 0.0f, x, 1.0f, 1.0f };
+            if (h < 5.0f) return { x, 0.0f, 1.0f, 1.0f };
+            return { 1.0f, 0.0f, x, 1.0f };
+        }
+
+        // 文字番号と時間の区切りから、-1～1 の乱数 (Shake 用。同じ区切りの間は同じ値)
+        float HashSigned(int index, int step, int salt) {
+            uint32_t h = static_cast<uint32_t>(index) * 73856093u ^ static_cast<uint32_t>(step) * 19349663u ^ static_cast<uint32_t>(salt) * 83492791u;
+            h ^= h >> 13; h *= 0x5bd1e995u; h ^= h >> 15;
+            return static_cast<float>(h & 0xFFFF) / 32767.5f - 1.0f;
+        }
+    }
+
+    void SceneObjectManager::PushTextGlyphs(UIElement& element, const UITextComponent& text, const UITextTexture& cache) {
+        using Appear = UITextComponent::Appear;
+        using Motion = UITextComponent::Motion;
+        constexpr float kTwoPi = 6.28318530718f;
+        constexpr float kFadeTime = 0.3f;     // FadeIn で 1 文字が出きるまでの秒数
+        constexpr float kPopTime = 0.25f;     // PopIn で 1 文字が出きるまでの秒数
+
+        const Appear appear = text.GetAppear();
+        const Motion motion = text.GetMotion();
+        const float interval = text.GetAppearInterval();
+        const float speed = text.GetMotionSpeed();
+        const float strength = text.GetMotionStrength();
+        const double now = UITime();
+
+        // 出方の経過時間。エディタ (Play していない) と appearLoop では、最後まで出たら 1 秒待って繰り返す
+        float elapsed = static_cast<float>(now - cache.startTime);
+        if (appear != Appear::None && !cache.glyphs.empty() && (!playing_ || text.IsAppearLoop())) {
+            const float tail = appear == Appear::FadeIn ? kFadeTime : (appear == Appear::PopIn ? kPopTime : 0.0f);
+            const float cycle = static_cast<float>(cache.glyphs.back().index + 1) * interval + tail + 1.0f;
+            elapsed = std::fmod(elapsed, cycle);
+        }
+        const float time = static_cast<float>(now) * speed;
+
+        const float c = std::cos(element.rotation), s = std::sin(element.rotation);
+        const Vector2 half{ cache.width * 0.5f, cache.height * 0.5f };
+        element.glyphStart = uiGlyphDraws_.size();
+        for (const UIPlatform::TextGlyph& glyph : cache.glyphs) {
+            const float local = elapsed - static_cast<float>(glyph.index) * interval;   // この文字が出始めてからの秒数
+            float alpha = 1.0f, scale = 1.0f, rotation = 0.0f;
+            Vector2 offset{ 0.0f, 0.0f };
+            Vector4 color = text.GetColor();
+
+            // ---- 出方 ----
+            if (appear == Appear::Typewriter) {
+                if (local < 0.0f) continue;
+            } else if (appear == Appear::FadeIn) {
+                alpha = (std::clamp)(local / kFadeTime, 0.0f, 1.0f);
+                if (alpha <= 0.0f) continue;
+                offset.y += (1.0f - alpha) * 8.0f;   // 少し下から
+            } else if (appear == Appear::PopIn) {
+                const float p = (std::clamp)(local / kPopTime, 0.0f, 1.0f);
+                if (p <= 0.0f) continue;
+                scale *= (std::max)(EaseOutBack(p), 0.0f);
+                alpha = (std::min)(1.0f, p * 2.0f);
+            }
+
+            // ---- 動き ----
+            const float phase = static_cast<float>(glyph.index) * 0.45f;
+            switch (motion) {
+            case Motion::Wave:   offset.y += std::sin(time * kTwoPi - phase) * strength; break;
+            case Motion::Shake: {
+                const int step = static_cast<int>(now * 30.0 * (std::max)(speed, 0.01f));   // 1 秒に 30 回揺れ先を変える
+                offset.x += HashSigned(glyph.index, step, 1) * strength * 0.5f;
+                offset.y += HashSigned(glyph.index, step, 2) * strength * 0.5f;
+                break;
+            }
+            case Motion::Bounce: offset.y -= std::fabs(std::sin(time * kTwoPi * 0.5f - phase)) * strength; break;
+            case Motion::Pulse:  scale *= 1.0f + std::sin(time * kTwoPi - phase) * strength * 0.02f; break;
+            case Motion::Swing:  rotation += std::sin(time * kTwoPi - phase) * strength * 0.03f; break;
+            case Motion::Rainbow: {
+                const Vector4 hue = HueToColor(time * 0.25f + static_cast<float>(glyph.index) * 0.06f * (std::max)(strength, 0.0f) * 0.1f);
+                color = Vector4{ color.x * hue.x, color.y * hue.y, color.z * hue.z, color.w };
+                break;
+            }
+            default: break;
+            }
+
+            // 文字列の枠の中心から見た、この文字の中心 (+ 動き) → 拡大・回転して画面上へ
+            const float lx = (glyph.blockPos.x + glyph.cellSize.x * 0.5f - half.x + offset.x) * element.scale.x;
+            const float ly = (glyph.blockPos.y + glyph.cellSize.y * 0.5f - half.y + offset.y) * element.scale.y;
+            UIGlyphDraw draw;
+            draw.center = Vector2{ element.center.x + lx * c - ly * s, element.center.y + lx * s + ly * c };
+            draw.size = Vector2{ glyph.cellSize.x * std::fabs(element.scale.x) * scale, glyph.cellSize.y * std::fabs(element.scale.y) * scale };
+            draw.rotation = element.rotation + rotation;
+            draw.color = Vector4{ color.x, color.y, color.z, color.w * alpha };
+            draw.cellPos = glyph.cellPos;
+            draw.cellSize = glyph.cellSize;
+            draw.texture = cache.handle;
+            uiGlyphDraws_.push_back(draw);
+        }
+        element.glyphCount = uiGlyphDraws_.size() - element.glyphStart;
+
+        // 文字ごとのスプライト (足りない分だけ作る。頂点バッファを文字ごとに持つ必要があるため)
+        auto& sprites = uiGlyphSprites_[UIKey{ element.id, 1 }];
+        while (sprites.size() < element.glyphCount) sprites.push_back(Sprite::Create(cache.handle, Vector2{ 0.0f, 0.0f }));
     }
 
     int SceneObjectManager::CanvasOrder(const SceneObjectData& o) {
@@ -1061,18 +1217,30 @@ namespace EGGEngine {
             if (!hidden) {
                 UITextTexture& cache = uiTexts_[key];
                 const int pixelSize = static_cast<int>(std::lround(text.GetFontSize()));
-                if (!cache.attempted || cache.text != text.GetContent() || cache.font != text.GetFont() ||
-                    cache.pixelSize != pixelSize || cache.bold != text.IsBold() || cache.align != text.GetAlignIndex()) {
+                // フォントファイルが指定されていれば、それを登録したフォント名で描く (読めなければ font の名前)
+                std::string fontName = UIPlatform::LoadFontFile(text.GetFontFile());
+                if (fontName.empty()) fontName = text.GetFont();
+                const bool perGlyph = text.HasEffect();
+                if (!cache.attempted || cache.text != text.GetContent() || cache.font != fontName ||
+                    cache.pixelSize != pixelSize || cache.bold != text.IsBold() || cache.align != text.GetAlignIndex() ||
+                    cache.perGlyph != perGlyph) {
                     RetireUI(nullptr, cache.handle);    // 古い方は、GPU が使い終わってから解放する
                     cache = UITextTexture{};
                     cache.attempted = true;
                     cache.text = text.GetContent();
-                    cache.font = text.GetFont();
+                    cache.font = fontName;
                     cache.pixelSize = pixelSize;
                     cache.bold = text.IsBold();
                     cache.align = text.GetAlignIndex();
-                    cache.handle = UIPlatform::CreateTextTexture(cache.text, cache.font, cache.pixelSize,
-                        cache.bold, cache.align, cache.width, cache.height);
+                    cache.perGlyph = perGlyph;
+                    cache.startTime = UITime();         // 文字が変わったら、出方のアニメーションを最初から
+                    if (perGlyph) {
+                        cache.handle = UIPlatform::CreateTextAtlas(cache.text, cache.font, cache.pixelSize,
+                            cache.bold, cache.align, cache.glyphs, cache.width, cache.height);
+                    } else {
+                        cache.handle = UIPlatform::CreateTextTexture(cache.text, cache.font, cache.pixelSize,
+                            cache.bold, cache.align, cache.width, cache.height);
+                    }
                 }
                 if (cache.handle != UIPlatform::kInvalidTexture) {
                     UIElement element;
@@ -1084,6 +1252,7 @@ namespace EGGEngine {
                     element.rotation = rotation;
                     element.color = text.GetColor();
                     element.texture = cache.handle;
+                    if (cache.perGlyph) PushTextGlyphs(element, text, cache);
                     PushUIElement(element);
                 }
             }

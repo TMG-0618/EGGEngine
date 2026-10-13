@@ -79,6 +79,9 @@ namespace EGGEngine {
         // 端にいて動かせないときは false
         bool MoveAmongSiblings(uint32_t id, int direction);
 
+        // 同じ親の兄弟の中で、一番後ろ (toLast = true。UI では最前面) / 一番前 (false。UI では最背面) へ動かす
+        bool MoveToSiblingEdge(uint32_t id, bool toLast);
+
         // 自分と、親・その親… が全部有効なら true。
         // Play 中の描画・コンポーネント実行・当たり判定は、これが true のオブジェクトだけが対象
         // (親を無効にすれば、子もまとめて消える)

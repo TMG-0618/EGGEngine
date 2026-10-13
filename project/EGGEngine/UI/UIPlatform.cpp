@@ -5,6 +5,8 @@
 #include <cctype>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <unordered_map>
 
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
@@ -44,6 +46,95 @@ namespace EGGEngine {
                 std::wstring wide(static_cast<size_t>(length), L'\0');
                 MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), static_cast<int>(utf8.size()), wide.data(), length);
                 return wide;
+            }
+
+            std::string ToUtf8(const std::wstring& wide) {
+                if (wide.empty()) return std::string();
+                const int length = WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), static_cast<int>(wide.size()), nullptr, 0, nullptr, nullptr);
+                if (length <= 0) return std::string();
+                std::string utf8(static_cast<size_t>(length), '\0');
+                WideCharToMultiByte(CP_UTF8, 0, wide.c_str(), static_cast<int>(wide.size()), utf8.data(), length, nullptr, nullptr);
+                return utf8;
+            }
+
+            // ---- フォントファイルの name テーブルから、フォント名 (ファミリー名) を読む ----
+            //   TrueType / OpenType の決まった形を読むだけ。.ttc (複数入り) は最初のフォントを使う
+            uint16_t ReadU16(const std::vector<uint8_t>& b, size_t at) {
+                return at + 2 <= b.size() ? static_cast<uint16_t>((b[at] << 8) | b[at + 1]) : 0;
+            }
+            uint32_t ReadU32(const std::vector<uint8_t>& b, size_t at) {
+                return at + 4 <= b.size()
+                    ? (static_cast<uint32_t>(b[at]) << 24) | (static_cast<uint32_t>(b[at + 1]) << 16) |
+                      (static_cast<uint32_t>(b[at + 2]) << 8) | static_cast<uint32_t>(b[at + 3])
+                    : 0;
+            }
+
+            std::wstring ReadFontFamilyName(const std::vector<uint8_t>& b) {
+                size_t font = 0;
+                if (b.size() >= 16 && b[0] == 't' && b[1] == 't' && b[2] == 'c' && b[3] == 'f') font = ReadU32(b, 12);
+                const uint16_t numTables = ReadU16(b, font + 4);
+                size_t nameTable = 0;
+                for (uint16_t i = 0; i < numTables; ++i) {
+                    const size_t record = font + 12 + static_cast<size_t>(i) * 16;
+                    if (record + 16 > b.size()) break;
+                    if (b[record] == 'n' && b[record + 1] == 'a' && b[record + 2] == 'm' && b[record + 3] == 'e') {
+                        nameTable = ReadU32(b, record + 8);
+                        break;
+                    }
+                }
+                if (nameTable == 0) return std::wstring();
+
+                const uint16_t count = ReadU16(b, nameTable + 2);
+                const size_t strings = nameTable + ReadU16(b, nameTable + 4);
+                // nameID 1 (ファミリー名) を探す。Windows 用 (platform 3) の英語名 > Windows 用のどれか > Mac 用 (ASCII)
+                std::wstring windowsAny, mac;
+                for (uint16_t i = 0; i < count; ++i) {
+                    const size_t r = nameTable + 6 + static_cast<size_t>(i) * 12;
+                    if (r + 12 > b.size()) break;
+                    const uint16_t platform = ReadU16(b, r), language = ReadU16(b, r + 4), nameId = ReadU16(b, r + 6);
+                    const uint16_t length = ReadU16(b, r + 8), offset = ReadU16(b, r + 10);
+                    if (nameId != 1 || strings + offset + length > b.size()) continue;
+                    if (platform == 3) {
+                        std::wstring name;
+                        for (size_t k = 0; k + 1 < length; k += 2) name.push_back(static_cast<wchar_t>(ReadU16(b, strings + offset + k)));
+                        if (language == 0x0409) return name;
+                        if (windowsAny.empty()) windowsAny = name;
+                    } else if (platform == 1 && mac.empty()) {
+                        for (size_t k = 0; k < length; ++k) mac.push_back(static_cast<wchar_t>(b[strings + offset + k]));
+                    }
+                }
+                return !windowsAny.empty() ? windowsAny : mac;
+            }
+
+            // GDI で使うフォントを作る (高さに負の値 = 文字の高さをピクセルで指定)。
+            // ANTIALIASED_QUALITY : 縁を灰色の濃淡でなめらかにする(ClearType だと縁に色が付くので使わない)
+            HFONT CreateUIFont(const std::wstring& font, int pixelSize, bool bold) {
+                return CreateFontW(-pixelSize, 0, 0, 0, bold ? FW_BOLD : FW_NORMAL, FALSE, FALSE, FALSE,
+                    DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY,
+                    DEFAULT_PITCH | FF_DONTCARE, font.empty() ? nullptr : font.c_str());
+            }
+
+            // 黒地に白で描いた 32bit のビットマップを「白い文字 + α」のテクスチャにする
+            uint32_t MakeTextTexture(const void* bits, int width, int height) {
+                DirectX::ScratchImage image;
+                if (FAILED(image.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM_SRGB,
+                    static_cast<size_t>(width), static_cast<size_t>(height), 1, 1))) return kInvalidTexture;
+                const DirectX::Image* target = image.GetImage(0, 0, 0);
+                const uint8_t* source = static_cast<const uint8_t*>(bits);
+                for (int y = 0; y < height; ++y) {
+                    const uint8_t* src = source + static_cast<size_t>(y) * static_cast<size_t>(width) * 4;
+                    uint8_t* dst = target->pixels + static_cast<size_t>(y) * target->rowPitch;
+                    for (int x = 0; x < width; ++x) {
+                        const uint8_t coverage = (std::max)({ src[0], src[1], src[2] });    // B, G, R
+                        dst[0] = 255;
+                        dst[1] = 255;
+                        dst[2] = 255;
+                        dst[3] = coverage;
+                        src += 4;
+                        dst += 4;
+                    }
+                }
+                return TextureManager::CreateFromImage(image, "<ui-text>#" + std::to_string(textTextureSerial++));
             }
 
             bool HasImageExtension(const std::string& path) {
@@ -191,8 +282,151 @@ namespace EGGEngine {
             return handle;
         }
 
+        uint32_t CreateTextAtlas(const std::string& utf8Text, const std::string& fontName, int pixelSize,
+            bool bold, int align, std::vector<TextGlyph>& outGlyphs, float& outBlockWidth, float& outBlockHeight) {
+            outGlyphs.clear();
+            outBlockWidth = 0.0f;
+            outBlockHeight = 0.0f;
+            pixelSize = (std::clamp)(pixelSize, 4, 512);
+
+            HDC screen = GetDC(nullptr);
+            HDC dc = CreateCompatibleDC(screen);
+            ReleaseDC(nullptr, screen);
+            if (!dc) return kInvalidTexture;
+            HFONT hFont = CreateUIFont(ToWide(fontName), pixelSize, bold);
+            HGDIOBJ oldFont = hFont ? SelectObject(dc, hFont) : nullptr;
+
+            TEXTMETRICW metrics{};
+            GetTextMetricsW(dc, &metrics);
+            const int lineHeight = (std::max)(static_cast<int>(metrics.tmHeight), 1);
+
+            // ---- 行に分けて、各行の文字の位置を測る ----
+            struct Line { std::wstring text; std::vector<int> extents; int width = 0; };
+            std::vector<Line> lines(1);
+            for (wchar_t ch : ToWide(utf8Text)) {
+                if (ch == L'\r') continue;
+                if (ch == L'\n') { lines.emplace_back(); continue; }
+                lines.back().text.push_back(ch);
+            }
+            int maxLineWidth = 0;
+            for (Line& line : lines) {
+                if (line.text.empty()) continue;
+                // extents[k] = 先頭から k+1 文字ぶんの幅 (文字の並びの位置がそのまま分かる)
+                line.extents.resize(line.text.size());
+                SIZE size{};
+                GetTextExtentExPointW(dc, line.text.c_str(), static_cast<int>(line.text.size()), 0, nullptr, line.extents.data(), &size);
+                line.width = size.cx;
+                maxLineWidth = (std::max)(maxLineWidth, line.width);
+            }
+
+            constexpr int kPadding = 2;                                 // 枠の余白 (CreateTextTexture と同じ)
+            const int margin = (std::max)(2, pixelSize / 4);            // 文字の周りの余白 (はみ出す部分が切れないように)
+            constexpr int kAtlasMaxWidth = 2048;
+            constexpr int kAtlasMaxHeight = 4096;
+
+            // ---- 文字ごとの cell をテクスチャ上に並べる ----
+            struct Cell { std::wstring text; int x = 0, y = 0, width = 0; TextGlyph glyph; };
+            std::vector<Cell> cells;
+            const int cellHeight = lineHeight + margin * 2;
+            int cursorX = 0, cursorY = 0, atlasWidth = 4;
+            int index = 0;
+            for (size_t l = 0; l < lines.size(); ++l) {
+                const Line& line = lines[l];
+                const int alignOffset = (align == 1) ? (maxLineWidth - line.width) / 2 : (align == 2 ? maxLineWidth - line.width : 0);
+                for (size_t k = 0; k < line.text.size();) {
+                    // サロゲートペア (絵文字など) は 2 つで 1 文字
+                    size_t length = 1;
+                    if (IS_HIGH_SURROGATE(line.text[k]) && k + 1 < line.text.size() && IS_LOW_SURROGATE(line.text[k + 1])) length = 2;
+                    const int before = (k == 0) ? 0 : line.extents[k - 1];
+                    const int after = line.extents[k + length - 1];
+                    const std::wstring ch = line.text.substr(k, length);
+                    k += length;
+                    const int thisIndex = index++;
+                    if (ch == L" " || ch == L"\t" || ch == L"\u3000") continue;   // 空白は描く物が無い
+
+                    const int cellWidth = (after - before) + margin * 2;
+                    if (cursorX > 0 && cursorX + cellWidth > kAtlasMaxWidth) { cursorX = 0; cursorY += cellHeight; }
+                    if (cursorY + cellHeight > kAtlasMaxHeight) break;   // 入りきらない分はあきらめる
+
+                    Cell cell;
+                    cell.text = ch;
+                    cell.x = cursorX;
+                    cell.y = cursorY;
+                    cell.width = cellWidth;
+                    cell.glyph.cellPos = Vector2{ static_cast<float>(cursorX), static_cast<float>(cursorY) };
+                    cell.glyph.cellSize = Vector2{ static_cast<float>(cellWidth), static_cast<float>(cellHeight) };
+                    cell.glyph.blockPos = Vector2{
+                        static_cast<float>(kPadding + alignOffset + before - margin),
+                        static_cast<float>(kPadding + static_cast<int>(l) * lineHeight - margin) };
+                    cell.glyph.index = thisIndex;
+                    cells.push_back(cell);
+                    cursorX += cellWidth;
+                    atlasWidth = (std::max)(atlasWidth, cursorX);
+                }
+            }
+            const int atlasHeight = (std::max)(cursorY + cellHeight, 4);
+            outBlockWidth = static_cast<float>((std::max)(maxLineWidth + kPadding * 2, 4));
+            outBlockHeight = static_cast<float>((std::max)(static_cast<int>(lines.size()) * lineHeight + kPadding * 2, 4));
+
+            // ---- 描く ----
+            uint32_t handle = kInvalidTexture;
+            BITMAPINFO info{};
+            info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+            info.bmiHeader.biWidth = atlasWidth;
+            info.bmiHeader.biHeight = -atlasHeight;
+            info.bmiHeader.biPlanes = 1;
+            info.bmiHeader.biBitCount = 32;
+            info.bmiHeader.biCompression = BI_RGB;
+            void* bits = nullptr;
+            HBITMAP bitmap = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &bits, nullptr, 0);
+            if (bitmap && bits) {
+                HGDIOBJ oldBitmap = SelectObject(dc, bitmap);
+                std::memset(bits, 0, static_cast<size_t>(atlasWidth) * static_cast<size_t>(atlasHeight) * 4);
+                SetBkMode(dc, TRANSPARENT);
+                SetTextColor(dc, RGB(255, 255, 255));
+                for (const Cell& cell : cells) {
+                    TextOutW(dc, cell.x + margin, cell.y + margin, cell.text.c_str(), static_cast<int>(cell.text.size()));
+                }
+                GdiFlush();
+                handle = MakeTextTexture(bits, atlasWidth, atlasHeight);
+                if (handle != kInvalidTexture) {
+                    for (const Cell& cell : cells) outGlyphs.push_back(cell.glyph);
+                }
+                SelectObject(dc, oldBitmap);
+            }
+
+            if (bitmap) DeleteObject(bitmap);
+            if (oldFont) SelectObject(dc, oldFont);
+            if (hFont) DeleteObject(hFont);
+            DeleteDC(dc);
+            return handle;
+        }
+
         void ReleaseTexture(uint32_t handle) {
             if (handle != kInvalidTexture) TextureManager::Release(handle);
+        }
+
+        // ============================================================
+        // フォント
+        // ============================================================
+        std::string LoadFontFile(const std::string& path) {
+            static std::unordered_map<std::string, std::string> loadedFonts;   // パス → フォント名 (失敗は空)
+            if (path.empty()) return std::string();
+            const auto it = loadedFonts.find(path);
+            if (it != loadedFonts.end()) return it->second;
+
+            std::string family;
+            std::error_code ec;
+            if (std::filesystem::is_regular_file(path, ec)) {
+                // FR_PRIVATE : PC には入れず、このアプリの中だけで使える
+                if (AddFontResourceExW(ToWide(path).c_str(), FR_PRIVATE, nullptr) > 0) {
+                    std::ifstream file(path, std::ios::binary);
+                    const std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+                    family = ToUtf8(ReadFontFamilyName(bytes));
+                }
+            }
+            loadedFonts[path] = family;   // 失敗も覚えておく (毎フレーム読み直さないように)
+            return family;
         }
 
         // ============================================================

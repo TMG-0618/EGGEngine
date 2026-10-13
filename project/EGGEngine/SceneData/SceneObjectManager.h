@@ -298,6 +298,19 @@ namespace EGGEngine {
             float rotation = 0.0f;                  // ラジアン
             Vector4 color{ 1.0f, 1.0f, 1.0f, 1.0f };
             uint32_t texture = UIPlatform::kInvalidTexture;
+            // 文字を 1 文字ずつ描くとき: uiGlyphDraws_ の [glyphStart, glyphStart + glyphCount) を描く (0 個なら丸ごと 1 枚)
+            size_t glyphStart = 0;
+            size_t glyphCount = 0;
+        };
+        // 1 文字ぶんの描画 (位置・大きさは基準解像度のピクセル。動きを足した後の値)
+        struct UIGlyphDraw {
+            Vector2 center{ 0.0f, 0.0f };
+            Vector2 size{ 0.0f, 0.0f };
+            float rotation = 0.0f;
+            Vector4 color{ 1.0f, 1.0f, 1.0f, 1.0f };
+            Vector2 cellPos{ 0.0f, 0.0f };          // テクスチャ上の切り取り範囲
+            Vector2 cellSize{ 0.0f, 0.0f };
+            uint32_t texture = UIPlatform::kInvalidTexture;
         };
         using UIKey = std::pair<uint32_t, int>;     // (オブジェクト id, 0 = UIImage / 1 = UIText)
 
@@ -308,8 +321,11 @@ namespace EGGEngine {
             int pixelSize = 0;
             bool bold = false;
             int align = 0;
+            bool perGlyph = false;                      // true: 文字アトラス (1 文字ずつ動かす用)
             uint32_t handle = UIPlatform::kInvalidTexture;
             float width = 0.0f, height = 0.0f;
+            std::vector<UIPlatform::TextGlyph> glyphs;  // perGlyph のときの文字ごとの位置
+            double startTime = 0.0;                     // 出方 (appear) のアニメーションを始めた時刻
         };
         // 使い終わったスプライト / 文字テクスチャ。GPU が使い終わるまで数フレーム待ってから解放する
         struct UIGrave {
@@ -347,6 +363,12 @@ namespace EGGEngine {
 
         void PushUIElement(const UIElement& element);
 
+        // UIText の文字ごとの描画 (位置 + 出方 + 動き) を uiGlyphDraws_ に積む
+        void PushTextGlyphs(UIElement& element, const UITextComponent& text, const UITextTexture& cache);
+
+        // UI のアニメーション用の時計 (秒)。エディタで止まっていても進む
+        static double UITime();
+
         void VisitUI(const SceneData& data, const SceneObjectData& o, const Matrix4x4& parentWorld,
             float parentRotation, const Vector2& parentScale, bool hidden,
             const std::unordered_map<uint32_t, std::vector<const SceneObjectData*>>& children,
@@ -367,6 +389,8 @@ namespace EGGEngine {
         std::vector<UIElement> uiElements_;
         std::map<UIKey, std::unique_ptr<Sprite>> uiVisuals_;
         std::map<UIKey, UITextTexture> uiTexts_;
+        std::vector<UIGlyphDraw> uiGlyphDraws_;                                      // このフレームの文字ごとの描画
+        std::map<UIKey, std::vector<std::unique_ptr<Sprite>>> uiGlyphSprites_;      // 文字ごとのスプライト (UIText ごと)
         std::vector<UIGrave> uiGraveyard_;
         uint32_t editorFocus_ = 0;
         // Play 中のボタン操作の状態

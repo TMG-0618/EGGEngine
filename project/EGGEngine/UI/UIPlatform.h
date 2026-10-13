@@ -25,6 +25,16 @@ namespace EGGEngine {
         constexpr const char* kWhiteTexturePath = "resources/primitives/white.png";
         // UIImage で選べる画像の拡張子(; 区切り)
         constexpr const char* kImageExtensions = ".png;.jpg;.jpeg;.bmp";
+        // UIText で選べるフォントファイルの拡張子(; 区切り)
+        constexpr const char* kFontExtensions = ".ttf;.otf;.ttc";
+
+        // 1 文字ぶんの情報 (CreateTextAtlas が作る)。単位はピクセル
+        struct TextGlyph {
+            Vector2 cellPos{ 0.0f, 0.0f };      // テクスチャ上の左上
+            Vector2 cellSize{ 0.0f, 0.0f };     // テクスチャ上の大きさ (文字の周りに余白を含む)
+            Vector2 blockPos{ 0.0f, 0.0f };     // 文字列全体の枠 (左上が 0, 0) の中で、この文字の cell の左上が来る位置
+            int index = 0;                      // 何文字目か (改行は数えない。空白は数えるが cell は作らない)
+        };
 
         // ---- 入力 ----
         // マウスの位置(基準解像度のピクセル)。ゲーム画面の外にあるときは false。
@@ -39,8 +49,19 @@ namespace EGGEngine {
         //   align : 複数行のときの行揃え(0 = 左, 1 = 中央, 2 = 右)
         uint32_t CreateTextTexture(const std::string& utf8Text, const std::string& fontName, int pixelSize,
             bool bold, int align, float& outWidth, float& outHeight);
-        // CreateTextTexture で作ったテクスチャを解放する
+        // 文字を 1 文字ずつ別々の場所に描いたテクスチャ (文字アトラス) を作る。
+        // 文字ごとに動かす (波打つ・1 文字ずつ出る など) ときに使う。並べたときの位置は outGlyphs に入る。
+        //   outBlockWidth / outBlockHeight : 文字列全体の枠の大きさ (CreateTextTexture の大きさとほぼ同じ)
+        uint32_t CreateTextAtlas(const std::string& utf8Text, const std::string& fontName, int pixelSize,
+            bool bold, int align, std::vector<TextGlyph>& outGlyphs, float& outBlockWidth, float& outBlockHeight);
+        // CreateTextTexture / CreateTextAtlas で作ったテクスチャを解放する
         void ReleaseTexture(uint32_t handle);
+
+        // ---- フォント ----
+        // フォントファイル (.ttf / .otf / .ttc) をこのアプリの中だけで使えるように登録し、フォント名を返す。
+        // 同じファイルは 1 回だけ登録する。読めないファイルは空文字。
+        // 返ったフォント名を CreateTextTexture / CreateTextAtlas の fontName に渡せば、そのフォントで描ける。
+        std::string LoadFontFile(const std::string& path);
 
         // ---- 描画 ----
         // 画面(バックバッファ)の大きさ。Sprite に渡す座標は この大きさ / 基準解像度 を掛けたもの

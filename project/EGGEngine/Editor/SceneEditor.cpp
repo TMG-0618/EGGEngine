@@ -100,6 +100,30 @@ namespace EGGEngine {
             return FindCanvasOf(data, o.parentId) != 0;
         }
 
+        // ---- UI の描画順 ----
+        // UI は「同じ親の兄弟の中で、ヒエラルキーの下にあるほど手前」に描かれる。その並びを入れ替える
+        enum class DrawOrder { None, ToBack, Backward, Forward, ToFront };
+
+        void ApplyDrawOrder(SceneData& data, uint32_t id, DrawOrder order) {
+            switch (order) {
+            case DrawOrder::ToFront:  data.MoveToSiblingEdge(id, true); break;     // 最前面へ = 兄弟の一番下
+            case DrawOrder::Forward:  data.MoveAmongSiblings(id, 1); break;        // 前面へ   = 1 つ下
+            case DrawOrder::Backward: data.MoveAmongSiblings(id, -1); break;       // 背面へ   = 1 つ上
+            case DrawOrder::ToBack:   data.MoveToSiblingEdge(id, false); break;    // 最背面へ = 兄弟の一番上
+            default: break;
+            }
+        }
+
+        // 描画順の 4 つのボタン / メニュー項目。押されたものを返す
+        DrawOrder DrawOrderMenuItems() {
+            DrawOrder order = DrawOrder::None;
+            if (ImGui::MenuItem("最前面へ")) order = DrawOrder::ToFront;
+            if (ImGui::MenuItem("前面へ")) order = DrawOrder::Forward;
+            if (ImGui::MenuItem("背面へ")) order = DrawOrder::Backward;
+            if (ImGui::MenuItem("最背面へ")) order = DrawOrder::ToBack;
+            return order;
+        }
+
         // コード側の初期値を持つコンポーネントデータを作り、overrides の項目だけ上書きする
         ComponentData MakeComponentData(const char* type, const nlohmann::json& overrides = nlohmann::json::object()) {
             ComponentData cd;
@@ -807,6 +831,9 @@ namespace EGGEngine {
         // 描画中に objects を増やすと走査が壊れるので、ここでは覚えるだけにして最後に追加する
         uint32_t dropParent = 0;
         std::string dropTexture;
+        // 右クリックメニューの描画順の変更も、走査が終わってから反映する
+        uint32_t orderTarget = 0;
+        DrawOrder orderRequest = DrawOrder::None;
 
         std::function<void(const SceneObjectData&, int)> drawNode = [&](const SceneObjectData& o, int depth) {
             char label[160];
@@ -817,6 +844,13 @@ namespace EGGEngine {
             if (dimmed) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
             if (ImGui::Selectable(label, o.id == ed->GetSelected())) ed->Select(o.id);
             if (dimmed) ImGui::PopStyleColor();
+            // UI は右クリックで描画順を変えられる
+            if (!ed->IsPlaying() && IsUIObject(*data, o) && ImGui::BeginPopupContextItem()) {
+                ImGui::TextDisabled("描画順");
+                const DrawOrder order = DrawOrderMenuItems();
+                if (order != DrawOrder::None) { orderTarget = o.id; orderRequest = order; }
+                ImGui::EndPopup();
+            }
             if (!ed->IsPlaying() && ImGui::BeginDragDropTarget()) {
                 if (const ImGuiPayload* p = ImGui::AcceptDragDropPayload(ImGuiPropertyVisitor::kTexturePayload)) {
                     dropParent = o.id;
@@ -834,6 +868,8 @@ namespace EGGEngine {
         for (const auto& o : data->objects) {
             if (o.parentId == 0 || !data->Find(o.parentId)) drawNode(o, 0);
         }
+
+        if (orderTarget != 0) ApplyDrawOrder(*data, orderTarget, orderRequest);
 
         if (dropParent != 0) {
             const SceneObjectData* parent = data->Find(dropParent);
@@ -891,6 +927,23 @@ namespace EGGEngine {
         if (ImGui::InputText("Tag", tagBuf, sizeof(tagBuf))) { obj->tag = tagBuf; changed = true; }
         changed |= ImGui::Checkbox("Active", &obj->active);
         ImGui::TextDisabled("%s", obj->modelPath.c_str());
+
+        // UI の描画順。並べ替えると obj が別のオブジェクトを指してしまうので、Inspector の最後に反映する
+        DrawOrder orderRequest = DrawOrder::None;
+        const uint32_t selectedId = obj->id;
+        if (IsUIObject(*data, *obj)) {
+            ImGui::BeginDisabled(ed->IsPlaying());
+            ImGui::TextUnformatted("描画順");
+            ImGui::SameLine();
+            if (ImGui::SmallButton("最前面へ")) orderRequest = DrawOrder::ToFront;
+            ImGui::SameLine();
+            if (ImGui::SmallButton("前面へ")) orderRequest = DrawOrder::Forward;
+            ImGui::SameLine();
+            if (ImGui::SmallButton("背面へ")) orderRequest = DrawOrder::Backward;
+            ImGui::SameLine();
+            if (ImGui::SmallButton("最背面へ")) orderRequest = DrawOrder::ToBack;
+            ImGui::EndDisabled();
+        }
 
         // 親の指定(子側で、シーン内の他オブジェクトから選ぶ。自分と自分の子孫は循環になるので出さない)
         {
@@ -1075,6 +1128,7 @@ namespace EGGEngine {
         }
 
         if (changed) data->dirty = true;
+        if (orderRequest != DrawOrder::None) ApplyDrawOrder(*data, selectedId, orderRequest);   // ここから先で obj は使わない
         ImGui::End();
     }
 
@@ -1149,6 +1203,7 @@ namespace EGGEngine {
         ImGui::TextUnformatted(current_.generic_string().c_str());
         ImGui::TextDisabled("Explorer から .obj/.mtl/画像をドロップで、このフォルダに取り込み");
         ImGui::TextDisabled(".obj は Game View へドラッグで配置 / 画像は Game View か Hierarchy へドラッグで UI に");
+        ImGui::TextDisabled("フォント (.ttf / .otf) は Text の Inspector の fontFile へドラッグ");
         ImGui::TextDisabled("[+] → Scene でシーンを作成 / [Scene] はダブルクリックで開く");
         ImGui::Separator();
 
@@ -1172,17 +1227,20 @@ namespace EGGEngine {
                     SceneSwitcher::GetInstance()->RequestDataScene(path);
                 }
             } else {
-                // ドラッグして置けるのは、モデル(.obj → 3D オブジェクト)と画像(→ UI の画像)
+                // ドラッグして使えるのは、モデル(.obj → 3D オブジェクト)・画像(→ UI の画像)・フォント(→ UIText の fontFile)
                 const bool isObj = Lower(e.path.extension().string()) == ".obj";
                 const bool isImage = ImGuiPropertyVisitor::MatchesExtension(e.path.generic_string(), UIPlatform::kImageExtensions);
-                const bool usable = isObj || isImage;
+                const bool isFont = ImGuiPropertyVisitor::MatchesExtension(e.path.generic_string(), UIPlatform::kFontExtensions);
+                const bool usable = isObj || isImage || isFont;
                 if (!usable) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
                 ImGui::Selectable(name.c_str());
                 if (!usable) ImGui::PopStyleColor();
 
                 if (usable && ImGui::BeginDragDropSource()) {
                     std::string s = e.path.generic_string();
-                    ImGui::SetDragDropPayload(isObj ? "ASSET_MODEL" : ImGuiPropertyVisitor::kTexturePayload, s.c_str(), s.size() + 1);
+                    const char* payloadType = isObj ? "ASSET_MODEL"
+                        : (isImage ? ImGuiPropertyVisitor::kTexturePayload : ImGuiPropertyVisitor::kAssetPayload);
+                    ImGui::SetDragDropPayload(payloadType, s.c_str(), s.size() + 1);
                     ImGui::Text("%s", name.c_str());
                     ImGui::EndDragDropSource();
                 }

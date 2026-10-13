@@ -81,11 +81,25 @@ namespace EGGEngine {
     // ============================================================
     // UIText : 文字を表示する
     //   text     : 表示する文字(改行可)
+    //   fontFile : フォントファイル(resources 以下の .ttf / .otf / .ttc)。Project ウィンドウからドラッグでも指定できる。
+    //              指定すると font より優先される(ゲームと一緒に配るので、遊ぶ人の PC に無いフォントも使える)
     //   font     : フォント名(PC に入っているもの。例: "Yu Gothic UI", "Meiryo UI", "MS Gothic", "Arial")
     //   fontSize : 文字の高さ(ピクセル)
     //   bold     : 太字
     //   align    : 複数行のときの行揃え
     //   color    : 文字の色
+    //
+    //   ■文字の出方 (appear)  ※文字が変わるたびに最初から。エディタでは繰り返し再生して見せる
+    //     None       : すぐ全部出る
+    //     Typewriter : 1 文字ずつ出る                appearInterval : 1 文字あたりの秒数
+    //     FadeIn     : 1 文字ずつ、ふわっと出る
+    //     PopIn      : 1 文字ずつ、ぽんと飛び出す
+    //     appearLoop : Play 中も繰り返す
+    //   ■文字の動き (motion)  ※ずっと続く
+    //     None / Wave(波打つ) / Shake(震える) / Bounce(跳ねる) / Pulse(大きさが脈打つ) / Swing(揺れる) / Rainbow(虹色)
+    //     motionSpeed    : 速さ(1 = 普通)
+    //     motionStrength : 強さ(動きの大きさのピクセル。Pulse / Swing / Rainbow は 10 で普通くらい)
+    //   ※appear か motion を使うと、文字を 1 文字ずつ別々に描く(文字数が多いと少し重くなる)
     //   ※大きさは文字の量と fontSize で決まる。文字を変えるたびに画像を作り直すので、
     //     毎フレーム内容が変わる表示(タイマーなど)に使うと重い。
     //   Play 中にコードから文字を変えるときは SetContent を使う。
@@ -97,6 +111,8 @@ namespace EGGEngine {
         const std::string& GetContent() const { return text_; }
         void SetContent(const std::string& text) { text_ = text; }
         const std::string& GetFont() const { return font_; }
+        const std::string& GetFontFile() const { return fontFile_; }
+        void SetFontFile(const std::string& path) { fontFile_ = path; }
         float GetFontSize() const { return fontSize_; }
         void SetFontSize(float size) { fontSize_ = size; }
         bool IsBold() const { return bold_; }
@@ -105,8 +121,24 @@ namespace EGGEngine {
         const Vector4& GetColor() const { return color_; }
         void SetColor(const Vector4& color) { color_ = color; }
 
+        // ---- 出方 / 動き ----
+        enum class Appear { None, Typewriter, FadeIn, PopIn };
+        enum class Motion { None, Wave, Shake, Bounce, Pulse, Swing, Rainbow };
+        Appear GetAppear() const;
+        Motion GetMotion() const;
+        void SetAppear(const std::string& name) { appear_ = name; }     // "Typewriter" など
+        void SetMotion(const std::string& name) { motion_ = name; }     // "Wave" など
+        float GetAppearInterval() const { return (std::max)(appearInterval_, 0.001f); }
+        bool IsAppearLoop() const { return appearLoop_; }
+        float GetMotionSpeed() const { return motionSpeed_; }
+        float GetMotionStrength() const { return motionStrength_; }
+        // 1 文字ずつ別々に描く必要があるか
+        bool HasEffect() const { return GetAppear() != Appear::None || GetMotion() != Motion::None; }
+
     private:
         static const std::vector<std::string>& Alignments();
+        static const std::vector<std::string>& Appears();
+        static const std::vector<std::string>& Motions();
 
         std::string text_ = "New Text";
         std::string font_ = "Yu Gothic UI";
@@ -114,6 +146,13 @@ namespace EGGEngine {
         bool bold_ = false;
         std::string align_ = "Center";
         Vector4 color_{ 1.0f, 1.0f, 1.0f, 1.0f };
+        std::string fontFile_;
+        std::string appear_ = "None";
+        float appearInterval_ = 0.05f;
+        bool appearLoop_ = false;
+        std::string motion_ = "None";
+        float motionSpeed_ = 1.0f;
+        float motionStrength_ = 8.0f;
     };
 
     // ============================================================

@@ -11,16 +11,45 @@ namespace EGGEngine {
 
     void UITextComponent::Reflect(PropertyVisitor& v) {
         v.Text("text", text_);
+        v.Asset("fontFile", fontFile_, UIPlatform::kFontExtensions);
         v.String("font", font_);
         v.Float("fontSize", fontSize_, 0.5f);
         v.Bool("bold", bold_);
         v.Choice("align", align_, Alignments());
         v.Color("color", color_);
+        v.Choice("appear", appear_, Appears());
+        v.Float("appearInterval", appearInterval_, 0.005f);
+        v.Bool("appearLoop", appearLoop_);
+        v.Choice("motion", motion_, Motions());
+        v.Float("motionSpeed", motionSpeed_, 0.05f);
+        v.Float("motionStrength", motionStrength_, 0.1f);
     }
 
     const std::vector<std::string>& UITextComponent::Alignments() {
         static const std::vector<std::string> a = { "Left", "Center", "Right" };
         return a;
+    }
+
+    const std::vector<std::string>& UITextComponent::Appears() {
+        static const std::vector<std::string> a = { "None", "Typewriter", "FadeIn", "PopIn" };
+        return a;
+    }
+
+    const std::vector<std::string>& UITextComponent::Motions() {
+        static const std::vector<std::string> m = { "None", "Wave", "Shake", "Bounce", "Pulse", "Swing", "Rainbow" };
+        return m;
+    }
+
+    UITextComponent::Appear UITextComponent::GetAppear() const {
+        const auto& names = Appears();
+        for (size_t i = 0; i < names.size(); ++i) if (names[i] == appear_) return static_cast<Appear>(i);
+        return Appear::None;
+    }
+
+    UITextComponent::Motion UITextComponent::GetMotion() const {
+        const auto& names = Motions();
+        for (size_t i = 0; i < names.size(); ++i) if (names[i] == motion_) return static_cast<Motion>(i);
+        return Motion::None;
     }
 
     void UIButtonComponent::Start() {
