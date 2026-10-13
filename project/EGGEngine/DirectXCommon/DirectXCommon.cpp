@@ -62,6 +62,7 @@ void DirectXCommon::Finalize() {
 	particlePipeline_.pipelineState.Reset();
 	particlePipeline_.rootSignature.Reset();
 	linePipelineState_.Reset();
+	thickLinePipelineState_.Reset();
 
 	// 深度ステンシル
 	depthStencilResource_.Reset();
@@ -854,5 +855,12 @@ void DirectXCommon::InitializeLinePipeline()
 	psoDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
 
 	HRESULT hr = device_->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&linePipelineState_));
+	assert(SUCCEEDED(hr));
+
+	// --- 太線用 ---
+	// LINE トポロジの線はハードウェアで 1px にしかならないので、太い線は
+	// 「画面に向いた細長い四角形 (三角形 2 枚)」として描く。設定は上と同じで、トポロジだけ三角形
+	psoDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+	hr = device_->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&thickLinePipelineState_));
 	assert(SUCCEEDED(hr));
 }

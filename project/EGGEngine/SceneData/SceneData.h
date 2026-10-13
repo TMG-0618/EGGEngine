@@ -18,11 +18,13 @@
 namespace EGGEngine {
 
     struct ColliderData {
-        std::string type = "AABB";              // "AABB" | "Sphere"
+        std::string type = "AABB";              // "AABB" | "Sphere" | "Capsule"
         Vector3 center{ 0.0f, 0.0f, 0.0f };     // オブジェクトのローカル座標
         Vector3 size{ 1.0f, 1.0f, 1.0f };       // AABB: 全幅
         bool isTrigger = false;                 // true: 押し出さず、重なったときにイベントだけ出す
-        float radius = 0.5f;                    // Sphere
+        float radius = 0.5f;                    // Sphere / Capsule
+        float height = 2.0f;                    // Capsule: 両端の半球を含めた全長 (Unity の CapsuleCollider と同じ)
+        int direction = 1;                      // Capsule: 長い向き 0 = X, 1 = Y, 2 = Z
     };
 
     // コンポーネント1つ分のデータ。params は Reflect で公開された値(JSON)

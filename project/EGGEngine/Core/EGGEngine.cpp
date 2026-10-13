@@ -1,6 +1,7 @@
 #include "EGGEngine.h"
 #include "EGGEngine/UI/UIPlatform.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
+#include "EGGEngine/LineRenderer/LineRenderer.h"
 #include <Windows.h>
 #include <filesystem>
 #include <chrono>
@@ -79,6 +80,9 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 #endif
 	);
 
+	// 3D の線 (当たり判定の表示など)。DirectXCommon / TextureManager の後
+	LineRenderer::GetInstance()->Initialize();
+
 	// Editor
 	Editor::GetInstance()->Initialize(
 		ImGuiManager::GetInstance(),
@@ -139,6 +143,9 @@ void EGGEngine::Run()
 
 	SceneManager::GetInstance()->Draw();
 
+	// シーンが積んだ 3D の線 (当たり判定の表示など) を、シーンの上・UI の下に描く
+	LineRenderer::GetInstance()->Flush();
+
 	// シーンが描き終わった後に、UI(SceneObjectManager が予約したスプライト)を一番手前へ描く
 	UIPlatform::FlushDrawQueue();
 
@@ -175,6 +182,7 @@ void EGGEngine::Finalize() {
 	ImGuiManager::GetInstance()->Finalize();  // DirectXCommon::Finalize() より前
 	Renderer::GetInstance()->Finalize();
 	TileMap::GetInstance()->Finalize();
+	LineRenderer::GetInstance()->Finalize();
 	ModelManager::GetInstance()->Finalize();  // 全モデルを解放 (DirectXCommon::Finalize() より前)
 	Model::StaticFinalize();
 	DirectXCommon::GetInstance()->Finalize();

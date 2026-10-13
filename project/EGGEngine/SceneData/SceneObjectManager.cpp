@@ -1,6 +1,28 @@
 #include "EGGEngine/SceneData/SceneObjectManager.h"
+#include "EGGEngine/LineRenderer/LineRenderer.h"
 
 namespace EGGEngine {
+
+    namespace {
+        // 当たり判定の表示設定 (エディタの Gizmos メニューから変える)
+#ifdef _DEBUG
+        SceneObjectManager::ColliderGizmoMode gColliderGizmoMode = SceneObjectManager::ColliderGizmoMode::AttackAndSelected;
+#else
+        SceneObjectManager::ColliderGizmoMode gColliderGizmoMode = SceneObjectManager::ColliderGizmoMode::Off;
+#endif
+        float gColliderGizmoThickness = 3.0f;
+
+        // 表示色 (RGBA 0～1)
+        const Vector4 kGizmoSolid{ 0.31f, 1.0f, 0.31f, 1.0f };          // 通常のコライダー
+        const Vector4 kGizmoTrigger{ 1.0f, 0.63f, 0.16f, 1.0f };        // トリガー
+        const Vector4 kGizmoPlayerAttack{ 1.0f, 0.39f, 0.14f, 1.0f };   // タグ PlayerAttack
+        const Vector4 kGizmoBossAttack{ 0.9f, 0.27f, 1.0f, 1.0f };      // タグ BossAttack
+    }
+
+    void SceneObjectManager::SetColliderGizmoMode(ColliderGizmoMode mode) { gColliderGizmoMode = mode; }
+    SceneObjectManager::ColliderGizmoMode SceneObjectManager::GetColliderGizmoMode() { return gColliderGizmoMode; }
+    void SceneObjectManager::SetColliderGizmoThickness(float thickness) { gColliderGizmoThickness = (std::max)(thickness, 1.0f); }
+    float SceneObjectManager::GetColliderGizmoThickness() { return gColliderGizmoThickness; }
 
     void SceneObjectManager::Sync(const SceneData& data) {
         syncedData_ = &data;
@@ -100,6 +122,10 @@ namespace EGGEngine {
             // 編集中は無効(active=false)のオブジェクトも見えるようにする。Play 中だけ隠す
             if (inst->model && (inst->active || !playing_)) inst->model->Draw(*inst->wt, camera, light);
         }
+
+        // 当たり判定の表示 (線は EGGEngine::Run が、シーンを描き終わった後にまとめて描く)
+        LineRenderer::GetInstance()->SetCamera(camera);
+        DrawColliderGizmos();
 
         // UI は、シーンがこの後に描く物(タイルマップ・プレイヤーなど)よりも手前に出したいので、
         // ここでは予約だけして、シーンの Draw が終わった後(EGGEngine::Run)に描く
@@ -445,6 +471,25 @@ namespace EGGEngine {
     SceneObjectManager::WorldCollider SceneObjectManager::MakeWorldCollider(const ColliderData& c, const Matrix4x4& world) {
         WorldCollider result;
         result.trigger = c.isTrigger;
+
+        if (c.type == "Capsule") {
+            // ローカルの芯: center から長い向きへ ±(全長/2 - 半径)。全長が直径より短ければ球と同じ
+            const int direction = (std::clamp)(c.direction, 0, 2);
+            const Vector3 axes[3] = { { 1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } };
+            const float half = (std::max)(c.height * 0.5f - c.radius, 0.0f);
+            result.capsule = true;
+            result.segmentStart = Matrix4x4::Transform(c.center - axes[direction] * half, world);
+            result.segmentEnd = Matrix4x4::Transform(c.center + axes[direction] * half, world);
+            // 半径は、長い向きに直交する 2 軸の拡大率の大きい方で広げる
+            const Vector3 centre = Matrix4x4::Transform(c.center, world);
+            auto stretch = [&](const Vector3& axis) {
+                return Vector3::Distance(Matrix4x4::Transform(c.center + axis, world), centre);
+            };
+            result.capsuleRadius = c.radius * (std::max)(
+                stretch(axes[(direction + 1) % 3]), stretch(axes[(direction + 2) % 3]));
+            return result;
+        }
+
         result.sphere = c.type == "Sphere";
         if (result.sphere) {
             const Vector3 centre = Matrix4x4::Transform(c.center, world);
@@ -472,7 +517,96 @@ namespace EGGEngine {
         return result;
     }
 
+    Vector3 SceneObjectManager::ClosestPointOnSegment(const Vector3& point, const Vector3& a, const Vector3& b) {
+        const Vector3 ab = b - a;
+        const float lengthSq = Vector3::Dot(ab, ab);
+        if (lengthSq < 1e-12f) return a;
+        const float t = (std::clamp)(Vector3::Dot(point - a, ab) / lengthSq, 0.0f, 1.0f);
+        return a + ab * t;
+    }
+
+    void SceneObjectManager::ClosestPointsOnSegments(const Vector3& a0, const Vector3& a1, const Vector3& b0, const Vector3& b1,
+        Vector3& outA, Vector3& outB) {
+        // 2 本の線分上の、互いに一番近い点 (Real-Time Collision Detection 5.1.9 の方法)
+        constexpr float kEpsilon = 1e-12f;
+        const Vector3 d1 = a1 - a0;
+        const Vector3 d2 = b1 - b0;
+        const Vector3 r = a0 - b0;
+        const float a = Vector3::Dot(d1, d1);
+        const float e = Vector3::Dot(d2, d2);
+        const float f = Vector3::Dot(d2, r);
+        float s = 0.0f, t = 0.0f;
+        if (a <= kEpsilon && e <= kEpsilon) {
+            // 両方とも点
+        } else if (a <= kEpsilon) {
+            t = (std::clamp)(f / e, 0.0f, 1.0f);
+        } else {
+            const float c = Vector3::Dot(d1, r);
+            if (e <= kEpsilon) {
+                s = (std::clamp)(-c / a, 0.0f, 1.0f);
+            } else {
+                const float b = Vector3::Dot(d1, d2);
+                const float denom = a * e - b * b;
+                s = (denom > kEpsilon) ? (std::clamp)((b * f - c * e) / denom, 0.0f, 1.0f) : 0.0f;
+                t = (b * s + f) / e;
+                if (t < 0.0f) { t = 0.0f; s = (std::clamp)(-c / a, 0.0f, 1.0f); }
+                else if (t > 1.0f) { t = 1.0f; s = (std::clamp)((b - c) / a, 0.0f, 1.0f); }
+            }
+        }
+        outA = a0 + d1 * s;
+        outB = b0 + d2 * t;
+    }
+
+    Vector3 SceneObjectManager::ClosestPointOnSegmentToBox(const Vector3& a, const Vector3& b, const CollisionShapes::AABB& box) {
+        // 線分上の点と箱の距離は、線分に沿って「下がってから上がる」形 (凸) なので、三分探索で一番近い所を探す
+        auto distanceSq = [&](float t) {
+            const Vector3 p = a + (b - a) * t;
+            const Vector3 q{
+                (std::clamp)(p.x, box.min.x, box.max.x),
+                (std::clamp)(p.y, box.min.y, box.max.y),
+                (std::clamp)(p.z, box.min.z, box.max.z) };
+            const Vector3 d = p - q;
+            return Vector3::Dot(d, d);
+        };
+        float lo = 0.0f, hi = 1.0f;
+        for (int i = 0; i < 32; ++i) {
+            const float m1 = lo + (hi - lo) / 3.0f;
+            const float m2 = hi - (hi - lo) / 3.0f;
+            if (distanceSq(m1) < distanceSq(m2)) hi = m2; else lo = m1;
+        }
+        return a + (b - a) * ((lo + hi) * 0.5f);
+    }
+
+    void SceneObjectManager::ReduceCapsules(const WorldCollider& a, const WorldCollider& b, WorldCollider& outA, WorldCollider& outB) {
+        outA = a;
+        outB = b;
+        auto toSphere = [](WorldCollider& c, const Vector3& center) {
+            c.capsule = false;
+            c.sphere = true;
+            c.ball = { center, c.capsuleRadius };
+        };
+        if (a.capsule && b.capsule) {
+            Vector3 pa, pb;
+            ClosestPointsOnSegments(a.segmentStart, a.segmentEnd, b.segmentStart, b.segmentEnd, pa, pb);
+            toSphere(outA, pa);
+            toSphere(outB, pb);
+        } else if (a.capsule) {
+            toSphere(outA, b.sphere
+                ? ClosestPointOnSegment(b.ball.center, a.segmentStart, a.segmentEnd)
+                : ClosestPointOnSegmentToBox(a.segmentStart, a.segmentEnd, b.aabb));
+        } else if (b.capsule) {
+            toSphere(outB, a.sphere
+                ? ClosestPointOnSegment(a.ball.center, b.segmentStart, b.segmentEnd)
+                : ClosestPointOnSegmentToBox(b.segmentStart, b.segmentEnd, a.aabb));
+        }
+    }
+
     bool SceneObjectManager::Overlap(const WorldCollider& a, const WorldCollider& b) {
+        if (a.capsule || b.capsule) {
+            WorldCollider ra, rb;
+            ReduceCapsules(a, b, ra, rb);
+            return Overlap(ra, rb);
+        }
         if (a.sphere && b.sphere) return Collision::IsCollision(a.ball, b.ball);
         if (a.sphere) return Collision::IsCollision(b.aabb, a.ball);
         if (b.sphere) return Collision::IsCollision(a.aabb, b.ball);
@@ -480,6 +614,14 @@ namespace EGGEngine {
     }
 
     CollisionShapes::AABB SceneObjectManager::GetBounds(const WorldCollider& collider) {
+        if (collider.capsule) {
+            const Vector3 r{ collider.capsuleRadius, collider.capsuleRadius, collider.capsuleRadius };
+            const Vector3& p = collider.segmentStart;
+            const Vector3& q = collider.segmentEnd;
+            const Vector3 mn{ (std::min)(p.x, q.x), (std::min)(p.y, q.y), (std::min)(p.z, q.z) };
+            const Vector3 mx{ (std::max)(p.x, q.x), (std::max)(p.y, q.y), (std::max)(p.z, q.z) };
+            return { mn - r, mx + r };
+        }
         if (!collider.sphere) return collider.aabb;
         const Vector3 radius{ collider.ball.radius, collider.ball.radius, collider.ball.radius };
         return { collider.ball.center - radius, collider.ball.center + radius };
@@ -520,6 +662,13 @@ namespace EGGEngine {
 
     bool SceneObjectManager::GetSeparation(const WorldCollider& a, const WorldCollider& b, Vector3& normal, float& depth) {
         if (!Overlap(a, b)) return false;
+
+        // カプセルは、相手に一番近い位置の球として押し出す
+        if (a.capsule || b.capsule) {
+            WorldCollider ra, rb;
+            ReduceCapsules(a, b, ra, rb);
+            return GetSeparation(ra, rb, normal, depth);
+        }
 
         // 球が絡む組は、球の丸さに沿って押し出す。
         // (外接する箱同士として扱うと、横から触れただけで相手の上に乗り上げることがある)
@@ -575,9 +724,46 @@ namespace EGGEngine {
         for (auto& c : solid.colliders) {
             c.aabb.min += delta; c.aabb.max += delta;
             c.ball.center += delta;
+            c.segmentStart += delta;
+            c.segmentEnd += delta;
         }
         solid.bounds.min += delta;
         solid.bounds.max += delta;
+    }
+
+    // ============================================================
+    // 当たり判定の表示
+    //   実際の判定に使っているワールド形状 (MakeWorldCollider の結果) をそのまま描く。
+    //   回転したオブジェクトの AABB は、判定と同じく「回転後の箱を囲む軸に沿った箱」になる
+    // ============================================================
+    void SceneObjectManager::DrawColliderGizmos() {
+        if (gColliderGizmoMode == ColliderGizmoMode::Off) return;
+        const SceneData* data = (playing_ && playData_) ? playData_ : syncedData_;
+        if (!data) return;
+
+        LineRenderer* lines = LineRenderer::GetInstance();
+        for (const auto& o : data->objects) {
+            if (o.colliders.empty()) continue;
+            if (playing_ && !data->IsActiveInHierarchy(o)) continue;
+
+            const bool playerAttack = o.tag == "PlayerAttack";
+            const bool bossAttack = o.tag == "BossAttack";
+            const bool selected = !playing_ && o.id == editorFocus_;
+            if (gColliderGizmoMode == ColliderGizmoMode::AttackAndSelected && !playerAttack && !bossAttack && !selected) continue;
+
+            const Matrix4x4 world = ComputeWorldMatrix(*data, o);
+            const float thickness = selected ? gColliderGizmoThickness + 2.0f : gColliderGizmoThickness;
+            for (const ColliderData& c : o.colliders) {
+                Vector4 color = c.isTrigger ? kGizmoTrigger : kGizmoSolid;
+                if (playerAttack) color = kGizmoPlayerAttack;
+                else if (bossAttack) color = kGizmoBossAttack;
+
+                const WorldCollider wc = MakeWorldCollider(c, world);
+                if (wc.capsule) lines->AddCapsule(wc.segmentStart, wc.segmentEnd, wc.capsuleRadius, color, thickness);
+                else if (wc.sphere) lines->AddSphere(wc.ball.center, wc.ball.radius, color, thickness);
+                else lines->AddBox(wc.aabb.min, wc.aabb.max, color, thickness);
+            }
+        }
     }
 
     void SceneObjectManager::ResolveRigidbodyCollisions() {

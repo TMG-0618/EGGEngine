@@ -209,6 +209,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Model\Model.cpp" />
     <ClCompile Include="EGGEngine\ModelManager\ModelManager.cpp" />
     <ClCompile Include="EGGEngine\Object3d\Object3d.cpp" />
+    <ClCompile Include="EGGEngine\LineRenderer\LineRenderer.cpp" />
     <ClCompile Include="EGGEngine\ResourceObject\ResourceObject.cpp" />
     <ClCompile Include="EGGEngine\Sprite\Sprite.cpp" />
     <ClCompile Include="EGGEngine\Tetrahedron\Tetrahedron.cpp" />
@@ -418,6 +419,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Model\Model.h" />
     <ClInclude Include="EGGEngine\ModelManager\ModelManager.h" />
     <ClInclude Include="EGGEngine\Object3d\Object3d.h" />
+    <ClInclude Include="EGGEngine\LineRenderer\LineRenderer.h" />
     <ClInclude Include="EGGEngine\ResourceObject\ResourceObject.h" />
     <ClInclude Include="EGGEngine\Sprite\Sprite.h" />
     <ClInclude Include="EGGEngine\Tetrahedron\Tetrahedron.h" />

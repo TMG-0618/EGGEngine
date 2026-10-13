@@ -17,6 +17,7 @@
 #include"BehaviorTreeEditorWindow.h"
 #include "ScriptConsoleWindow.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
+#include "EGGEngine/SceneData/SceneObjectManager.h"
 
 namespace fs = std::filesystem;
 using json = nlohmann::json;
@@ -111,6 +112,22 @@ namespace EGGEngine
 
                     }
                 }
+                ImGui::EndMenu();
+            }
+
+            // 当たり判定 (コライダー) の表示切り替え
+            if (ImGui::BeginMenu("Gizmos"))
+            {
+                using Mode = SceneObjectManager::ColliderGizmoMode;
+                const Mode mode = SceneObjectManager::GetColliderGizmoMode();
+                ImGui::TextDisabled("Colliders");
+                if (ImGui::MenuItem("Off", nullptr, mode == Mode::Off)) SceneObjectManager::SetColliderGizmoMode(Mode::Off);
+                if (ImGui::MenuItem("Attack + Selected", nullptr, mode == Mode::AttackAndSelected)) SceneObjectManager::SetColliderGizmoMode(Mode::AttackAndSelected);
+                if (ImGui::MenuItem("All", nullptr, mode == Mode::All)) SceneObjectManager::SetColliderGizmoMode(Mode::All);
+                ImGui::Separator();
+                float thickness = SceneObjectManager::GetColliderGizmoThickness();
+                if (ImGui::SliderFloat("Line Width", &thickness, 1.0f, 10.0f, "%.1f px"))
+                    SceneObjectManager::SetColliderGizmoThickness(thickness);
                 ImGui::EndMenu();
             }
 
