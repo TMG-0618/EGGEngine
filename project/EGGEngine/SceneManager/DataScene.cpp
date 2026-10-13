@@ -3,7 +3,7 @@
 #include <cstdio>
 
 #include "EGGEngine/Component/BuiltinComponents.h"
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include "EGGEngine/Editor/SceneEditor.h"
 #include "EGGEngine/Editor/Editor.h"
 #endif
@@ -30,7 +30,7 @@ namespace EGGEngine {
         }
         sceneObjects_.Sync(sceneData_);
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         SceneEditor::GetInstance()->SetScene(&sceneData_, &sceneObjects_, sceneFile_);
         Editor::GetInstance()->SetGameViewCamera(camera_.get());
         Editor::GetInstance()->SetDebugCamera(debugCamera_.get());
@@ -44,7 +44,7 @@ namespace EGGEngine {
         // ---- カメラ ----
         // ゲーム用カメラ : Play 中(Release は常時)、CameraComponent があればその姿勢・画角を使う
         // デバッグカメラ : F1 で切り替え(Debug のみ)。有効な間は常にこちらが優先
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         if (Input::GetInstance()->IsKeyTriggered(DIK_F1)) debugCameraActive_ = !debugCameraActive_;
         if (debugCameraActive_) {
             debugCamera_->Update();
@@ -72,7 +72,7 @@ namespace EGGEngine {
     }
 
     void DataScene::Finalize() {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         SceneEditor::GetInstance()->ClearScene();   // 破棄済みの SceneData を指さないように
 #endif
         sceneObjects_.Clear();

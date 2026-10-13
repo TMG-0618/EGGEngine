@@ -70,7 +70,7 @@ namespace EGGEngine {
     }
 
     void DebugCamera::Update() {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         if (!Editor::GetInstance()->IsGameViewActive())
             return;
 

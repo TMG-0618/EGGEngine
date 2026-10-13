@@ -1,5 +1,5 @@
 #pragma once
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include"externals/imgui/imgui.h"
 #include "Datas/TimelineData.h"
 #include"Datas/HitBoxData.h"

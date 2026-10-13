@@ -1,6 +1,6 @@
 // EditorImageCache.cpp
 #include "EditorImageCache.h"
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include "EGGEngine/TextureManager/TextureManager.h"
 #include "EGGEngine/Editor/Editor.h"
 #include "EGGEngine/ImGuiManager/ImGuiManager.h"

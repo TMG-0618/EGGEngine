@@ -1,4 +1,5 @@
 #include "ScriptEngine.h"
+#include "EGGEngine/DebugLog/DebugLog.h"
 
 #include <algorithm>
 #include <chrono>
@@ -19,7 +20,7 @@
 #include "EGGEngine/Scripting/ScriptComponent.h"
 #include "EGGEngine/Input/Input.h"
 #include "EGGEngine/SceneManager/SceneManager.h"
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include "externals/imgui/imgui.h"
 #include "EGGEngine/Editor/SceneEditor.h"
 #endif
@@ -414,7 +415,7 @@ namespace EGGEngine {
         std::error_code ec;
         const fs::path gameDll = fs::path(Project::kOutputDir) / (std::string(Project::kGameAssemblyName) + ".dll");
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         bool anyScript = false;
         ScanSignature(anyScript);
         bool builtNow = false;
@@ -441,7 +442,7 @@ namespace EGGEngine {
         // ビルド済みの DLL があれば、すぐ読み込む(シーンより先に型を登録しておくため)
         if (fs::exists(gameDll, ec)) Reload();
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         // 前回の起動から .cs が変わっているかもしれないので、裏でコンパイルしておく(変わっていなければすぐ終わる)
         if (anyScript && !dotnetRoot_.empty() && !builtNow) StartBuild();
 #endif
@@ -463,7 +464,7 @@ namespace EGGEngine {
 
     void ScriptEngine::Update() {
         ++frameCounter_;
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         if (buildFinished_.load()) FinishBuild();
 
         // 変更の監視は 1 秒に 1 回
@@ -503,7 +504,7 @@ namespace EGGEngine {
     }
 
     bool ScriptEngine::IsEditorPlaying() const {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         return SceneEditor::GetInstance()->IsPlaying();
 #else
         return false;
@@ -819,27 +820,23 @@ namespace EGGEngine {
     // ============================================================
     // ログ
     // ============================================================
+    // ログの実体はエンジン共通の DebugLog が持つ (C++ のログと同じ Console に並べるため)
     void ScriptEngine::AddLog(int level, const std::string& text) {
-        std::string line = text;
-        line += "\n";
-        OutputDebugStringW(Widen(line).c_str());
-        std::printf("%s", line.c_str());
-        std::lock_guard<std::mutex> lock(mutex_);
-        logs_.push_back({ level, text });
-        while (logs_.size() > 500) logs_.pop_front();
+        std::printf("%s\n", text.c_str());
+        DebugLog::Write(static_cast<LogLevel>((std::clamp)(level, 0, 2)), text);
     }
 
     std::vector<ScriptEngine::LogEntry> ScriptEngine::GetLogs() const {
-        std::lock_guard<std::mutex> lock(mutex_);
-        return std::vector<LogEntry>(logs_.begin(), logs_.end());
+        std::vector<LogEntry> result;
+        for (const auto& e : DebugLog::GetEntries()) result.push_back({ static_cast<int>(e.level), e.text });
+        return result;
     }
 
     void ScriptEngine::ClearLogs() {
-        std::lock_guard<std::mutex> lock(mutex_);
-        logs_.clear();
+        DebugLog::Clear();
     }
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
     // ============================================================
     // エディタ UI
     // ============================================================

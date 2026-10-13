@@ -1,7 +1,7 @@
 #include "CG3Scene.h"
 #include<numbers>
 #include "Assets/NativeComponents/PlayerController.h"
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include "EGGEngine/Editor/SceneEditor.h"
 #endif
 using namespace EGGEngine;
@@ -42,7 +42,7 @@ void CG3Scene::Initialize() {
 	}
 
 	
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 	// --- GameViewWindowにカメラを教える ---
 	Editor::GetInstance()->SetGameViewCamera(camera_.get());
 	Editor::GetInstance()->SetDebugCamera(debugCamera_.get());
@@ -57,7 +57,7 @@ void CG3Scene::Initialize() {
 
 void CG3Scene::Update(float time) {
 	time;
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
 		debugCameraActive_ = !debugCameraActive_;

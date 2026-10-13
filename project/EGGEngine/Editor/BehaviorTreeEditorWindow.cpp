@@ -1,4 +1,4 @@
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
 #include "BehaviorTreeEditorWindow.h"
 

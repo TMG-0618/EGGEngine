@@ -1,5 +1,5 @@
 #pragma once
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
 #include <cstdint>
 #include <filesystem>

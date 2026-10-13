@@ -1,4 +1,4 @@
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
 #include "SceneEditor.h"
 #include "EGGEngine/SceneData/SceneObjectManager.h"
@@ -354,38 +354,25 @@ namespace EGGEngine {
         const ImVec2 imgMin = view.GetImageMin();
         const ImVec2 imgSize = view.GetGameViewImageSize();
 
-        // プレイヤーとボスの攻撃コライダーを常時重ねて、攻撃の届く範囲を確認できるようにする。
-        for (const auto& attack : data_->objects) {
-            const bool playerAttack = attack.tag == "PlayerAttack";
-            const bool bossAttack = attack.tag == "BossAttack";
-            if ((!playerAttack && !bossAttack) || (!playing_ && attack.id == selected_)) continue;
-            const Matrix4x4 world = ComputeWorldMatrix(*data_, attack);
-            auto toScreen = [&](const Vector3& local, ImVec2& out) -> bool {
-                const Vector3 w = Matrix4x4::Transform(local, world);
-                const Vector3 n = Matrix4x4::Transform(w, cam->GetViewProjectionMatrix());
-                if (n.z < 0.0f || n.z > 1.0f) return false;
-                out = ImVec2(imgMin.x + (n.x * 0.5f + 0.5f) * imgSize.x,
-                    imgMin.y + (1.0f - (n.y * 0.5f + 0.5f)) * imgSize.y);
-                return true;
-            };
-            static const int edges[12][2] = { { 0,1 },{ 1,3 },{ 3,2 },{ 2,0 },{ 4,5 },{ 5,7 },{ 7,6 },{ 6,4 },{ 0,4 },{ 1,5 },{ 2,6 },{ 3,7 } };
-            for (const auto& collider : attack.colliders) {
-                if (collider.type != "AABB") continue;
-                const Vector3 h{ collider.size.x * 0.5f, collider.size.y * 0.5f, collider.size.z * 0.5f };
-                ImVec2 points[8];
-                bool visible = true;
-                for (int i = 0; i < 8 && visible; ++i) {
-                    const Vector3 corner{ collider.center.x + ((i & 1) ? h.x : -h.x),
-                        collider.center.y + ((i & 2) ? h.y : -h.y),
-                        collider.center.z + ((i & 4) ? h.z : -h.z) };
-                    visible = toScreen(corner, points[i]);
+        // 当たり判定の線は SceneObjectManager がゲーム画面に直接描く (LineRenderer)。
+        // ここでは、攻撃の当たり判定に名前の札だけを重ねる
+        if (SceneObjectManager::GetColliderGizmoMode() != SceneObjectManager::ColliderGizmoMode::Off) {
+            for (const auto& attack : data_->objects) {
+                const bool playerAttack = attack.tag == "PlayerAttack";
+                const bool bossAttack = attack.tag == "BossAttack";
+                if (!playerAttack && !bossAttack) continue;
+                if (playing_ && !data_->IsActiveInHierarchy(attack)) continue;
+                const Matrix4x4 world = ComputeWorldMatrix(*data_, attack);
+                for (const auto& collider : attack.colliders) {
+                    const Vector3 w = Matrix4x4::Transform(collider.center, world);
+                    const Vector3 n = Matrix4x4::Transform(w, cam->GetViewProjectionMatrix());
+                    if (n.z < 0.0f || n.z > 1.0f) continue;
+                    const ImVec2 label(imgMin.x + (n.x * 0.5f + 0.5f) * imgSize.x,
+                        imgMin.y + (1.0f - (n.y * 0.5f + 0.5f)) * imgSize.y);
+                    ImGui::GetWindowDrawList()->AddText(label,
+                        bossAttack ? IM_COL32(245, 150, 255, 255) : IM_COL32(255, 150, 70, 255),
+                        bossAttack ? "Boss attack range" : "Player attack range");
                 }
-                if (!visible) continue;
-                ImDrawList* drawList = ImGui::GetWindowDrawList();
-                const ImU32 color = bossAttack ? IM_COL32(230, 70, 255, 255) : IM_COL32(255, 100, 35, 255);
-                const ImU32 labelColor = bossAttack ? IM_COL32(245, 150, 255, 255) : IM_COL32(255, 150, 70, 255);
-                for (const auto& edge : edges) drawList->AddLine(points[edge[0]], points[edge[1]], color, 2.5f);
-                drawList->AddText(points[0], labelColor, bossAttack ? "Boss attack range" : "Player attack range");
             }
         }
 
@@ -499,55 +486,7 @@ namespace EGGEngine {
             gizmoHot = ImGuizmo::IsOver() || ImGuizmo::IsUsing();
             if (gizmoHot) gizmoActiveFrame_ = ImGui::GetFrameCount();
 
-            // ---------------- (4) コライダー(AABB)ワイヤー表示 ----------------
-            ImDrawList* dl = ImGui::GetWindowDrawList();
-            const Matrix4x4 world = ComputeWorldMatrix(*data_, *obj);
-            auto toScreen = [&](const Vector3& local, ImVec2& out) -> bool {
-                Vector3 w = Matrix4x4::Transform(local, world);
-                Vector3 n = Matrix4x4::Transform(w, cam->GetViewProjectionMatrix());
-                if (n.z < 0.0f || n.z > 1.0f) return false;
-                out = ImVec2(imgMin.x + (n.x * 0.5f + 0.5f) * imgSize.x,
-                    imgMin.y + (1.0f - (n.y * 0.5f + 0.5f)) * imgSize.y);
-                return true;
-                };
-            static const int edges[12][2] = { { 0,1 },{ 1,3 },{ 3,2 },{ 2,0 },{ 4,5 },{ 5,7 },{ 7,6 },{ 6,4 },{ 0,4 },{ 1,5 },{ 2,6 },{ 3,7 } };
-            for (const auto& c : obj->colliders) {
-                const ImU32 color = c.isTrigger ? IM_COL32(255, 160, 40, 255) : IM_COL32(80, 255, 80, 255);
-                if (c.type == "Sphere") {
-                    constexpr int segments = 32;
-                    for (int plane = 0; plane < 3; ++plane) {
-                        ImVec2 previous{};
-                        bool previousValid = false;
-                        for (int step = 0; step <= segments; ++step) {
-                            const float angle = 6.28318530718f * step / segments;
-                            const float a = std::cos(angle) * c.radius;
-                            const float b = std::sin(angle) * c.radius;
-                            Vector3 point = c.center;
-                            if (plane == 0) { point.x += a; point.y += b; }
-                            else if (plane == 1) { point.x += a; point.z += b; }
-                            else { point.y += a; point.z += b; }
-                            ImVec2 screen{};
-                            const bool valid = toScreen(point, screen);
-                            if (valid && previousValid) dl->AddLine(previous, screen, color, 1.5f);
-                            previous = screen;
-                            previousValid = valid;
-                        }
-                    }
-                    continue;
-                }
-                if (c.type != "AABB") continue;
-                Vector3 h{ c.size.x * 0.5f, c.size.y * 0.5f, c.size.z * 0.5f };
-                ImVec2 sp[8];
-                bool ok = true;
-                for (int i = 0; i < 8 && ok; ++i) {
-                    Vector3 corner{ c.center.x + ((i & 1) ? h.x : -h.x),
-                                    c.center.y + ((i & 2) ? h.y : -h.y),
-                                    c.center.z + ((i & 4) ? h.z : -h.z) };
-                    ok = toScreen(corner, sp[i]);
-                }
-                if (!ok) continue;
-                for (auto& e : edges) dl->AddLine(sp[e[0]], sp[e[1]], color, 1.5f);
-            }
+            // (4) 選択中のオブジェクトのコライダーは、SceneObjectManager がゲーム画面に太めの線で描く
         }
 
         // ---------------- (5) クリックで選択 ----------------
@@ -994,18 +933,34 @@ namespace EGGEngine {
             obj->colliders.push_back(c);
             changed = true;
         }
+        ImGui::SameLine();
+        if (ImGui::Button("Add Capsule")) {
+            ColliderData c;
+            c.type = "Capsule";
+            obj->colliders.push_back(c);
+            changed = true;
+        }
 
         int removeIndex = -1;
         for (int i = 0; i < (int)obj->colliders.size(); ++i) {
             ColliderData& c = obj->colliders[i];
             ImGui::PushID(i);
             ImGui::Separator();
-            int typeIdx = (c.type == "Sphere") ? 1 : 0;
-            if (ImGui::Combo("Type", &typeIdx, "AABB\0Sphere\0")) { c.type = typeIdx ? "Sphere" : "AABB"; changed = true; }
+            static const char* const kColliderTypes[] = { "AABB", "Sphere", "Capsule" };
+            int typeIdx = (c.type == "Sphere") ? 1 : (c.type == "Capsule") ? 2 : 0;
+            if (ImGui::Combo("Type", &typeIdx, kColliderTypes, 3)) { c.type = kColliderTypes[typeIdx]; changed = true; }
             changed |= ImGui::Checkbox("Is Trigger", &c.isTrigger);
             changed |= ImGui::DragFloat3("Center", &c.center.x, 0.02f);
-            if (c.type == "AABB") changed |= ImGui::DragFloat3("Size", &c.size.x, 0.02f);
-            else changed |= ImGui::DragFloat("Radius", &c.radius, 0.02f, 0.0f, 1000.0f);
+            if (c.type == "AABB") {
+                changed |= ImGui::DragFloat3("Size", &c.size.x, 0.02f);
+            } else {
+                changed |= ImGui::DragFloat("Radius", &c.radius, 0.02f, 0.0f, 1000.0f);
+            }
+            if (c.type == "Capsule") {
+                // 全長は両端の半球を含む長さ。直径より短くすると球と同じになる
+                changed |= ImGui::DragFloat("Height", &c.height, 0.02f, 0.0f, 1000.0f);
+                changed |= ImGui::Combo("Direction", &c.direction, "X-Axis\0Y-Axis\0Z-Axis\0");
+            }
             if (ImGui::Button("Remove")) removeIndex = i;
             ImGui::PopID();
         }

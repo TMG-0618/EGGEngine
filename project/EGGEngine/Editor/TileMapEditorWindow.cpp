@@ -1,4 +1,4 @@
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
 #include"EGGEngine/Camera/DebugCamera/DebugCamera.h"
 #include "TileMapEditorWindow.h"

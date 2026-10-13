@@ -6,7 +6,7 @@
 //   変更はその場で resources/ProjectSettings.json に保存される。
 //   実際に使われるのは起動時(SceneManager::InitializeWithProjectSettings)。
 // ============================================================
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
 #include <string>
 #include <vector>

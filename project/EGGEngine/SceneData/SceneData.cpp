@@ -163,6 +163,8 @@ namespace EGGEngine {
                     { "center", V3(c.center) },
                     { "size", V3(c.size) },
                     { "radius", c.radius },
+                    { "height", c.height },
+                    { "direction", c.direction },
                     { "isTrigger", c.isTrigger } });
             }
             // コンポーネントは "type" とパラメータを同じ階層に並べて保存(人が読みやすい形)
@@ -233,6 +235,8 @@ namespace EGGEngine {
                     c.center = ReadV3(cj, "center", { 0.0f, 0.0f, 0.0f });
                     c.size = ReadV3(cj, "size", { 1.0f, 1.0f, 1.0f });
                     c.radius = cj.value("radius", 0.5f);
+                    c.height = cj.value("height", 2.0f);
+                    c.direction = cj.value("direction", 1);
                     c.isTrigger = cj.value("isTrigger", false);
                     o.colliders.push_back(c);
                 }

@@ -146,6 +146,8 @@ public:
 	HWND GetHwnd() const;
 
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> GetLinePipelineState() const { return linePipelineState_; }
+	/// <summary>太線用。LinePipeline と同じ設定で、トポロジだけ三角形 (線を細長い四角形として描く。LineRenderer が使用)</summary>
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> GetThickLinePipelineState() const { return thickLinePipelineState_; }
 
 	const PipelineSet& GetObject3DPipeline() const { return object3DPipeline_; }
 	const PipelineSet& GetParticlePipeline() const { return particlePipeline_; }
@@ -235,6 +237,7 @@ private:
 	RTVManager        rtvManager_;
 
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> linePipelineState_;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> thickLinePipelineState_;
 
 	PipelineSet object3DPipeline_;
 	PipelineSet particlePipeline_;

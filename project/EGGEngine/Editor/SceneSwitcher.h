@@ -10,7 +10,7 @@
 //   ゲーム側のシーン一覧は SceneManager が SetScenes で渡す
 //   (エディタがゲーム側の TitleScene.h などを知らなくて済むようにするため)
 // ============================================================
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
 #include <functional>
 #include <string>

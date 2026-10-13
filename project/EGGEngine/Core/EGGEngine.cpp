@@ -1,6 +1,7 @@
 #include "EGGEngine.h"
 #include "EGGEngine/UI/UIPlatform.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
+#include "EGGEngine/LineRenderer/LineRenderer.h"
 #include <Windows.h>
 #include <filesystem>
 #include <chrono>
@@ -73,11 +74,14 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 	Renderer::GetInstance()->Initialize(
 		DirectXCommon::GetInstance()->GetBackBufferWidth(),
 		DirectXCommon::GetInstance()->GetBackBufferHeight()
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 		, Editor::GetInstance(),
 		ImGuiManager::GetInstance()
 #endif
 	);
+
+	// 3D の線 (当たり判定の表示など)。DirectXCommon / TextureManager の後
+	LineRenderer::GetInstance()->Initialize();
 
 	// Editor
 	Editor::GetInstance()->Initialize(
@@ -95,12 +99,13 @@ bool EGGEngine::Update()
 	{
 		return true;
 	}
+	DebugLog::BeginFrame();   // 前のフレームの DebugLog::Print を消す
 	Time::GetInstance()->Update();
 	Input::GetInstance()->Update();
 	AxisIndicator::GetInstance()->Update();
 	EGGEngine::ScriptEngine::GetInstance()->Update();
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 	Editor::GetInstance()->Update();
 #endif
 
@@ -121,7 +126,7 @@ bool EGGEngine::Update()
 		window->ResetResized();
 	}
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 	if (Input::GetInstance()->IsKeyTriggered(DIK_F12))
 	{
 		ToggleEditorVisible();
@@ -139,12 +144,15 @@ void EGGEngine::Run()
 
 	SceneManager::GetInstance()->Draw();
 
+	// シーンが積んだ 3D の線 (当たり判定の表示など) を、シーンの上・UI の下に描く
+	LineRenderer::GetInstance()->Flush();
+
 	// シーンが描き終わった後に、UI(SceneObjectManager が予約したスプライト)を一番手前へ描く
 	UIPlatform::FlushDrawQueue();
 
 	Renderer::GetInstance()->EndFrame();
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
 	if (editorVisible_) // ← 追加：フラグがtrueの時だけEditor経由で描画
 	{
@@ -169,12 +177,13 @@ void EGGEngine::Run()
 void EGGEngine::Finalize() {
 	EGGEngine::ScriptEngine::GetInstance()->Finalize();
 	AxisIndicator::GetInstance()->Finalize();
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 	Editor::GetInstance()->Finalize(); //ImGuiManagerより前に呼んでおく
 #endif
 	ImGuiManager::GetInstance()->Finalize();  // DirectXCommon::Finalize() より前
 	Renderer::GetInstance()->Finalize();
 	TileMap::GetInstance()->Finalize();
+	LineRenderer::GetInstance()->Finalize();
 	ModelManager::GetInstance()->Finalize();  // 全モデルを解放 (DirectXCommon::Finalize() より前)
 	Model::StaticFinalize();
 	DirectXCommon::GetInstance()->Finalize();

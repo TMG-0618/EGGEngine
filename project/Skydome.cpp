@@ -3,7 +3,7 @@
 using namespace EGGEngine;
 
 void Skydome::Initialize(Model* model) {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 	assert(model);
 #endif
 	model_ = model;

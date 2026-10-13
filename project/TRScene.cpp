@@ -33,7 +33,7 @@ void TRScene::Initialize() {
 
 void TRScene::Update(float time) {
 	time;
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
 		debugCameraActive_ = !debugCameraActive_;

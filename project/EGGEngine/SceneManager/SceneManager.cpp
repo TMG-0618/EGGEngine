@@ -9,7 +9,7 @@
 #include "EGGEngine/SceneData/SceneData.h"
 #include"EGGEngine/Editor/Editor.h"
 #include"EGGEngine/TileMap/TileMap.h"
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include "EGGEngine/Editor/SceneSwitcher.h"
 #endif
 
@@ -56,7 +56,7 @@ SceneManager* SceneManager::GetInstance() {
 void SceneManager::InitializeWithProjectSettings(SceneID fallbackScene) {
     const ProjectSettings& settings = ProjectSettings::Get();
     bool useStartScene = !settings.startScene.empty();
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
     useStartScene = useStartScene && settings.useStartSceneInEditor;
 #endif
     SceneID id = fallbackScene;
@@ -70,7 +70,7 @@ void SceneManager::InitializeWithProjectSettings(SceneID fallbackScene) {
 }
 
 void SceneManager::Initialize(SceneID initialScene, const std::string& dataScenePath) {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
     // エディタ(メニューバー)にシーン一覧と切り替え要求の呼び出し先を渡す
     std::vector<SceneSwitcher::SceneInfo> list;
     for (const auto& entry : kSceneTable) {
@@ -85,7 +85,7 @@ void SceneManager::Initialize(SceneID initialScene, const std::string& dataScene
     currentScene_ = CreateScene(initialScene);
     currentScene_->Initialize();
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
     SceneSwitcher::GetInstance()->SetCurrent(initialScene, currentDataPath_);
     Editor::GetInstance()->OnSceneChanged(initialScene);
 #endif
@@ -99,7 +99,7 @@ void SceneManager::Update(float time) {
         const std::string requestedPath = gameRequestPath_;
         gameRequest_ = SceneID::None;
         gameRequestPath_.clear();
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         // エディタ表示中は Scene メニューと同じ道を通す(Play 停止 → 未保存の変更があれば確認ダイアログ)
         // どちらの場合も、Play 中だったなら切り替え先でも Play を続ける
         if (EGGEngine::IsEditorVisible()) {
@@ -122,7 +122,7 @@ void SceneManager::Update(float time) {
         currentDataPath_ = (nextScene_ == SceneID::Data) ? nextDataPath_ : std::string();
         currentScene_ = CreateScene(nextScene_);
         currentScene_->Initialize();
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         SceneSwitcher::GetInstance()->SetCurrent(nextScene_, currentDataPath_);
         Editor::GetInstance()->OnSceneChanged(nextScene_);
 #endif

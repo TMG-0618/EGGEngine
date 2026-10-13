@@ -1,27 +1,27 @@
 #include "EGGEngine/Editor/SceneSwitcher.h"
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include "externals/imgui/imgui.h"
 #include "EGGEngine/Editor/SceneEditor.h"
 #endif
 
 namespace EGGEngine {
 
-#if defined(_DEBUG)
+#if defined(EGG_EDITOR)
     SceneSwitcher* SceneSwitcher::GetInstance() {
         static SceneSwitcher instance;
         return &instance;
     }
 #endif
 
-#if defined(_DEBUG)
+#if defined(EGG_EDITOR)
     void SceneSwitcher::SetScenes(std::vector<SceneInfo> scenes, std::function<void(SceneID, const std::string&)> requestChange) {
         scenes_ = std::move(scenes);
         requestChange_ = std::move(requestChange);
     }
 #endif
 
-#if defined(_DEBUG)
+#if defined(EGG_EDITOR)
     void SceneSwitcher::SetCurrent(SceneID id, const std::string& dataScenePath) {
         current_ = id;
         currentPath_ = dataScenePath;
@@ -34,7 +34,7 @@ namespace EGGEngine {
     }
 #endif
 
-#if defined(_DEBUG)
+#if defined(EGG_EDITOR)
     void SceneSwitcher::DrawMenu() {
         if (scenes_.empty()) return;
 
@@ -66,7 +66,7 @@ namespace EGGEngine {
     }
 #endif
 
-#if defined(_DEBUG)
+#if defined(EGG_EDITOR)
     void SceneSwitcher::DrawPopup() {
         if (openPopup_) {
             ImGui::OpenPopup(kPopupName);
@@ -100,7 +100,7 @@ namespace EGGEngine {
     }
 #endif
 
-#if defined(_DEBUG)
+#if defined(EGG_EDITOR)
     void SceneSwitcher::Request(SceneID id, const std::string& dataScenePath, bool keepPlaying) {
         pending_ = id;
         pendingPath_ = dataScenePath;
@@ -116,7 +116,7 @@ namespace EGGEngine {
     }
 #endif
 
-#if defined(_DEBUG)
+#if defined(EGG_EDITOR)
     std::string SceneSwitcher::NameOf(SceneID id, const std::string& dataScenePath) const {
         if (id == SceneID::Data) return SceneManager::DataSceneName(dataScenePath);
         for (const auto& s : scenes_) {
@@ -126,7 +126,7 @@ namespace EGGEngine {
     }
 #endif
 
-#if defined(_DEBUG)
+#if defined(EGG_EDITOR)
     void SceneSwitcher::KeepPlayingAfterSwitch() { resumePlay_ = SceneEditor::GetInstance()->IsPlaying(); }
 #endif
 

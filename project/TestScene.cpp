@@ -2,7 +2,7 @@
 #include<numbers>
 #include<iostream>
 #include "EGGEngine/Component/BuiltinComponents.h"
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 #include "EGGEngine/Editor/SceneEditor.h"
 #endif
 
@@ -59,7 +59,7 @@ void TestScene::Initialize() {
 
 	// 既存マップを読むならここでLoad（幅高さが一致しないと弾かれるので注意）
 	TileMap::GetInstance()->Load("resources/TileMap.json");
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 	// --- エディタウィンドウ登録 ---
 	auto tileMapWindow = std::make_unique<TileMapEditorWindow>();
 	tileMapWindow->SetTileMap(TileMap::GetInstance());
@@ -83,7 +83,7 @@ void TestScene::Update(float time) {
 
 	//assert(false && " assertのテスト");
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
 	if (Input::GetInstance()->IsKeyTriggered(DIK_SPACE)) {
 		debugCameraActive_ = !debugCameraActive_;
@@ -215,7 +215,7 @@ void TestScene::DrawImGui() {
 }
 
 void TestScene::Finalize() {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 	SceneEditor::GetInstance()->ClearScene();   // 破棄済みの SceneData を指さないように
 #endif
 	sceneObjects_.Clear();

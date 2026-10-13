@@ -16,7 +16,9 @@
 #include "ProjectSettingsWindow.h"
 #include"BehaviorTreeEditorWindow.h"
 #include "ScriptConsoleWindow.h"
+#include "DebugTextWindow.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
+#include "EGGEngine/SceneData/SceneObjectManager.h"
 
 namespace fs = std::filesystem;
 using json = nlohmann::json;
@@ -37,7 +39,7 @@ namespace EGGEngine
         imgui_ = imgui;
         renderTexture_ = &renderTexture;
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         auto gameView = std::make_unique<GameViewWindow>();
         gameViewWindow_ = gameView.get();
         RegisterGameTexture();
@@ -49,6 +51,7 @@ namespace EGGEngine
         windows_.push_back(std::make_unique<AnimationWindow>());
         windows_.push_back(std::make_unique<BehaviorTreeEditorWindow>());
         windows_.push_back(std::make_unique<ScriptConsoleWindow>());
+        windows_.push_back(std::make_unique<DebugTextWindow>());
 
         WindowApp::GetInstance()->SetDropFilesCallback(
             [](const std::vector<std::filesystem::path>& f) { SceneEditor::GetInstance()->ImportFiles(f); });
@@ -62,7 +65,7 @@ namespace EGGEngine
 
     void Editor::Finalize()
     {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         SaveCurrentSceneWindowStates(); // 今開いているシーンの状態も保存対象に含める
         SaveWindowStatesToFile();
 #endif
@@ -92,7 +95,7 @@ namespace EGGEngine
 
     void Editor::DrawMenuBar()
     {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         if (ImGui::BeginMainMenuBar())
         {
             SceneSwitcher::GetInstance()->DrawMenu();
@@ -111,6 +114,22 @@ namespace EGGEngine
 
                     }
                 }
+                ImGui::EndMenu();
+            }
+
+            // 当たり判定 (コライダー) の表示切り替え
+            if (ImGui::BeginMenu("Gizmos"))
+            {
+                using Mode = SceneObjectManager::ColliderGizmoMode;
+                const Mode mode = SceneObjectManager::GetColliderGizmoMode();
+                ImGui::TextDisabled("Colliders");
+                if (ImGui::MenuItem("Off", nullptr, mode == Mode::Off)) SceneObjectManager::SetColliderGizmoMode(Mode::Off);
+                if (ImGui::MenuItem("Attack + Selected", nullptr, mode == Mode::AttackAndSelected)) SceneObjectManager::SetColliderGizmoMode(Mode::AttackAndSelected);
+                if (ImGui::MenuItem("All", nullptr, mode == Mode::All)) SceneObjectManager::SetColliderGizmoMode(Mode::All);
+                ImGui::Separator();
+                float thickness = SceneObjectManager::GetColliderGizmoThickness();
+                if (ImGui::SliderFloat("Line Width", &thickness, 1.0f, 10.0f, "%.1f px"))
+                    SceneObjectManager::SetColliderGizmoThickness(thickness);
                 ImGui::EndMenu();
             }
 
@@ -178,7 +197,7 @@ namespace EGGEngine
 
     void Editor::RegisterGameTexture()
     {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         gameTextureID_ =
             imgui_->RegisterTexture(
                 renderTexture_->GetResource(),
@@ -190,7 +209,7 @@ namespace EGGEngine
 
     void Editor::ReleaseGameTexture()
     {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
         if (gameTextureID_ == 0)
             return;
 
@@ -202,7 +221,7 @@ namespace EGGEngine
 
     void Editor::Begin()
     {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
         imgui_->NewFrame();
 
@@ -215,7 +234,7 @@ namespace EGGEngine
 
     void Editor::End()
     {
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
         Draw();
 
@@ -225,7 +244,7 @@ namespace EGGEngine
 #endif
     }
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
     bool Editor::IsGameViewActive() const
     {
         return gameViewWindow_ &&
@@ -292,7 +311,7 @@ namespace EGGEngine
         }
     }
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
 
     void Editor::SetGameViewCamera(Camera* camera)
     {
@@ -331,7 +350,7 @@ namespace EGGEngine
 
 #endif
 
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
     void Editor::AddWindow(std::unique_ptr<EditorWindow> window)
     {
         if (!window)
@@ -374,7 +393,7 @@ namespace EGGEngine
     }
 
 #endif
-#ifdef _DEBUG
+#ifdef EGG_EDITOR
     void Editor::RemoveWindow(const std::string& name)
     {
         windows_.erase(

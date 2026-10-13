@@ -76,6 +76,21 @@ namespace EGGEngine {
         // 選択中のオブジェクトを含む無効な UI だけは表示する(非表示の画面を選んで編集できるように)
         void SetEditorFocus(uint32_t id) { editorFocus_ = id; }
 
+        // ============================================================
+        // 当たり判定 (コライダー) の表示
+        //   Draw のたびに LineRenderer へ線を積み、ゲーム画面に直接描く (エディタの Gizmos メニューで切り替え)
+        // ============================================================
+        enum class ColliderGizmoMode {
+            Off,                // 表示しない (Release の既定)
+            AttackAndSelected,  // 攻撃 (タグ PlayerAttack / BossAttack) と、エディタで選択中のオブジェクトだけ (Debug の既定)
+            All,                // すべてのコライダー
+        };
+        static void SetColliderGizmoMode(ColliderGizmoMode mode);
+        static ColliderGizmoMode GetColliderGizmoMode();
+        /// <summary>線の太さ (ピクセル)。選択中のオブジェクトはこれより少し太く描く</summary>
+        static void SetColliderGizmoThickness(float thickness);
+        static float GetColliderGizmoThickness();
+
         // UI を描く(通常は Draw が予約するので、直接呼ぶ必要はない)
         void DrawUI();
 
@@ -203,12 +218,30 @@ namespace EGGEngine {
         struct WorldCollider {
             bool trigger = false;
             bool sphere = false;
+            bool capsule = false;
             CollisionShapes::AABB aabb{};
             CollisionShapes::Sphere ball{};
+            // Capsule : 芯の線分 (ワールド) と半径。線分から半径以内が当たりの範囲
+            Vector3 segmentStart{ 0.0f, 0.0f, 0.0f };
+            Vector3 segmentEnd{ 0.0f, 0.0f, 0.0f };
+            float capsuleRadius = 0.0f;
         };
         struct ColliderEntry { uint32_t id = 0; std::vector<WorldCollider> colliders; };
 
         static WorldCollider MakeWorldCollider(const ColliderData& c, const Matrix4x4& world);
+
+        // ---- カプセル用 ----
+        // カプセル同士 / カプセルと他の形の判定は、「カプセルの芯の上で相手に一番近い点」に
+        // 同じ半径の球を置いて、球の判定に置き換える (押し出しも球の処理をそのまま使える)
+        static Vector3 ClosestPointOnSegment(const Vector3& point, const Vector3& a, const Vector3& b);
+        static void ClosestPointsOnSegments(const Vector3& a0, const Vector3& a1, const Vector3& b0, const Vector3& b1,
+            Vector3& outA, Vector3& outB);
+        static Vector3 ClosestPointOnSegmentToBox(const Vector3& a, const Vector3& b, const CollisionShapes::AABB& box);
+        // a / b のうちカプセルのものを、相手に一番近い位置の球に置き換えたコピーを作る
+        static void ReduceCapsules(const WorldCollider& a, const WorldCollider& b, WorldCollider& outA, WorldCollider& outB);
+
+        // 当たり判定の表示 (Draw から呼ぶ)
+        void DrawColliderGizmos();
 
         static bool Overlap(const WorldCollider& a, const WorldCollider& b);
 
