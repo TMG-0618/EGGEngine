@@ -129,6 +129,8 @@ namespace EGGEngine {
         void Destroy(uint32_t objectId) override;
 
         const std::vector<Component*>* GetComponents(uint32_t objectId) override;
+        bool Raycast(const Vector3& origin, const Vector3& direction, float maxDistance,
+            uint32_t ignoreTreeId, Vector3& outPoint, Vector3& outNormal) override;
 
         // rootId 以下のボタンだけを操作対象にする(UIButton の Show が呼ぶ)。
         // rootId が非表示になると自動で解除され、選択は returnButtonId へ戻る。

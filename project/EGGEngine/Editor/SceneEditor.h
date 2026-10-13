@@ -93,10 +93,14 @@ private:
     // マウスが UI の操作に使われている間は true(3D 側の選択やカメラ操作を止めるため)
     bool DrawUIOverlay(GameViewWindow& view);
 
-    // 選択中のオブジェクトの Joint のアンカー (丸) を表示し、ドラッグでモデルの面の上を動かす。
-    // 丸にマウスが乗っている / ドラッグ中なら true (ギズモや選択のクリックを止めるため)
+    // 選択中のオブジェクトの Joint のアンカー (黄色の丸) と IK のエフェクタ (水色の丸) を表示し、
+    // ドラッグでモデルの面の上を動かす。丸にマウスが乗っている / ドラッグ中なら true (ギズモや選択のクリックを止めるため)
     bool DrawJointAnchorHandle(GameViewWindow& view);
-    bool jointDragging_ = false;
+    int surfaceDragging_ = 0;            // ドラッグ中の丸 (0 = なし, 1 = Joint, 2 = IK)
+
+    // アニメーションのプレビューを始めたときの、Joint の角度 (End で戻す)
+    bool previewHasJoint_ = false;
+    Vector3 previewBaseJoint_{ 0.0f, 0.0f, 0.0f };
     void ImportObjDependencies(const std::filesystem::path& srcObj);
 
     SceneData* data_ = nullptr;
@@ -186,6 +190,9 @@ private:
     bool previewPlaying_ = false;
     bool draggingPlayhead_ = false;
     int selectedKey_ = -1;
+    // プレビューで最後に書いた Joint の角度 (Inspector で変えられたかを見分ける)
+    bool hasLastJoint_ = false;
+    Vector3 lastJoint_{ 0.0f, 0.0f, 0.0f };
 };
 
 } // namespace EGGEngine

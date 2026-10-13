@@ -1,0 +1,1315 @@
+{
+    "lighting": {
+        "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "direction": [
+            0.30000001192092896,
+            -1.0,
+            0.4000000059604645
+        ],
+        "intensity": 1.0,
+        "mode": 1
+    },
+    "objects": [
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "cameraIndex": 0,
+                    "farZ": 1000.0,
+                    "fov": 45.0,
+                    "isStarting": true,
+                    "nearZ": 0.1,
+                    "type": "CameraComponent"
+                }
+            ],
+            "id": 1,
+            "model": "",
+            "name": "Camera",
+            "parent": 0,
+            "rotate": [
+                8.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                1.600000023841858,
+                -7.5
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [
+                {
+                    "center": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "direction": 1,
+                    "height": 2.0,
+                    "isTrigger": false,
+                    "radius": 0.5,
+                    "size": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [],
+            "id": 2,
+            "model": "resources/primitives/Cube.obj",
+            "name": "Floor",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                12.0,
+                1.0,
+                6.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -0.5,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [
+                {
+                    "center": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "direction": 1,
+                    "height": 2.0,
+                    "isTrigger": false,
+                    "radius": 0.5,
+                    "size": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [],
+            "id": 3,
+            "model": "resources/primitives/Cube.obj",
+            "name": "A_Step (right foot only)",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                0.5,
+                0.20000000298023224,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -2.700000047683716,
+                0.10000000149011612,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "gravity": 9.81,
+                    "groundFriction": 8.0,
+                    "isKinematic": false,
+                    "mass": 1.0,
+                    "maxFallSpeed": 40.0,
+                    "type": "Rigidbody",
+                    "useGravity": true
+                }
+            ],
+            "id": 10,
+            "model": "",
+            "name": "A_Hips (Rigidbody)",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -3.0,
+                1.2999999523162842,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [
+                {
+                    "center": [
+                        0.0,
+                        0.30000001192092896,
+                        0.0
+                    ],
+                    "direction": 1,
+                    "height": 2.0,
+                    "isTrigger": false,
+                    "radius": 0.5,
+                    "size": [
+                        0.5,
+                        0.6000000238418579,
+                        0.30000001192092896
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [],
+            "id": 11,
+            "model": "resources/jointtest/Torso.obj",
+            "name": "A_Torso",
+            "parent": 10,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        20,
+                        0,
+                        0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        100,
+                        0,
+                        0
+                    ],
+                    "minAngle": [
+                        -60,
+                        0,
+                        0
+                    ],
+                    "type": "Joint",
+                    "useLimits": true
+                }
+            ],
+            "id": 12,
+            "model": "resources/jointtest/Thigh.obj",
+            "name": "A_L_Thigh",
+            "parent": 10,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -0.15000000596046448,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0.225,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        -40,
+                        0,
+                        0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "minAngle": [
+                        -150,
+                        0,
+                        0
+                    ],
+                    "type": "Joint",
+                    "useLimits": true
+                }
+            ],
+            "id": 13,
+            "model": "resources/jointtest/Shin.obj",
+            "name": "A_L_Shin",
+            "parent": 12,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -0.675000011920929,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [
+                {
+                    "center": [
+                        0.0,
+                        -0.03999999910593033,
+                        -0.05999999865889549
+                    ],
+                    "direction": 1,
+                    "height": 2.0,
+                    "isTrigger": false,
+                    "radius": 0.5,
+                    "size": [
+                        0.1599999964237213,
+                        0.07999999821186066,
+                        0.2800000011920929
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [
+                {
+                    "chainLength": 2,
+                    "effector": [
+                        0,
+                        -0.08,
+                        -0.06
+                    ],
+                    "footOffset": 0.0,
+                    "includeSelf": false,
+                    "iterations": 12,
+                    "maxDrop": 0.4,
+                    "rayHeight": 0.6,
+                    "target": 0,
+                    "targetMode": "Ground",
+                    "targetOffset": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "tolerance": 0.01,
+                    "type": "IK",
+                    "weight": 1.0
+                }
+            ],
+            "id": 14,
+            "model": "resources/jointtest/Foot.obj",
+            "name": "A_L_Foot (IK Ground)",
+            "parent": 13,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -0.22499999403953552,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        20,
+                        0,
+                        0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        100,
+                        0,
+                        0
+                    ],
+                    "minAngle": [
+                        -60,
+                        0,
+                        0
+                    ],
+                    "type": "Joint",
+                    "useLimits": true
+                }
+            ],
+            "id": 15,
+            "model": "resources/jointtest/Thigh.obj",
+            "name": "A_R_Thigh",
+            "parent": 10,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.15000000596046448,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0.225,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        -40,
+                        0,
+                        0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "minAngle": [
+                        -150,
+                        0,
+                        0
+                    ],
+                    "type": "Joint",
+                    "useLimits": true
+                }
+            ],
+            "id": 16,
+            "model": "resources/jointtest/Shin.obj",
+            "name": "A_R_Shin",
+            "parent": 15,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -0.675000011920929,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [
+                {
+                    "center": [
+                        0.0,
+                        -0.03999999910593033,
+                        -0.05999999865889549
+                    ],
+                    "direction": 1,
+                    "height": 2.0,
+                    "isTrigger": false,
+                    "radius": 0.5,
+                    "size": [
+                        0.1599999964237213,
+                        0.07999999821186066,
+                        0.2800000011920929
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [
+                {
+                    "chainLength": 2,
+                    "effector": [
+                        0,
+                        -0.08,
+                        -0.06
+                    ],
+                    "footOffset": 0.0,
+                    "includeSelf": false,
+                    "iterations": 12,
+                    "maxDrop": 0.4,
+                    "rayHeight": 0.6,
+                    "target": 0,
+                    "targetMode": "Ground",
+                    "targetOffset": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "tolerance": 0.01,
+                    "type": "IK",
+                    "weight": 1.0
+                }
+            ],
+            "id": 17,
+            "model": "resources/jointtest/Foot.obj",
+            "name": "A_R_Foot (IK Ground)",
+            "parent": 16,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -0.22499999403953552,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 20,
+            "model": "resources/primitives/Cube.obj",
+            "name": "B_Pillar",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                0.4000000059604645,
+                1.600000023841858,
+                0.4000000059604645
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.800000011920929,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 21,
+            "model": "",
+            "name": "B_Shoulder",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.20000000298023224,
+                1.5,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        -0.25,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        -1,
+                        0,
+                        0
+                    ],
+                    "angle": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "Z",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        90,
+                        90,
+                        90
+                    ],
+                    "minAngle": [
+                        -90,
+                        -90,
+                        -90
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                },
+                {
+                    "animateJoint": true,
+                    "animatePosition": false,
+                    "animateRotation": false,
+                    "animateScale": false,
+                    "delay": 0.0,
+                    "interpolation": "Smooth",
+                    "keys": [
+                        {
+                            "joint": [
+                                0,
+                                0,
+                                -10
+                            ],
+                            "position": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "rotation": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "scale": [
+                                1,
+                                1,
+                                1
+                            ],
+                            "time": 0.0
+                        },
+                        {
+                            "joint": [
+                                0,
+                                0,
+                                55
+                            ],
+                            "position": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "rotation": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "scale": [
+                                1,
+                                1,
+                                1
+                            ],
+                            "time": 0.6
+                        },
+                        {
+                            "joint": [
+                                0,
+                                0,
+                                -10
+                            ],
+                            "position": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "rotation": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "scale": [
+                                1,
+                                1,
+                                1
+                            ],
+                            "time": 1.2
+                        }
+                    ],
+                    "loop": true,
+                    "playOnStart": true,
+                    "speed": 1.0,
+                    "type": "TransformAnimation"
+                }
+            ],
+            "id": 22,
+            "model": "resources/jointtest/UpperArm.obj",
+            "name": "B_UpperArm (anim)",
+            "parent": 21,
+            "rotate": [
+                0.0,
+                0.0,
+                10.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.25,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        -0.22499999403953552,
+                        -0.10274499654769897,
+                        -0.05999999865889549
+                    ],
+                    "anchorNormal": [
+                        -0.0,
+                        0.0,
+                        -1.0
+                    ],
+                    "angle": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "Z",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        90,
+                        90,
+                        90
+                    ],
+                    "minAngle": [
+                        -90,
+                        -90,
+                        -90
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                },
+                {
+                    "animateJoint": true,
+                    "animatePosition": false,
+                    "animateRotation": false,
+                    "animateScale": false,
+                    "delay": 0.0,
+                    "interpolation": "Smooth",
+                    "keys": [
+                        {
+                            "joint": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "rotation": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "scale": [
+                                1,
+                                1,
+                                1
+                            ],
+                            "time": 0.0
+                        },
+                        {
+                            "joint": [
+                                0,
+                                0,
+                                70
+                            ],
+                            "position": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "rotation": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "scale": [
+                                1,
+                                1,
+                                1
+                            ],
+                            "time": 0.3
+                        },
+                        {
+                            "joint": [
+                                0,
+                                0,
+                                10
+                            ],
+                            "position": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "rotation": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "scale": [
+                                1,
+                                1,
+                                1
+                            ],
+                            "time": 0.6
+                        },
+                        {
+                            "joint": [
+                                0,
+                                0,
+                                70
+                            ],
+                            "position": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "rotation": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "scale": [
+                                1,
+                                1,
+                                1
+                            ],
+                            "time": 0.9
+                        },
+                        {
+                            "joint": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "position": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "rotation": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "scale": [
+                                1,
+                                1,
+                                1
+                            ],
+                            "time": 1.2
+                        }
+                    ],
+                    "loop": true,
+                    "playOnStart": true,
+                    "speed": 1.0,
+                    "type": "TransformAnimation"
+                }
+            ],
+            "id": 23,
+            "model": "resources/jointtest/Forearm.obj",
+            "name": "B_Forearm (anim)",
+            "parent": 22,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.4749999940395355,
+                0.10000000149011612,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 30,
+            "model": "resources/primitives/Cube.obj",
+            "name": "C_Pillar",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                0.30000001192092896,
+                1.2000000476837158,
+                0.30000001192092896
+            ],
+            "tag": "",
+            "translate": [
+                3.0,
+                0.6000000238418579,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 31,
+            "model": "",
+            "name": "C_Shoulder",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                3.1500000953674316,
+                1.2000000476837158,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        -0.25,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        -1,
+                        0,
+                        0
+                    ],
+                    "angle": [
+                        0,
+                        0,
+                        20
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Ball",
+                    "maxAngle": [
+                        90,
+                        90,
+                        90
+                    ],
+                    "minAngle": [
+                        -90,
+                        -90,
+                        -90
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 32,
+            "model": "resources/jointtest/UpperArm.obj",
+            "name": "C_UpperArm",
+            "parent": 31,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.25,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        -0.225,
+                        -0.1,
+                        0
+                    ],
+                    "anchorNormal": [
+                        -1,
+                        0,
+                        0
+                    ],
+                    "angle": [
+                        0,
+                        0,
+                        30
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "Z",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        0,
+                        0,
+                        150
+                    ],
+                    "minAngle": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "type": "Joint",
+                    "useLimits": true
+                }
+            ],
+            "id": 33,
+            "model": "resources/jointtest/Forearm.obj",
+            "name": "C_Forearm",
+            "parent": 32,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.4749999940395355,
+                0.10000000149011612,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "chainLength": 2,
+                    "effector": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "footOffset": 0.0,
+                    "includeSelf": false,
+                    "iterations": 12,
+                    "maxDrop": 0.4,
+                    "rayHeight": 0.6,
+                    "target": 35,
+                    "targetMode": "Object",
+                    "targetOffset": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "tolerance": 0.01,
+                    "type": "IK",
+                    "weight": 1.0
+                }
+            ],
+            "id": 34,
+            "model": "resources/jointtest/Hand.obj",
+            "name": "C_Hand (IK Object)",
+            "parent": 33,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.2849999964237213,
+                -0.10000000149011612,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "animateJoint": false,
+                    "animatePosition": true,
+                    "animateRotation": false,
+                    "animateScale": false,
+                    "delay": 0.0,
+                    "interpolation": "Smooth",
+                    "keys": [
+                        {
+                            "position": [
+                                3.8,
+                                1.6,
+                                -0.3
+                            ],
+                            "rotation": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "scale": [
+                                1,
+                                1,
+                                1
+                            ],
+                            "time": 0.0
+                        },
+                        {
+                            "position": [
+                                4.0,
+                                1.1,
+                                -0.1
+                            ],
+                            "rotation": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "scale": [
+                                1,
+                                1,
+                                1
+                            ],
+                            "time": 1.0
+                        },
+                        {
+                            "position": [
+                                3.6,
+                                0.85,
+                                0.3
+                            ],
+                            "rotation": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "scale": [
+                                1,
+                                1,
+                                1
+                            ],
+                            "time": 2.0
+                        },
+                        {
+                            "position": [
+                                3.35,
+                                1.45,
+                                0.25
+                            ],
+                            "rotation": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "scale": [
+                                1,
+                                1,
+                                1
+                            ],
+                            "time": 3.0
+                        },
+                        {
+                            "position": [
+                                3.8,
+                                1.6,
+                                -0.3
+                            ],
+                            "rotation": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "scale": [
+                                1,
+                                1,
+                                1
+                            ],
+                            "time": 4.0
+                        }
+                    ],
+                    "loop": true,
+                    "playOnStart": true,
+                    "speed": 1.0,
+                    "type": "TransformAnimation"
+                }
+            ],
+            "id": 35,
+            "model": "resources/primitives/Cube.obj",
+            "name": "C_Target (moves)",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                0.15000000596046448,
+                0.15000000596046448,
+                0.15000000596046448
+            ],
+            "tag": "",
+            "translate": [
+                3.799999952316284,
+                1.5,
+                -0.30000001192092896
+            ]
+        }
+    ],
+    "version": 1
+}

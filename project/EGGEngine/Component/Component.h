@@ -64,6 +64,8 @@ namespace EGGEngine {
         // ---- ワールド(親を辿った結果) ----
         // 関節の姿勢 (JointComponent が書き込む)
         void SetJointState(const SceneObjectData::JointState& state) { if (auto* d = Data()) d->joint = state; }
+        SceneObjectData::JointState GetJointState() const { auto* d = Data(); return d ? d->joint : SceneObjectData::JointState{}; }
+        uint32_t GetParentId() const { auto* d = Data(); return d ? d->parentId : 0; }
 
         Matrix4x4 GetWorldMatrix() const;
         Vector3 GetWorldPosition() const {
@@ -112,6 +114,11 @@ namespace EGGEngine {
         // rootId が無効(非表示)になると自動で解除され、選択は returnButtonId のボタンへ戻る。
         // rootId 以下にボタンが1つも無ければ何もしない。
         virtual void FocusUI(uint32_t /*rootId*/, uint32_t /*returnButtonId*/) {}
+
+        // レイ (origin から direction へ maxDistance まで) と、シーンのコライダー (トリガー以外) の一番手前の交点。
+        // ignoreTreeId のオブジェクトとその子孫には当てない (自分の体を除く用)
+        virtual bool Raycast(const Vector3& /*origin*/, const Vector3& /*direction*/, float /*maxDistance*/,
+            uint32_t /*ignoreTreeId*/, Vector3& /*outPoint*/, Vector3& /*outNormal*/) { return false; }
     };
 
     // ============================================================

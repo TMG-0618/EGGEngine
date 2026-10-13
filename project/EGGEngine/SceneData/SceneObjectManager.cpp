@@ -450,6 +450,91 @@ namespace EGGEngine {
         return nearestIfMiss && it->second->ClosestSurfacePointToRay(localOrigin, localDirection, outPoint, outNormal);
     }
 
+    // ============================================================
+    // Raycast : レイとコライダー (トリガー以外) の一番手前の交点 (IK の Ground などが使う)
+    // ============================================================
+    namespace {
+        bool RayAABB(const Vector3& o, const Vector3& d, const CollisionShapes::AABB& box, float& tHit, Vector3& normal) {
+            float tMin = 0.0f, tMax = FLT_MAX;
+            int axisHit = -1;
+            float signHit = 0.0f;
+            const float origin[3] = { o.x, o.y, o.z }, dir[3] = { d.x, d.y, d.z };
+            const float mn[3] = { box.min.x, box.min.y, box.min.z }, mx[3] = { box.max.x, box.max.y, box.max.z };
+            for (int a = 0; a < 3; ++a) {
+                if (std::fabs(dir[a]) < 1e-9f) {
+                    if (origin[a] < mn[a] || origin[a] > mx[a]) return false;
+                    continue;
+                }
+                float t1 = (mn[a] - origin[a]) / dir[a], t2 = (mx[a] - origin[a]) / dir[a];
+                float s = -1.0f;                     // t1 は min 側の面 (外向きの法線は -軸)
+                if (t1 > t2) { std::swap(t1, t2); s = 1.0f; }
+                if (t1 > tMin) { tMin = t1; axisHit = a; signHit = s; }
+                tMax = (std::min)(tMax, t2);
+                if (tMin > tMax) return false;
+            }
+            if (axisHit < 0) return false;           // 始点が箱の中
+            tHit = tMin;
+            normal = Vector3{ axisHit == 0 ? signHit : 0.0f, axisHit == 1 ? signHit : 0.0f, axisHit == 2 ? signHit : 0.0f };
+            return true;
+        }
+
+        bool RaySphere(const Vector3& o, const Vector3& d, const Vector3& center, float radius, float& tHit, Vector3& normal) {
+            const Vector3 m = o - center;
+            const float b = Vector3::Dot(m, d);
+            const float c = Vector3::Dot(m, m) - radius * radius;
+            if (c > 0.0f && b > 0.0f) return false;
+            const float disc = b * b - c;
+            if (disc < 0.0f) return false;
+            tHit = (std::max)(-b - std::sqrt(disc), 0.0f);
+            const Vector3 p = o + d * tHit;
+            const float length = Vector3::Distance(p, center);
+            normal = length > 1e-6f ? (p - center) / length : Vector3{ 0.0f, 1.0f, 0.0f };
+            return true;
+        }
+    }
+
+    bool SceneObjectManager::Raycast(const Vector3& origin, const Vector3& direction, float maxDistance,
+        uint32_t ignoreTreeId, Vector3& outPoint, Vector3& outNormal) {
+        const SceneData* data = playData_ ? playData_ : syncedData_;
+        const float length = Vector3::Length(direction);
+        if (!data || length < 1e-6f || maxDistance <= 0.0f) return false;
+        const Vector3 d = direction / length;
+        float best = maxDistance;
+        bool hit = false;
+        for (const auto& o : data->objects) {
+            if (o.colliders.empty() || !data->IsActiveInHierarchy(o)) continue;
+            if (ignoreTreeId != 0 && (o.id == ignoreTreeId || data->IsDescendant(o.id, ignoreTreeId))) continue;
+            const Matrix4x4 world = ComputeWorldMatrix(*data, o);
+            for (const ColliderData& c : o.colliders) {
+                if (c.isTrigger) continue;
+                const WorldCollider wc = MakeWorldCollider(c, world);
+                float t = 0.0f;
+                Vector3 n{ 0.0f, 1.0f, 0.0f };
+                bool ok = false;
+                if (wc.capsule) {
+                    // カプセルは、芯に沿って並べた球で近似する
+                    constexpr int kSamples = 8;
+                    for (int s = 0; s <= kSamples; ++s) {
+                        const Vector3 center = wc.segmentStart + (wc.segmentEnd - wc.segmentStart) * (static_cast<float>(s) / kSamples);
+                        float ts; Vector3 ns;
+                        if (RaySphere(origin, d, center, wc.capsuleRadius, ts, ns) && (!ok || ts < t)) { t = ts; n = ns; ok = true; }
+                    }
+                } else if (wc.sphere) {
+                    ok = RaySphere(origin, d, wc.ball.center, wc.ball.radius, t, n);
+                } else {
+                    ok = RayAABB(origin, d, wc.aabb, t, n);
+                }
+                if (ok && t <= best) {
+                    best = t;
+                    outPoint = origin + d * t;
+                    outNormal = n;
+                    hit = true;
+                }
+            }
+        }
+        return hit;
+    }
+
     uint32_t SceneObjectManager::RigidbodyOwner(uint32_t id) {
         if (!playData_) return 0;
         const SceneObjectData* cur = playData_->Find(id);

@@ -48,6 +48,10 @@ namespace EGGEngine {
         out.position = Lerp(a.position, b.position, u);
         out.rotation = Lerp(a.rotation, b.rotation, u);
         out.scale = Lerp(a.scale, b.scale, u);
+        // 関節の角度: 片方のキーにしか無ければ、ある方の値をそのまま使う
+        out.hasJoint = a.hasJoint || b.hasJoint;
+        if (a.hasJoint && b.hasJoint) out.joint = Lerp(a.joint, b.joint, u);
+        else out.joint = a.hasJoint ? a.joint : b.joint;
         return true;
     }
 
@@ -60,6 +64,8 @@ namespace EGGEngine {
             k.position = ReadV3(kj, "position", { 0.0f, 0.0f, 0.0f });
             k.rotation = ReadV3(kj, "rotation", { 0.0f, 0.0f, 0.0f });
             k.scale = ReadV3(kj, "scale", { 1.0f, 1.0f, 1.0f });
+            k.hasJoint = kj.contains("joint");
+            k.joint = ReadV3(kj, "joint", { 0.0f, 0.0f, 0.0f });
             clip.keys.push_back(k);
         }
         clip.Sort();
@@ -74,6 +80,7 @@ namespace EGGEngine {
             kj["position"] = V3(k.position);
             kj["rotation"] = V3(k.rotation);
             kj["scale"] = V3(k.scale);
+            if (k.hasJoint) kj["joint"] = V3(k.joint);
             arr.push_back(std::move(kj));
         }
         return arr;

@@ -7,6 +7,7 @@
 #include "EGGEngine/Camera/Camera.h"
 #include "EGGEngine/Component/UIComponents.h"
 #include "EGGEngine/Component/JointComponent.h"
+#include "EGGEngine/Component/IKComponent.h"
 #include "EGGEngine/UI/UIPlatform.h"
 #include "EGGEngine/SceneManager/SceneManager.h"
 #include "EGGEngine/Editor/SceneSwitcher.h"
@@ -554,14 +555,8 @@ namespace EGGEngine {
     bool SceneEditor::DrawJointAnchorHandle(GameViewWindow& view) {
         Camera* cam = view.GetCamera();
         SceneObjectData* obj = (data_ && !playing_) ? data_->Find(selected_) : nullptr;
-        ComponentData* jointData = obj ? FindComponentData(*obj, "Joint") : nullptr;
-        if (!cam || !manager_ || !jointData) { jointDragging_ = false; return false; }
+        if (!cam || !manager_ || !obj) { surfaceDragging_ = 0; return false; }
 
-        JointComponent joint;
-        {
-            JsonReadVisitor reader(jointData->params);
-            joint.Reflect(reader);
-        }
         const ImVec2 imgMin = view.GetImageMin();
         const ImVec2 imgSize = view.GetGameViewImageSize();
         const Matrix4x4 world = ComputeWorldMatrix(*data_, *obj);
@@ -571,52 +566,66 @@ namespace EGGEngine {
             out = ImVec2(imgMin.x + (n.x * 0.5f + 0.5f) * imgSize.x, imgMin.y + (1.0f - (n.y * 0.5f + 0.5f)) * imgSize.y);
             return true;
         };
+        auto readV3 = [](const nlohmann::json& j, const char* key, const Vector3& fallback) {
+            const auto it = j.find(key);
+            if (it == j.end() || !it->is_array() || it->size() != 3) return fallback;
+            return Vector3{ (*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>() };
+        };
 
-        // ---- ドラッグ中: マウスのレイでモデルの面の上の点を探して、アンカーを動かす ----
-        if (jointDragging_) {
-            if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
-                jointDragging_ = false;
-            } else {
-                Vector3 origin, direction;
-                if (view.GetMouseWorldRay(origin, direction)) {
-                    const Matrix4x4 inverse = Matrix4x4::Inverse(world);
-                    const Vector3 localOrigin = Matrix4x4::Transform(origin, inverse);
-                    const Vector3 localDirection = Matrix4x4::Transform(origin + direction, inverse) - localOrigin;
+        // マウスのレイを、モデルのローカル座標で面に当てる
+        auto pickSurface = [&](Vector3& point, Vector3& normal) -> bool {
+            Vector3 origin, direction;
+            if (!view.GetMouseWorldRay(origin, direction)) return false;
+            const Matrix4x4 inverse = Matrix4x4::Inverse(world);
+            const Vector3 localOrigin = Matrix4x4::Transform(origin, inverse);
+            const Vector3 localDirection = Matrix4x4::Transform(origin + direction, inverse) - localOrigin;
+            return manager_->PickModelSurface(obj->modelPath, localOrigin, localDirection, true, point, normal);
+        };
+
+        // 1 つの丸 (index : 1 = Joint, 2 = IK)
+        bool anyHot = false;
+        auto handle = [&](int index, ComponentData* cd, const char* pointKey, const char* normalKey,
+            ImU32 color, ImU32 hoverColor, const char* label) {
+            if (!cd) { if (surfaceDragging_ == index) surfaceDragging_ = 0; return; }
+            if (surfaceDragging_ == index) {
+                if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+                    surfaceDragging_ = 0;
+                } else {
                     Vector3 point, normal;
-                    if (manager_->PickModelSurface(obj->modelPath, localOrigin, localDirection, true, point, normal)) {
-                        joint.SetAnchor(point, normal);
-                        JsonWriteVisitor writer;
-                        joint.Reflect(writer);
-                        jointData->params = writer.Result();
+                    if (pickSurface(point, normal)) {
+                        cd->params[pointKey] = nlohmann::json::array({ point.x, point.y, point.z });
+                        if (normalKey) cd->params[normalKey] = nlohmann::json::array({ normal.x, normal.y, normal.z });
                         data_->dirty = true;
                     }
                 }
             }
-        }
+            const Vector3 point = Matrix4x4::Transform(readV3(cd->params, pointKey, Vector3{ 0.0f, 0.0f, 0.0f }), world);
+            ImVec2 center{};
+            if (!toScreen(point, center)) { anyHot |= surfaceDragging_ == index; return; }
+            ImDrawList* dl = ImGui::GetWindowDrawList();
+            if (normalKey) {
+                Vector3 normal = Matrix4x4::TransformNormal(readV3(cd->params, normalKey, Vector3{ 0.0f, 1.0f, 0.0f }), world);
+                const float length = Vector3::Length(normal);
+                normal = length > 1e-6f ? normal / length : Vector3{ 0.0f, 1.0f, 0.0f };
+                ImVec2 tip{};
+                if (toScreen(point + normal * 0.3f, tip)) dl->AddLine(center, tip, color, 2.0f);
+            }
+            const ImVec2 mouse = ImGui::GetMousePos();
+            const float dx = mouse.x - center.x, dy = mouse.y - center.y;
+            const bool hovered = surfaceDragging_ == 0 && view.IsMouseOverGameImage() && dx * dx + dy * dy <= 10.0f * 10.0f;
+            const bool active = hovered || surfaceDragging_ == index;
+            dl->AddCircleFilled(center, 7.0f, active ? hoverColor : color);
+            dl->AddCircle(center, 7.0f, IM_COL32(20, 20, 20, 255), 0, 2.0f);
+            if (active) dl->AddText(ImVec2(center.x + 10.0f, center.y - 8.0f), hoverColor, label);
+            if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::GetIO().KeyAlt) surfaceDragging_ = index;
+            anyHot |= active;
+        };
 
-        // ---- 丸と、面の向きの線 ----
-        const Vector3 anchor = Matrix4x4::Transform(joint.GetAnchor(), world);
-        Vector3 normal = Matrix4x4::TransformNormal(joint.GetAnchorNormal(), world);
-        const float normalLength = Vector3::Length(normal);
-        normal = normalLength > 1e-6f ? normal / normalLength : Vector3{ 0.0f, 1.0f, 0.0f };
-        ImVec2 center{}, tip{};
-        if (!toScreen(anchor, center)) return jointDragging_;
-        ImDrawList* dl = ImGui::GetWindowDrawList();
-        const ImVec2 mouse = ImGui::GetMousePos();
-        const float dx = mouse.x - center.x, dy = mouse.y - center.y;
-        const bool hovered = view.IsMouseOverGameImage() && dx * dx + dy * dy <= 10.0f * 10.0f;
-        if (toScreen(anchor + normal * 0.3f, tip)) dl->AddLine(center, tip, IM_COL32(255, 230, 60, 220), 2.0f);
-        const ImU32 fill = (hovered || jointDragging_) ? IM_COL32(255, 240, 120, 255) : IM_COL32(255, 200, 40, 230);
-        dl->AddCircleFilled(center, 7.0f, fill);
-        dl->AddCircle(center, 7.0f, IM_COL32(40, 30, 0, 255), 0, 2.0f);
-        if (hovered || jointDragging_) {
-            dl->AddText(ImVec2(center.x + 10.0f, center.y - 8.0f), IM_COL32(255, 240, 160, 255), "Joint (drag on surface)");
-        }
-
-        if (hovered && !jointDragging_ && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::GetIO().KeyAlt) {
-            jointDragging_ = true;
-        }
-        return hovered || jointDragging_;
+        handle(1, FindComponentData(*obj, "Joint"), "anchor", "anchorNormal",
+            IM_COL32(255, 200, 40, 230), IM_COL32(255, 240, 120, 255), "Joint (drag on surface)");
+        handle(2, FindComponentData(*obj, "IK"), "effector", nullptr,
+            IM_COL32(60, 200, 255, 230), IM_COL32(150, 230, 255, 255), "IK effector (drag on surface)");
+        return anyHot;
     }
 
     // ============================================================
@@ -1366,6 +1375,13 @@ namespace EGGEngine {
         previewBasePos_ = o->translate;
         previewBaseRot_ = o->rotate;
         previewBaseScale_ = o->scale;
+        previewHasJoint_ = false;
+        if (ComponentData* joint = FindComponentData(*o, "Joint")) {
+            const auto it = joint->params.find("angle");
+            previewHasJoint_ = true;
+            previewBaseJoint_ = (it != joint->params.end() && it->is_array() && it->size() == 3)
+                ? Vector3{ (*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>() } : Vector3{ 0.0f, 0.0f, 0.0f };
+        }
         poseEdited_ = false;
         return true;
     }
@@ -1377,6 +1393,11 @@ namespace EGGEngine {
                 o->translate = previewBasePos_;
                 o->rotate = previewBaseRot_;
                 o->scale = previewBaseScale_;
+                if (previewHasJoint_) {
+                    if (ComponentData* joint = FindComponentData(*o, "Joint")) {
+                        joint->params["angle"] = nlohmann::json::array({ previewBaseJoint_.x, previewBaseJoint_.y, previewBaseJoint_.z });
+                    }
+                }
             }
         }
         previewId_ = 0;
@@ -1425,6 +1446,13 @@ namespace EGGEngine {
                     comp->Reflect(writer);
                     nc.params = writer.Result();
                 }
+                // 関節の部品は、位置・回転・拡縮ではなく関節の角度で動かすのが普通なので、最初から角度だけにしておく
+                if (FindComponentData(*obj, "Joint")) {
+                    nc.params["animatePosition"] = false;
+                    nc.params["animateRotation"] = false;
+                    nc.params["animateScale"] = false;
+                    nc.params["animateJoint"] = true;
+                }
                 obj->components.push_back(std::move(nc));
                 data->dirty = true;
             }
@@ -1434,6 +1462,17 @@ namespace EGGEngine {
 
         AnimationClip clip = AnimationClip::FromJson(cd->params.value("keys", nlohmann::json::array()));
         const bool smooth = cd->params.value("interpolation", std::string("Linear")) == "Smooth";
+        // 関節: 同じオブジェクトの Joint の角度 (Inspector の angle) をキーにする
+        ComponentData* jointData = FindComponentData(*obj, "Joint");
+        auto readJointAngle = [&]() {
+            if (!jointData) return Vector3{ 0.0f, 0.0f, 0.0f };
+            const auto it = jointData->params.find("angle");
+            if (it == jointData->params.end() || !it->is_array() || it->size() != 3) return Vector3{ 0.0f, 0.0f, 0.0f };
+            return Vector3{ (*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>() };
+        };
+        auto writeJointAngle = [&](const Vector3& a) {
+            if (jointData) jointData->params["angle"] = nlohmann::json::array({ a.x, a.y, a.z });
+        };
         const bool loop = cd->params.value("loop", false);
         bool clipChanged = false;
 
@@ -1526,8 +1565,14 @@ namespace EGGEngine {
             k.position = obj->translate;
             k.rotation = obj->rotate;
             k.scale = obj->scale;
+            k.hasJoint = jointData != nullptr;
+            k.joint = readJointAngle();
             selectedKey_ = clip.SetKey(k);
             clipChanged = true;
+        }
+        if (jointData) {
+            ImGui::SameLine();
+            ImGui::TextDisabled("(Joint の角度もキーに入る)");
         }
         ImGui::SameLine();
         if (ImGui::Button("Delete Key") && selectedKey_ >= 0) {
@@ -1548,6 +1593,13 @@ namespace EGGEngine {
             keyChanged |= ImGui::DragFloat3("Key Position", &k.position.x, 0.05f);
             keyChanged |= ImGui::DragFloat3("Key Rotation", &k.rotation.x, 0.5f);
             keyChanged |= ImGui::DragFloat3("Key Scale", &k.scale.x, 0.01f);
+            if (jointData || k.hasJoint) {
+                keyChanged |= ImGui::Checkbox("Key Joint", &k.hasJoint);
+                if (k.hasJoint) {
+                    ImGui::SameLine();
+                    keyChanged |= ImGui::DragFloat3("##KeyJointAngle", &k.joint.x, 0.5f);
+                }
+            }
             if (keyChanged) {
                 const float t = k.time;
                 clip.Sort();                                   // 時刻を動かしたら並べ直す
@@ -1557,7 +1609,13 @@ namespace EGGEngine {
         }
 
         // ---------------- Auto Key とプレビュー反映 ----------------
-        const bool poseEdited = ed->ConsumePoseEdited();       // このフレーム、ギズモ / Inspector で動かされたか
+        bool poseEdited = ed->ConsumePoseEdited();             // このフレーム、ギズモ / Inspector で動かされたか
+        // Joint の角度が、前のフレームにプレビューで書いた値から変わっていたら、Inspector で動かされた
+        const Vector3 jointNow = readJointAngle();
+        if (jointData && ed->IsAnimPreviewing() && hasLastJoint_ &&
+            (jointNow.x != lastJoint_.x || jointNow.y != lastJoint_.y || jointNow.z != lastJoint_.z)) {
+            poseEdited = true;
+        }
         if (ed->IsAnimPreviewing()) {
             if (poseEdited && autoKey_) {
                 Keyframe k;
@@ -1565,6 +1623,8 @@ namespace EGGEngine {
                 k.position = obj->translate;
                 k.rotation = obj->rotate;
                 k.scale = obj->scale;
+                k.hasJoint = jointData != nullptr;
+                k.joint = jointNow;
                 selectedKey_ = clip.SetKey(k);
                 clipChanged = true;
             }
@@ -1573,8 +1633,15 @@ namespace EGGEngine {
                 obj->translate = cur.position;
                 obj->rotate = cur.rotation;
                 obj->scale = cur.scale;
+                if (cur.hasJoint) writeJointAngle(cur.joint);
             }
-            if (!autoKey_) {
+            lastJoint_ = readJointAngle();
+            hasLastJoint_ = jointData != nullptr;
+        } else {
+            hasLastJoint_ = false;
+        }
+        {
+            if (ed->IsAnimPreviewing() && !autoKey_) {
                 ImGui::TextDisabled("Auto Key が OFF の間は、動かしてもプレビューのポーズに戻されます");
             }
         }

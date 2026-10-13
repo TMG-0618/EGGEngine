@@ -1,0 +1,16 @@
+# JointTest のマテリアル (色だけ。テクスチャは白)
+newmtl Body
+Kd 0.30 0.50 0.90
+map_Kd white.png
+
+newmtl Limb
+Kd 0.95 0.62 0.25
+map_Kd white.png
+
+newmtl Foot
+Kd 0.90 0.30 0.30
+map_Kd white.png
+
+newmtl Hand
+Kd 0.35 0.80 0.40
+map_Kd white.png

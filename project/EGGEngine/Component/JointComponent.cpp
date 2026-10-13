@@ -17,7 +17,7 @@ namespace EGGEngine {
     }
 
     void JointComponent::Reflect(PropertyVisitor& v) {
-        v.Choice("type", type_, Types());
+        v.Choice("jointType", type_, Types());
         v.Vec3("anchor", anchor_, 0.01f);
         v.Vec3("anchorNormal", anchorNormal_, 0.01f);
         v.Choice("axisSpace", axisSpace_, AxisSpaces());

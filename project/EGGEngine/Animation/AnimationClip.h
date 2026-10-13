@@ -1,6 +1,6 @@
 #pragma once
 // ============================================================
-// AnimationClip : Position / Rotation / Scale のキーフレーム列(純粋なデータ)
+// AnimationClip : Position / Rotation / Scale / 関節の角度 のキーフレーム列(純粋なデータ)
 //   再生は TransformAnimation コンポーネント、編集は Animation ウィンドウが行う。
 //   どちらもこのクラスの Evaluate / SetKey などを共通で使う。
 // ============================================================
@@ -17,6 +17,8 @@ namespace EGGEngine {
         Vector3 position{ 0.0f, 0.0f, 0.0f };       // ローカル
         Vector3 rotation{ 0.0f, 0.0f, 0.0f };       // 度
         Vector3 scale{ 1.0f, 1.0f, 1.0f };
+        bool hasJoint = false;                      // 関節 (Joint) の角度を持っているキーか
+        Vector3 joint{ 0.0f, 0.0f, 0.0f };          // 関節の角度 (度)
     };
 
     class AnimationClip {

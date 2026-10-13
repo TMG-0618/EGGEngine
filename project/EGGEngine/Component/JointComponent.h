@@ -14,7 +14,7 @@
 //     anchorNormal はその点での面の向き (axisSpace = Surface のときの軸に使う)。
 //
 //   ■回転 (angle, 度)
-//     type      : Ball  = 3 軸とも回る (肩・股関節)
+//     jointType : Ball  = 3 軸とも回る (肩・股関節)
 //                 Hinge = hingeAxis の 1 軸だけ回る (ひじ・ひざ)
 //                 Fixed = 回らない (くっつけるだけ)
 //     axisSpace : Parent  = 親の向きの X / Y / Z 軸で回る (モデルの向きに左右されない。普通はこれ)
@@ -61,6 +61,7 @@ namespace EGGEngine {
         void SetAnchor(const Vector3& point, const Vector3& normal) { anchor_ = point; anchorNormal_ = normal; }
 
         Type GetType() const;
+        int GetHingeAxis() const { return HingeAxisIndex(); }   // 0 = X, 1 = Y, 2 = Z
         // type と制限を守った角度にする
         Vector3 Constrain(const Vector3& degrees) const;
         // degrees の角度のときの関節の状態 (SceneObjectData::joint に入れる値)

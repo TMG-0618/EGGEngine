@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include "EGGEngine/Component/RigidbodyComponent.h"
 #include "EGGEngine/Component/JointComponent.h"
+#include "EGGEngine/Component/IKComponent.h"
 #include "EGGEngine/Input/Input.h"
 #include "EGGEngine/Animation/AnimationClip.h"
 #include "EGGEngine/Component/CameraComponents.h"
@@ -172,6 +173,7 @@ namespace EGGEngine {
     //   loop        : 終端まで行ったら先頭に戻る  speed : 再生速度の倍率
     //   interpolation : Linear / Smooth(ease-in-out)
     //   animatePosition/Rotation/Scale : どのチャンネルを上書きするか
+    //   animateJoint : 同じオブジェクトの Joint の角度をキーで動かす (関節のアニメーション)
     //   keys        : キーフレーム列(Animation ウィンドウで編集)
     //   ActionComponent なので KeyInput の target にもできる
     //     value > 0 : 再生開始(再生中は何もしない。押しっぱなしでも連続リスタートしない)
@@ -223,6 +225,7 @@ namespace EGGEngine {
             v.Bool("animatePosition", animatePosition_);
             v.Bool("animateRotation", animateRotation_);
             v.Bool("animateScale", animateScale_);
+            v.Bool("animateJoint", animateJoint_);
             v.Json("keys", keys_);
         }
 
@@ -244,6 +247,11 @@ namespace EGGEngine {
             if (animatePosition_) owner.SetPosition(k.position);
             if (animateRotation_) owner.SetRotation(k.rotation);
             if (animateScale_)    owner.SetScale(k.scale);
+            if (animateJoint_ && k.hasJoint) {
+                for (Component* c : siblings) {
+                    if (auto* joint = dynamic_cast<JointComponent*>(c)) { joint->SetAngle(k.joint); break; }
+                }
+            }
         }
 
         bool  playOnStart_ = true;
@@ -254,6 +262,7 @@ namespace EGGEngine {
         bool animatePosition_ = true;
         bool animateRotation_ = true;
         bool animateScale_ = true;
+        bool animateJoint_ = true;
         nlohmann::json keys_ = nlohmann::json::array();
 
         // 実行時の状態
@@ -376,6 +385,7 @@ namespace EGGEngine {
         r.Register<Respawnable>("Respawnable");
         r.Register<RigidbodyComponent>("Rigidbody");
         r.Register<JointComponent>("Joint");
+        r.Register<IKComponent>("IK");
         r.Register<CameraComponent>("CameraComponent");
         r.Register<FollowCamera>("FollowCamera");
         r.Register<SwitchCamera>("SwitchCamera");
