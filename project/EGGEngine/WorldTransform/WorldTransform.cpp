@@ -26,6 +26,12 @@ namespace EGGEngine {
         constMap->matWorld = matWorld_;
     }
 
+    void WorldTransform::SetWorldMatrix(const Matrix4x4& world)
+    {
+        matWorld_ = world;
+        if (constMap) constMap->matWorld = matWorld_;
+    }
+
     void WorldTransform::ComputeLocalToWorld()
     {
         matWorld_ = Matrix4x4::MakeAffinMatrix(scale_, rotate_, translate_);

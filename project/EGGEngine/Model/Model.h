@@ -169,6 +169,15 @@ namespace EGGEngine {
 		const Vector3& GetBoundsMin() const { return boundsMin_; }
 		const Vector3& GetBoundsMax() const { return boundsMax_; }
 
+		/// <summary>
+		/// モデルのローカル座標のレイと、モデルの面との一番手前の交点を求める。
+		/// outNormal は頂点の法線をなめらかにつないだ向き (面の境目でも急に変わらない)
+		/// </summary>
+		bool RaycastLocal(const Vector3& origin, const Vector3& direction, Vector3& outPoint, Vector3& outNormal) const;
+
+		/// <summary>モデルの面の上で、レイに一番近い点 (レイが面に当たらないときに使う)</summary>
+		bool ClosestSurfacePointToRay(const Vector3& origin, const Vector3& direction, Vector3& outPoint, Vector3& outNormal) const;
+
 	private:
 		/// <summary>描画の本体。マテリアルの定数バッファとテクスチャを指定して全メッシュを描く</summary>
 		void DrawMeshesInternal(const WorldTransform& worldTransform,

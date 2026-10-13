@@ -92,6 +92,11 @@ private:
     // Game View 上の UI 編集(白い枠・選択中の部品の枠・ドラッグでの移動 / 大きさ変更)。
     // マウスが UI の操作に使われている間は true(3D 側の選択やカメラ操作を止めるため)
     bool DrawUIOverlay(GameViewWindow& view);
+
+    // 選択中のオブジェクトの Joint のアンカー (丸) を表示し、ドラッグでモデルの面の上を動かす。
+    // 丸にマウスが乗っている / ドラッグ中なら true (ギズモや選択のクリックを止めるため)
+    bool DrawJointAnchorHandle(GameViewWindow& view);
+    bool jointDragging_ = false;
     void ImportObjDependencies(const std::filesystem::path& srcObj);
 
     SceneData* data_ = nullptr;

@@ -333,6 +333,9 @@
     <ClCompile Include="EGGEngine\Component\RigidbodyComponent.cpp">
       <Filter>EGGEngine\Component</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Component\JointComponent.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Component\PropertyVisitor.cpp">
       <Filter>EGGEngine\Component</Filter>
     </ClCompile>
@@ -804,6 +807,9 @@
       <Filter>EGGEngine\FieldManager</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\RigidbodyComponent.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\JointComponent.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\UIComponents.h">

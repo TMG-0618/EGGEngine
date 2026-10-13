@@ -6,6 +6,7 @@
 #include "EGGEngine/Editor/Windows/GameViewWindow.h"
 #include "EGGEngine/Camera/Camera.h"
 #include "EGGEngine/Component/UIComponents.h"
+#include "EGGEngine/Component/JointComponent.h"
 #include "EGGEngine/UI/UIPlatform.h"
 #include "EGGEngine/SceneManager/SceneManager.h"
 #include "EGGEngine/Editor/SceneSwitcher.h"
@@ -463,8 +464,11 @@ namespace EGGEngine {
         bool uiSelected = false;
         if (const SceneObjectData* selectedObject = data_->Find(selected_)) uiSelected = IsUIObject(*data_, *selectedObject);
 
+        // ---------------- (2.7) ジョイントのアンカー ----------------
+        const bool jointHot = uiSelected ? false : DrawJointAnchorHandle(view);
+
         // ---------------- (3) ギズモ ----------------
-        bool gizmoHot = false;   // このフレーム、ギズモにマウスが乗っている/操作中
+        bool gizmoHot = jointHot;   // このフレーム、ギズモ (またはジョイントの丸) にマウスが乗っている/操作中
         if (SceneObjectData* obj = uiSelected ? nullptr : data_->Find(selected_)) {
             float t[3] = { obj->translate.x, obj->translate.y, obj->translate.z };
             float r[3] = { obj->rotate.x, obj->rotate.y, obj->rotate.z };     // 度
@@ -490,6 +494,7 @@ namespace EGGEngine {
             float snapValue = (op_ == ImGuizmo::TRANSLATE) ? 0.5f : (op_ == ImGuizmo::ROTATE ? 15.0f : 0.1f);
             float snap[3] = { snapValue, snapValue, snapValue };
 
+            ImGuizmo::Enable(!jointHot);     // ジョイントの丸を触っている間は、ギズモを反応させない
             if (ImGuizmo::Manipulate(Ptr(cam->GetViewMatrix()), Ptr(cam->GetProjectionMatrix()),
                 op_, mode_, wm, nullptr, io.KeyCtrl ? snap : nullptr)) {
                 // ワールド → 親からの相対(ローカル)へ戻してから TRS に分解
@@ -507,7 +512,8 @@ namespace EGGEngine {
 
             // ImGuizmo::IsOver/IsUsing は「直近の Manipulate の状態」を返すので、
             // 選択中(Manipulate を呼んだフレーム)にだけ参照する
-            gizmoHot = ImGuizmo::IsOver() || ImGuizmo::IsUsing();
+            gizmoHot = jointHot || ImGuizmo::IsOver() || ImGuizmo::IsUsing();
+            ImGuizmo::Enable(true);
             if (gizmoHot) gizmoActiveFrame_ = ImGui::GetFrameCount();
 
             // (4) 選択中のオブジェクトのコライダーは、SceneObjectManager がゲーム画面に太めの線で描く
@@ -537,6 +543,80 @@ namespace EGGEngine {
         std::snprintf(hud, sizeof(hud), "%s / %s   [G]Move [R]Rotate [S]Scale [Q]Local/World [X]Delete [Shift+D]Dup [Ctrl+S]Save%s",
             opName, mode_ == ImGuizmo::WORLD ? "World" : "Local", data_->dirty ? "  *unsaved" : "");
         ImGui::GetWindowDrawList()->AddText(ImVec2(imgMin.x + 8, imgMin.y + 6), IM_COL32(255, 255, 255, 200), hud);
+    }
+
+    // ============================================================
+    // ジョイントのアンカーを、モデルの面の上でドラッグする
+    //   マウスのレイをモデルのローカル座標に直して、モデルの三角形と当てる。
+    //   当たればその点、外れたら (輪郭の外に出たら) レイに一番近い面の上の点に吸い付くので、
+    //   面の上をなめらかに滑って動き、モデルの原点や向きには関係しない
+    // ============================================================
+    bool SceneEditor::DrawJointAnchorHandle(GameViewWindow& view) {
+        Camera* cam = view.GetCamera();
+        SceneObjectData* obj = (data_ && !playing_) ? data_->Find(selected_) : nullptr;
+        ComponentData* jointData = obj ? FindComponentData(*obj, "Joint") : nullptr;
+        if (!cam || !manager_ || !jointData) { jointDragging_ = false; return false; }
+
+        JointComponent joint;
+        {
+            JsonReadVisitor reader(jointData->params);
+            joint.Reflect(reader);
+        }
+        const ImVec2 imgMin = view.GetImageMin();
+        const ImVec2 imgSize = view.GetGameViewImageSize();
+        const Matrix4x4 world = ComputeWorldMatrix(*data_, *obj);
+        auto toScreen = [&](const Vector3& w, ImVec2& out) -> bool {
+            const Vector3 n = Matrix4x4::Transform(w, cam->GetViewProjectionMatrix());
+            if (n.z < 0.0f || n.z > 1.0f) return false;
+            out = ImVec2(imgMin.x + (n.x * 0.5f + 0.5f) * imgSize.x, imgMin.y + (1.0f - (n.y * 0.5f + 0.5f)) * imgSize.y);
+            return true;
+        };
+
+        // ---- ドラッグ中: マウスのレイでモデルの面の上の点を探して、アンカーを動かす ----
+        if (jointDragging_) {
+            if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+                jointDragging_ = false;
+            } else {
+                Vector3 origin, direction;
+                if (view.GetMouseWorldRay(origin, direction)) {
+                    const Matrix4x4 inverse = Matrix4x4::Inverse(world);
+                    const Vector3 localOrigin = Matrix4x4::Transform(origin, inverse);
+                    const Vector3 localDirection = Matrix4x4::Transform(origin + direction, inverse) - localOrigin;
+                    Vector3 point, normal;
+                    if (manager_->PickModelSurface(obj->modelPath, localOrigin, localDirection, true, point, normal)) {
+                        joint.SetAnchor(point, normal);
+                        JsonWriteVisitor writer;
+                        joint.Reflect(writer);
+                        jointData->params = writer.Result();
+                        data_->dirty = true;
+                    }
+                }
+            }
+        }
+
+        // ---- 丸と、面の向きの線 ----
+        const Vector3 anchor = Matrix4x4::Transform(joint.GetAnchor(), world);
+        Vector3 normal = Matrix4x4::TransformNormal(joint.GetAnchorNormal(), world);
+        const float normalLength = Vector3::Length(normal);
+        normal = normalLength > 1e-6f ? normal / normalLength : Vector3{ 0.0f, 1.0f, 0.0f };
+        ImVec2 center{}, tip{};
+        if (!toScreen(anchor, center)) return jointDragging_;
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const ImVec2 mouse = ImGui::GetMousePos();
+        const float dx = mouse.x - center.x, dy = mouse.y - center.y;
+        const bool hovered = view.IsMouseOverGameImage() && dx * dx + dy * dy <= 10.0f * 10.0f;
+        if (toScreen(anchor + normal * 0.3f, tip)) dl->AddLine(center, tip, IM_COL32(255, 230, 60, 220), 2.0f);
+        const ImU32 fill = (hovered || jointDragging_) ? IM_COL32(255, 240, 120, 255) : IM_COL32(255, 200, 40, 230);
+        dl->AddCircleFilled(center, 7.0f, fill);
+        dl->AddCircle(center, 7.0f, IM_COL32(40, 30, 0, 255), 0, 2.0f);
+        if (hovered || jointDragging_) {
+            dl->AddText(ImVec2(center.x + 10.0f, center.y - 8.0f), IM_COL32(255, 240, 160, 255), "Joint (drag on surface)");
+        }
+
+        if (hovered && !jointDragging_ && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::GetIO().KeyAlt) {
+            jointDragging_ = true;
+        }
+        return hovered || jointDragging_;
     }
 
     // ============================================================

@@ -49,6 +49,11 @@ namespace EGGEngine {
 		void TransferMatrix();
 
 		void ComputeLocalToWorld();
+
+		/// <summary>
+		/// 外で計算したワールド行列をそのまま使って転送する (関節など、scale / rotate / translate だけでは表せない姿勢用)
+		/// </summary>
+		void SetWorldMatrix(const Matrix4x4& world);
 		/// <summary>
 		/// 定数バッファの取得
 		/// </summary>

@@ -62,6 +62,9 @@ namespace EGGEngine {
         }
 
         // ---- ワールド(親を辿った結果) ----
+        // 関節の姿勢 (JointComponent が書き込む)
+        void SetJointState(const SceneObjectData::JointState& state) { if (auto* d = Data()) d->joint = state; }
+
         Matrix4x4 GetWorldMatrix() const;
         Vector3 GetWorldPosition() const {
             return Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, GetWorldMatrix());

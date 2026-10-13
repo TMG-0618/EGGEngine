@@ -251,6 +251,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Component\UIComponents.cpp" />
     <ClCompile Include="EGGEngine\Component\CameraComponents.cpp" />
     <ClCompile Include="EGGEngine\Component\RigidbodyComponent.cpp" />
+    <ClCompile Include="EGGEngine\Component\JointComponent.cpp" />
     <ClCompile Include="EGGEngine\Component\PropertyVisitor.cpp" />
     <ClCompile Include="EGGEngine\Component\Component.cpp" />
     <ClCompile Include="EGGEngine\AI\BehaviorTreeData.cpp" />
@@ -348,6 +349,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Editor\ScriptConsoleWindow.h" />
     <ClInclude Include="EGGEngine\Editor\DebugTextWindow.h" />
     <ClInclude Include="EGGEngine\Component\RigidbodyComponent.h" />
+    <ClInclude Include="EGGEngine\Component\JointComponent.h" />
     <ClInclude Include="EGGEngine\Component\UIComponents.h" />
     <ClInclude Include="EGGEngine\UI\UIPlatform.h" />
     <ClInclude Include="EGGEngine\SceneManager\DataScene.h" />

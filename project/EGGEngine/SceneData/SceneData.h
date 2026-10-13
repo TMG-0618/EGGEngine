@@ -53,6 +53,17 @@ namespace EGGEngine {
         std::string tag;                        // "Player" など。トリガーの反応相手の判定に使う
         bool active = true;                     // false: 非表示・コンポーネント停止・トリガー判定なし
         uint32_t parentId = 0;                  // 0 = 親なし。親がいる場合 translate/rotate/scale は親からの相対(ローカル)
+
+        // 関節 (Joint コンポーネント) の今の姿勢。保存はせず、毎フレーム書き直す計算結果
+        //   (編集中は SceneObjectManager がコンポーネントの設定値から、Play 中は JointComponent が書き込む)
+        struct JointState {
+            bool active = false;
+            Vector3 anchor{ 0.0f, 0.0f, 0.0f };     // 回転の中心 (モデルのローカル座標)
+            Vector3 normal{ 0.0f, 1.0f, 0.0f };     // anchor での面の向き (モデルのローカル)
+            bool surfaceAxes = false;               // true: 面の向きから作った軸で回す / false: 親の軸で回す
+            Vector3 angle{ 0.0f, 0.0f, 0.0f };      // 回転 (ラジアン。X → Y → Z の順)
+        };
+        mutable JointState joint;
     };
 
     class SceneData {

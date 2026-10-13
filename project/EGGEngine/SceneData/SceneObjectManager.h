@@ -177,6 +177,11 @@ namespace EGGEngine {
         // モデルのローカルAABB(ピック・コライダー自動フィット用)
         bool GetLocalBounds(const std::string& modelPath, Vector3& outMin, Vector3& outMax) const;
 
+        // モデルのローカル座標のレイで、モデルの面の上の点を求める (ジョイントのアンカーをエディタで動かす用)。
+        // 面に当たればその点、当たらなければ (nearestIfMiss のとき) レイに一番近い面の上の点
+        bool PickModelSurface(const std::string& modelPath, const Vector3& localOrigin, const Vector3& localDirection,
+            bool nearestIfMiss, Vector3& outPoint, Vector3& outNormal) const;
+
     private:
         struct Instance {
             Model* model = nullptr;
@@ -229,6 +234,13 @@ namespace EGGEngine {
         struct ColliderEntry { uint32_t id = 0; std::vector<WorldCollider> colliders; };
 
         static WorldCollider MakeWorldCollider(const ColliderData& c, const Matrix4x4& world);
+
+        // id のオブジェクトを動かす Rigidbody の持ち主 (自分か、一番近い祖先)。無ければ 0。
+        // 関節でつないだ足などのコライダーは、この持ち主の体の一部として押し出す
+        uint32_t RigidbodyOwner(uint32_t id);
+
+        // 編集中: Joint コンポーネントの設定値から、関節の姿勢 (SceneObjectData::joint) を作る
+        void RefreshJointStates(const SceneData& data);
 
         // ---- カプセル用 ----
         // カプセル同士 / カプセルと他の形の判定は、「カプセルの芯の上で相手に一番近い点」に

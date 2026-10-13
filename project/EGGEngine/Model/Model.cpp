@@ -5,6 +5,8 @@
 #include"EGGEngine/Camera/Camera.h"
 #include"EGGEngine/WorldTransform/WorldTransform.h"
 #include <cassert>
+#include <cfloat>
+#include <cmath>
 #include <fstream>
 #include <sstream>
 
@@ -571,6 +573,118 @@ namespace EGGEngine {
 			}
 		}
 		return materials;
+	}
+
+	// ============================================================
+	// 面とのレイ判定 (ジョイントのアンカーを面の上で動かすのに使う)
+	// ============================================================
+	namespace {
+		Vector3 ToVector3(const Vector4& v) { return Vector3{ v.x, v.y, v.z }; }
+
+		// 三角形 abc の中の点 p の重心座標 (u, v, w は a, b, c の重み)
+		void Barycentric(const Vector3& p, const Vector3& a, const Vector3& b, const Vector3& c, float& u, float& v, float& w) {
+			const Vector3 v0 = b - a, v1 = c - a, v2 = p - a;
+			const float d00 = Vector3::Dot(v0, v0), d01 = Vector3::Dot(v0, v1), d11 = Vector3::Dot(v1, v1);
+			const float d20 = Vector3::Dot(v2, v0), d21 = Vector3::Dot(v2, v1);
+			const float denom = d00 * d11 - d01 * d01;
+			if (std::fabs(denom) < 1e-12f) { u = 1.0f; v = w = 0.0f; return; }
+			v = (d11 * d20 - d01 * d21) / denom;
+			w = (d00 * d21 - d01 * d20) / denom;
+			u = 1.0f - v - w;
+		}
+
+		// 三角形の上で、点 p に一番近い点 (Real-Time Collision Detection 5.1.5)
+		Vector3 ClosestPointOnTriangle(const Vector3& p, const Vector3& a, const Vector3& b, const Vector3& c) {
+			const Vector3 ab = b - a, ac = c - a, ap = p - a;
+			const float d1 = Vector3::Dot(ab, ap), d2 = Vector3::Dot(ac, ap);
+			if (d1 <= 0.0f && d2 <= 0.0f) return a;
+			const Vector3 bp = p - b;
+			const float d3 = Vector3::Dot(ab, bp), d4 = Vector3::Dot(ac, bp);
+			if (d3 >= 0.0f && d4 <= d3) return b;
+			const float vc = d1 * d4 - d3 * d2;
+			if (vc <= 0.0f && d1 >= 0.0f && d3 <= 0.0f) return a + ab * (d1 / (d1 - d3));
+			const Vector3 cp = p - c;
+			const float d5 = Vector3::Dot(ab, cp), d6 = Vector3::Dot(ac, cp);
+			if (d6 >= 0.0f && d5 <= d6) return c;
+			const float vb = d5 * d2 - d1 * d6;
+			if (vb <= 0.0f && d2 >= 0.0f && d6 <= 0.0f) return a + ac * (d2 / (d2 - d6));
+			const float va = d3 * d6 - d5 * d4;
+			if (va <= 0.0f && (d4 - d3) >= 0.0f && (d5 - d6) >= 0.0f) return b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6)));
+			const float denom = 1.0f / (va + vb + vc);
+			return a + ab * (vb * denom) + ac * (vc * denom);
+		}
+
+		// 三角形の中の点での、頂点の法線をなめらかにつないだ向き
+		Vector3 SmoothNormal(const Vector3& p, const VertexData& a, const VertexData& b, const VertexData& c) {
+			float u, v, w;
+			Barycentric(p, ToVector3(a.position), ToVector3(b.position), ToVector3(c.position), u, v, w);
+			Vector3 n = a.normal * u + b.normal * v + c.normal * w;
+			if (Vector3::Length(n) < 1e-6f) {
+				n = Vector3::Cross(ToVector3(b.position) - ToVector3(a.position), ToVector3(c.position) - ToVector3(a.position));
+			}
+			const float length = Vector3::Length(n);
+			return length > 1e-6f ? n / length : Vector3{ 0.0f, 1.0f, 0.0f };
+		}
+	}
+
+	bool Model::RaycastLocal(const Vector3& origin, const Vector3& direction, Vector3& outPoint, Vector3& outNormal) const {
+		float best = FLT_MAX;
+		bool hit = false;
+		for (const auto& mesh : modelData_.meshes) {
+			for (size_t i = 0; i + 2 < mesh.vertices.size(); i += 3) {
+				const VertexData& va = mesh.vertices[i];
+				const VertexData& vb = mesh.vertices[i + 1];
+				const VertexData& vc = mesh.vertices[i + 2];
+				const Vector3 a = ToVector3(va.position), b = ToVector3(vb.position), c = ToVector3(vc.position);
+				// Moller-Trumbore (裏面も当てる)
+				const Vector3 e1 = b - a, e2 = c - a;
+				const Vector3 pv = Vector3::Cross(direction, e2);
+				const float det = Vector3::Dot(e1, pv);
+				if (std::fabs(det) < 1e-12f) continue;
+				const float inv = 1.0f / det;
+				const Vector3 tv = origin - a;
+				const float u = Vector3::Dot(tv, pv) * inv;
+				if (u < 0.0f || u > 1.0f) continue;
+				const Vector3 qv = Vector3::Cross(tv, e1);
+				const float v = Vector3::Dot(direction, qv) * inv;
+				if (v < 0.0f || u + v > 1.0f) continue;
+				const float t = Vector3::Dot(e2, qv) * inv;
+				if (t <= 0.0f || t >= best) continue;
+				best = t;
+				outPoint = origin + direction * t;
+				outNormal = SmoothNormal(outPoint, va, vb, vc);
+				hit = true;
+			}
+		}
+		return hit;
+	}
+
+	bool Model::ClosestSurfacePointToRay(const Vector3& origin, const Vector3& direction, Vector3& outPoint, Vector3& outNormal) const {
+		const float lengthSq = Vector3::Dot(direction, direction);
+		if (lengthSq < 1e-12f) return false;
+		float best = FLT_MAX;
+		bool found = false;
+		for (const auto& mesh : modelData_.meshes) {
+			for (size_t i = 0; i + 2 < mesh.vertices.size(); i += 3) {
+				const VertexData& va = mesh.vertices[i];
+				const VertexData& vb = mesh.vertices[i + 1];
+				const VertexData& vc = mesh.vertices[i + 2];
+				const Vector3 a = ToVector3(va.position), b = ToVector3(vb.position), c = ToVector3(vc.position);
+				// 三角形の中心に一番近いレイ上の点 → その点に一番近い三角形の上の点 → レイとの距離
+				const Vector3 center = (a + b + c) / 3.0f;
+				const float t = (std::max)(Vector3::Dot(center - origin, direction) / lengthSq, 0.0f);
+				const Vector3 onTriangle = ClosestPointOnTriangle(origin + direction * t, a, b, c);
+				const float s = (std::max)(Vector3::Dot(onTriangle - origin, direction) / lengthSq, 0.0f);
+				const Vector3 offset = onTriangle - (origin + direction * s);
+				const float distanceSq = Vector3::Dot(offset, offset);
+				if (distanceSq >= best) continue;
+				best = distanceSq;
+				outPoint = onTriangle;
+				outNormal = SmoothNormal(onTriangle, va, vb, vc);
+				found = true;
+			}
+		}
+		return found;
 	}
 
 	void Model::SetColor(const Vector4& color) {

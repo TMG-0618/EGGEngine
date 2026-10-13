@@ -17,9 +17,36 @@ namespace EGGEngine {
         return Vector3{ deg.x * kDegToRad, deg.y * kDegToRad, deg.z * kDegToRad };
     }
 
-    // ★自分のローカル行列のみ(親は含まない)。WorldTransform と同じ式で作ること。親込みは ComputeWorldMatrix を使う
+    // 関節の回転 (親の空間での回転行列)。local = 関節を入れる前の自分のローカル行列
+    inline Matrix4x4 MakeJointRotation(const SceneObjectData::JointState& joint, const Matrix4x4& local) {
+        const Matrix4x4 rotation = Matrix4x4::Multiply(Matrix4x4::MakeRotateXMatrix(joint.angle.x),
+            Matrix4x4::Multiply(Matrix4x4::MakeRotateYMatrix(joint.angle.y), Matrix4x4::MakeRotateZMatrix(joint.angle.z)));
+        if (!joint.surfaceAxes) return rotation;
+
+        // 面の向き (anchor の法線) を Y 軸にした座標軸 (親の空間) を作り、その軸で回す
+        Vector3 n = Matrix4x4::TransformNormal(joint.normal, local);
+        const float length = Vector3::Length(n);
+        n = length > 1e-6f ? n / length : Vector3{ 0.0f, 1.0f, 0.0f };
+        const Vector3 helper = std::fabs(n.x) < 0.9f ? Vector3{ 1.0f, 0.0f, 0.0f } : Vector3{ 0.0f, 0.0f, 1.0f };
+        const Vector3 z = Vector3::Normalize(Vector3::Cross(helper, n));
+        const Vector3 x = Vector3::Cross(n, z);
+        Matrix4x4 frame = Matrix4x4::MakeIdentity();     // 行 = 軸 (行ベクトル規約)
+        frame.m[0][0] = x.x; frame.m[0][1] = x.y; frame.m[0][2] = x.z;
+        frame.m[1][0] = n.x; frame.m[1][1] = n.y; frame.m[1][2] = n.z;
+        frame.m[2][0] = z.x; frame.m[2][1] = z.y; frame.m[2][2] = z.z;
+        // 軸の座標に直す → 回す → 親の空間に戻す
+        return Matrix4x4::Multiply(Matrix4x4::Transpose(frame), Matrix4x4::Multiply(rotation, frame));
+    }
+
+    // ★自分のローカル行列のみ(親は含まない)。親込みは ComputeWorldMatrix を使う
+    //   関節 (o.joint) があれば、anchor (モデルの面の上の点) を中心に回した分を足す。
+    //   anchor はモデルのローカル座標なので、モデルの原点や向きがどうなっていても、その点を中心に回る
     inline Matrix4x4 MakeWorldMatrix(const SceneObjectData& o) {
-        return Matrix4x4::MakeAffinMatrix(o.scale, ToRadians(o.rotate), o.translate);
+        const Matrix4x4 local = Matrix4x4::MakeAffinMatrix(o.scale, ToRadians(o.rotate), o.translate);
+        if (!o.joint.active) return local;
+        const Vector3 pivot = Matrix4x4::Transform(o.joint.anchor, local);     // anchor の、親の空間での位置
+        return Matrix4x4::Multiply(local, Matrix4x4::Multiply(Matrix4x4::MakeTranslateMatrix(-pivot),
+            Matrix4x4::Multiply(MakeJointRotation(o.joint, local), Matrix4x4::MakeTranslateMatrix(pivot))));
     }
 
     // 親を辿ったワールド行列。WorldTransform と同じ「ローカル × 親ワールド」の順で掛ける

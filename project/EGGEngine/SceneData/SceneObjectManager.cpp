@@ -1,5 +1,6 @@
 #include "EGGEngine/SceneData/SceneObjectManager.h"
 #include "EGGEngine/LineRenderer/LineRenderer.h"
+#include "EGGEngine/Component/JointComponent.h"
 #include <chrono>
 
 namespace EGGEngine {
@@ -56,6 +57,9 @@ namespace EGGEngine {
                 inst->applied = false;
             }
         }
+
+        // 関節の姿勢 (行列の計算に使うので、トランスフォームを反映する前に作っておく)
+        RefreshJointStates(data);
 
         // --- 親→子の順にトランスフォームを反映 ---
         // 子の WorldTransform は parent_->matWorld_ を参照するので、親の行列が先に確定している必要がある
@@ -406,14 +410,55 @@ namespace EGGEngine {
 
     bool SceneObjectManager::Differs(const SceneObjectData& a, const SceneObjectData& b) {
         auto ne = [](const Vector3& l, const Vector3& r) { return l.x != r.x || l.y != r.y || l.z != r.z; };
-        return ne(a.translate, b.translate) || ne(a.rotate, b.rotate) || ne(a.scale, b.scale);
+        const auto& ja = a.joint;
+        const auto& jb = b.joint;
+        const bool jointChanged = ja.active != jb.active || (jb.active &&
+            (ne(ja.anchor, jb.anchor) || ne(ja.normal, jb.normal) || ne(ja.angle, jb.angle) || ja.surfaceAxes != jb.surfaceAxes));
+        return ne(a.translate, b.translate) || ne(a.rotate, b.rotate) || ne(a.scale, b.scale) || jointChanged;
     }
 
     void SceneObjectManager::ApplyTransform(WorldTransform& wt, const SceneObjectData& o) {
         wt.scale_ = o.scale;
         wt.rotate_ = ToRadians(o.rotate);
         wt.translate_ = o.translate;
-        wt.TransferMatrix();
+        // 関節の回転も含めた行列 (SceneMath と同じ式) を、親の行列に掛けて送る
+        const Matrix4x4 local = MakeWorldMatrix(o);
+        wt.SetWorldMatrix(wt.parent_ ? Matrix4x4::Multiply(local, wt.parent_->matWorld_) : local);
+    }
+
+    void SceneObjectManager::RefreshJointStates(const SceneData& data) {
+        for (const auto& o : data.objects) {
+            const ComponentData* jointData = nullptr;
+            for (const auto& c : o.components) {
+                if (c.type == "Joint") { jointData = &c; break; }
+            }
+            if (!jointData) { o.joint.active = false; continue; }
+            // Play 中は JointComponent が自分で書き込む (なめらかに追いかけている途中の角度)
+            if (playing_ && GetComponent<JointComponent>(o.id)) continue;
+            JointComponent joint;
+            JsonReadVisitor reader(jointData->params);
+            joint.Reflect(reader);
+            o.joint = joint.MakeState(joint.GetAngle());
+        }
+    }
+
+    bool SceneObjectManager::PickModelSurface(const std::string& modelPath, const Vector3& localOrigin, const Vector3& localDirection,
+        bool nearestIfMiss, Vector3& outPoint, Vector3& outNormal) const {
+        auto it = models_.find(modelPath);
+        if (it == models_.end() || !it->second) return false;
+        if (it->second->RaycastLocal(localOrigin, localDirection, outPoint, outNormal)) return true;
+        return nearestIfMiss && it->second->ClosestSurfacePointToRay(localOrigin, localDirection, outPoint, outNormal);
+    }
+
+    uint32_t SceneObjectManager::RigidbodyOwner(uint32_t id) {
+        if (!playData_) return 0;
+        const SceneObjectData* cur = playData_->Find(id);
+        for (int guard = 0; guard < 64 && cur; ++guard) {
+            if (GetComponent<RigidbodyComponent>(cur->id)) return cur->id;
+            if (cur->parentId == 0) break;
+            cur = playData_->Find(cur->parentId);
+        }
+        return 0;
     }
 
     Model* SceneObjectManager::GetOrLoadModel(const std::string& path) {
@@ -772,8 +817,13 @@ namespace EGGEngine {
 
         LineRenderer* lines = LineRenderer::GetInstance();
         for (const auto& o : data->objects) {
-            if (o.colliders.empty()) continue;
             if (playing_ && !data->IsActiveInHierarchy(o)) continue;
+            // 関節の中心 (選択中、または All のとき)
+            if (o.joint.active && (gColliderGizmoMode == ColliderGizmoMode::All || (!playing_ && o.id == editorFocus_))) {
+                const Vector3 anchor = Matrix4x4::Transform(o.joint.anchor, ComputeWorldMatrix(*data, o));
+                lines->AddSphere(anchor, 0.06f, Vector4{ 1.0f, 0.9f, 0.2f, 1.0f }, gColliderGizmoThickness, 16);
+            }
+            if (o.colliders.empty()) continue;
 
             const bool playerAttack = o.tag == "PlayerAttack";
             const bool bossAttack = o.tag == "BossAttack";
@@ -798,19 +848,33 @@ namespace EGGEngine {
     void SceneObjectManager::ResolveRigidbodyCollisions() {
         if (!playData_) return;
 
-        // ワールド形状は最初に1回だけ作り、押し出した分だけずらして使い回す
+        // ワールド形状は最初に1回だけ作り、押し出した分だけずらして使い回す。
+        // 子のコライダー (関節でつないだ足・腕など) は、一番近い親の Rigidbody の体の一部としてまとめる。
+        //   → 足が床に着けば体ごと押し上げられ、体だけ落ちることも、自分の足とぶつかることも無い
         std::vector<SolidBody> solids;
+        std::unordered_map<uint32_t, size_t> solidIndex;     // 体の持ち主の id → solids の添字
         bool anyBody = false;
         for (const auto& o : playData_->objects) {
             if (o.colliders.empty() || !playData_->IsActiveInHierarchy(o)) continue;
-            SolidBody solid;
-            solid.id = o.id;
+            const uint32_t owner = RigidbodyOwner(o.id);
+            const uint32_t key = owner != 0 ? owner : o.id;  // Rigidbody の無い物 (地形) は、今まで通り 1 つずつ
+            auto [found, inserted] = solidIndex.try_emplace(key, solids.size());
+            if (inserted) {
+                SolidBody solid;
+                solid.id = key;
+                solid.body = owner != 0 ? GetComponent<RigidbodyComponent>(owner) : nullptr;
+                solids.push_back(std::move(solid));
+            }
+            SolidBody& solid = solids[found->second];
             const Matrix4x4 world = ComputeWorldMatrix(*playData_, o);
             for (const ColliderData& c : o.colliders) {
                 if (c.isTrigger) continue;
                 solid.colliders.push_back(MakeWorldCollider(c, world));
             }
-            if (solid.colliders.empty()) continue;
+        }
+        solids.erase(std::remove_if(solids.begin(), solids.end(),
+            [](const SolidBody& s) { return s.colliders.empty(); }), solids.end());
+        for (SolidBody& solid : solids) {
             solid.bounds = GetBounds(solid.colliders.front());
             for (const auto& c : solid.colliders) {
                 const auto b = GetBounds(c);
@@ -821,9 +885,7 @@ namespace EGGEngine {
                 solid.bounds.max.y = (std::max)(solid.bounds.max.y, b.max.y);
                 solid.bounds.max.z = (std::max)(solid.bounds.max.z, b.max.z);
             }
-            solid.body = GetComponent<RigidbodyComponent>(o.id);
             anyBody |= solid.body != nullptr;
-            solids.push_back(std::move(solid));
         }
         if (!anyBody) return;
 
@@ -838,6 +900,8 @@ namespace EGGEngine {
                     const float shareB = PushShare(b.body, a.body);
                     const float shareSum = shareA + shareB;
                     if (shareSum <= 0.0f) continue;
+                    // 親子の Rigidbody 同士 (同じ体の部品) は押し合わない
+                    if (playData_->IsDescendant(a.id, b.id) || playData_->IsDescendant(b.id, a.id)) continue;
                     if (!Collision::IsCollision(a.bounds, b.bounds)) continue;
 
                     for (size_t ca = 0; ca < a.colliders.size(); ++ca) {
@@ -879,16 +943,20 @@ namespace EGGEngine {
         // 重なっているオブジェクトの組(小さい id が first)。Trigger と
         // 通常衝突を別々に追い、既存の OnTriggerEnter/Exit を維持する。
         std::set<std::pair<uint32_t, uint32_t>> nowTriggers, nowCollisions;
+        std::unordered_map<uint32_t, uint32_t> owners;      // オブジェクト id → 体の持ち主 (Rigidbody)
+        for (const auto& e : entries) owners[e.id] = RigidbodyOwner(e.id);
         for (size_t i = 0; i < entries.size(); ++i) {
             for (size_t j = i + 1; j < entries.size(); ++j) {
                 const ColliderEntry& a = entries[i];
                 const ColliderEntry& b = entries[j];
+                // 同じ体の部品同士 (胴と足など) は、ぶつかっても OnCollision を出さない (トリガーは今まで通り)
+                const bool sameBody = owners[a.id] != 0 && owners[a.id] == owners[b.id];
                 bool triggerHit = false, collisionHit = false;
                 for (const auto& ca : a.colliders) {
                     for (const auto& cb : b.colliders) {
                         if (!Overlap(ca, cb)) continue;
                         if (ca.trigger || cb.trigger) triggerHit = true;
-                        else collisionHit = true;
+                        else if (!sameBody) collisionHit = true;
                     }
                     if (triggerHit && collisionHit) break;
                 }

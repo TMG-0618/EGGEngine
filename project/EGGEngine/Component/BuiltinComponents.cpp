@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include "EGGEngine/Component/RigidbodyComponent.h"
+#include "EGGEngine/Component/JointComponent.h"
 #include "EGGEngine/Input/Input.h"
 #include "EGGEngine/Animation/AnimationClip.h"
 #include "EGGEngine/Component/CameraComponents.h"
@@ -374,6 +375,7 @@ namespace EGGEngine {
         r.Register<TriggerEvent>("TriggerEvent");
         r.Register<Respawnable>("Respawnable");
         r.Register<RigidbodyComponent>("Rigidbody");
+        r.Register<JointComponent>("Joint");
         r.Register<CameraComponent>("CameraComponent");
         r.Register<FollowCamera>("FollowCamera");
         r.Register<SwitchCamera>("SwitchCamera");
