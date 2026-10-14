@@ -13,7 +13,10 @@
 namespace EGGEngine {
 
     // XY面を走り、Zで手前・奥へ移動するアクション用プレイヤー制御。
-    // タイルのhasCollisionを固体として扱い、SceneData側のAABBは他オブジェクト用トリガーとして使う。
+    // 壁・床として扱うもの :
+    //   ・タイルの hasCollision (useTileCollision)
+    //   ・シーンのコライダーのうちトリガーでないもの (useSceneColliders)。円柱 (Cylinder) の足場なども乗れる
+    // 自分 (と子) のコライダーは判定に使わない。トリガーは今まで通りイベント用。
     class Action2DPlayerController : public Component {
     public:
         void Start() override {
@@ -103,6 +106,8 @@ namespace EGGEngine {
             v.Bool("lockX", lockX_);
             v.Bool("lockY", lockY_);
             v.Bool("lockZ", lockZ_);
+            v.Bool("useTileCollision", useTileCollision_);
+            v.Bool("useSceneColliders", useSceneColliders_);
             v.Choice("jumpGamePadButton", jumpGamePadButton_, GamePadButtonOptions());
             v.Choice("attackGamePadButton", attackGamePadButton_, GamePadButtonOptions());
             v.ObjectRef("attackHitbox", attackHitboxId_);
@@ -129,8 +134,12 @@ namespace EGGEngine {
         }
 
         bool IsBlocked(const Vector3& position) const {
-            TileMap* map = TileMap::GetInstance();
-            return map && map->IntersectsSolidTiles(position, bodyHalfExtents_);
+            if (useTileCollision_) {
+                TileMap* map = TileMap::GetInstance();
+                if (map && map->IntersectsSolidTiles(position, bodyHalfExtents_)) return true;
+            }
+            // シーンのコライダー (トリガー以外)。自分と子孫は除く
+            return useSceneColliders_ && events && events->OverlapSolid(position, bodyHalfExtents_, owner.GetId());
         }
 
         // 衝突した軸だけを手前で止めて、残りの軸の移動は通す。
@@ -184,6 +193,8 @@ namespace EGGEngine {
         bool lockX_ = false;
         bool lockY_ = false;
         bool lockZ_ = false;
+        bool useTileCollision_ = true;
+        bool useSceneColliders_ = true;
         std::string jumpGamePadButton_ = "A";
         std::string attackGamePadButton_ = "X";
         uint32_t attackHitboxId_ = 0;

@@ -123,6 +123,10 @@ namespace EGGEngine {
         // ignoreTreeId のオブジェクトとその子孫には当てない (自分の体を除く用)
         virtual bool Raycast(const Vector3& /*origin*/, const Vector3& /*direction*/, float /*maxDistance*/,
             uint32_t /*ignoreTreeId*/, Vector3& /*outPoint*/, Vector3& /*outNormal*/) { return false; }
+
+        // center を中心、halfExtents を半分の大きさとする箱が、シーンのコライダー (トリガー以外) に重なっているか。
+        // ignoreTreeId のオブジェクトとその子孫は除く。Rigidbody を使わずに自前で動くキャラクターの「壁・床」判定用
+        virtual bool OverlapSolid(const Vector3& /*center*/, const Vector3& /*halfExtents*/, uint32_t /*ignoreTreeId*/) { return false; }
     };
 
     // ============================================================

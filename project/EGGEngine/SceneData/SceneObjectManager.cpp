@@ -122,6 +122,7 @@ namespace EGGEngine {
             light.SetColor(syncedData_->lighting.color);
             light.SetIntensity(syncedData_->lighting.intensity);
             light.SetLightingMode(static_cast<LightingMode>((std::clamp)(syncedData_->lighting.mode, 0, 2)));
+            light.SetMinBrightness(syncedData_->lighting.minBrightness);
         }
         for (auto& [id, inst] : instances_) {
             // 編集中は無効(active=false)のオブジェクトも見えるようにする。Play 中だけ隠す
@@ -478,6 +479,40 @@ namespace EGGEngine {
             return true;
         }
 
+        // 縦向き円柱とレイ。横の面と、上下のふたの近い方
+        bool RayCylinder(const Vector3& o, const Vector3& d, const Vector3& center, float radius, float halfHeight, float& tHit, Vector3& normal) {
+            const float yMin = center.y - halfHeight, yMax = center.y + halfHeight;
+            const float ox = o.x - center.x, oz = o.z - center.z;
+            float best = FLT_MAX;
+            const float a = d.x * d.x + d.z * d.z;
+            if (a > 1e-12f && radius > 0.0f) {
+                const float b = ox * d.x + oz * d.z;
+                const float c = ox * ox + oz * oz - radius * radius;
+                const float disc = b * b - a * c;
+                if (disc >= 0.0f) {
+                    const float t = (-b - std::sqrt(disc)) / a;
+                    const float y = o.y + d.y * t;
+                    if (t >= 0.0f && y >= yMin && y <= yMax) {
+                        best = t;
+                        normal = Vector3{ (ox + d.x * t) / radius, 0.0f, (oz + d.z * t) / radius };
+                    }
+                }
+            }
+            if (std::fabs(d.y) > 1e-12f) {
+                for (const float capY : { yMax, yMin }) {
+                    const float t = (capY - o.y) / d.y;
+                    if (t < 0.0f || t >= best) continue;
+                    const float px = ox + d.x * t, pz = oz + d.z * t;
+                    if (px * px + pz * pz > radius * radius) continue;
+                    best = t;
+                    normal = Vector3{ 0.0f, capY == yMax ? 1.0f : -1.0f, 0.0f };
+                }
+            }
+            if (best == FLT_MAX) return false;
+            tHit = best;
+            return true;
+        }
+
         bool RaySphere(const Vector3& o, const Vector3& d, const Vector3& center, float radius, float& tHit, Vector3& normal) {
             const Vector3 m = o - center;
             const float b = Vector3::Dot(m, d);
@@ -511,7 +546,9 @@ namespace EGGEngine {
                 float t = 0.0f;
                 Vector3 n{ 0.0f, 1.0f, 0.0f };
                 bool ok = false;
-                if (wc.capsule) {
+                if (wc.cylinder) {
+                    ok = RayCylinder(origin, d, wc.cylinderCenter, wc.cylinderRadius, wc.cylinderHalfHeight, t, n);
+                } else if (wc.capsule) {
                     // カプセルは、芯に沿って並べた球で近似する
                     constexpr int kSamples = 8;
                     for (int s = 0; s <= kSamples; ++s) {
@@ -533,6 +570,26 @@ namespace EGGEngine {
             }
         }
         return hit;
+    }
+
+    bool SceneObjectManager::OverlapSolid(const Vector3& center, const Vector3& halfExtents, uint32_t ignoreTreeId) {
+        const SceneData* data = playData_ ? playData_ : syncedData_;
+        if (!data) return false;
+        WorldCollider box;
+        box.aabb = { center - halfExtents, center + halfExtents };
+        for (const auto& o : data->objects) {
+            if (o.colliders.empty() || !data->IsActiveInHierarchy(o)) continue;
+            if (ignoreTreeId != 0 && (o.id == ignoreTreeId || data->IsDescendant(o.id, ignoreTreeId))) continue;
+            bool anySolid = false;
+            for (const ColliderData& c : o.colliders) anySolid = anySolid || !c.isTrigger;
+            if (!anySolid) continue;
+            const Matrix4x4 world = ComputeWorldMatrix(*data, o);
+            for (const ColliderData& c : o.colliders) {
+                if (c.isTrigger) continue;
+                if (Overlap(box, MakeWorldCollider(c, world))) return true;
+            }
+        }
+        return false;
     }
 
     uint32_t SceneObjectManager::RigidbodyOwner(uint32_t id) {
@@ -630,6 +687,21 @@ namespace EGGEngine {
     SceneObjectManager::WorldCollider SceneObjectManager::MakeWorldCollider(const ColliderData& c, const Matrix4x4& world) {
         WorldCollider result;
         result.trigger = c.isTrigger;
+
+        if (c.type == "Cylinder") {
+            // 縦向き (ワールド Y) の円柱。回転は無視して、位置と拡大率だけ使う
+            const Vector3 centre = Matrix4x4::Transform(c.center, world);
+            auto stretch = [&](const Vector3& axis) {
+                return Vector3::Distance(Matrix4x4::Transform(c.center + axis, world), centre);
+            };
+            result.cylinder = true;
+            result.cylinderCenter = centre;
+            result.cylinderRadius = c.radius * (std::max)(stretch({ 1.0f, 0.0f, 0.0f }), stretch({ 0.0f, 0.0f, 1.0f }));
+            result.cylinderHalfHeight = c.height * 0.5f * stretch({ 0.0f, 1.0f, 0.0f });
+            const Vector3 extent{ result.cylinderRadius, result.cylinderHalfHeight, result.cylinderRadius };
+            result.aabb = { centre - extent, centre + extent };
+            return result;
+        }
 
         if (c.type == "Capsule") {
             // ローカルの芯: center から長い向きへ ±(全長/2 - 半径)。全長が直径より短ければ球と同じ
@@ -760,7 +832,114 @@ namespace EGGEngine {
         }
     }
 
+    bool SceneObjectManager::SeparateFromCylinder(const WorldCollider& other, const WorldCollider& cylinder, Vector3& normal, float& depth) {
+        const Vector3& c = cylinder.cylinderCenter;
+        const float radius = cylinder.cylinderRadius;
+        const float yMin = c.y - cylinder.cylinderHalfHeight;
+        const float yMax = c.y + cylinder.cylinderHalfHeight;
+        auto radial = [&](float dx, float dz, float d) {
+            return d > 1e-5f ? Vector3{ dx / d, 0.0f, dz / d } : Vector3{ 1.0f, 0.0f, 0.0f };
+        };
+        // 上下と横のうち、押し出す量が少ない方を選ぶ
+        auto choose = [&](float vertical, bool up, float horizontal, const Vector3& sideNormal) {
+            if (vertical <= horizontal) {
+                depth = vertical;
+                normal = Vector3{ 0.0f, up ? 1.0f : -1.0f, 0.0f };
+            } else {
+                depth = horizontal;
+                normal = sideNormal;
+            }
+            return depth > 0.0f;
+        };
+
+        if (other.capsule) {
+            // カプセルは、芯の上で円柱に一番近い点に球を置いて判定する (距離は芯に沿って凸なので三分探索)
+            auto distanceSq = [&](float t) {
+                const Vector3 p = other.segmentStart + (other.segmentEnd - other.segmentStart) * t;
+                const float dx = p.x - c.x, dz = p.z - c.z;
+                const float d = std::sqrt(dx * dx + dz * dz);
+                const float outside = (std::max)(d - radius, 0.0f);
+                const float above = (std::max)({ p.y - yMax, yMin - p.y, 0.0f });
+                return outside * outside + above * above;
+            };
+            float lo = 0.0f, hi = 1.0f;
+            for (int i = 0; i < 32; ++i) {
+                const float m1 = lo + (hi - lo) / 3.0f;
+                const float m2 = hi - (hi - lo) / 3.0f;
+                if (distanceSq(m1) < distanceSq(m2)) hi = m2; else lo = m1;
+            }
+            WorldCollider ball = other;
+            ball.capsule = false;
+            ball.sphere = true;
+            ball.ball = { other.segmentStart + (other.segmentEnd - other.segmentStart) * ((lo + hi) * 0.5f), other.capsuleRadius };
+            return SeparateFromCylinder(ball, cylinder, normal, depth);
+        }
+
+        if (other.cylinder) {
+            const float dx = other.cylinderCenter.x - c.x, dz = other.cylinderCenter.z - c.z;
+            const float d = std::sqrt(dx * dx + dz * dz);
+            const float horizontal = radius + other.cylinderRadius - d;
+            const float oMin = other.cylinderCenter.y - other.cylinderHalfHeight;
+            const float oMax = other.cylinderCenter.y + other.cylinderHalfHeight;
+            if (horizontal <= 0.0f || (std::min)(yMax, oMax) - (std::max)(yMin, oMin) <= 0.0f) return false;
+            const bool up = other.cylinderCenter.y >= c.y;
+            return choose(up ? yMax - oMin : oMax - yMin, up, horizontal, radial(dx, dz, d));
+        }
+
+        if (other.sphere) {
+            const Vector3& p = other.ball.center;
+            const float rs = other.ball.radius;
+            const float dx = p.x - c.x, dz = p.z - c.z;
+            const float d = std::sqrt(dx * dx + dz * dz);
+            // 円柱の上で、球の中心に一番近い点
+            Vector3 q = p;
+            if (d > radius) { q.x = c.x + dx * (radius / d); q.z = c.z + dz * (radius / d); }
+            q.y = (std::clamp)(p.y, yMin, yMax);
+            const Vector3 offset = p - q;
+            const float distance = Vector3::Length(offset);
+            if (distance > 1e-5f) {
+                depth = rs - distance;
+                normal = offset / distance;
+                return depth > 0.0f;
+            }
+            // 中心が円柱の中
+            const float top = yMax - p.y, bottom = p.y - yMin;
+            return choose((std::min)(top, bottom) + rs, top <= bottom, radius - d + rs, radial(dx, dz, d));
+        }
+
+        // 箱
+        const CollisionShapes::AABB& box = other.aabb;
+        if ((std::min)(yMax, box.max.y) - (std::max)(yMin, box.min.y) <= 0.0f) return false;
+        const float qx = (std::clamp)(c.x, box.min.x, box.max.x);
+        const float qz = (std::clamp)(c.z, box.min.z, box.max.z);
+        const float dx = qx - c.x, dz = qz - c.z;
+        const float d = std::sqrt(dx * dx + dz * dz);
+        if (d >= radius) return false;
+        float horizontal = 0.0f;
+        Vector3 sideNormal{ 1.0f, 0.0f, 0.0f };
+        if (d > 1e-5f) {
+            horizontal = radius - d;
+            sideNormal = radial(dx, dz, d);
+        } else {
+            // 円の中心が箱の中 : 箱を ±X / ±Z の一番近い向きへ、円から抜けるまで動かす
+            const float candidates[4] = { c.x + radius - box.min.x, box.max.x - (c.x - radius),
+                                          c.z + radius - box.min.z, box.max.z - (c.z - radius) };
+            const Vector3 normals[4] = { { 1.0f, 0.0f, 0.0f }, { -1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f }, { 0.0f, 0.0f, -1.0f } };
+            int best = 0;
+            for (int i = 1; i < 4; ++i) if (candidates[i] < candidates[best]) best = i;
+            horizontal = candidates[best];
+            sideNormal = normals[best];
+        }
+        const bool up = (box.min.y + box.max.y) * 0.5f >= c.y;
+        return choose(up ? yMax - box.min.y : box.max.y - yMin, up, horizontal, sideNormal);
+    }
+
     bool SceneObjectManager::Overlap(const WorldCollider& a, const WorldCollider& b) {
+        if (a.cylinder || b.cylinder) {
+            Vector3 normal;
+            float depth = 0.0f;
+            return b.cylinder ? SeparateFromCylinder(a, b, normal, depth) : SeparateFromCylinder(b, a, normal, depth);
+        }
         if (a.capsule || b.capsule) {
             WorldCollider ra, rb;
             ReduceCapsules(a, b, ra, rb);
@@ -773,6 +952,7 @@ namespace EGGEngine {
     }
 
     CollisionShapes::AABB SceneObjectManager::GetBounds(const WorldCollider& collider) {
+        if (collider.cylinder) return collider.aabb;    // 外接する箱 (MakeWorldCollider で作ってある)
         if (collider.capsule) {
             const Vector3 r{ collider.capsuleRadius, collider.capsuleRadius, collider.capsuleRadius };
             const Vector3& p = collider.segmentStart;
@@ -821,6 +1001,14 @@ namespace EGGEngine {
 
     bool SceneObjectManager::GetSeparation(const WorldCollider& a, const WorldCollider& b, Vector3& normal, float& depth) {
         if (!Overlap(a, b)) return false;
+
+        // 円柱が絡む組 (normal は b → a の向き)
+        if (b.cylinder) return SeparateFromCylinder(a, b, normal, depth);
+        if (a.cylinder) {
+            if (!SeparateFromCylinder(b, a, normal, depth)) return false;
+            normal = -normal;
+            return true;
+        }
 
         // カプセルは、相手に一番近い位置の球として押し出す
         if (a.capsule || b.capsule) {
@@ -885,6 +1073,7 @@ namespace EGGEngine {
             c.ball.center += delta;
             c.segmentStart += delta;
             c.segmentEnd += delta;
+            c.cylinderCenter += delta;
         }
         solid.bounds.min += delta;
         solid.bounds.max += delta;
@@ -923,7 +1112,17 @@ namespace EGGEngine {
                 else if (bossAttack) color = kGizmoBossAttack;
 
                 const WorldCollider wc = MakeWorldCollider(c, world);
-                if (wc.capsule) lines->AddCapsule(wc.segmentStart, wc.segmentEnd, wc.capsuleRadius, color, thickness);
+                if (wc.cylinder) {
+                    // 上下の円と、縦の線 4 本
+                    const Vector3 up{ 0.0f, wc.cylinderHalfHeight, 0.0f };
+                    const Vector3 axisX{ 1.0f, 0.0f, 0.0f }, axisZ{ 0.0f, 0.0f, 1.0f };
+                    lines->AddCircle(wc.cylinderCenter + up, axisX, axisZ, wc.cylinderRadius, color, thickness, 48);
+                    lines->AddCircle(wc.cylinderCenter - up, axisX, axisZ, wc.cylinderRadius, color, thickness, 48);
+                    for (const Vector3& side : { axisX, axisZ, -axisX, -axisZ }) {
+                        const Vector3 p = wc.cylinderCenter + side * wc.cylinderRadius;
+                        lines->AddLine(p - up, p + up, color, thickness);
+                    }
+                } else if (wc.capsule) lines->AddCapsule(wc.segmentStart, wc.segmentEnd, wc.capsuleRadius, color, thickness);
                 else if (wc.sphere) lines->AddSphere(wc.ball.center, wc.ball.radius, color, thickness);
                 else lines->AddBox(wc.aabb.min, wc.aabb.max, color, thickness);
             }

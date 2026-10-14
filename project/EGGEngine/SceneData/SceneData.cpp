@@ -178,7 +178,8 @@ namespace EGGEngine {
             { "direction", V3(lighting.direction) },
             { "color", V4(lighting.color) },
             { "intensity", lighting.intensity },
-            { "mode", lighting.mode }
+            { "mode", lighting.mode },
+            { "minBrightness", lighting.minBrightness }
         };
         root["objects"] = json::array();
         for (const auto& o : objects) {
@@ -241,6 +242,7 @@ namespace EGGEngine {
             lighting.intensity = lj.value("intensity", lighting.intensity);
             lighting.mode = lj.value("mode", lighting.mode);
             lighting.mode = (std::clamp)(lighting.mode, 0, 2);
+            lighting.minBrightness = (std::clamp)(lj.value("minBrightness", lighting.minBrightness), 0.0f, 1.0f);
         }
 
         for (const auto& j : root["objects"]) {

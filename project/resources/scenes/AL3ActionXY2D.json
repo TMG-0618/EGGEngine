@@ -12,88 +12,64 @@
             0.0
         ],
         "intensity": 1.0,
+        "minBrightness": 0.3,
         "mode": 1
     },
     "objects": [
         {
             "active": true,
-            "colliders": [
-                {
-                    "center": [
-                        0.0,
-                        0.0,
-                        0.0
-                    ],
-                    "direction": 1,
-                    "height": 2.0,
-                    "isTrigger": true,
-                    "radius": 0.5,
-                    "size": [
-                        0.8999999761581421,
-                        1.2000000476837158,
-                        0.699999988079071
-                    ],
-                    "type": "AABB"
-                }
-            ],
+            "colliders": [],
             "components": [
                 {
-                    "attackCooldown": 0.3499999940395355,
-                    "attackDuration": 0.18000000715255737,
-                    "attackGamePadButton": "X",
-                    "attackHitbox": 2,
-                    "attackKey": "J",
-                    "attackOffset": [
-                        0.800000011920929,
-                        0.0,
-                        0.0
-                    ],
+                    "attack1Key": "U",
+                    "attack2Key": "I",
+                    "attack3Key": "O",
+                    "attackScale": 1.0,
+                    "body": 430,
                     "bodyHalfExtents": [
-                        0.44999998807907104,
-                        0.6000000238418579,
-                        0.3499999940395355
+                        0.4,
+                        0.55,
+                        0.3
                     ],
-                    "depthSpeed": 3.0,
-                    "farKey": "E",
-                    "gravity": 20.0,
-                    "jumpGamePadButton": "A",
-                    "jumpKey": "SPACE",
-                    "jumpSpeed": 8.0,
+                    "enhancedDamageScale": 1.3,
+                    "enhancedDuration": 45.0,
+                    "enhancedFrame": 401,
+                    "enhancedTimeFill": 405,
+                    "gaugeFill": 403,
+                    "gravity": 25.0,
+                    "helmLeapSpeed": 10.0,
+                    "hitFront": 436,
+                    "hitHelm": 439,
+                    "hitThrust": 437,
+                    "hitWide": 438,
+                    "hurtbox": 431,
+                    "hurtboxCrouch": 432,
+                    "inputBuffer": 0.45,
                     "leftKey": "A",
-                    "lockX": false,
-                    "lockY": false,
-                    "lockZ": true,
-                    "moveSpeed": 5.0,
-                    "nearKey": "Q",
+                    "moveSpeed": 4.5,
                     "rightKey": "D",
-                    "type": "Action2DPlayerController",
-                    "useGamePad": true
+                    "rollDistance": 3.2,
+                    "rollDuration": 0.5,
+                    "rollKey": "SPACE",
+                    "simultaneousWindow": 0.08,
+                    "startGauge": 0.0,
+                    "swordNormal": 434,
+                    "swordPivot": 433,
+                    "swordSpirit": 435,
+                    "type": "HunterPlayerController",
+                    "useGamePad": true,
+                    "useSceneColliders": true,
+                    "useTileCollision": true
                 },
                 {
                     "damagePerHit": 1.0,
                     "health": 5.0,
                     "invulnerabilityDuration": 0.7,
                     "type": "BossFightPlayerHealth"
-                },
-                {
-                    "bulletSource": 0,
-                    "enemyTag": "Enemy",
-                    "gravity": 20.0,
-                    "invincibleTime": 1.0,
-                    "itemTag": "Item",
-                    "jumpKey": "SPACE",
-                    "jumpPower": 6.0,
-                    "maxHp": 3,
-                    "moveOnXZ": true,
-                    "moveSpeed": 5.0,
-                    "nextSceneName": "",
-                    "shootInterval": 0.30000001192092896,
-                    "shootKey": "J",
-                    "type": "test"
                 }
             ],
             "id": 1,
-            "model": "resources/AL3Exam2Player.obj",
+            "model": "",
             "name": "Player",
             "parent": 0,
             "rotate": [
@@ -108,61 +84,9 @@
             ],
             "tag": "Player",
             "translate": [
-                6.0,
-                1.6200000047683716,
+                8.0,
+                -0.1412,
                 2.0
-            ]
-        },
-        {
-            "active": false,
-            "colliders": [
-                {
-                    "center": [
-                        0.0,
-                        0.0,
-                        0.0
-                    ],
-                    "direction": 1,
-                    "height": 2.0,
-                    "isTrigger": true,
-                    "radius": 0.5,
-                    "size": [
-                        1.399999976158142,
-                        1.2000000476837158,
-                        0.699999988079071
-                    ],
-                    "type": "AABB"
-                }
-            ],
-            "components": [
-                {
-                    "deactivateSelf": false,
-                    "eventName": "Action2D.PlayerHit",
-                    "filterTag": "Enemy",
-                    "respawnAfter": 0.0,
-                    "respawnOnEvent": "",
-                    "type": "TriggerEvent"
-                }
-            ],
-            "id": 2,
-            "model": "",
-            "name": "Player Attack Hitbox",
-            "parent": 1,
-            "rotate": [
-                0.0,
-                0.0,
-                0.0
-            ],
-            "scale": [
-                1.0,
-                1.0,
-                1.0
-            ],
-            "tag": "PlayerAttack",
-            "translate": [
-                0.800000011920929,
-                0.0,
-                0.0
             ]
         },
         {
@@ -211,7 +135,7 @@
             "tag": "",
             "translate": [
                 6.0,
-                4.619999885559082,
+                2.8588,
                 -10.0
             ]
         },
@@ -220,18 +144,18 @@
             "colliders": [
                 {
                     "center": [
-                        0,
-                        0.22,
-                        0
+                        0.0,
+                        0.2199999988079071,
+                        0.0
                     ],
                     "direction": 1,
                     "height": 2.0,
                     "isTrigger": true,
                     "radius": 0.5,
                     "size": [
-                        2.4,
-                        2.45,
-                        1.2
+                        2.4000000953674316,
+                        2.450000047683716,
+                        1.2000000476837158
                     ],
                     "type": "AABB"
                 }
@@ -256,6 +180,7 @@
                     "farMaxDistance": 13.0,
                     "farMinDistance": 9.0,
                     "farSpeed": 3.2,
+                    "groundOffset": 1.0,
                     "jumpHeight": 5.5,
                     "jumpRange": 18.0,
                     "meleeApproachRange": 2.6,
@@ -267,6 +192,11 @@
                     "slamRange": 4.2,
                     "target": 1,
                     "type": "MonkeyBoss2D"
+                },
+                {
+                    "hpBarFill": 411,
+                    "maxHealth": 1200.0,
+                    "type": "MonsterHealth"
                 }
             ],
             "id": 4,
@@ -285,8 +215,8 @@
             ],
             "tag": "Enemy",
             "translate": [
-                53.0,
-                1.5,
+                34.0,
+                0.2388,
                 2.0
             ]
         },
@@ -345,18 +275,18 @@
             "colliders": [
                 {
                     "center": [
-                        0,
-                        0,
-                        0
+                        0.0,
+                        0.0,
+                        0.0
                     ],
                     "direction": 1,
                     "height": 2.0,
                     "isTrigger": true,
                     "radius": 0.5,
                     "size": [
-                        2.4,
-                        1.6,
-                        0.8
+                        2.4000000953674316,
+                        1.600000023841858,
+                        0.800000011920929
                     ],
                     "type": "AABB"
                 }
@@ -387,8 +317,8 @@
             ],
             "tag": "BossAttack",
             "translate": [
-                1.6,
-                -0.2,
+                1.600000023841858,
+                -0.20000000298023224,
                 0.0
             ]
         },
@@ -397,18 +327,18 @@
             "colliders": [
                 {
                     "center": [
-                        0,
-                        0,
-                        0
+                        0.0,
+                        0.0,
+                        0.0
                     ],
                     "direction": 1,
                     "height": 2.0,
                     "isTrigger": true,
                     "radius": 0.5,
                     "size": [
-                        2.4,
-                        2.2,
-                        0.8
+                        2.4000000953674316,
+                        2.200000047683716,
+                        0.800000011920929
                     ],
                     "type": "AABB"
                 }
@@ -440,176 +370,8 @@
             "tag": "BossAttack",
             "translate": [
                 0.0,
-                0.2,
+                0.20000000298023224,
                 0.0
-            ]
-        },
-        {
-            "active": true,
-            "colliders": [],
-            "components": [
-                {
-                    "anchor": [
-                        0.2835928797721863,
-                        0.5774045586585999,
-                        0.0665806382894516
-                    ],
-                    "anchorNormal": [
-                        0.9878852963447571,
-                        0.13429316878318787,
-                        0.07776986062526703
-                    ],
-                    "angle": [
-                        0.0,
-                        0.0,
-                        0.0
-                    ],
-                    "axisSpace": "Parent",
-                    "followSpeed": 0.0,
-                    "hingeAxis": "X",
-                    "jointType": "Ball",
-                    "maxAngle": [
-                        90.0,
-                        90.0,
-                        90.0
-                    ],
-                    "minAngle": [
-                        -90.0,
-                        -90.0,
-                        -90.0
-                    ],
-                    "type": "Joint",
-                    "useLimits": false
-                }
-            ],
-            "id": 8,
-            "model": "resources/monkey/MonkeyArm.obj",
-            "name": "MonkeyArm",
-            "parent": 0,
-            "rotate": [
-                0.0,
-                -0.0,
-                0.0
-            ],
-            "scale": [
-                1.0,
-                1.0,
-                1.0
-            ],
-            "tag": "",
-            "translate": [
-                0.0,
-                0.1397375464439392,
-                -40.40488815307617
-            ]
-        },
-        {
-            "active": true,
-            "colliders": [],
-            "components": [],
-            "id": 9,
-            "model": "resources/monkey/MonkeyBody.obj",
-            "name": "MonkeyBody",
-            "parent": 0,
-            "rotate": [
-                -25.0,
-                0.0,
-                0.0
-            ],
-            "scale": [
-                1.0,
-                1.0,
-                1.0
-            ],
-            "tag": "",
-            "translate": [
-                1.2975454330444336,
-                0.0,
-                -40.0
-            ]
-        },
-        {
-            "active": true,
-            "colliders": [],
-            "components": [
-                {
-                    "anchor": [
-                        -0.2557780146598816,
-                        0.6012669801712036,
-                        0.023705000057816505
-                    ],
-                    "anchorNormal": [
-                        -0.9814882278442383,
-                        0.18889771401882172,
-                        -0.03159961849451065
-                    ],
-                    "angle": [
-                        0.0,
-                        0.0,
-                        0.0
-                    ],
-                    "axisSpace": "Parent",
-                    "followSpeed": 0.0,
-                    "hingeAxis": "X",
-                    "jointType": "Ball",
-                    "maxAngle": [
-                        90.0,
-                        90.0,
-                        90.0
-                    ],
-                    "minAngle": [
-                        -90.0,
-                        -90.0,
-                        -90.0
-                    ],
-                    "type": "Joint",
-                    "useLimits": false
-                }
-            ],
-            "id": 10,
-            "model": "resources/monkey/MonkeyArm.obj",
-            "name": "MonkeyArm001",
-            "parent": 0,
-            "rotate": [
-                0.0,
-                -0.0,
-                0.0
-            ],
-            "scale": [
-                1.0,
-                1.0,
-                1.0
-            ],
-            "tag": "",
-            "translate": [
-                2.6762022972106934,
-                0.0069844722747802734,
-                -40.26619338989258
-            ]
-        },
-        {
-            "active": true,
-            "colliders": [],
-            "components": [],
-            "id": 12,
-            "model": "resources/monkey/MonkeyLeg.obj",
-            "name": "MonkeyLeg",
-            "parent": 0,
-            "rotate": [
-                0.0,
-                -0.0,
-                0.0
-            ],
-            "scale": [
-                1.0,
-                1.0,
-                1.0
-            ],
-            "tag": "",
-            "translate": [
-                0.7671239972114563,
-                -0.9058894515037537,
-                -40.709285736083984
             ]
         },
         {
@@ -617,18 +379,18 @@
             "colliders": [
                 {
                     "center": [
-                        0,
-                        0,
-                        0
+                        0.0,
+                        0.0,
+                        0.0
                     ],
                     "direction": 1,
                     "height": 2.0,
                     "isTrigger": true,
                     "radius": 0.5,
                     "size": [
-                        1.8,
+                        1.7999999523162842,
                         2.0,
-                        0.8
+                        0.800000011920929
                     ],
                     "type": "AABB"
                 }
@@ -648,20 +410,20 @@
             "name": "Boss Scratch Area",
             "parent": 4,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "BossAttack",
             "translate": [
                 1.5,
-                0.1,
-                0
+                0.10000000149011612,
+                0.0
             ]
         },
         {
@@ -669,9 +431,9 @@
             "colliders": [
                 {
                     "center": [
-                        0,
-                        0,
-                        0
+                        0.0,
+                        0.0,
+                        0.0
                     ],
                     "direction": 1,
                     "height": 2.0,
@@ -679,8 +441,8 @@
                     "radius": 0.5,
                     "size": [
                         5.0,
-                        0.8,
-                        0.8
+                        0.800000011920929,
+                        0.800000011920929
                     ],
                     "type": "AABB"
                 }
@@ -700,20 +462,20 @@
             "name": "Boss Landing Shockwave",
             "parent": 4,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "BossAttack",
             "translate": [
-                0,
-                -0.6,
-                0
+                0.0,
+                -0.6000000238418579,
+                0.0
             ]
         },
         {
@@ -725,20 +487,20 @@
             "name": "MonkeyRig",
             "parent": 4,
             "rotate": [
-                0,
-                90,
-                0
+                0.0,
+                90.0,
+                0.0
             ],
             "scale": [
-                0.7,
-                0.7,
-                0.7
+                0.699999988079071,
+                0.699999988079071,
+                0.699999988079071
             ],
             "tag": "",
             "translate": [
-                0,
+                0.0,
                 -1.0,
-                0
+                0.0
             ]
         },
         {
@@ -762,8 +524,8 @@
             "tag": "",
             "translate": [
                 0.0,
-                1.0737,
-                1.34
+                1.073699951171875,
+                1.340000033378601
             ]
         },
         {
@@ -821,7 +583,7 @@
             "tag": "",
             "translate": [
                 0.0,
-                1.05,
+                1.0499999523162842,
                 0.0
             ]
         },
@@ -873,14 +635,14 @@
                 0.0
             ],
             "scale": [
-                0.45,
-                0.45,
-                0.45
+                0.44999998807907104,
+                0.44999998807907104,
+                0.44999998807907104
             ],
             "tag": "",
             "translate": [
                 0.0,
-                1.09,
+                1.090000033378601,
                 0.0
             ]
         },
@@ -932,15 +694,15 @@
                 0.0
             ],
             "scale": [
-                0.53,
-                0.53,
-                0.53
+                0.5299999713897705,
+                0.5299999713897705,
+                0.5299999713897705
             ],
             "tag": "",
             "translate": [
-                -1.259,
-                0.3495,
-                -0.05
+                -1.2589999437332153,
+                0.34950000047683716,
+                -0.05000000074505806
             ]
         },
         {
@@ -998,7 +760,7 @@
             "tag": "",
             "translate": [
                 0.0,
-                -1.7,
+                -1.7000000476837158,
                 0.0
             ]
         },
@@ -1050,15 +812,15 @@
                 0.0
             ],
             "scale": [
-                0.6038,
-                0.6038,
-                0.6038
+                0.6037999987602234,
+                0.6037999987602234,
+                0.6037999987602234
             ],
             "tag": "",
             "translate": [
                 0.0,
-                -1.1336,
-                -0.2717
+                -1.1335999965667725,
+                -0.271699994802475
             ]
         },
         {
@@ -1109,15 +871,15 @@
                 0.0
             ],
             "scale": [
-                1.15,
-                1.15,
-                1.15
+                1.149999976158142,
+                1.149999976158142,
+                1.149999976158142
             ],
             "tag": "",
             "translate": [
-                -0.55,
-                -1.59,
-                0.05
+                -0.550000011920929,
+                -1.590000033378601,
+                0.05000000074505806
             ]
         },
         {
@@ -1175,7 +937,7 @@
             "tag": "",
             "translate": [
                 0.0,
-                -1.2,
+                -1.2000000476837158,
                 0.0
             ]
         },
@@ -1227,15 +989,15 @@
                 0.0
             ],
             "scale": [
-                0.4348,
-                0.4348,
-                0.4348
+                0.43479999899864197,
+                0.43479999899864197,
+                0.43479999899864197
             ],
             "tag": "",
             "translate": [
                 0.0,
-                -0.713,
-                -0.2391
+                -0.7129999995231628,
+                -0.23909999430179596
             ]
         },
         {
@@ -1286,15 +1048,15 @@
                 0.0
             ],
             "scale": [
-                0.53,
-                0.53,
-                0.53
+                0.5299999713897705,
+                0.5299999713897705,
+                0.5299999713897705
             ],
             "tag": "",
             "translate": [
-                1.259,
-                0.3495,
-                -0.05
+                1.2589999437332153,
+                0.34950000047683716,
+                -0.05000000074505806
             ]
         },
         {
@@ -1352,7 +1114,7 @@
             "tag": "",
             "translate": [
                 0.0,
-                -1.7,
+                -1.7000000476837158,
                 0.0
             ]
         },
@@ -1404,15 +1166,15 @@
                 0.0
             ],
             "scale": [
-                0.6038,
-                0.6038,
-                0.6038
+                0.6037999987602234,
+                0.6037999987602234,
+                0.6037999987602234
             ],
             "tag": "",
             "translate": [
                 0.0,
-                -1.1336,
-                -0.2717
+                -1.1335999965667725,
+                -0.271699994802475
             ]
         },
         {
@@ -1463,15 +1225,15 @@
                 0.0
             ],
             "scale": [
-                1.15,
-                1.15,
-                1.15
+                1.149999976158142,
+                1.149999976158142,
+                1.149999976158142
             ],
             "tag": "",
             "translate": [
-                0.55,
-                -1.59,
-                0.05
+                0.550000011920929,
+                -1.590000033378601,
+                0.05000000074505806
             ]
         },
         {
@@ -1529,7 +1291,7 @@
             "tag": "",
             "translate": [
                 0.0,
-                -1.2,
+                -1.2000000476837158,
                 0.0
             ]
         },
@@ -1581,15 +1343,814 @@
                 0.0
             ],
             "scale": [
-                0.4348,
-                0.4348,
-                0.4348
+                0.43479999899864197,
+                0.43479999899864197,
+                0.43479999899864197
             ],
             "tag": "",
             "translate": [
                 0.0,
-                -0.713,
-                -0.2391
+                -0.7129999995231628,
+                -0.23909999430179596
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [
+                {
+                    "center": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "direction": 1,
+                    "height": 2.0,
+                    "isTrigger": false,
+                    "radius": 18.123726,
+                    "size": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "type": "Cylinder"
+                }
+            ],
+            "components": [],
+            "id": 326,
+            "model": "resources/JungleField/JungleBase.obj",
+            "name": "JungleBase",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                -0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                22.616840362548828,
+                -1.7612171173095703,
+                0.5165495872497559
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 430,
+            "model": "resources/AL3Exam2Player.obj",
+            "name": "HunterBody",
+            "parent": 1,
+            "rotate": [
+                0,
+                -20,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -0.05,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [
+                {
+                    "center": [
+                        0,
+                        -0.05,
+                        0
+                    ],
+                    "direction": 1,
+                    "height": 2.0,
+                    "isTrigger": true,
+                    "radius": 0.5,
+                    "size": [
+                        0.8,
+                        1.1,
+                        0.6
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [],
+            "id": 431,
+            "model": "",
+            "name": "HunterHurtbox",
+            "parent": 1,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "Player",
+            "translate": [
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "active": false,
+            "colliders": [
+                {
+                    "center": [
+                        0,
+                        -0.3,
+                        0
+                    ],
+                    "direction": 1,
+                    "height": 2.0,
+                    "isTrigger": true,
+                    "radius": 0.5,
+                    "size": [
+                        0.9,
+                        0.6,
+                        0.6
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [],
+            "id": 432,
+            "model": "",
+            "name": "HunterHurtboxCrouch",
+            "parent": 1,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "Player",
+            "translate": [
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 433,
+            "model": "",
+            "name": "SwordPivot",
+            "parent": 1,
+            "rotate": [
+                0,
+                0,
+                35
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                0.28,
+                -0.05,
+                -0.3
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 434,
+            "model": "resources/hunter/Tachi.obj",
+            "name": "Tachi",
+            "parent": 433,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "active": false,
+            "colliders": [],
+            "components": [],
+            "id": 435,
+            "model": "resources/hunter/TachiSpirit.obj",
+            "name": "TachiSpirit",
+            "parent": 433,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "active": false,
+            "colliders": [
+                {
+                    "center": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "direction": 1,
+                    "height": 2.0,
+                    "isTrigger": true,
+                    "radius": 0.5,
+                    "size": [
+                        1.6,
+                        1.8,
+                        1.0
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [
+                {
+                    "targetTag": "Enemy",
+                    "type": "HunterBlade"
+                }
+            ],
+            "id": 436,
+            "model": "",
+            "name": "HunterHit Front",
+            "parent": 1,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "PlayerAttack",
+            "translate": [
+                1.0,
+                0.1,
+                0
+            ]
+        },
+        {
+            "active": false,
+            "colliders": [
+                {
+                    "center": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "direction": 1,
+                    "height": 2.0,
+                    "isTrigger": true,
+                    "radius": 0.5,
+                    "size": [
+                        2.0,
+                        0.6,
+                        1.0
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [
+                {
+                    "targetTag": "Enemy",
+                    "type": "HunterBlade"
+                }
+            ],
+            "id": 437,
+            "model": "",
+            "name": "HunterHit Thrust",
+            "parent": 1,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "PlayerAttack",
+            "translate": [
+                1.5,
+                0.0,
+                0
+            ]
+        },
+        {
+            "active": false,
+            "colliders": [
+                {
+                    "center": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "direction": 1,
+                    "height": 2.0,
+                    "isTrigger": true,
+                    "radius": 0.5,
+                    "size": [
+                        3.8,
+                        1.6,
+                        1.0
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [
+                {
+                    "targetTag": "Enemy",
+                    "type": "HunterBlade"
+                }
+            ],
+            "id": 438,
+            "model": "",
+            "name": "HunterHit Wide",
+            "parent": 1,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "PlayerAttack",
+            "translate": [
+                0.0,
+                0.1,
+                0
+            ]
+        },
+        {
+            "active": false,
+            "colliders": [
+                {
+                    "center": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "direction": 1,
+                    "height": 2.0,
+                    "isTrigger": true,
+                    "radius": 0.5,
+                    "size": [
+                        1.6,
+                        2.0,
+                        1.0
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [
+                {
+                    "targetTag": "Enemy",
+                    "type": "HunterBlade"
+                }
+            ],
+            "id": 439,
+            "model": "",
+            "name": "HunterHit Helm",
+            "parent": 1,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "PlayerAttack",
+            "translate": [
+                0.7,
+                -0.2,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "sortOrder": 10,
+                    "type": "UICanvas"
+                }
+            ],
+            "id": 400,
+            "model": "",
+            "name": "HUD",
+            "parent": 0,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "bold": true,
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 20,
+                    "text": "鬼刃ゲージ",
+                    "type": "UIText"
+                }
+            ],
+            "id": 406,
+            "model": "",
+            "name": "SpiritLabel",
+            "parent": 400,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                84,
+                22,
+                0
+            ]
+        },
+        {
+            "active": false,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        0.25,
+                        0.15,
+                        0.9
+                    ],
+                    "height": 32,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 316
+                }
+            ],
+            "id": 401,
+            "model": "",
+            "name": "SpiritEnhancedFrame",
+            "parent": 400,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                200,
+                48,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.05,
+                        0.05,
+                        0.08,
+                        0.8
+                    ],
+                    "height": 22,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 306
+                }
+            ],
+            "id": 402,
+            "model": "",
+            "name": "SpiritGaugeBack",
+            "parent": 400,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                200,
+                48,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.55,
+                        0.8,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 16,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 300
+                }
+            ],
+            "id": 403,
+            "model": "",
+            "name": "SpiritGaugeFill",
+            "parent": 400,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                200,
+                48,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        0.9
+                    ],
+                    "height": 22,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 3
+                }
+            ],
+            "id": 404,
+            "model": "",
+            "name": "SpiritGaugeTick",
+            "parent": 400,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                250,
+                48,
+                0
+            ]
+        },
+        {
+            "active": false,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        0.3,
+                        0.2,
+                        1.0
+                    ],
+                    "height": 5,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 300
+                }
+            ],
+            "id": 405,
+            "model": "",
+            "name": "EnhancedTimeFill",
+            "parent": 400,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                200,
+                66,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "bold": true,
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 20,
+                    "text": "モンキー",
+                    "type": "UIText"
+                }
+            ],
+            "id": 412,
+            "model": "",
+            "name": "BossName",
+            "parent": 400,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                640,
+                16,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.05,
+                        0.05,
+                        0.08,
+                        0.8
+                    ],
+                    "height": 20,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 606
+                }
+            ],
+            "id": 410,
+            "model": "",
+            "name": "BossHpBack",
+            "parent": 400,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                640,
+                40,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.9,
+                        0.2,
+                        0.2,
+                        1.0
+                    ],
+                    "height": 14,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 600
+                }
+            ],
+            "id": 411,
+            "model": "",
+            "name": "BossHpFill",
+            "parent": 400,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                640,
+                40,
+                0
             ]
         }
     ],

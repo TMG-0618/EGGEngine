@@ -246,6 +246,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Scripting\ScriptComponent.cpp" />
     <ClCompile Include="Assets\NativeComponents\GameComponents.cpp" />
     <ClCompile Include="Assets\NativeComponents\MonkeyBoss2D.cpp" />
+    <ClCompile Include="Assets\NativeComponents\HunterPlayerController.cpp" />
     <ClCompile Include="EGGEngine\SceneData\SceneObjectManager.cpp" />
     <ClCompile Include="EGGEngine\SceneData\SceneData.cpp" />
     <ClCompile Include="EGGEngine\Component\BuiltinComponents.cpp" />
@@ -335,6 +336,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="Assets\NativeComponents\Action2DPlayerController.h" />
     <ClInclude Include="Assets\NativeComponents\Boss2DCombatComponents.h" />
     <ClInclude Include="Assets\NativeComponents\MonkeyBoss2D.h" />
+    <ClInclude Include="Assets\NativeComponents\HunterCombo.h" />
+    <ClInclude Include="Assets\NativeComponents\HunterPlayerController.h" />
+    <ClInclude Include="Assets\NativeComponents\MonsterHealth.h" />
     <ClInclude Include="EGGEngine\Component\CameraComponents.h" />
     <ClInclude Include="EGGEngine\Component\Component.h" />
     <ClInclude Include="Assets\NativeComponents\PlayerController.h" />

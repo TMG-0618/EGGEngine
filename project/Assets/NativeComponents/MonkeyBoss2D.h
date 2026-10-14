@@ -14,6 +14,10 @@
 //   ・アニメーションは「姿勢 (各関節の角度) のキー」を時間で補間して、子の JointComponent に毎フレーム渡す。
 //     足の裏は地面に固定するように腰 (Monkey) の位置を自動で合わせるので、膝を伸ばすと体が持ち上がる
 //   ・攻撃判定 (TriggerEvent 付きの子) は、攻撃の当たる時間だけ有効にし、ボスの向きに合わせて左右に置き直す
+//   ・足場 : 真下のコライダー (トリガー以外。円柱の床など) をレイで探して、その上に立つ。
+//            足場の外へは歩かない・突進しない。飛びかかりの着地点も足場の上に限る
+//            (足場のコライダーが 1 つも見つからないシーンでは、置いた高さのまま動く)
+//   ・MonsterHealth の "Monster.Defeated" (自分が送り主) を受けると、倒れて動かなくなる
 // ============================================================
 #include <string>
 #include <vector>
@@ -41,7 +45,7 @@ namespace EGGEngine {
         void Reflect(PropertyVisitor& v) override;
 
     private:
-        enum class Mode { Idle, FarObserve, CloseObserve, ApproachMelee, Slam, Jump, Dash, Scratch };
+        enum class Mode { Idle, FarObserve, CloseObserve, ApproachMelee, Slam, Jump, Dash, Scratch, Defeated };
         enum class Ease { Smooth, In };
         struct Key { float time; const Pose* pose; Ease ease; };   // pose = nullptr : 攻撃を始めたときの姿勢
 
@@ -73,6 +77,8 @@ namespace EGGEngine {
         float TargetX() const;
         float FacingToTarget() const;
         void MoveX(float dx);
+        // x の真下の足場の上で、ボスの原点が来る高さ。足場が無ければ false
+        bool FindGroundY(float x, float& outY);
 
         // ---- 設定 ----
         uint32_t targetId_ = 0;
@@ -93,6 +99,7 @@ namespace EGGEngine {
         float dashSpeed_ = 15.0f;
         float jumpHeight_ = 5.5f;
         float scratchLunge_ = 1.1f;         // ひっかき 1 回ごとに前進する距離
+        float groundOffset_ = 1.0f;         // ボスの原点から足の裏までの高さ (MonkeyRig を置いた高さ)
         float arenaMinX_ = 1.5f;
         float arenaMaxX_ = 62.5f;
         float animationSpeed_ = 1.0f;       // アニメーション全体の速さ (1 = 普通)
@@ -109,6 +116,10 @@ namespace EGGEngine {
         float lockedZ_ = 0.0f;
         float jumpFromX_ = 0.0f;
         float jumpToX_ = 0.0f;
+        float jumpFromY_ = 0.0f;
+        float jumpToY_ = 0.0f;
+        bool groundChecked_ = false;
+        bool hasGround_ = false;            // 足場が見つかったか (見つからなければ高さは固定)
         Pose pose_{};
         Pose startPose_{};                  // 攻撃を始めたときの姿勢 (ここから補間する)
 

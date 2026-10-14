@@ -993,6 +993,8 @@ namespace EGGEngine {
             lightingChanged |= ImGui::SliderFloat("Light intensity", &data->lighting.intensity, 0.0f, 10.0f);
             const char* lightingModes[] = { "Lambert", "Half-Lambert", "Unlit" };
             lightingChanged |= ImGui::Combo("Lighting mode", &data->lighting.mode, lightingModes, 3);
+            lightingChanged |= ImGui::SliderFloat("Min brightness", &data->lighting.minBrightness, 0.0f, 1.0f);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("World minimum brightness. Faces the light never reaches keep this much of their color.");
             if (Vector3::Length(data->lighting.direction) <= 0.001f) {
                 ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.2f, 1.0f), "Direction cannot be zero; a default direction is used.");
             }
@@ -1082,15 +1084,29 @@ namespace EGGEngine {
             obj->colliders.push_back(c);
             changed = true;
         }
+        ImGui::SameLine();
+        if (ImGui::Button("Add Cylinder (fit model)")) {
+            // 縦向きの円柱。円形の床・台に。モデルがあれば、その大きさに合わせる
+            ColliderData c;
+            c.type = "Cylinder";
+            Vector3 mn, mx;
+            if (ed->GetManager() && ed->GetManager()->GetLocalBounds(obj->modelPath, mn, mx)) {
+                c.center = Vector3{ (mn.x + mx.x) * 0.5f, (mn.y + mx.y) * 0.5f, (mn.z + mx.z) * 0.5f };
+                c.radius = (std::max)(mx.x - mn.x, mx.z - mn.z) * 0.5f;
+                c.height = mx.y - mn.y;
+            }
+            obj->colliders.push_back(c);
+            changed = true;
+        }
 
         int removeIndex = -1;
         for (int i = 0; i < (int)obj->colliders.size(); ++i) {
             ColliderData& c = obj->colliders[i];
             ImGui::PushID(i);
             ImGui::Separator();
-            static const char* const kColliderTypes[] = { "AABB", "Sphere", "Capsule" };
-            int typeIdx = (c.type == "Sphere") ? 1 : (c.type == "Capsule") ? 2 : 0;
-            if (ImGui::Combo("Type", &typeIdx, kColliderTypes, 3)) { c.type = kColliderTypes[typeIdx]; changed = true; }
+            static const char* const kColliderTypes[] = { "AABB", "Sphere", "Capsule", "Cylinder" };
+            int typeIdx = (c.type == "Sphere") ? 1 : (c.type == "Capsule") ? 2 : (c.type == "Cylinder") ? 3 : 0;
+            if (ImGui::Combo("Type", &typeIdx, kColliderTypes, 4)) { c.type = kColliderTypes[typeIdx]; changed = true; }
             changed |= ImGui::Checkbox("Is Trigger", &c.isTrigger);
             changed |= ImGui::DragFloat3("Center", &c.center.x, 0.02f);
             if (c.type == "AABB") {
@@ -1102,6 +1118,10 @@ namespace EGGEngine {
                 // 全長は両端の半球を含む長さ。直径より短くすると球と同じになる
                 changed |= ImGui::DragFloat("Height", &c.height, 0.02f, 0.0f, 1000.0f);
                 changed |= ImGui::Combo("Direction", &c.direction, "X-Axis\0Y-Axis\0Z-Axis\0");
+            }
+            if (c.type == "Cylinder") {
+                // 縦向き (Y 軸) の円柱。Center は円柱の真ん中 (上面 = Center.y + Height / 2)
+                changed |= ImGui::DragFloat("Height", &c.height, 0.02f, 0.0f, 1000.0f);
             }
             if (ImGui::Button("Remove")) removeIndex = i;
             ImGui::PopID();

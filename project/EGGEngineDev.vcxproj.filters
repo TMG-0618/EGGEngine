@@ -318,6 +318,9 @@
     <ClCompile Include="Assets\NativeComponents\MonkeyBoss2D.cpp">
       <Filter>Assets\NativeComponents</Filter>
     </ClCompile>
+    <ClCompile Include="Assets\NativeComponents\HunterPlayerController.cpp">
+      <Filter>Assets\NativeComponents</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\SceneData\SceneObjectManager.cpp">
       <Filter>EGGEngine\SceneData</Filter>
     </ClCompile>
@@ -885,6 +888,15 @@
       <Filter>Assets\NativeComponents</Filter>
     </ClInclude>
     <ClInclude Include="Assets\NativeComponents\MonkeyBoss2D.h">
+      <Filter>Assets\NativeComponents</Filter>
+    </ClInclude>
+    <ClInclude Include="Assets\NativeComponents\HunterCombo.h">
+      <Filter>Assets\NativeComponents</Filter>
+    </ClInclude>
+    <ClInclude Include="Assets\NativeComponents\HunterPlayerController.h">
+      <Filter>Assets\NativeComponents</Filter>
+    </ClInclude>
+    <ClInclude Include="Assets\NativeComponents\MonsterHealth.h">
       <Filter>Assets\NativeComponents</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\CameraComponents.h">

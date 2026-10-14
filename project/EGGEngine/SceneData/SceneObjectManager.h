@@ -131,6 +131,7 @@ namespace EGGEngine {
         const std::vector<Component*>* GetComponents(uint32_t objectId) override;
         bool Raycast(const Vector3& origin, const Vector3& direction, float maxDistance,
             uint32_t ignoreTreeId, Vector3& outPoint, Vector3& outNormal) override;
+        bool OverlapSolid(const Vector3& center, const Vector3& halfExtents, uint32_t ignoreTreeId) override;
 
         // rootId 以下のボタンだけを操作対象にする(UIButton の Show が呼ぶ)。
         // rootId が非表示になると自動で解除され、選択は returnButtonId へ戻る。
@@ -232,6 +233,12 @@ namespace EGGEngine {
             Vector3 segmentStart{ 0.0f, 0.0f, 0.0f };
             Vector3 segmentEnd{ 0.0f, 0.0f, 0.0f };
             float capsuleRadius = 0.0f;
+            // Cylinder : 縦向き (ワールド Y) の円柱。真ん中の位置・半径・高さの半分。
+            //            (円柱を知らない処理のために、aabb にも外接する箱を入れておく)
+            bool cylinder = false;
+            Vector3 cylinderCenter{ 0.0f, 0.0f, 0.0f };
+            float cylinderRadius = 0.0f;
+            float cylinderHalfHeight = 0.0f;
         };
         struct ColliderEntry { uint32_t id = 0; std::vector<WorldCollider> colliders; };
 
@@ -253,6 +260,11 @@ namespace EGGEngine {
         static Vector3 ClosestPointOnSegmentToBox(const Vector3& a, const Vector3& b, const CollisionShapes::AABB& box);
         // a / b のうちカプセルのものを、相手に一番近い位置の球に置き換えたコピーを作る
         static void ReduceCapsules(const WorldCollider& a, const WorldCollider& b, WorldCollider& outA, WorldCollider& outB);
+
+        // ---- 円柱用 ----
+        // other を円柱 cylinder の外へ押し出す向きと量 (normal は 円柱 → other の向き)。重なっていなければ false。
+        // 上下 (上面に乗る / 下面から押し返す) と横 (円の外へ) のうち、押し出す量が少ない方を選ぶ
+        static bool SeparateFromCylinder(const WorldCollider& other, const WorldCollider& cylinder, Vector3& normal, float& depth);
 
         // 当たり判定の表示 (Draw から呼ぶ)
         void DrawColliderGizmos();

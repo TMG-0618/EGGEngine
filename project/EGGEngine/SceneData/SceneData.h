@@ -18,12 +18,14 @@
 namespace EGGEngine {
 
     struct ColliderData {
-        std::string type = "AABB";              // "AABB" | "Sphere" | "Capsule"
+        std::string type = "AABB";              // "AABB" | "Sphere" | "Capsule" | "Cylinder"
         Vector3 center{ 0.0f, 0.0f, 0.0f };     // オブジェクトのローカル座標
         Vector3 size{ 1.0f, 1.0f, 1.0f };       // AABB: 全幅
         bool isTrigger = false;                 // true: 押し出さず、重なったときにイベントだけ出す
-        float radius = 0.5f;                    // Sphere / Capsule
-        float height = 2.0f;                    // Capsule: 両端の半球を含めた全長 (Unity の CapsuleCollider と同じ)
+        float radius = 0.5f;                    // Sphere / Capsule / Cylinder
+        float height = 2.0f;                    // Capsule: 両端の半球を含めた全長 (Unity の CapsuleCollider と同じ) / Cylinder: 高さ
+        // Cylinder : 縦向き (ワールドの Y 軸) の円柱。円形の床・台・柱に使う。
+        //            オブジェクトの回転は無視し、位置と拡大率 (X/Z の大きい方 → 半径、Y → 高さ) だけを使う
         int direction = 1;                      // Capsule: 長い向き 0 = X, 1 = Y, 2 = Z
     };
 
@@ -39,6 +41,8 @@ namespace EGGEngine {
         Vector4 color{ 1.0f, 1.0f, 1.0f, 1.0f };
         float intensity = 1.0f;
         int mode = 1; // 0: Lambert, 1: Half-Lambert, 2: unlit
+        // 世界の最低輝度 (0 〜 1)。光が全く当たらない面でも、元の色のこの割合までは明るさを残す
+        float minBrightness = 0.0f;
     };
 
     struct SceneObjectData {

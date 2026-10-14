@@ -13,6 +13,7 @@ struct DirectionalLight
     float32_t3 direction;
     float intensity;
     int32_t lightingMode; // 0:ランバート反射, 1:ハーフランバート反射
+    float minBrightness;  // 世界の最低輝度 (0〜1)。光が届かなくても、元の色のこの割合は残す
 };
 
 ConstantBuffer<Material> gMaterial : register(b0);
@@ -63,12 +64,17 @@ PixelShaderOutput main(VertexShaderOutput input)
                 cos = saturate(NdotL);
             }
 
-            output.color.rgb =
-                gMaterial.color.rgb *
-                textureColor.rgb *
+            // 光の強さ。どんなに光が届かなくても minBrightness より暗くはしない (色が分かる程度に残す)
+            float32_t3 lightAmount =
                 gDirectionalLight.color.rgb *
                 cos *
                 gDirectionalLight.intensity;
+            lightAmount = max(lightAmount, gDirectionalLight.minBrightness.xxx);
+
+            output.color.rgb =
+                gMaterial.color.rgb *
+                textureColor.rgb *
+                lightAmount;
 
             output.color.a =
                 gMaterial.color.a *

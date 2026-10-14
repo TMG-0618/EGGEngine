@@ -46,6 +46,12 @@ namespace EGGEngine {
         /// <summary>ランバート反射／ハーフランバート反射を動的に切り替える</summary>
         void SetLightingMode(LightingMode mode) { data_->lightingMode = static_cast<int32_t>(mode); }
 
+        /// <summary>
+        /// 世界の最低輝度 (0 〜 1)。光が届かない面 (裏側・真下など) でも、元の色のこの割合までは明るさを残す。
+        /// 0 = 今まで通り (真っ黒になりうる)。0.3 くらいで「暗いけど色は分かる」程度
+        /// </summary>
+        void SetMinBrightness(float brightness) { data_->minBrightness = brightness < 0.0f ? 0.0f : (brightness > 1.0f ? 1.0f : brightness); }
+
         // -----------------------------------------------
         // ゲッター
         // -----------------------------------------------
@@ -53,20 +59,22 @@ namespace EGGEngine {
         const Vector3& GetDirection()     const { return data_->direction; }
         float          GetIntensity()     const { return data_->intensity; }
         LightingMode   GetLightingMode()  const { return static_cast<LightingMode>(data_->lightingMode); }
+        float          GetMinBrightness() const { return data_->minBrightness; }
 
         /// <summary>Draw() で SetGraphicsRootConstantBufferView にそのまま渡すための定数バッファ</summary>
         ID3D12Resource* GetConstBuffer() const { return resource_.Get(); }
 
     private:
         // シェーダ側 cbuffer と1:1で対応するレイアウト。
-        // Vector4(16) + Vector3(12)+float(4)=16 + int32(4)+padding(12)=16 で計48byte、
+        // Vector4(16) + Vector3(12)+float(4)=16 + int32(4)+float(4)+padding(8)=16 で計48byte、
         // HLSLの16byteパッキング境界にちょうど揃う。
         struct ConstBufferData {
             Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
             Vector3 direction = { 0.0f, -1.0f, 0.0f };
             float   intensity = 1.0f;
             int32_t lightingMode = 0; // 0:Lambert, 1:HalfLambert (LightingMode と対応)
-            float   padding[3] = {};
+            float   minBrightness = 0.0f; // 世界の最低輝度 (SetMinBrightness)
+            float   padding[2] = {};
         };
 
         Microsoft::WRL::ComPtr<ID3D12Resource> resource_;

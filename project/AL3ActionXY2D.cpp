@@ -34,20 +34,11 @@ void AL3ActionXY2D::Initialize() {
 	tileMap->RegisterObjectType(EGGEngine::TileMap::ObjectType::Spike, "Spike",
 		EGGEngine::Model::CreateFromOBJ("AL3Exam2Spike.obj"));
 	std::filesystem::create_directories("resources/maps");
-	const bool loadedMap = tileMap->Load(kTileMapFile);
-	if (!loadedMap) {
-		for (int layer = 0; layer < tileMap->GetLayerCount(); ++layer) {
-			for (int x = 0; x < fieldWidth; ++x) tileMap->SetTile(x, 0, layer, 0);
-		}
-	}
+	tileMap->Load(kTileMapFile);
+	// 床はシーンの JungleBase (円柱コライダー) にしたので、床タイルの自動補充はしない。
+	// (タイルは壁・追加の足場などに使う。Tile Map ウィンドウで置ける)
 	// 既存マップの配置を保ったまま、ボス戦用に右方向へ24マス拡張する。
 	if (tileMap->GetWidth() < fieldWidth) tileMap->SetMapSize(fieldWidth, tileMap->GetHeight());
-	for (int layer = 0; layer < tileMap->GetLayerCount(); ++layer) {
-		for (int x = 0; x < fieldWidth; ++x) {
-			const auto* floor = tileMap->GetTile(x, 0, layer);
-			if (!floor || !floor->active || !floor->hasCollision) tileMap->SetTile(x, 0, layer, 0);
-		}
-	}
 	if (tileMap->IsDirty()) tileMap->Save(kTileMapFile);
 	tileMap->ClearDirty();
 

@@ -36,13 +36,14 @@ namespace EGGEngine {
         constexpr Pose kScratchRHit = {  -70.00f,   -8.00f,   70.00f,  -55.00f,    0.00f,  -10.00f,   30.00f,    0.00f,   20.00f,   10.00f,   40.00f };
         constexpr Pose kScratchLUp  = {  -35.00f,    5.00f,   66.00f,  -58.00f,    0.00f,  150.00f,   70.00f,  230.00f,   10.00f,   20.00f,    0.00f };
         constexpr Pose kScratchLHit = {  -70.00f,   -8.00f,   70.00f,  -55.00f,    0.00f,   20.00f,   10.00f,   40.00f,  -10.00f,   30.00f,    0.00f };
+        // 倒れた姿勢
+        constexpr Pose kDefeated    = {  -82.00f,  -25.00f,   88.00f,  -84.00f,    0.00f,   75.00f,    5.00f,    0.00f,   75.00f,    5.00f,    0.00f };
         // 歩き (ナックルウォーク) : A と B を交互に
         constexpr Pose kWalkA       = {  -55.00f,    3.00f,   70.00f,  -64.00f,    0.00f,   25.00f,   35.00f,    0.00f,  -15.00f,   15.00f,    0.00f };
         constexpr Pose kWalkB       = {  -55.00f,    3.00f,   70.00f,  -64.00f,    0.00f,  -15.00f,   15.00f,    0.00f,   25.00f,   35.00f,    0.00f };
 
         constexpr float kArmSplay = 4.0f;    // 腕を外へ開く角度
         constexpr float kLegSplay = 8.0f;    // 膝を外へ開く角度
-        constexpr float kTwoPi = 6.28318530718f;
 
         // 足の裏の中心 (MonkeyFoot.obj のローカル座標)
         const Vector3 kSoleLocal{ 0.0f, -0.3f, 0.0f };
@@ -94,6 +95,8 @@ namespace EGGEngine {
         lockedZ_ = here.z;
         pose_ = kRest;
         rigReady_ = false;
+        groundChecked_ = false;
+        hasGround_ = false;
 
         hitboxHomes_.clear();
         for (uint32_t id : { slamHitboxId_, scratchHitboxId_, bodyHitboxId_, shockwaveHitboxId_ }) {
@@ -143,7 +146,20 @@ namespace EGGEngine {
     // ============================================================
     // BehaviorTreeAgent からの行動
     // ============================================================
-    void MonkeyBoss2D::OnEvent(const std::string& event, GameObject) {
+    void MonkeyBoss2D::OnEvent(const std::string& event, GameObject sender) {
+        if (event == "Monster.Defeated" && sender.GetId() == owner.GetId()) {
+            // 倒された : 攻撃をやめて、その場に倒れる
+            DisableAllHitboxes();
+            startPose_ = pose_;
+            attackTime_ = 0.0f;
+            modeTime_ = 0.0f;
+            mode_ = Mode::Defeated;
+            Vector3 here = owner.GetWorldPosition();
+            here.y = baseY_;
+            owner.SetWorldPosition(here);
+            return;
+        }
+        if (mode_ == Mode::Defeated) return;
         if (event.rfind("AI.", 0) != 0) return;
         if (IsAttacking() || modeTime_ > 0.0f) return;      // 行動中は次の指示を受けない
         const std::string action = event.substr(3);
@@ -193,9 +209,27 @@ namespace EGGEngine {
     void MonkeyBoss2D::Update(float dt) {
         time_ += dt;
         if (!rigReady_) rigReady_ = InitRig();
+        if (!groundChecked_) {
+            // 最初の 1 回 : 足場の上に立たせる
+            groundChecked_ = true;
+            Vector3 here = owner.GetWorldPosition();
+            float groundY = 0.0f;
+            if (FindGroundY(here.x, groundY)) {
+                hasGround_ = true;
+                baseY_ = groundY;
+                here.y = baseY_;
+                owner.SetWorldPosition(here);
+            }
+        }
 
-        if (IsAttacking()) UpdateAttack(dt);
-        else UpdateMove(dt);
+        if (mode_ == Mode::Defeated) {
+            attackTime_ += dt;
+            pose_ = Lerp(startPose_, kDefeated, Smooth01(attackTime_ / 0.6f));
+        } else if (IsAttacking()) {
+            UpdateAttack(dt);
+        } else {
+            UpdateMove(dt);
+        }
 
         if (rigReady_) {
             ApplyPose(pose_);
@@ -282,17 +316,34 @@ namespace EGGEngine {
             if (t < kJumpAim) {
                 facing_ = FacingToTarget();
             } else if (previous < kJumpAim) {
-                // 跳ぶ直前に、着地点 (今のプレイヤーの位置) を決める
+                // 跳ぶ直前に、着地点 (今のプレイヤーの位置) を決める。
+                // 足場の外なら、足場がある所まで手前に戻す
                 jumpFromX_ = here.x;
+                jumpFromY_ = baseY_;
                 jumpToX_ = (std::clamp)(TargetX(), arenaMinX_, arenaMaxX_);
+                jumpToY_ = baseY_;
+                if (hasGround_) {
+                    float groundY = 0.0f;
+                    const float back = jumpToX_ < jumpFromX_ ? 0.5f : -0.5f;
+                    bool found = false;
+                    for (int i = 0; i < 80 && !found; ++i) {
+                        found = FindGroundY(jumpToX_, groundY);
+                        if (!found) {
+                            if (std::fabs(jumpToX_ - jumpFromX_) <= 0.5f) { jumpToX_ = jumpFromX_; break; }
+                            jumpToX_ += back;
+                        }
+                    }
+                    jumpToY_ = found ? groundY : baseY_;
+                }
                 if (std::fabs(jumpToX_ - jumpFromX_) > 0.1f) facing_ = jumpToX_ < jumpFromX_ ? -1.0f : 1.0f;
             }
             if (t >= kJumpLiftoff && t < kJumpTouchdown) {
                 const float u = (t - kJumpLiftoff) / (kJumpTouchdown - kJumpLiftoff);
                 here.x = jumpFromX_ + (jumpToX_ - jumpFromX_) * u;
-                here.y = baseY_ + 4.0f * jumpHeight_ * u * (1.0f - u);
+                here.y = jumpFromY_ + (jumpToY_ - jumpFromY_) * u + 4.0f * jumpHeight_ * u * (1.0f - u);
             } else if (t >= kJumpTouchdown) {
                 here.x = jumpToX_;
+                baseY_ = jumpToY_;
                 here.y = baseY_;
             }
             here.z = lockedZ_;
@@ -457,9 +508,30 @@ namespace EGGEngine {
     void MonkeyBoss2D::MoveX(float dx) {
         if (dx == 0.0f) return;
         Vector3 here = owner.GetWorldPosition();
-        here.x = (std::clamp)(here.x + dx, arenaMinX_, arenaMaxX_);
+        const float x = (std::clamp)(here.x + dx, arenaMinX_, arenaMaxX_);
+        if (hasGround_) {
+            // 足場の外へは出ない。足場の上なら、その高さに合わせる (少しの段差・傾きに沿う)
+            float groundY = 0.0f;
+            if (!FindGroundY(x, groundY)) return;
+            baseY_ = groundY;
+            here.y = baseY_;
+        }
+        here.x = x;
         here.z = lockedZ_;
         owner.SetWorldPosition(here);
+    }
+
+    bool MonkeyBoss2D::FindGroundY(float x, float& outY) {
+        if (!events) return false;
+        // 今の足の高さより少し上から、真下へ。自分 (と子) のコライダーには当てない
+        const float footY = (std::min)(owner.GetWorldPosition().y, baseY_) - groundOffset_;
+        constexpr float kStepUp = 1.5f;      // これより高い段差には上らない
+        const Vector3 origin{ x, footY + kStepUp, lockedZ_ };
+        Vector3 hit, normal;
+        if (!events->Raycast(origin, Vector3{ 0.0f, -1.0f, 0.0f }, 60.0f, owner.GetId(), hit, normal)) return false;
+        if (normal.y < 0.5f) return false;   // 壁の側面などは足場にしない
+        outY = hit.y + groundOffset_;
+        return true;
     }
 
     void MonkeyBoss2D::Reflect(PropertyVisitor& v) {
@@ -480,6 +552,7 @@ namespace EGGEngine {
         v.Float("farMaxDistance", farMaxDistance_, 0.1f);
         v.Float("dashSpeed", dashSpeed_, 0.1f);
         v.Float("jumpHeight", jumpHeight_, 0.1f);
+        v.Float("groundOffset", groundOffset_, 0.05f);
         v.Float("scratchLunge", scratchLunge_, 0.05f);
         v.Float("arenaMinX", arenaMinX_, 0.1f);
         v.Float("arenaMaxX", arenaMaxX_, 0.1f);
