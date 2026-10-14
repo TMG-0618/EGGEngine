@@ -8,10 +8,11 @@
 //     攻撃1 (U / Y)  攻撃2 (I / B)  攻撃3 (O / RT)
 //     攻撃1+2 同時押し : 切り払い下がり (FadeSlash)
 //     攻撃3+1 同時押し : 強化中だけ、突進突き → 当たれば飛び上がって兜割り
-//   ■つながり (どの技の後でも、攻撃3 / 1+2 同時押し / ローリングにつながる)
-//     1 > 1 > 1 : 縦斬り × 3
-//     1 > 2 > 1 : 縦斬り → 突き → 切り上げ
+//   ■つながり (攻撃3 / 1+2 同時押し / ローリングは、どの技の後からでもつながる)
+//     1 > 1 > 1 : 縦斬り × 3 (3 回目は振り切る締めの技)
+//     1 > 2 > 1 : 縦斬り → 突き → 切り上げ (切り上げは締めの技)
 //     2 > 1     : 突き → 切り上げ
+//     締めの技 (finisher) の後は、体勢を戻すまで攻撃できない。ローリングだけできる
 //     3         : 鬼刃ゲージが 2/3 以上なら 大きな横なぎ (強化状態に入る。ゲージを 2/3 使う)
 //                 足りなければ 小さな鬼刃斬り
 // ============================================================
@@ -46,15 +47,17 @@ namespace Hunter {
     // 攻撃判定の種類 (シーンの子オブジェクトに対応)
     enum class Hitbox : uint8_t { None, Front, Thrust, Wide, Helm };
 
-    // 刀の姿勢のキー
-    //   angle : 刀の向き (度)。0 = 真上、90 = 正面に水平、180 = 真下、マイナスは背中側
-    //   sweep : 横に振る角度 (度)。0 = 正面、90 = カメラ側、180 = 背中側 (横なぎ用)
-    //   reach : 持ち手を前に出す量 (突き用)
-    struct BladeKey { float time; float angle; float sweep; float reach; };
+    // 姿勢のキー
+    //   angle : 刀の向き (度。胴体から見て)。0 = 真上、90 = 正面に水平、180 = 真下、マイナスは背中側
+    //   sweep : 刀を横に振る角度 (度)。0 = 正面、90 = カメラ側
+    //   reach : 持ち手を前に出す量 (突き用。モデルの単位)
+    //   lean  : 胴体の傾き (度)。マイナスで前かがみ
+    //   lunge : 踏み込み (0 = 構え、1 = 大きく踏み込んで腰を落とす)
+    struct BladeKey { float time; float angle; float sweep; float reach; float lean; float lunge; };
 
     struct MoveData {
         const char* name;
-        float duration;         // 技の長さ (秒)
+        float duration;         // 技の長さ (秒。attackSpeed で全体の速さを変えられる)
         float cancelTime;       // これ以降、次の技 / ローリングへつなげられる
         float hitStart, hitEnd; // 攻撃判定が出ている間
         Hitbox hitbox;
@@ -65,49 +68,50 @@ namespace Hunter {
         float stepDistance;     // 技の間に進む距離 (マイナスで後ろへ)
         float stepStart, stepEnd;
         float bodySpin;         // 体を横に回す角度 (横なぎ)
-        std::vector<BladeKey> blade;
+        bool finisher;          // 締めの技 : 振り切って体勢を戻すまで攻撃できない (ローリングだけできる)
+        std::vector<BladeKey> keys;
     };
 
     inline const MoveData& GetMove(Move move) {
-        static const MoveData kNone{ "None", 0.0f, 0.0f, 0.0f, 0.0f, Hitbox::None, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
-            { { 0.0f, -35.0f, 0.0f, 0.0f } } };
+        static const MoveData kNone{ "None", 0.0f, 0.0f, 0.0f, 0.0f, Hitbox::None, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false,
+            { { 0.0f, 40.0f, 0.0f, 0.0f, -6.0f, 0.0f } } };
         static const MoveData kMoves[] = {
             kNone,
-            //  name          dur   cancel hitS  hitE  hitbox          dmg   gauge  multi hitStop step  stepS stepE spin
-            { "Vertical1",  0.55f, 0.30f, 0.15f, 0.25f, Hitbox::Front,  26.0f, 0.08f, 0.0f, 0.06f, 0.30f, 0.05f, 0.20f, 0.0f,
-              { { 0.00f, -35.0f, 0.0f, 0.0f }, { 0.12f, -55.0f, 0.0f, 0.0f }, { 0.22f, 160.0f, 0.0f, 0.0f },
-                { 0.40f, 150.0f, 0.0f, 0.0f }, { 0.55f, 125.0f, 0.0f, 0.0f } } },
-            { "Vertical2",  0.55f, 0.30f, 0.15f, 0.25f, Hitbox::Front,  26.0f, 0.08f, 0.0f, 0.06f, 0.30f, 0.05f, 0.20f, 0.0f,
-              { { 0.00f, 140.0f, 0.0f, 0.0f }, { 0.12f, -45.0f, 0.0f, 0.0f }, { 0.22f, 160.0f, 0.0f, 0.0f },
-                { 0.55f, 125.0f, 0.0f, 0.0f } } },
-            { "Vertical3",  0.70f, 0.42f, 0.20f, 0.32f, Hitbox::Front,  34.0f, 0.10f, 0.0f, 0.08f, 0.45f, 0.10f, 0.28f, 0.0f,
-              { { 0.00f, 140.0f, 0.0f, 0.0f }, { 0.16f, -65.0f, 0.0f, 0.0f }, { 0.30f, 170.0f, 0.0f, 0.0f },
-                { 0.50f, 165.0f, 0.0f, 0.0f }, { 0.70f, 130.0f, 0.0f, 0.0f } } },
-            { "Thrust",     0.50f, 0.25f, 0.10f, 0.20f, Hitbox::Thrust, 16.0f, 0.06f, 0.0f, 0.05f, 0.35f, 0.04f, 0.14f, 0.0f,
-              { { 0.00f, 100.0f, 0.0f, -0.25f }, { 0.10f, 90.0f, 0.0f, 0.55f }, { 0.25f, 90.0f, 0.0f, 0.55f },
-                { 0.50f, 95.0f, 0.0f, 0.10f } } },
-            { "Rising",     0.55f, 0.30f, 0.10f, 0.22f, Hitbox::Front,  20.0f, 0.07f, 0.0f, 0.06f, 0.20f, 0.04f, 0.16f, 0.0f,
-              { { 0.00f, 150.0f, 0.0f, 0.0f }, { 0.08f, 175.0f, 0.0f, 0.0f }, { 0.22f, -15.0f, 0.0f, 0.0f },
-                { 0.40f, -25.0f, 0.0f, 0.0f }, { 0.55f, -15.0f, 0.0f, 0.0f } } },
-            { "FadeSlash",  0.60f, 0.36f, 0.07f, 0.20f, Hitbox::Front,  24.0f, 0.07f, 0.0f, 0.06f, -1.90f, 0.10f, 0.42f, 0.0f,
-              { { 0.00f, -20.0f, 0.0f, 0.0f }, { 0.06f, -50.0f, 0.0f, 0.0f }, { 0.20f, 150.0f, 0.0f, 0.0f },
-                { 0.60f, 110.0f, 0.0f, 0.0f } } },
-            { "SpiritBig",  0.95f, 0.62f, 0.30f, 0.50f, Hitbox::Wide,   50.0f, 0.00f, 0.0f, 0.12f, 0.40f, 0.20f, 0.45f, 360.0f,
-              { { 0.00f, -35.0f, 0.0f, 0.0f }, { 0.20f, 90.0f, 200.0f, 0.0f }, { 0.28f, 90.0f, 200.0f, 0.0f },
-                { 0.50f, 90.0f, -40.0f, 0.0f }, { 0.95f, 100.0f, -30.0f, 0.0f } } },
-            { "SpiritWeak", 0.60f, 0.34f, 0.18f, 0.30f, Hitbox::Front,  22.0f, 0.00f, 0.0f, 0.06f, 0.25f, 0.10f, 0.25f, 0.0f,
-              { { 0.00f, -35.0f, 0.0f, 0.0f }, { 0.14f, -60.0f, 40.0f, 0.0f }, { 0.28f, 140.0f, -20.0f, 0.0f },
-                { 0.60f, 120.0f, 0.0f, 0.0f } } },
-            { "ThrustDash", 0.70f, 0.70f, 0.08f, 0.45f, Hitbox::Thrust, 20.0f, 0.00f, 0.0f, 0.06f, 3.60f, 0.04f, 0.40f, 0.0f,
-              { { 0.00f, 95.0f, 0.0f, -0.30f }, { 0.08f, 90.0f, 0.0f, 0.60f }, { 0.50f, 90.0f, 0.0f, 0.60f },
-                { 0.70f, 95.0f, 0.0f, 0.20f } } },
-            { "HelmLeap",   0.45f, 0.45f, 0.00f, 0.00f, Hitbox::None,    0.0f, 0.00f, 0.0f, 0.00f, 0.00f, 0.00f, 0.00f, 0.0f,
-              { { 0.00f, 90.0f, 0.0f, 0.3f }, { 0.15f, -30.0f, 0.0f, 0.0f }, { 0.45f, -40.0f, 0.0f, 0.0f } } },
-            { "HelmFall",   2.00f, 2.00f, 0.00f, 2.00f, Hitbox::Helm,   30.0f, 0.00f, 0.12f, 0.05f, 0.00f, 0.00f, 0.00f, 0.0f,
-              { { 0.00f, -40.0f, 0.0f, 0.0f }, { 0.10f, 20.0f, 0.0f, 0.0f } } },
-            { "HelmLand",   0.75f, 0.50f, 0.00f, 0.12f, Hitbox::Helm,   60.0f, 0.00f, 0.0f, 0.12f, 0.00f, 0.00f, 0.00f, 0.0f,
-              { { 0.00f, 20.0f, 0.0f, 0.0f }, { 0.08f, 175.0f, 0.0f, 0.0f }, { 0.60f, 165.0f, 0.0f, 0.0f },
-                { 0.75f, 140.0f, 0.0f, 0.0f } } },
+            //  name          dur   cancel hitS  hitE  hitbox          dmg   gauge  multi hitStop step  stepS stepE spin  finisher
+            { "Vertical1",  0.55f, 0.30f, 0.17f, 0.27f, Hitbox::Front,  26.0f, 0.08f, 0.0f, 0.06f, 0.30f, 0.10f, 0.25f, 0.0f, false,
+              { { 0.00f, 40.0f, 0.0f, 0.0f, -6.0f, 0.0f }, { 0.14f, -25.0f, 0.0f, 0.0f, 6.0f, 0.15f }, { 0.24f, 105.0f, 0.0f, 0.0f, -20.0f, 0.85f },
+                { 0.40f, 100.0f, 0.0f, 0.0f, -18.0f, 0.8f }, { 0.55f, 70.0f, 0.0f, 0.0f, -10.0f, 0.4f } } },
+            { "Vertical2",  0.55f, 0.30f, 0.17f, 0.27f, Hitbox::Front,  26.0f, 0.08f, 0.0f, 0.06f, 0.30f, 0.10f, 0.25f, 0.0f, false,
+              { { 0.00f, 70.0f, 0.0f, 0.0f, -10.0f, 0.4f }, { 0.14f, -25.0f, 0.0f, 0.0f, 5.0f, 0.2f }, { 0.24f, 105.0f, 0.0f, 0.0f, -20.0f, 0.85f },
+                { 0.55f, 70.0f, 0.0f, 0.0f, -10.0f, 0.4f } } },
+            { "Vertical3",  0.90f, 0.50f, 0.22f, 0.34f, Hitbox::Front,  34.0f, 0.10f, 0.0f, 0.08f, 0.45f, 0.14f, 0.32f, 0.0f, true,
+              { { 0.00f, 70.0f, 0.0f, 0.0f, -10.0f, 0.4f }, { 0.18f, -35.0f, 0.0f, 0.0f, 8.0f, 0.1f }, { 0.32f, 110.0f, 0.0f, 0.0f, -24.0f, 1.0f },
+                { 0.60f, 105.0f, 0.0f, 0.0f, -22.0f, 0.95f }, { 0.90f, 40.0f, 0.0f, 0.0f, -6.0f, 0.0f } } },
+            { "Thrust",     0.50f, 0.25f, 0.12f, 0.22f, Hitbox::Thrust, 16.0f, 0.06f, 0.0f, 0.05f, 0.35f, 0.08f, 0.18f, 0.0f, false,
+              { { 0.00f, 60.0f, 0.0f, -0.1f, -6.0f, 0.2f }, { 0.08f, 90.0f, 0.0f, -0.35f, 2.0f, 0.1f }, { 0.16f, 90.0f, 0.0f, 0.6f, -12.0f, 0.9f },
+                { 0.30f, 90.0f, 0.0f, 0.6f, -12.0f, 0.9f }, { 0.50f, 75.0f, 0.0f, 0.2f, -8.0f, 0.5f } } },
+            { "Rising",     0.80f, 0.45f, 0.12f, 0.24f, Hitbox::Front,  20.0f, 0.07f, 0.0f, 0.06f, 0.20f, 0.04f, 0.18f, 0.0f, true,
+              { { 0.00f, 90.0f, 0.0f, 0.2f, -8.0f, 0.5f }, { 0.10f, 115.0f, 0.0f, 0.0f, -14.0f, 0.6f }, { 0.24f, -30.0f, 0.0f, 0.0f, 6.0f, 0.3f },
+                { 0.45f, -40.0f, 0.0f, 0.0f, 8.0f, 0.2f }, { 0.80f, 40.0f, 0.0f, 0.0f, -6.0f, 0.0f } } },
+            { "FadeSlash",  0.60f, 0.36f, 0.08f, 0.21f, Hitbox::Front,  24.0f, 0.07f, 0.0f, 0.06f, -1.90f, 0.10f, 0.42f, 0.0f, false,
+              { { 0.00f, 40.0f, 0.0f, 0.0f, -6.0f, 0.0f }, { 0.06f, -20.0f, 0.0f, 0.0f, 0.0f, 0.2f }, { 0.20f, 110.0f, 0.0f, 0.0f, -16.0f, 0.5f },
+                { 0.60f, 80.0f, 0.0f, 0.0f, -8.0f, 0.1f } } },
+            { "SpiritBig",  0.95f, 0.62f, 0.30f, 0.52f, Hitbox::Wide,   50.0f, 0.00f, 0.0f, 0.12f, 0.40f, 0.20f, 0.45f, 360.0f, false,
+              { { 0.00f, 40.0f, 0.0f, 0.0f, -6.0f, 0.0f }, { 0.20f, 90.0f, 0.0f, 0.0f, -8.0f, 0.4f }, { 0.28f, 90.0f, 0.0f, 0.0f, -8.0f, 0.5f },
+                { 0.50f, 90.0f, 0.0f, 0.0f, -14.0f, 0.8f }, { 0.95f, 60.0f, 0.0f, 0.0f, -8.0f, 0.3f } } },
+            { "SpiritWeak", 0.60f, 0.34f, 0.18f, 0.30f, Hitbox::Front,  22.0f, 0.00f, 0.0f, 0.06f, 0.25f, 0.10f, 0.25f, 0.0f, false,
+              { { 0.00f, 40.0f, 0.0f, 0.0f, -6.0f, 0.0f }, { 0.14f, -30.0f, 40.0f, 0.0f, 4.0f, 0.2f }, { 0.28f, 110.0f, -20.0f, 0.0f, -16.0f, 0.7f },
+                { 0.60f, 80.0f, 0.0f, 0.0f, -8.0f, 0.3f } } },
+            { "ThrustDash", 0.70f, 0.70f, 0.08f, 0.45f, Hitbox::Thrust, 20.0f, 0.00f, 0.0f, 0.06f, 3.60f, 0.04f, 0.40f, 0.0f, false,
+              { { 0.00f, 60.0f, 0.0f, -0.2f, -6.0f, 0.3f }, { 0.08f, 90.0f, 0.0f, 0.6f, -15.0f, 1.0f }, { 0.50f, 90.0f, 0.0f, 0.6f, -15.0f, 1.0f },
+                { 0.70f, 80.0f, 0.0f, 0.2f, -10.0f, 0.6f } } },
+            { "HelmLeap",   0.45f, 0.45f, 0.00f, 0.00f, Hitbox::None,    0.0f, 0.00f, 0.0f, 0.00f, 0.00f, 0.00f, 0.00f, 0.0f, false,
+              { { 0.00f, 90.0f, 0.0f, 0.3f, -10.0f, 0.5f }, { 0.15f, -30.0f, 0.0f, 0.0f, 10.0f, 0.0f }, { 0.45f, -40.0f, 0.0f, 0.0f, 10.0f, 0.0f } } },
+            { "HelmFall",   2.00f, 2.00f, 0.00f, 2.00f, Hitbox::Helm,   30.0f, 0.00f, 0.12f, 0.05f, 0.00f, 0.00f, 0.00f, 0.0f, false,
+              { { 0.00f, -40.0f, 0.0f, 0.0f, 10.0f, 0.0f }, { 0.10f, 20.0f, 0.0f, 0.0f, -10.0f, 0.0f } } },
+            { "HelmLand",   0.95f, 0.60f, 0.00f, 0.12f, Hitbox::Helm,   60.0f, 0.00f, 0.0f, 0.12f, 0.00f, 0.00f, 0.00f, 0.0f, false,
+              { { 0.00f, 20.0f, 0.0f, 0.0f, -10.0f, 0.6f }, { 0.08f, 100.0f, 0.0f, 0.0f, -28.0f, 1.0f }, { 0.60f, 100.0f, 0.0f, 0.0f, -26.0f, 1.0f },
+                { 0.95f, 40.0f, 0.0f, 0.0f, -6.0f, 0.0f } } },
         };
         static_assert(sizeof(kMoves) / sizeof(kMoves[0]) == static_cast<size_t>(Move::Count), "move table size");
         const size_t index = static_cast<size_t>(move);
@@ -141,10 +145,10 @@ namespace Hunter {
         }
     }
 
-    // 刀の姿勢をキーから求める (キーの間は滑らかに)
-    inline BladeKey SampleBlade(const MoveData& move, float time) {
-        const auto& keys = move.blade;
-        if (keys.empty()) return BladeKey{ time, -35.0f, 0.0f, 0.0f };
+    // 姿勢をキーから求める (キーの間は滑らかに)
+    inline BladeKey SampleKey(const MoveData& move, float time) {
+        const auto& keys = move.keys;
+        if (keys.empty()) return BladeKey{ time, 40.0f, 0.0f, 0.0f, -6.0f, 0.0f };
         if (time <= keys.front().time) return keys.front();
         for (size_t i = 0; i + 1 < keys.size(); ++i) {
             const BladeKey& a = keys[i];
@@ -153,7 +157,8 @@ namespace Hunter {
             const float span = b.time - a.time;
             float u = span > 1e-5f ? (time - a.time) / span : 1.0f;
             u = u * u * (3.0f - 2.0f * u);
-            return BladeKey{ time, a.angle + (b.angle - a.angle) * u, a.sweep + (b.sweep - a.sweep) * u, a.reach + (b.reach - a.reach) * u };
+            auto l = [u](float x, float y) { return x + (y - x) * u; };
+            return BladeKey{ time, l(a.angle, b.angle), l(a.sweep, b.sweep), l(a.reach, b.reach), l(a.lean, b.lean), l(a.lunge, b.lunge) };
         }
         return keys.back();
     }

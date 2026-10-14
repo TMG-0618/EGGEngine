@@ -4,24 +4,27 @@
 //
 //   ■操作
 //     A / D (左スティック)      : 移動
-//     スペース (A ボタン)       : 移動中ならローリング (無敵時間あり)。止まっているときは押している間しゃがむ
+//     スペース (A ボタン)       : 移動中ならローリング (前転。無敵時間あり)。止まっているときは押している間しゃがむ
 //     U (Y)  : 攻撃1 縦斬り       I (B) : 攻撃2 突き        O (RT) : 攻撃3 鬼刃斬り
 //     U + I 同時押し             : 切り払いながら後ろへ下がる
 //     強化中に O + U 同時押し     : 突進突き → 当たれば飛び上がって兜割り
-//     技のつながりは HunterCombo.h を参照 (攻撃3・同時押し・ローリングはどの技の後からでもつながる)
+//     技のつながりは HunterCombo.h を参照。締めの技 (1>1>1 の 3 回目、切り上げ) の後は、体勢を戻すまでローリングだけできる
 //
 //   ■鬼刃ゲージ
 //     攻撃1・攻撃2 が当たると溜まる。2/3 以上で攻撃3 を出すと大きな横なぎをして強化状態に入る (2/3 使う。残りは残る)。
 //     強化状態 : 攻撃力が上がる (enhancedDamageScale 倍)、刀が赤くなる、3+1 で突進突きが出せる。enhancedDuration 秒続く
 //
-//   ■組み方 (シーンの子オブジェクト)
-//     body          : 見た目のモデル (ローリングで回る・しゃがむと縮む)
-//     hurtbox       : やられ判定 (タグ Player のトリガー)。ローリングの無敵中は消える
-//     hurtboxCrouch : しゃがみ中のやられ判定 (低い)
-//     swordPivot    : 刀の持ち手 (ここを回して振る)。子に swordNormal / swordSpirit (強化中の赤い刀)
-//     hitFront / hitThrust / hitWide / hitHelm : 攻撃判定 (HunterBlade 付きのトリガー。技ごとに使い分ける)
+//   ■体 (関節で組んだモデル。子オブジェクトを名前で探す)
+//     HunterRig (向き・大きさ) → HunterRoll (前転の回転) → HunterGround (地面) → HunterRoot (腰)
+//       → Torso (胴体の傾き) → Neck / L_,R_Shoulder → _ArmRoll → _Elbow / L_,R_Hip → _Knee → _Ankle / SwordPivot
+//     ・足は IK : 姿勢で決めた地面の上の位置に足の裏を置くように、太もも・ひざ・足首の角度を計算する
+//     ・腕は IK : 両手が刀の持ち手 (根元) に付いていくように、肩・ひじの角度を計算する (カメラ側の手が上)
+//     ・刀の振り・体の傾き・踏み込みは、技ごとのキー (HunterCombo.h) を時間で補間する
+//
+//   ■そのほかの子
+//     hurtbox / hurtboxCrouch : やられ判定 (タグ Player のトリガー)。ローリングの無敵中は消える
+//     hitFront / hitThrust / hitWide / hitHelm : 攻撃判定 (HunterBlade 付きのトリガー)。配置データの X は右向きのときの値
 //     gaugeFill / enhancedFrame / enhancedTimeFill : 鬼刃ゲージの UI (UIImage)
-//   左右の向きは、子の位置の X を反転して表す (配置データの X は「右を向いているとき」の値)
 // ============================================================
 #include <string>
 #include <vector>
@@ -33,8 +36,19 @@
 
 namespace EGGEngine {
 
+    class JointComponent;
+
     class HunterPlayerController final : public Component {
     public:
+        // 体の姿勢 (モデルの単位・度。地面の空間で、前 = -Z)
+        struct Pose {
+            float rootY;                    // 腰の高さ
+            float lean, head;               // 胴体の傾き (マイナスで前かがみ)・顔の上下
+            float frontZ, frontLift, frontPitch;    // 前の足の裏の位置 (前後・高さ)・つま先の角度
+            float backZ, backLift, backPitch;       // 後ろの足
+            float swordAngle, swordSweep, swordReach;
+        };
+
         void Start() override;
         void Update(float dt) override;
         void Reflect(PropertyVisitor& v) override;
@@ -50,6 +64,9 @@ namespace EGGEngine {
         enum class State { Ground, Crouch, Roll, Attack };
 
         bool Init();
+        bool InitRig();
+        JointComponent* FindJoint(const char* name, GameObject* outObject = nullptr);
+
         void ReadInput(float& moveX, bool& rollPressed, bool& rollHeld);
         bool CanAct() const;
         void TryConsumeBuffer(float moveX);
@@ -61,21 +78,28 @@ namespace EGGEngine {
         void UpdateGround(float dt, float moveX, bool rollPressed, bool rollHeld);
         void UpdateGravity(float dt);
         void UpdateHitbox(float dt);
-        void UpdateVisuals(float dt, float moveX);
         void UpdateHurtboxes();
         void UpdateUI();
         void SetHitbox(Hunter::Hitbox hitbox, bool active);
         uint32_t HitboxId(Hunter::Hitbox hitbox) const;
 
+        // ---- 体 ----
+        static Pose StancePose(float lean, float lunge, float crouch);
+        static Pose FromKey(const Hunter::BladeKey& key);
+        static Pose Lerp(const Pose& a, const Pose& b, float t);
+        void UpdateBody(float dt, float walked);
+        void ApplyPose(const Pose& pose, float rollAngle, float rollWeight, float spin, float dt);
+        void SolveLeg(int index, const Matrix4x4& groundToTorso, float z, float lift, float pitch, float lean);
+        void SolveArm(int index, const Vector3& gripWorld, const Matrix4x4& worldToTorso);
+
         bool IsBlocked(const Vector3& position) const;
         bool MoveAxis(Vector3& position, int axis, float amount) const;
-        void MoveX(float amount);
+        float MoveX(float amount);
 
         static float Smooth01(float t);
 
         // ---- 設定 : 参照 ----
-        uint32_t bodyId_ = 0, hurtboxId_ = 0, hurtboxCrouchId_ = 0;
-        uint32_t swordPivotId_ = 0, swordNormalId_ = 0, swordSpiritId_ = 0;
+        uint32_t hurtboxId_ = 0, hurtboxCrouchId_ = 0;
         uint32_t hitFrontId_ = 0, hitThrustId_ = 0, hitWideId_ = 0, hitHelmId_ = 0;
         uint32_t gaugeFillId_ = 0, enhancedFrameId_ = 0, enhancedTimeFillId_ = 0;
         // ---- 設定 : 入力 ----
@@ -91,13 +115,14 @@ namespace EGGEngine {
         // ---- 設定 : 動き ----
         float moveSpeed_ = 4.5f;
         float gravity_ = 25.0f;
-        Vector3 bodyHalfExtents_{ 0.45f, 0.6f, 0.35f };
+        Vector3 bodyHalfExtents_{ 0.3f, 0.75f, 0.3f };
         bool useTileCollision_ = true;
         bool useSceneColliders_ = true;
         float rollDistance_ = 3.2f;
-        float rollDuration_ = 0.5f;
+        float rollDuration_ = 0.62f;
         float helmLeapSpeed_ = 10.0f;       // 兜割りで飛び上がる速さ
         // ---- 設定 : 攻撃 ----
+        float attackSpeed_ = 0.72f;         // 技の速さ (1 = 表の時間どおり。小さいほどゆっくり振る)
         float attackScale_ = 1.0f;          // 全部の技の威力に掛ける
         float enhancedDamageScale_ = 1.3f;
         float enhancedDuration_ = 45.0f;
@@ -124,17 +149,29 @@ namespace EGGEngine {
         float bufferTime_ = 0.0f;
         float rollDirection_ = 1.0f;
         float walkPhase_ = 0.0f;
+        float walkAmount_ = 0.0f;           // 歩きの姿勢の混ざり具合
+        float airAmount_ = 0.0f;            // 空中の姿勢の混ざり具合
         bool previousRightTrigger_ = false;
         Hunter::InputCombiner combiner_;
-        Hunter::BladeKey blade_{ 0.0f, -35.0f, 0.0f, 0.0f };        // 今の刀の姿勢
-        Hunter::BladeKey moveStartBlade_{ 0.0f, -35.0f, 0.0f, 0.0f };
-        float bodyYaw_ = -20.0f;
+        Pose pose_{};
+        Pose actionStartPose_{};            // 技 / ローリングを始めたときの姿勢 (ここから滑らかにつなぐ)
+        float rigYaw_ = -90.0f;
 
         bool ready_ = false;
+        bool rigReady_ = false;
         struct Home { uint32_t id; Vector3 position; };
-        std::vector<Home> homes_;           // 子の配置 (右向きのときの位置)
+        std::vector<Home> homes_;           // 攻撃判定の配置 (右向きのときの位置)
         Vector3 HomeOf(uint32_t id) const;
         UIFillBar gaugeBar_, enhancedBar_;
+
+        // ---- 体の部品 ----
+        GameObject rig_, roll_, ground_, root_, torso_, swordPivot_, swordNormal_, swordSpirit_;
+        JointComponent* torsoJoint_ = nullptr;
+        JointComponent* neckJoint_ = nullptr;
+        struct Arm { GameObject shoulder; JointComponent* pitch = nullptr; JointComponent* roll = nullptr; JointComponent* elbow = nullptr; };
+        struct Leg { GameObject hip; JointComponent* hipJoint = nullptr; JointComponent* knee = nullptr; JointComponent* ankle = nullptr; };
+        Arm arms_[2];                       // 0 = L (-X 側)、1 = R (+X 側)
+        Leg legs_[2];                       // 0 = 前の脚 (L)、1 = 後ろの脚 (R)
     };
 
     // ============================================================

@@ -3,24 +3,51 @@
 #include <algorithm>
 #include <cmath>
 
+#include "EGGEngine/Component/JointComponent.h"
 #include "EGGEngine/TileMap/TileMap.h"
 
 namespace EGGEngine {
 
+    using Hunter::BladeKey;
     using Hunter::Command;
     using Hunter::Hitbox;
     using Hunter::Move;
     using Hunter::MoveData;
+    using Pose = HunterPlayerController::Pose;
 
     namespace {
-        constexpr float kIdleBladeAngle = -35.0f;       // 構え : 刀を肩に担ぐ
-        constexpr float kRollInvincibleStart = 0.04f;   // ローリングの無敵時間 (秒)
+        constexpr float kPi = 3.14159265358979f;
+
+        // ---- 体の寸法 (モデルの単位。シーンの組み方と合わせる) ----
+        constexpr float kUpperArm = 1.12f, kForearm = 1.26f;   // 肩→ひじ、ひじ→手の中心
+        constexpr float kThigh = 1.45f, kShin = 1.45f;         // 腰→ひざ、ひざ→足首
+        const Vector3 kSoleFromAnkle{ 0.0f, -0.16f, -0.12f };   // 足首から足の裏の中心 (足が水平のとき)
+        const Vector3 kGripTop{ 0.0f, 0.38f, 0.0f };            // 刀の持ち手 (SwordPivot から)。カメラ側の手
+        const Vector3 kGripBottom{ 0.0f, -0.30f, 0.0f };        // 奥の手
+        const Vector3 kSwordBase{ 0.15f, 1.25f, -0.95f };        // 刀を持つ位置 (胴体から。X はカメラ側へずらす量)
+
+        // ---- 前転 ----
+        // 丸まった体の中心 (地面の空間) と、前後・上下の半分の大きさ。回すときは一番下が地面に付くように中心を上下させる
+        constexpr float kRollCenterY = 1.73f, kRollCenterZ = -1.89f;
+        constexpr float kRollHalfLength = 2.15f, kRollHalfHeight = 1.18f;
+        constexpr float kRollInvincibleStart = 0.04f;   // 無敵時間 (rollDuration に対する割合ではなく、0.62 秒のときの秒数)
         constexpr float kRollInvincibleEnd = 0.36f;
-        constexpr float kRollCancel = 0.40f;            // ローリングの後半から次の行動へ
-        constexpr float kBladeBlendTime = 0.06f;        // 技の出だしで、前の刀の姿勢から滑らかにつなぐ時間
+        constexpr float kRollCancel = 0.46f;            // 後半から次の行動へ
+        constexpr float kRollBase = 0.62f;              // 下の時間の基準 (rollDuration で伸び縮み)
+
+        constexpr float kBlendTime = 0.08f;             // 技の出だしで、前の姿勢から滑らかにつなぐ時間
         constexpr float kHelmBranchDelay = 0.06f;       // 突進突きが当たってから飛び上がるまで
         const Vector4 kGaugeColor{ 0.55f, 0.80f, 1.00f, 1.0f };
         const Vector4 kGaugeReadyColor{ 1.00f, 0.82f, 0.20f, 1.0f };    // 2/3 以上 (強化できる)
+
+        // 丸まった体
+        constexpr Pose kTuck{ 1.25f, -80.0f, -55.0f, -0.7f, 1.1f, 0.0f, -0.2f, 1.0f, 0.0f, -10.0f, 0.0f, -0.3f };
+
+        void SetJoint(JointComponent* joint, const Vector3& degrees) {
+            if (!joint) return;
+            joint->SetAngle(degrees);
+            joint->SnapToTarget();
+        }
     }
 
     float HunterPlayerController::Smooth01(float t) {
@@ -45,21 +72,60 @@ namespace EGGEngine {
         buffered_ = Command::None;
         combiner_.Clear();
         combiner_.window = simultaneousWindow_;
-        blade_ = { 0.0f, kIdleBladeAngle, 0.0f, 0.0f };
+        pose_ = StancePose(-6.0f, 0.0f, 0.0f);
         ready_ = false;
+        rigReady_ = false;
     }
 
     bool HunterPlayerController::Init() {
         homes_.clear();
-        for (uint32_t id : { bodyId_, swordPivotId_, hitFrontId_, hitThrustId_, hitWideId_, hitHelmId_ }) {
-            if (id != 0) homes_.push_back({ id, owner.WithId(id).GetPosition() });
-        }
         for (uint32_t id : { hitFrontId_, hitThrustId_, hitWideId_, hitHelmId_ }) {
-            if (id != 0) owner.WithId(id).SetActive(false);
+            if (id == 0) continue;
+            homes_.push_back({ id, owner.WithId(id).GetPosition() });
+            owner.WithId(id).SetActive(false);
         }
         gaugeBar_.Init(events, owner.WithId(gaugeFillId_));
         enhancedBar_.Init(events, owner.WithId(enhancedTimeFillId_));
+        rigReady_ = InitRig();
         return true;
+    }
+
+    JointComponent* HunterPlayerController::FindJoint(const char* name, GameObject* outObject) {
+        const GameObject part = owner.FindInChildren(name);
+        if (outObject) *outObject = part;
+        if (!part.IsValid() || part.GetId() == 0 || !events) return nullptr;
+        if (const auto* components = events->GetComponents(part.GetId())) {
+            for (Component* c : *components) {
+                if (auto* joint = dynamic_cast<JointComponent*>(c)) return joint;
+            }
+        }
+        return nullptr;
+    }
+
+    bool HunterPlayerController::InitRig() {
+        rig_ = owner.FindInChildren("HunterRig");
+        roll_ = owner.FindInChildren("HunterRoll");
+        ground_ = owner.FindInChildren("HunterGround");
+        root_ = owner.FindInChildren("HunterRoot");
+        swordPivot_ = owner.FindInChildren("SwordPivot");
+        swordNormal_ = owner.FindInChildren("SwordNormal");
+        swordSpirit_ = owner.FindInChildren("SwordSpirit");
+        torsoJoint_ = FindJoint("Torso", &torso_);
+        neckJoint_ = FindJoint("Neck");
+        const char* sides[2] = { "L_", "R_" };
+        for (int i = 0; i < 2; ++i) {
+            const std::string s = sides[i];
+            arms_[i].pitch = FindJoint((s + "Shoulder").c_str(), &arms_[i].shoulder);
+            arms_[i].roll = FindJoint((s + "ArmRoll").c_str());
+            arms_[i].elbow = FindJoint((s + "Elbow").c_str());
+            legs_[i].hipJoint = FindJoint((s + "Hip").c_str(), &legs_[i].hip);
+            legs_[i].knee = FindJoint((s + "Knee").c_str());
+            legs_[i].ankle = FindJoint((s + "Ankle").c_str());
+        }
+        const bool ok = rig_.IsValid() && roll_.IsValid() && ground_.IsValid() && root_.IsValid() && torso_.IsValid()
+            && swordPivot_.IsValid() && torsoJoint_ && legs_[0].hipJoint && legs_[1].hipJoint && arms_[0].pitch && arms_[1].pitch;
+        if (ok) rigYaw_ = rig_.GetRotation().y;
+        return ok;
     }
 
     Vector3 HunterPlayerController::HomeOf(uint32_t id) const {
@@ -80,7 +146,6 @@ namespace EGGEngine {
         bool rollPressed = false, rollHeld = false;
         ReadInput(moveX, rollPressed, rollHeld);
 
-        // 強化状態の時間切れ
         if (enhanced_) {
             enhancedTime_ -= dt;
             if (enhancedTime_ <= 0.0f) { enhanced_ = false; enhancedTime_ = 0.0f; }
@@ -88,6 +153,7 @@ namespace EGGEngine {
 
         // 当たった瞬間の手応え (ヒットストップ) : 少しの間、技の時間を止める
         const bool frozen = hitStop_ > 0.0f;
+        float walked = 0.0f;
         if (frozen) {
             hitStop_ = (std::max)(0.0f, hitStop_ - dt);
         } else {
@@ -95,14 +161,21 @@ namespace EGGEngine {
             switch (state_) {
             case State::Attack: UpdateAttack(dt); break;
             case State::Roll:   UpdateRoll(dt); break;
-            default:            UpdateGround(dt, moveX, rollPressed, rollHeld); break;
+            default: {
+                const float before = owner.GetWorldPosition().x;
+                UpdateGround(dt, moveX, rollPressed, rollHeld);
+                walked = std::fabs(owner.GetWorldPosition().x - before);
+                break;
+            }
             }
             UpdateGravity(dt);
         }
 
         UpdateHitbox(frozen ? 0.0f : dt);
         UpdateHurtboxes();
-        UpdateVisuals(dt, moveX);
+        if (rigReady_) UpdateBody(frozen ? 0.0f : dt, walked);
+        if (swordNormal_.IsValid() && swordNormal_.IsActive() == enhanced_) swordNormal_.SetActive(!enhanced_);
+        if (swordSpirit_.IsValid() && swordSpirit_.IsActive() != enhanced_) swordSpirit_.SetActive(enhanced_);
         UpdateUI();
     }
 
@@ -142,7 +215,7 @@ namespace EGGEngine {
         switch (state_) {
         case State::Ground:
         case State::Crouch: return true;
-        case State::Roll:   return moveTime_ >= kRollCancel;
+        case State::Roll:   return moveTime_ >= kRollCancel * (rollDuration_ / kRollBase);
         case State::Attack: return moveTime_ >= Hunter::GetMove(move_).cancelTime;
         }
         return false;
@@ -156,6 +229,8 @@ namespace EGGEngine {
             StartRoll(rollDirection_);
             return;
         }
+        // 締めの技 : 振り切って体勢を戻すまで、攻撃はできない (ローリングだけ)
+        if (state_ == State::Attack && Hunter::GetMove(move_).finisher) return;
         const Move current = state_ == State::Attack ? move_ : Move::None;
         const Move next = Hunter::NextMove(current, command, gauge_, enhanced_);
         if (next != Move::None) StartMove(next, moveX, true);
@@ -167,7 +242,7 @@ namespace EGGEngine {
         state_ = State::Attack;
         move_ = move;
         moveTime_ = 0.0f;
-        moveStartBlade_ = blade_;
+        actionStartPose_ = pose_;
         hitConfirmed_ = false;
         multiHitTimer_ = 0.0f;
         enteredEnhancedThisMove_ = false;
@@ -188,6 +263,7 @@ namespace EGGEngine {
         move_ = Move::None;
         moveTime_ = 0.0f;
         facing_ = direction;
+        actionStartPose_ = pose_;
         Raise("Hunter.Roll");
     }
 
@@ -204,7 +280,7 @@ namespace EGGEngine {
     void HunterPlayerController::UpdateAttack(float dt) {
         const MoveData& data = Hunter::GetMove(move_);
         const float previous = moveTime_;
-        moveTime_ += dt;
+        moveTime_ += dt * (std::max)(attackSpeed_, 0.05f);
         const float t = moveTime_;
 
         // 技ごとの踏み込み / 下がり
@@ -231,12 +307,12 @@ namespace EGGEngine {
             break;
         case Move::HelmLeap:
             MoveX(facing_ * 1.5f * dt);
-            if (verticalVelocity_ <= 0.0f || t >= data.duration) { StartMove(Move::HelmFall, 0.0f, false); return; }
+            if (verticalVelocity_ <= 0.0f || t >= data.duration) StartMove(Move::HelmFall, 0.0f, false);
             return;
         case Move::HelmFall:
             // 刀を振り下ろしながら一気に落ちる。着地したら着地の斬り
             verticalVelocity_ = (std::min)(verticalVelocity_, -6.0f) - gravity_ * dt;
-            if (grounded_ || t >= data.duration) { StartMove(Move::HelmLand, 0.0f, false); return; }
+            if (grounded_ || t >= data.duration) StartMove(Move::HelmLand, 0.0f, false);
             return;
         default:
             break;
@@ -248,7 +324,8 @@ namespace EGGEngine {
     void HunterPlayerController::UpdateRoll(float dt) {
         const float previous = moveTime_;
         moveTime_ += dt;
-        auto progress = [&](float time) { return Smooth01((time - 0.02f) / (rollDuration_ * 0.84f)); };
+        const float scale = rollDuration_ / kRollBase;
+        auto progress = [&](float time) { return Smooth01((time / scale - 0.02f) / 0.48f); };
         MoveX(facing_ * rollDistance_ * (progress(moveTime_) - progress(previous)));
         if (moveTime_ >= rollDuration_) EndAction();
     }
@@ -258,7 +335,6 @@ namespace EGGEngine {
             if (!rollHeld) state_ = State::Ground;
             return;     // しゃがみ中は動かない
         }
-        // 止まっているときにスペース = しゃがみ
         if (rollPressed && std::fabs(moveX) <= 0.2f && grounded_) {
             state_ = State::Crouch;
             return;
@@ -266,7 +342,6 @@ namespace EGGEngine {
         if (std::fabs(moveX) > 0.2f) {
             facing_ = moveX < 0.0f ? -1.0f : 1.0f;
             MoveX(moveX * moveSpeed_ * dt);
-            walkPhase_ += dt * 10.0f;
         }
     }
 
@@ -357,7 +432,8 @@ namespace EGGEngine {
     // やられ判定 : ローリングの無敵中は消す。しゃがみ中は低い方
     // ============================================================
     void HunterPlayerController::UpdateHurtboxes() {
-        const bool invincible = state_ == State::Roll && moveTime_ >= kRollInvincibleStart && moveTime_ < kRollInvincibleEnd;
+        const float scale = rollDuration_ / kRollBase;
+        const bool invincible = state_ == State::Roll && moveTime_ >= kRollInvincibleStart * scale && moveTime_ < kRollInvincibleEnd * scale;
         const bool crouch = state_ == State::Crouch;
         auto set = [this](uint32_t id, bool active) {
             if (id == 0) return;
@@ -369,62 +445,188 @@ namespace EGGEngine {
     }
 
     // ============================================================
-    // 見た目 : 刀の振り・体の向き・ローリング・しゃがみ
+    // 体 : 姿勢を決めて、関節で組んだモデルに渡す
     // ============================================================
-    void HunterPlayerController::UpdateVisuals(float dt, float moveX) {
-        // ---- 刀 ----
-        Hunter::BladeKey target{ 0.0f, kIdleBladeAngle, 0.0f, 0.0f };
-        if (state_ == State::Attack) {
-            const MoveData& data = Hunter::GetMove(move_);
-            target = Hunter::SampleBlade(data, moveTime_);
-            const float blend = Smooth01(moveTime_ / kBladeBlendTime);
-            target.angle = moveStartBlade_.angle + (target.angle - moveStartBlade_.angle) * blend;
-            target.sweep = moveStartBlade_.sweep + (target.sweep - moveStartBlade_.sweep) * blend;
-            target.reach = moveStartBlade_.reach + (target.reach - moveStartBlade_.reach) * blend;
-            blade_ = target;
-        } else {
-            if (state_ == State::Ground && std::fabs(moveX) > 0.2f) target.angle += 4.0f * std::sin(walkPhase_);
-            if (state_ == State::Roll) target.angle = 60.0f;
-            const float k = 1.0f - std::exp(-14.0f * dt);
-            blade_.angle += (target.angle - blade_.angle) * k;
-            blade_.sweep += (target.sweep - blade_.sweep) * k;
-            blade_.reach += (target.reach - blade_.reach) * k;
-        }
-        if (swordPivotId_ != 0) {
-            GameObject pivot = owner.WithId(swordPivotId_);
-            Vector3 position = HomeOf(swordPivotId_);
-            position.x = facing_ * (std::fabs(position.x) + blade_.reach);
-            pivot.SetPosition(position);
-            // 回転は Z (縦の振り) → Y (横の振り) の順。左向きは角度を反転する
-            pivot.SetRotation(Vector3{ 0.0f, blade_.sweep * facing_, -blade_.angle * facing_ });
-        }
-        if (swordNormalId_ != 0 && owner.WithId(swordNormalId_).IsActive() == enhanced_) owner.WithId(swordNormalId_).SetActive(!enhanced_);
-        if (swordSpiritId_ != 0 && owner.WithId(swordSpiritId_).IsActive() != enhanced_) owner.WithId(swordSpiritId_).SetActive(enhanced_);
+    Pose HunterPlayerController::StancePose(float lean, float lunge, float crouch) {
+        Pose p{};
+        p.rootY = 2.95f - 0.5f * lunge - 1.05f * crouch;
+        p.lean = lean;
+        p.head = 4.0f + (std::max)(0.0f, -lean) * 0.4f;     // 前かがみでも前を見る
+        p.frontZ = -0.5f - 0.65f * lunge - 0.1f * crouch;
+        p.backZ = 0.6f + 0.35f * lunge + 0.2f * crouch;
+        p.frontLift = p.backLift = 0.0f;
+        p.frontPitch = p.backPitch = 0.0f;
+        p.swordAngle = 40.0f;
+        p.swordSweep = 0.0f;
+        p.swordReach = 0.0f;
+        return p;
+    }
 
-        // ---- 体 ----
-        if (bodyId_ != 0) {
-            GameObject body = owner.WithId(bodyId_);
-            const float targetYaw = -20.0f * facing_;       // 進む向きへ少し体を向ける
-            bodyYaw_ += (targetYaw - bodyYaw_) * (1.0f - std::exp(-12.0f * dt));
-            float spin = 0.0f, roll = 0.0f;
-            Vector3 position = HomeOf(bodyId_);
-            Vector3 scale{ 1.0f, 1.0f, 1.0f };
-            if (state_ == State::Attack) {
-                const MoveData& data = Hunter::GetMove(move_);
-                if (data.bodySpin != 0.0f) spin = data.bodySpin * facing_ * Smooth01((moveTime_ - 0.25f) / 0.3f);
-                if (move_ == Move::HelmLeap) roll = -360.0f * facing_ * Smooth01(moveTime_ / Hunter::GetMove(Move::HelmLeap).duration);
-                if (move_ == Move::HelmLand) { scale = { 1.1f, 0.85f, 1.1f }; position.y -= 0.08f; }
-            } else if (state_ == State::Roll) {
-                roll = -360.0f * facing_ * Smooth01(moveTime_ / rollDuration_);
-                scale = { 0.9f, 0.8f, 0.9f };
-            } else if (state_ == State::Crouch) {
-                scale = { 1.05f, 0.6f, 1.05f };
-                position.y -= 0.24f;
+    Pose HunterPlayerController::FromKey(const BladeKey& key) {
+        Pose p = StancePose(key.lean, key.lunge, 0.0f);
+        p.swordAngle = key.angle;
+        p.swordSweep = key.sweep;
+        p.swordReach = key.reach;
+        return p;
+    }
+
+    Pose HunterPlayerController::Lerp(const Pose& a, const Pose& b, float t) {
+        auto l = [t](float x, float y) { return x + (y - x) * t; };
+        return Pose{ l(a.rootY, b.rootY), l(a.lean, b.lean), l(a.head, b.head),
+                     l(a.frontZ, b.frontZ), l(a.frontLift, b.frontLift), l(a.frontPitch, b.frontPitch),
+                     l(a.backZ, b.backZ), l(a.backLift, b.backLift), l(a.backPitch, b.backPitch),
+                     l(a.swordAngle, b.swordAngle), l(a.swordSweep, b.swordSweep), l(a.swordReach, b.swordReach) };
+    }
+
+    void HunterPlayerController::UpdateBody(float dt, float walked) {
+        float rollAngle = 0.0f, rollWeight = 0.0f, spin = 0.0f;
+        const Pose idle = StancePose(-6.0f, 0.0f, 0.0f);
+
+        if (state_ == State::Attack) {
+            // 技 : キーをそのまま使う (出だしだけ、前の姿勢から滑らかに)
+            const MoveData& data = Hunter::GetMove(move_);
+            Pose target = FromKey(Hunter::SampleKey(data, moveTime_));
+            pose_ = Lerp(actionStartPose_, target, Smooth01(moveTime_ / kBlendTime));
+            if (data.bodySpin != 0.0f) spin = data.bodySpin * facing_ * Smooth01((moveTime_ - 0.22f) / 0.3f);
+        } else if (state_ == State::Roll) {
+            // 前転 : 飛び込んで丸まる → 1 回転 → 起き上がる
+            const float t = moveTime_ / (rollDuration_ / kRollBase);
+            if (t < 0.1f) {
+                const float u = Smooth01(t / 0.1f);
+                pose_ = Lerp(actionStartPose_, kTuck, u);
+                rollWeight = u;
+                rollAngle = -40.0f * u;
+            } else if (t < 0.42f) {
+                pose_ = kTuck;
+                rollWeight = 1.0f;
+                rollAngle = -40.0f - 280.0f * ((t - 0.1f) / 0.32f);
+            } else {
+                const float u = Smooth01((t - 0.42f) / 0.2f);
+                pose_ = Lerp(kTuck, idle, u);
+                rollWeight = 1.0f - u;
+                rollAngle = -320.0f - 40.0f * u;
             }
-            body.SetRotation(Vector3{ 0.0f, bodyYaw_ + spin, roll });
-            body.SetScale(scale);
-            body.SetPosition(position);
+        } else {
+            // 構え / 歩き / しゃがみ : 目標の姿勢へ滑らかに寄せる
+            Pose target = idle;
+            if (state_ == State::Crouch) {
+                target = StancePose(-25.0f, 0.0f, 1.0f);
+                target.head = 12.0f;
+                target.swordAngle = 60.0f;
+            }
+            const float model = rig_.GetScale().x > 1e-4f ? rig_.GetScale().x : 1.0f;
+            walkAmount_ += ((walked > 1e-5f ? 1.0f : 0.0f) - walkAmount_) * (1.0f - std::exp(-10.0f * dt));
+            if (walked > 1e-5f) walkPhase_ += (walked / model) * 2.1f;
+            if (walkAmount_ > 0.01f && state_ == State::Ground) {
+                // 歩き : 足を交互に前へ出す (前へ動いている足を上げる)
+                Pose walk = idle;
+                const float s = std::sin(walkPhase_), c = std::cos(walkPhase_);
+                walk.lean = -10.0f;
+                walk.frontZ = 0.05f - 0.65f * s;
+                walk.frontLift = 0.45f * (std::max)(0.0f, c);
+                walk.backZ = 0.05f + 0.65f * s;
+                walk.backLift = 0.45f * (std::max)(0.0f, -c);
+                walk.rootY = 2.92f + 0.06f * std::cos(2.0f * walkPhase_);
+                walk.swordAngle = 40.0f + 4.0f * s;
+                target = Lerp(target, walk, walkAmount_);
+            }
+            pose_ = Lerp(pose_, target, 1.0f - std::exp(-12.0f * dt));
         }
+
+        // 空中 : 膝を曲げて足を浮かせる
+        const bool airborne = !grounded_ && state_ != State::Roll;
+        airAmount_ += ((airborne ? 1.0f : 0.0f) - airAmount_) * (1.0f - std::exp(-12.0f * dt));
+        Pose shown = pose_;
+        if (airAmount_ > 0.01f) {
+            Pose air = shown;
+            air.frontZ = -0.6f; air.frontLift = 0.9f; air.frontPitch = -20.0f;
+            air.backZ = 0.5f;   air.backLift = 0.6f;  air.backPitch = -20.0f;
+            shown = Lerp(shown, air, airAmount_);
+        }
+        ApplyPose(shown, rollAngle, rollWeight, spin, dt);
+    }
+
+    void HunterPlayerController::ApplyPose(const Pose& p, float rollAngle, float rollWeight, float spin, float dt) {
+        // ---- 向き (モデルの正面は -Z。Y を -90° で +X、+90° で -X を向く) ----
+        const float targetYaw = -90.0f * facing_;
+        rigYaw_ += (targetYaw - rigYaw_) * (1.0f - std::exp(-16.0f * (std::max)(dt, 0.0f)));
+        Vector3 rotation = rig_.GetRotation();
+        rotation.y = rigYaw_ + spin;
+        rig_.SetRotation(rotation);
+
+        // ---- 前転 : 丸まった体の中心で回す。一番下が地面に付くように中心の高さを変える ----
+        const float r = rollAngle * (kPi / 180.0f);
+        const float support = std::sqrt(std::pow(kRollHalfLength * std::sin(r), 2.0f) + std::pow(kRollHalfHeight * std::cos(r), 2.0f));
+        roll_.SetPosition(Vector3{ 0.0f, kRollCenterY + (support - kRollCenterY) * rollWeight, kRollCenterZ });
+        roll_.SetRotation(Vector3{ rollAngle, 0.0f, 0.0f });
+        ground_.SetPosition(Vector3{ 0.0f, -kRollCenterY, -kRollCenterZ });
+
+        // ---- 腰と胴体 ----
+        root_.SetPosition(Vector3{ 0.0f, p.rootY, 0.0f });
+        SetJoint(torsoJoint_, { p.lean, 0.0f, 0.0f });
+        SetJoint(neckJoint_, { p.head - p.lean, 0.0f, 0.0f });
+
+        // ---- 脚 (IK) ----
+        const Matrix4x4 worldToTorso = Matrix4x4::Inverse(torso_.GetWorldMatrix());
+        const Matrix4x4 groundToTorso = Matrix4x4::Multiply(ground_.GetWorldMatrix(), worldToTorso);
+        SolveLeg(0, groundToTorso, p.frontZ, p.frontLift, p.frontPitch, p.lean);
+        SolveLeg(1, groundToTorso, p.backZ, p.backLift, p.backPitch, p.lean);
+
+        // ---- 刀 : 胴体の前、カメラ側に少しずらして持つ ----
+        const float cameraSide = -facing_;      // 右向きのとき、カメラ側はモデルの -X
+        swordPivot_.SetPosition(Vector3{ cameraSide * kSwordBase.x, kSwordBase.y, kSwordBase.z - p.swordReach });
+        swordPivot_.SetRotation(Vector3{ -p.swordAngle, p.swordSweep * facing_, 0.0f });
+
+        // ---- 腕 (IK) : 両手を刀の持ち手へ。カメラ側の手が上 ----
+        const Matrix4x4 pivotWorld = swordPivot_.GetWorldMatrix();
+        const Vector3 top = Matrix4x4::Transform(kGripTop, pivotWorld);
+        const Vector3 bottom = Matrix4x4::Transform(kGripBottom, pivotWorld);
+        const int nearArm = facing_ > 0.0f ? 0 : 1;
+        SolveArm(nearArm, top, worldToTorso);
+        SolveArm(1 - nearArm, bottom, worldToTorso);
+    }
+
+    // 腰から足首までを、太もも・すねの 2 本で届かせる (横から見た平面の中で。膝は前に出る)
+    void HunterPlayerController::SolveLeg(int index, const Matrix4x4& groundToTorso, float z, float lift, float pitch, float lean) {
+        Leg& leg = legs_[index];
+        if (!leg.hipJoint) return;
+        const Vector3 sole{ 0.0f, lift, z };
+        const Vector3 ankle = sole - kSoleFromAnkle;
+        const Vector3 a = Matrix4x4::Transform(ankle, groundToTorso) - leg.hip.GetPosition();
+        const float l1 = kThigh, l2 = kShin;
+        float d = std::sqrt(a.y * a.y + a.z * a.z);
+        d = (std::clamp)(d, std::fabs(l1 - l2) + 1e-3f, l1 + l2 - 1e-3f);
+        const float phi = std::atan2(-a.z, -a.y);      // 真下から前 (-Z) へ
+        const float alpha = std::acos((std::clamp)((l1 * l1 + d * d - l2 * l2) / (2.0f * l1 * d), -1.0f, 1.0f));
+        const float knee = std::acos((std::clamp)((l1 * l1 + l2 * l2 - d * d) / (2.0f * l1 * l2), -1.0f, 1.0f));
+        const float thigh = (phi + alpha) * kRadToDeg;
+        const float bend = -(kPi - knee) * kRadToDeg;
+        SetJoint(leg.hipJoint, { thigh, 0.0f, 0.0f });
+        SetJoint(leg.knee, { bend, 0.0f, 0.0f });
+        SetJoint(leg.ankle, { pitch - (lean + thigh + bend), 0.0f, 0.0f });     // 足の裏の向き (地面に対して pitch)
+    }
+
+    // 肩から手の中心までを、上腕・前腕の 2 本で届かせる。
+    //   肩は X (前後) → ArmRoll の Z (横) の 2 つの関節。ひじは X で前に曲がる
+    void HunterPlayerController::SolveArm(int index, const Vector3& gripWorld, const Matrix4x4& worldToTorso) {
+        Arm& arm = arms_[index];
+        if (!arm.pitch) return;
+        const Vector3 t = Matrix4x4::Transform(gripWorld, worldToTorso) - arm.shoulder.GetPosition();
+        const float l1 = kUpperArm, l2 = kForearm;
+        const float length = std::sqrt(t.x * t.x + t.y * t.y + t.z * t.z);
+        const float d = (std::clamp)(length, std::fabs(l1 - l2) + 1e-3f, l1 + l2 - 1e-3f);
+        const float elbow = kPi - std::acos((std::clamp)((l1 * l1 + l2 * l2 - d * d) / (2.0f * l1 * l2), -1.0f, 1.0f));
+        // 曲げた腕 (肩から手) が、真下から前へ何度傾くか
+        const float beta = std::atan2(l2 * std::sin(elbow), l1 + l2 * std::cos(elbow));
+        const float inv = length > 1e-6f ? 1.0f / length : 0.0f;
+        const Vector3 dir{ t.x * inv, t.y * inv, t.z * inv };
+        const float cb = std::cos(beta), sb = std::sin(beta);
+        const float side = std::asin((std::clamp)(dir.x / (std::max)(cb, 1e-4f), -1.0f, 1.0f));     // 横 (Z 回転)
+        const float k = cb * std::cos(side);
+        const float pitch = std::atan2(dir.z, dir.y) - std::atan2(-sb, -k);                        // 前後 (X 回転)
+        SetJoint(arm.pitch, { pitch * kRadToDeg, 0.0f, 0.0f });
+        SetJoint(arm.roll, { 0.0f, 0.0f, side * kRadToDeg });
+        SetJoint(arm.elbow, { elbow * kRadToDeg, 0.0f, 0.0f });
     }
 
     void HunterPlayerController::UpdateUI() {
@@ -464,19 +666,17 @@ namespace EGGEngine {
         return true;
     }
 
-    void HunterPlayerController::MoveX(float amount) {
+    float HunterPlayerController::MoveX(float amount) {
         Vector3 position = owner.GetWorldPosition();
+        const float before = position.x;
         MoveAxis(position, 0, amount);
         owner.SetWorldPosition(position);
+        return position.x - before;
     }
 
     void HunterPlayerController::Reflect(PropertyVisitor& v) {
-        v.ObjectRef("body", bodyId_);
         v.ObjectRef("hurtbox", hurtboxId_);
         v.ObjectRef("hurtboxCrouch", hurtboxCrouchId_);
-        v.ObjectRef("swordPivot", swordPivotId_);
-        v.ObjectRef("swordNormal", swordNormalId_);
-        v.ObjectRef("swordSpirit", swordSpiritId_);
         v.ObjectRef("hitFront", hitFrontId_);
         v.ObjectRef("hitThrust", hitThrustId_);
         v.ObjectRef("hitWide", hitWideId_);
@@ -501,6 +701,7 @@ namespace EGGEngine {
         v.Float("rollDistance", rollDistance_, 0.05f);
         v.Float("rollDuration", rollDuration_, 0.01f);
         v.Float("helmLeapSpeed", helmLeapSpeed_, 0.1f);
+        v.Float("attackSpeed", attackSpeed_, 0.01f);
         v.Float("attackScale", attackScale_, 0.05f);
         v.Float("enhancedDamageScale", enhancedDamageScale_, 0.05f);
         v.Float("enhancedDuration", enhancedDuration_, 0.5f);
@@ -513,7 +714,6 @@ namespace EGGEngine {
     void HunterBlade::OnTriggerEnter(GameObject other) {
         if (!targetTag_.empty() && other.GetTag() != targetTag_) return;
         if (!events) return;
-        // 親をたどって、HunterPlayerController を探す
         uint32_t id = owner.GetParentId();
         for (int guard = 0; guard < 16 && id != 0; ++guard) {
             if (const auto* components = events->GetComponents(id)) {

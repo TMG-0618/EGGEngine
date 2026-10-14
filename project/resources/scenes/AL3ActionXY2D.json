@@ -25,10 +25,10 @@
                     "attack2Key": "I",
                     "attack3Key": "O",
                     "attackScale": 1.0,
-                    "body": 430,
+                    "attackSpeed": 0.72,
                     "bodyHalfExtents": [
-                        0.4,
-                        0.55,
+                        0.3,
+                        0.75,
                         0.3
                     ],
                     "enhancedDamageScale": 1.3,
@@ -49,13 +49,10 @@
                     "moveSpeed": 4.5,
                     "rightKey": "D",
                     "rollDistance": 3.2,
-                    "rollDuration": 0.5,
+                    "rollDuration": 0.62,
                     "rollKey": "SPACE",
                     "simultaneousWindow": 0.08,
                     "startGauge": 0.0,
-                    "swordNormal": 434,
-                    "swordPivot": 433,
-                    "swordSpirit": 435,
                     "type": "HunterPlayerController",
                     "useGamePad": true,
                     "useSceneColliders": true,
@@ -85,8 +82,1359 @@
             "tag": "Player",
             "translate": [
                 8.0,
-                -0.1412,
+                0.0,
                 2.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 440,
+            "model": "",
+            "name": "HunterRig",
+            "parent": 1,
+            "rotate": [
+                0,
+                -90,
+                0
+            ],
+            "scale": [
+                0.2,
+                0.2,
+                0.2
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -0.75,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 441,
+            "model": "",
+            "name": "HunterRoll",
+            "parent": 440,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                1.73,
+                -1.89
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 442,
+            "model": "",
+            "name": "HunterGround",
+            "parent": 441,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -1.73,
+                1.89
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 443,
+            "model": "",
+            "name": "HunterRoot",
+            "parent": 442,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                2.95,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        -6.0,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 444,
+            "model": "",
+            "name": "Torso",
+            "parent": 443,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 445,
+            "model": "resources/MonkeyHunter/MonkeyHunterPlayer.obj",
+            "name": "TorsoMesh",
+            "parent": 444,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                1.35,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        10.0,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Ball",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 446,
+            "model": "",
+            "name": "Neck",
+            "parent": 444,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                2.64,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 447,
+            "model": "resources/MonkeyHunter/MonkeyHunterHead.obj",
+            "name": "HeadMesh",
+            "parent": 446,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0.72,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        -4.456,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 450,
+            "model": "",
+            "name": "L_Shoulder",
+            "parent": 444,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -0.86,
+                2.2,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        0.0,
+                        0.0,
+                        51.531
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "Z",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 451,
+            "model": "",
+            "name": "L_ArmRoll",
+            "parent": 450,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 452,
+            "model": "resources/MonkeyHunter/MonkeyHunterArm.obj",
+            "name": "L_UpperArmMesh",
+            "parent": 451,
+            "rotate": [
+                90,
+                0,
+                0
+            ],
+            "scale": [
+                0.7,
+                0.7,
+                0.7
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -0.595,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        99.74,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 453,
+            "model": "",
+            "name": "L_Elbow",
+            "parent": 451,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -1.12,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 454,
+            "model": "resources/MonkeyHunter/MonkeyHunterArm.obj",
+            "name": "L_ForearmMesh",
+            "parent": 453,
+            "rotate": [
+                90,
+                0,
+                0
+            ],
+            "scale": [
+                0.7,
+                0.7,
+                0.7
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -0.595,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 455,
+            "model": "resources/MonkeyHunter/MonkeyHunterHand.obj",
+            "name": "L_HandMesh",
+            "parent": 453,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                0.18,
+                0.18,
+                0.18
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -1.26,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        -31.158,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 460,
+            "model": "",
+            "name": "R_Shoulder",
+            "parent": 444,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.86,
+                2.2,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        0.0,
+                        0.0,
+                        -58.544
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "Z",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 461,
+            "model": "",
+            "name": "R_ArmRoll",
+            "parent": 460,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 462,
+            "model": "resources/MonkeyHunter/MonkeyHunterArm.obj",
+            "name": "R_UpperArmMesh",
+            "parent": 461,
+            "rotate": [
+                90,
+                0,
+                0
+            ],
+            "scale": [
+                0.7,
+                0.7,
+                0.7
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -0.595,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        87.089,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 463,
+            "model": "",
+            "name": "R_Elbow",
+            "parent": 461,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -1.12,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 464,
+            "model": "resources/MonkeyHunter/MonkeyHunterArm.obj",
+            "name": "R_ForearmMesh",
+            "parent": 463,
+            "rotate": [
+                90,
+                0,
+                0
+            ],
+            "scale": [
+                0.7,
+                0.7,
+                0.7
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -0.595,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 465,
+            "model": "resources/MonkeyHunter/MonkeyHunterHand.obj",
+            "name": "R_HandMesh",
+            "parent": 463,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                0.18,
+                0.18,
+                0.18
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -1.26,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        34.622,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Ball",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 470,
+            "model": "",
+            "name": "L_Hip",
+            "parent": 444,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -0.36,
+                -0.1,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 471,
+            "model": "resources/MonkeyHunter/MonkeyHunterLeg.obj",
+            "name": "L_ThighMesh",
+            "parent": 470,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                0.9,
+                0.9,
+                0.9
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -0.765,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        -40.73,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 472,
+            "model": "",
+            "name": "L_Knee",
+            "parent": 470,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -1.45,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 473,
+            "model": "resources/MonkeyHunter/MonkeyHunterLeg.obj",
+            "name": "L_ShinMesh",
+            "parent": 472,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                0.9,
+                0.9,
+                0.9
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -0.765,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        12.108,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 474,
+            "model": "",
+            "name": "L_Ankle",
+            "parent": 472,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -1.45,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 475,
+            "model": "resources/MonkeyHunter/MonkeyHunterFoot.obj",
+            "name": "L_FootMesh",
+            "parent": 474,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                0.8,
+                0.8,
+                0.8
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -0.08,
+                -0.12
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        7.59,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Ball",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 480,
+            "model": "",
+            "name": "R_Hip",
+            "parent": 444,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.36,
+                -0.1,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 481,
+            "model": "resources/MonkeyHunter/MonkeyHunterLeg.obj",
+            "name": "R_ThighMesh",
+            "parent": 480,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                0.9,
+                0.9,
+                0.9
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -0.765,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        -32.726,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 482,
+            "model": "",
+            "name": "R_Knee",
+            "parent": 480,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -1.45,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 483,
+            "model": "resources/MonkeyHunter/MonkeyHunterLeg.obj",
+            "name": "R_ShinMesh",
+            "parent": 482,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                0.9,
+                0.9,
+                0.9
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -0.765,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        31.137,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 484,
+            "model": "",
+            "name": "R_Ankle",
+            "parent": 482,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -1.45,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 485,
+            "model": "resources/MonkeyHunter/MonkeyHunterFoot.obj",
+            "name": "R_FootMesh",
+            "parent": 484,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                0.8,
+                0.8,
+                0.8
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                -0.08,
+                -0.12
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 490,
+            "model": "",
+            "name": "SwordPivot",
+            "parent": 444,
+            "rotate": [
+                -40,
+                0,
+                0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -0.15,
+                1.25,
+                -0.95
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 491,
+            "model": "resources/MonkeyHunter/MonkeyHunterWepon.obj",
+            "name": "SwordNormal",
+            "parent": 490,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.15,
+                1.15,
+                1.15
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "active": false,
+            "colliders": [],
+            "components": [],
+            "id": 492,
+            "model": "resources/hunter/MonkeyHunterWeponSpirit.obj",
+            "name": "SwordSpirit",
+            "parent": 490,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1.15,
+                1.15,
+                1.15
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0,
+                0
             ]
         },
         {
@@ -1399,36 +2747,11 @@
         },
         {
             "active": true,
-            "colliders": [],
-            "components": [],
-            "id": 430,
-            "model": "resources/AL3Exam2Player.obj",
-            "name": "HunterBody",
-            "parent": 1,
-            "rotate": [
-                0,
-                -20,
-                0
-            ],
-            "scale": [
-                1,
-                1,
-                1
-            ],
-            "tag": "",
-            "translate": [
-                0,
-                -0.05,
-                0
-            ]
-        },
-        {
-            "active": true,
             "colliders": [
                 {
                     "center": [
                         0,
-                        -0.05,
+                        0,
                         0
                     ],
                     "direction": 1,
@@ -1436,8 +2759,8 @@
                     "isTrigger": true,
                     "radius": 0.5,
                     "size": [
-                        0.8,
-                        1.1,
+                        0.7,
+                        1.45,
                         0.6
                     ],
                     "type": "AABB"
@@ -1471,7 +2794,7 @@
                 {
                     "center": [
                         0,
-                        -0.3,
+                        -0.27,
                         0
                     ],
                     "direction": 1,
@@ -1479,8 +2802,8 @@
                     "isTrigger": true,
                     "radius": 0.5,
                     "size": [
-                        0.9,
-                        0.6,
+                        0.8,
+                        0.95,
                         0.6
                     ],
                     "type": "AABB"
@@ -1509,81 +2832,6 @@
             ]
         },
         {
-            "active": true,
-            "colliders": [],
-            "components": [],
-            "id": 433,
-            "model": "",
-            "name": "SwordPivot",
-            "parent": 1,
-            "rotate": [
-                0,
-                0,
-                35
-            ],
-            "scale": [
-                1,
-                1,
-                1
-            ],
-            "tag": "",
-            "translate": [
-                0.28,
-                -0.05,
-                -0.3
-            ]
-        },
-        {
-            "active": true,
-            "colliders": [],
-            "components": [],
-            "id": 434,
-            "model": "resources/hunter/Tachi.obj",
-            "name": "Tachi",
-            "parent": 433,
-            "rotate": [
-                0,
-                0,
-                0
-            ],
-            "scale": [
-                1,
-                1,
-                1
-            ],
-            "tag": "",
-            "translate": [
-                0,
-                0,
-                0
-            ]
-        },
-        {
-            "active": false,
-            "colliders": [],
-            "components": [],
-            "id": 435,
-            "model": "resources/hunter/TachiSpirit.obj",
-            "name": "TachiSpirit",
-            "parent": 433,
-            "rotate": [
-                0,
-                0,
-                0
-            ],
-            "scale": [
-                1,
-                1,
-                1
-            ],
-            "tag": "",
-            "translate": [
-                0,
-                0,
-                0
-            ]
-        },
-        {
             "active": false,
             "colliders": [
                 {
@@ -1597,7 +2845,7 @@
                     "isTrigger": true,
                     "radius": 0.5,
                     "size": [
-                        1.6,
+                        1.7,
                         1.8,
                         1.0
                     ],
@@ -1674,8 +2922,8 @@
             ],
             "tag": "PlayerAttack",
             "translate": [
-                1.5,
-                0.0,
+                1.4,
+                0.15,
                 0
             ]
         },
@@ -1693,7 +2941,7 @@
                     "isTrigger": true,
                     "radius": 0.5,
                     "size": [
-                        3.8,
+                        3.4,
                         1.6,
                         1.0
                     ],
@@ -1722,7 +2970,7 @@
             ],
             "tag": "PlayerAttack",
             "translate": [
-                0.0,
+                0,
                 0.1,
                 0
             ]
@@ -1770,7 +3018,7 @@
             ],
             "tag": "PlayerAttack",
             "translate": [
-                0.7,
+                0.8,
                 -0.2,
                 0
             ]
