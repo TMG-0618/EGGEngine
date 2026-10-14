@@ -48,6 +48,10 @@ namespace EGGEngine {
         // 同じシーンから、名前が一致する最初のオブジェクトを探す(無ければ無効な持ち手)
         GameObject FindWithName(const std::string& name) const;
 
+        // 自分の子孫 (子・孫…) から、名前が一致する最初のオブジェクトを探す(無ければ無効な持ち手)。
+        // 同じ名前の部品を持つキャラクターが複数いても、自分の部品だけを探せる
+        GameObject FindInChildren(const std::string& name) const;
+
         // ---- ローカル(親からの相対。親がいなければワールドと同じ) ----
         Vector3 GetPosition() const { auto* d = Data(); return d ? d->translate : Vector3{ 0.0f, 0.0f, 0.0f }; }
         Vector3 GetRotation() const { auto* d = Data(); return d ? d->rotate : Vector3{ 0.0f, 0.0f, 0.0f }; }   // 度

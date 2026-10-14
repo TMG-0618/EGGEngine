@@ -315,6 +315,9 @@
     <ClCompile Include="Assets\NativeComponents\GameComponents.cpp">
       <Filter>Assets\NativeComponents</Filter>
     </ClCompile>
+    <ClCompile Include="Assets\NativeComponents\MonkeyBoss2D.cpp">
+      <Filter>Assets\NativeComponents</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\SceneData\SceneObjectManager.cpp">
       <Filter>EGGEngine\SceneData</Filter>
     </ClCompile>
@@ -879,6 +882,9 @@
       <Filter>Assets\NativeComponents</Filter>
     </ClInclude>
     <ClInclude Include="Assets\NativeComponents\Boss2DCombatComponents.h">
+      <Filter>Assets\NativeComponents</Filter>
+    </ClInclude>
+    <ClInclude Include="Assets\NativeComponents\MonkeyBoss2D.h">
       <Filter>Assets\NativeComponents</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\CameraComponents.h">

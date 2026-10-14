@@ -27,6 +27,20 @@ namespace EGGEngine {
         return GameObject(data_, 0);
     }
 
+    GameObject GameObject::FindInChildren(const std::string& name) const {
+        if (data_ && !name.empty()) {
+            std::vector<uint32_t> parents{ id_ };
+            for (size_t i = 0; i < parents.size() && i < 4096; ++i) {
+                for (const auto& o : data_->objects) {
+                    if (o.parentId != parents[i]) continue;
+                    if (o.name == name) return GameObject(data_, o.id);
+                    parents.push_back(o.id);
+                }
+            }
+        }
+        return GameObject(data_, 0);
+    }
+
     Matrix4x4 GameObject::GetWorldMatrix() const {
         auto* d = Data();
         return d ? ComputeWorldMatrix(*data_, *d) : Matrix4x4::MakeIdentity();

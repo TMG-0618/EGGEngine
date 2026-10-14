@@ -8,6 +8,7 @@
 #include "Assets/NativeComponents/PlayerController.h"
 #include "Assets/NativeComponents/Action2DPlayerController.h"
 #include "Assets/NativeComponents/Boss2DCombatComponents.h"
+#include "Assets/NativeComponents/MonkeyBoss2D.h"
 
 namespace {
 
@@ -18,6 +19,7 @@ namespace {
         r.Register<EGGEngine::Boss2DCombatController>("Boss2DCombatController");
         r.Register<EGGEngine::BossProjectile>("BossProjectile");
         r.Register<EGGEngine::BossFightPlayerHealth>("BossFightPlayerHealth");
+        r.Register<EGGEngine::MonkeyBoss2D>("MonkeyBoss2D");
     }
 
     // プログラム起動時(main より前)に1回だけ登録する
