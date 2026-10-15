@@ -129,9 +129,13 @@ namespace EGGEngine {
             if (inst->model && (inst->active || !playing_)) inst->model->Draw(*inst->wt, camera, light);
         }
 
+        // パーティクル (半透明なので、モデルの後に描く)
+        particles_.Draw(camera);
+
         // 当たり判定の表示 (線は EGGEngine::Run が、シーンを描き終わった後にまとめて描く)
         LineRenderer::GetInstance()->SetCamera(camera);
         DrawColliderGizmos();
+        particles_.DrawDebug();     // フィールドの範囲 (白い立方体) と流れる線、エミッターの形 (エディタのみ)
 
         // UI は、シーンがこの後に描く物(タイルマップ・プレイヤーなど)よりも手前に出したいので、
         // ここでは予約だけして、シーンの Draw が終わった後(EGGEngine::Run)に描く
@@ -212,6 +216,7 @@ namespace EGGEngine {
     void SceneObjectManager::StartPlay(SceneData& data) {
         StopPlay();
         playData_ = &data;
+        particles_.Clear();     // Play は最初から
         // 文字の出方 (Typewriter など) は、Play を始めた所から再生する
         for (auto& [key, text] : uiTexts_) text.startTime = UITime();
 
@@ -228,6 +233,7 @@ namespace EGGEngine {
     }
 
     void SceneObjectManager::StopPlay() {
+        if (playData_) particles_.Clear();
         runtime_.clear();
         pendingRuntime_.clear();
         pendingDestroy_.clear();
@@ -320,6 +326,11 @@ namespace EGGEngine {
     }
 
     void SceneObjectManager::UpdateComponents(float dt) {
+        // パーティクルは編集中も動かす (Play 中は実行中のコンポーネント、編集中はシーンデータの設定で)
+        if (const SceneData* particleData = (playing_ && playData_) ? playData_ : syncedData_) {
+            particles_.Update(dt, *particleData, playing_, this);
+        }
+
         // A zero game delta is used by Time hit stop. Skip the entire
         // component frame so event-driven hitboxes and trigger/collision
         // callbacks cannot run repeatedly while game time is frozen.
@@ -384,6 +395,7 @@ namespace EGGEngine {
 
     void SceneObjectManager::Clear() {
         StopPlay();
+        particles_.Clear();
         instances_.clear();
         graveyard_.clear();
         models_.clear();

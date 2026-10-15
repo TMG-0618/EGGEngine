@@ -36,6 +36,7 @@
 #include "EGGEngine/SceneData/SceneMath.h"
 #include "EGGEngine/Component/Component.h"
 #include "EGGEngine/Component/CameraComponents.h"
+#include "EGGEngine/Particle/ParticleSystem.h"
 #include "EGGEngine/Component/RigidbodyComponent.h"
 #include "EGGEngine/Component/UIComponents.h"
 #include "EGGEngine/Collision/Collision.h"
@@ -132,6 +133,9 @@ namespace EGGEngine {
         bool Raycast(const Vector3& origin, const Vector3& direction, float maxDistance,
             uint32_t ignoreTreeId, Vector3& outPoint, Vector3& outNormal) override;
         bool OverlapSolid(const Vector3& center, const Vector3& halfExtents, uint32_t ignoreTreeId) override;
+
+        // パーティクル (ParticleEmitter / ParticleField)。編集中も動く (プレビューは「Particles」ウィンドウで操作)
+        ParticleSystem& GetParticleSystem() { return particles_; }
 
         // rootId 以下のボタンだけを操作対象にする(UIButton の Show が呼ぶ)。
         // rootId が非表示になると自動で解除され、選択は returnButtonId へ戻る。
@@ -429,6 +433,8 @@ namespace EGGEngine {
         Vector2 uiLastPointer_{ 0.0f, 0.0f };
 
         std::unordered_map<uint32_t, std::unique_ptr<Instance>> instances_;
+
+        ParticleSystem particles_;     // パーティクルの動き・描画
         std::unordered_map<std::string, std::unique_ptr<Model>> models_;   // パス単位で共有
         std::vector<Grave> graveyard_;
 

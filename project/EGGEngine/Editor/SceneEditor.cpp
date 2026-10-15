@@ -1,6 +1,7 @@
 #ifdef EGG_EDITOR
 
 #include "SceneEditor.h"
+#include "EGGEngine/Editor/ParticleEditorWindow.h"
 #include "EGGEngine/SceneData/SceneObjectManager.h"
 #include "EGGEngine/Animation/AnimationClip.h"
 #include "EGGEngine/Editor/Windows/GameViewWindow.h"
@@ -889,6 +890,16 @@ namespace EGGEngine {
             if (ImGui::MenuItem("Cube")) ed->AddPrimitive("Cube");
             if (ImGui::MenuItem("Sphere")) ed->AddPrimitive("Sphere");
             if (ImGui::MenuItem("Empty")) ed->AddPrimitive("Empty");
+            ImGui::Separator();
+            ImGui::TextDisabled("Particle");
+            if (ImGui::BeginMenu("Particle Emitter")) {
+                for (const std::string& p : ParticleEditing::EmitterPresets()) if (ImGui::MenuItem(p.c_str())) ParticleEditing::CreateEmitter(p);
+                ImGui::EndMenu();
+            }
+            if (ImGui::BeginMenu("Particle Field")) {
+                for (const std::string& p : ParticleEditing::FieldPresets()) if (ImGui::MenuItem(p.c_str())) ParticleEditing::CreateField(p);
+                ImGui::EndMenu();
+            }
             ImGui::EndPopup();
         }
         ImGui::SameLine();

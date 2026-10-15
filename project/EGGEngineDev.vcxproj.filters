@@ -478,6 +478,15 @@
     <ClCompile Include="EGGEngine\Particle\Particle.cpp">
       <Filter>EGGEngine\Particle</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Particle\ParticleSystem.cpp">
+      <Filter>EGGEngine\Particle</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Component\ParticleComponents.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\ParticleEditorWindow.cpp">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Core\Random.cpp">
       <Filter>EGGEngine\Core</Filter>
     </ClCompile>
@@ -787,6 +796,15 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\Particle\Particle.h">
       <Filter>EGGEngine\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Particle\ParticleSystem.h">
+      <Filter>EGGEngine\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\ParticleComponents.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\ParticleEditorWindow.h">
+      <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Core\Random.h">
       <Filter>EGGEngine\Core</Filter>

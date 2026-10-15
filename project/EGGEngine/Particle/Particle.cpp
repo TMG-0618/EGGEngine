@@ -4,6 +4,7 @@
 #include "EGGEngine/TextureManager/TextureManager.h"
 #include "EGGEngine/Camera/Camera.h"
 #include "EGGEngine/Core/Random.h"
+#include <algorithm>
 #include <cassert>
 
 namespace EGGEngine {
@@ -214,6 +215,29 @@ namespace EGGEngine {
 
 			worldData_[i].matWorld = worldMatrix;
 			viewProjectionData_[i].viewProjection = viewProjectionMatrix;
+		}
+	}
+
+	// ============================================================
+	// SetInstances : 外で動かしたパーティクルを、そのまま描画用のバッファへ
+	// ============================================================
+	void Particle::SetInstances(const Camera& camera, const Instance* instances, uint32_t count)
+	{
+		numInstance_ = (std::min)(count, maxInstance_);
+		const Camera& billboardSource = billboardTargetCamera_ ? *billboardTargetCamera_ : camera;
+		const Matrix4x4 viewProjectionMatrix = camera.GetViewProjectionMatrix();
+		const Matrix4x4 billboardRotation = billboardEnabled_
+			? ComputeBillboardRotationMatrix(billboardSource)
+			: Matrix4x4::MakeIdentity();
+		for (uint32_t i = 0; i < numInstance_; ++i) {
+			const Instance& p = instances[i];
+			Matrix4x4 world = Matrix4x4::Multiply(Matrix4x4::MakeScaleMatrix(Vector3{ p.size, p.size, p.size }),
+				Matrix4x4::MakeRotateZMatrix(p.rotation));
+			world = Matrix4x4::Multiply(world, billboardRotation);
+			world = Matrix4x4::Multiply(world, Matrix4x4::MakeTranslateMatrix(p.position));
+			worldData_[i].matWorld = world;
+			viewProjectionData_[i].viewProjection = viewProjectionMatrix;
+			colorData_[i].color = p.color;
 		}
 	}
 

@@ -168,6 +168,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.cpp" />
     <ClCompile Include="EGGEngine\Light\Light.cpp" />
     <ClCompile Include="EGGEngine\Particle\Particle.cpp" />
+    <ClCompile Include="EGGEngine\Particle\ParticleSystem.cpp" />
+    <ClCompile Include="EGGEngine\Component\ParticleComponents.cpp" />
+    <ClCompile Include="EGGEngine\Editor\ParticleEditorWindow.cpp" />
     <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp" />
     <ClCompile Include="EGGEngine\Sphere\Sphere.cpp" />
     <ClCompile Include="EGGEngine\TextureManager\TextureManager.cpp" />
@@ -382,6 +385,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Math\Matrix\MatrixIncludeFile.h" />
     <ClInclude Include="EGGEngine\Math\Vector\VectorIncludeFile.h" />
     <ClInclude Include="EGGEngine\Particle\Particle.h" />
+    <ClInclude Include="EGGEngine\Particle\ParticleSystem.h" />
+    <ClInclude Include="EGGEngine\Component\ParticleComponents.h" />
+    <ClInclude Include="EGGEngine\Editor\ParticleEditorWindow.h" />
     <ClInclude Include="EGGEngine\PostEffect\PostEffect.h" />
     <ClInclude Include="EGGEngine\SceneData\SceneData.h" />
     <ClInclude Include="EGGEngine\SceneData\SceneMath.h" />

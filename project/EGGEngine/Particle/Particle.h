@@ -125,6 +125,18 @@ namespace EGGEngine {
 		// いろんな生成パターン
 		//=======================================
 
+		/// <summary>
+		/// 描画だけに使う入口 : 外 (ParticleSystem など) で動かしたパーティクルを、そのまま描画用のバッファに書き込む。
+		/// このクラス自身の寿命・速度の計算 (Update / Emit) は使わない。呼んだ後に Draw() で描く
+		/// </summary>
+		struct Instance {
+			Vector3 position;   // ワールド座標
+			float size;         // 大きさ (1 辺)
+			float rotation;     // 板の上での回転 (ラジアン)
+			Vector4 color;      // 色 (A で透明度)
+		};
+		void SetInstances(const Camera& camera, const Instance* instances, uint32_t count);
+
 		void SpawnExplosionParticle(const Vector3& emitterPos, const Vector3& emitterSize,
 			const Vector3& explosionVelocityMin, const Vector3& explosionVelocityMax,
 			float lifeTimeMin, float lifeTimeMax,

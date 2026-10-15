@@ -1,0 +1,305 @@
+{
+    "lighting": {
+        "color": [
+            1,
+            1,
+            1,
+            1
+        ],
+        "direction": [
+            0.3,
+            -1,
+            0.4
+        ],
+        "intensity": 1.0,
+        "minBrightness": 0.0,
+        "mode": 1
+    },
+    "objects": [
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "cameraIndex": 0,
+                    "farZ": 1000.0,
+                    "fov": 45.0,
+                    "isStarting": true,
+                    "nearZ": 0.1,
+                    "type": "CameraComponent"
+                }
+            ],
+            "id": 1,
+            "model": "",
+            "name": "Camera",
+            "parent": 0,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                2.5,
+                -12
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "burst": 0,
+                    "colorEnd": [
+                        1,
+                        0.4,
+                        0.9,
+                        0
+                    ],
+                    "colorStart": [
+                        0.6,
+                        0.8,
+                        1,
+                        1
+                    ],
+                    "direction": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "drag": 0.0,
+                    "duration": 5.0,
+                    "fieldGroup": "",
+                    "gravity": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "lifeMax": 3.5,
+                    "lifeMin": 2.5,
+                    "loop": true,
+                    "maxParticles": 256,
+                    "playOnStart": true,
+                    "rate": 35.0,
+                    "shape": "Point",
+                    "shapeSize": [
+                        1,
+                        1,
+                        1
+                    ],
+                    "sizeEnd": 0.15,
+                    "sizeRandom": 0.2,
+                    "sizeStart": 0.45,
+                    "speedMax": 2.5,
+                    "speedMin": 1.5,
+                    "spinMax": 0.0,
+                    "spinMin": 0.0,
+                    "spread": 20.0,
+                    "texture": "resources/circle.png",
+                    "type": "ParticleEmitter",
+                    "useFields": true,
+                    "worldSpace": true
+                }
+            ],
+            "id": 2,
+            "model": "",
+            "name": "Particle Colorful",
+            "parent": 0,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                3.5,
+                0,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "direction": [
+                        -1,
+                        0,
+                        0
+                    ],
+                    "falloff": 0.15,
+                    "fieldType": "Acceleration",
+                    "frequency": 1.0,
+                    "group": "",
+                    "localSpace": true,
+                    "showEffect": true,
+                    "size": [
+                        9,
+                        2.4,
+                        3
+                    ],
+                    "strength": 4.0,
+                    "type": "ParticleField",
+                    "vortexPull": 0.0
+                }
+            ],
+            "id": 3,
+            "model": "",
+            "name": "Field Wind",
+            "parent": 0,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                2.6,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "burst": 0,
+                    "colorEnd": [
+                        1,
+                        1,
+                        1,
+                        0
+                    ],
+                    "colorStart": [
+                        1,
+                        1,
+                        1,
+                        0.9
+                    ],
+                    "direction": [
+                        0,
+                        -1,
+                        0
+                    ],
+                    "drag": 0.0,
+                    "duration": 5.0,
+                    "fieldGroup": "",
+                    "gravity": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "lifeMax": 6,
+                    "lifeMin": 5,
+                    "loop": true,
+                    "maxParticles": 400,
+                    "playOnStart": true,
+                    "rate": 25.0,
+                    "shape": "Box",
+                    "shapeSize": [
+                        3,
+                        0.2,
+                        3
+                    ],
+                    "sizeEnd": 0.12,
+                    "sizeRandom": 0.4,
+                    "sizeStart": 0.12,
+                    "speedMax": 1.0,
+                    "speedMin": 0.6,
+                    "spinMax": 0.0,
+                    "spinMin": 0.0,
+                    "spread": 10.0,
+                    "texture": "resources/circle.png",
+                    "type": "ParticleEmitter",
+                    "useFields": true,
+                    "worldSpace": true
+                }
+            ],
+            "id": 4,
+            "model": "",
+            "name": "Particle Snow",
+            "parent": 0,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                -4,
+                5.5,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "direction": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "falloff": 0.0,
+                    "fieldType": "Vortex",
+                    "frequency": 1.0,
+                    "group": "",
+                    "localSpace": true,
+                    "showEffect": true,
+                    "size": [
+                        3,
+                        3,
+                        3
+                    ],
+                    "strength": 5.0,
+                    "type": "ParticleField",
+                    "vortexPull": 1.5
+                }
+            ],
+            "id": 5,
+            "model": "",
+            "name": "Field Vortex",
+            "parent": 0,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                -4,
+                1.5,
+                0
+            ]
+        }
+    ],
+    "version": 1
+}

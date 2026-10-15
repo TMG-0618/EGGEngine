@@ -1,4 +1,5 @@
 #include "EGGEngine/Component/BuiltinComponents.h"
+#include "EGGEngine/Component/ParticleComponents.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -390,6 +391,8 @@ namespace EGGEngine {
         r.Register<FollowCamera>("FollowCamera");
         r.Register<SwitchCamera>("SwitchCamera");
         r.Register<BehaviorTreeAgent>("BehaviorTreeAgent");
+        r.Register<ParticleEmitterComponent>("ParticleEmitter");
+        r.Register<ParticleFieldComponent>("ParticleField");
         RegisterUIComponents();
         // ゲーム固有の C++ コンポーネントは Assets/NativeComponents/GameComponents.cpp で登録している
     }
