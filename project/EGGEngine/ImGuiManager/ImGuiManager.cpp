@@ -82,7 +82,7 @@ namespace EGGEngine {
 		// エディタの色 : 各自が選んだテーマ (UserSettings/EditorPreferences.json)。
 		// Editor > Editor Settings で切り替えられる。テーマの中身は EGGEngine/Editor/EditorTheme.cpp
 		EditorPreferences::Get().Load();
-		EditorTheme::Apply(EditorPreferences::Get().GetTheme());
+		EditorTheme::ApplyPreferences();
 		ImGuiStyle& style = ImGui::GetStyle();
 
 

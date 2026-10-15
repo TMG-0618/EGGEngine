@@ -36,9 +36,17 @@ namespace EGGEngine {
         // テーマを変えて、すぐ保存する
         void SetTheme(const std::string& theme);
 
+        // カスタムテーマの 4 色 (RGB。0 〜 1)。並びは 背景・暗い色・差し色・薄い色
+        struct Rgb { float r, g, b; };
+        struct CustomColors { Rgb background, dark, accent, light; };
+        const CustomColors& GetCustomColors() const { return custom_; }
+        void SetCustomColors(const CustomColors& colors, bool save);
+
     private:
         EditorPreferences() = default;
         std::string theme_ = kDefaultTheme;
+        // 初期値は Dawn (暁) と同じ色
+        CustomColors custom_{ { 0.01f, 0.01f, 0.01f }, { 0.10f, 0.042f, 0.042f }, { 0.55f, 0.20f, 0.20f }, { 0.95f, 0.52f, 0.52f } };
     };
 
 } // namespace EGGEngine

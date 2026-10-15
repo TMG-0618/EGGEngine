@@ -1,5 +1,9 @@
 #include "EGGEngine/Editor/EditorTheme.h"
 
+#include <algorithm>
+
+#include "EGGEngine/Editor/EditorPreferences.h"
+
 #ifdef EGG_EDITOR
 
 namespace EGGEngine {
@@ -21,6 +25,8 @@ namespace EditorTheme {
             const char* label;
             ImVec4 tint, accent, hover, active, light;
             bool imguiDefault;
+            ImVec4 background = ImVec4(0.01f, 0.01f, 0.01f, 1.0f);    // 背景の黒
+            float darkScale = 1.0f;                                    // 色みのある黒の明るさ
         };
 
         ImVec4 C(float r, float g, float b) { return ImVec4(r, g, b, 1.0f); }
@@ -48,9 +54,15 @@ namespace EditorTheme {
         }
 
         ImVec4 Gray(float level, float a = 1.0f) { return ImVec4(level, level, level, a); }
+        float Clamp01(float v) { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); }
         // 色みのある黒 : level の明るさに tint を掛ける
         ImVec4 Tinted(const Palette& p, float level, float a = 1.0f) {
-            return ImVec4(level * p.tint.x, level * p.tint.y, level * p.tint.z, a);
+            const float l = level * p.darkScale;
+            return ImVec4(Clamp01(l * p.tint.x), Clamp01(l * p.tint.y), Clamp01(l * p.tint.z), a);
+        }
+        // 背景の色を少し明るくした色
+        ImVec4 Lift(const ImVec4& background, float amount, float a = 1.0f) {
+            return ImVec4(Clamp01(background.x + amount), Clamp01(background.y + amount), Clamp01(background.z + amount), a);
         }
         // グレーと色みのある黒の間 (amount = 0 でグレー、1 で Tinted)
         ImVec4 Toned(const Palette& p, float level, float amount, float a = 1.0f) {
@@ -61,6 +73,30 @@ namespace EditorTheme {
             return ImVec4(x.x + (y.x - x.x) * t, x.y + (y.y - x.y) * t, x.z + (y.z - x.z) * t, a);
         }
         ImVec4 Alpha(ImVec4 v, float a) { v.w = a; return v; }
+
+        // カスタムの 4 色から、テーマの形 (Palette) を作る
+        //   暗い色 → 色み (tint) と明るさ (darkScale)。組み込みのテーマの「暗い色」は Tinted(0.10) なので、行き来しても同じになる
+        Palette FromColors(const Colors& colors) {
+            Palette p{ kCustomId, "Custom (カスタム)", {}, colors.accent, {}, {}, colors.light, false };
+            const ImVec4& d = colors.dark;
+            const float peak = (std::max)({ d.x, d.y, d.z });
+            if (peak < 0.005f) {
+                p.tint = ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+                p.darkScale = 0.3f;
+            } else {
+                p.tint = ImVec4(d.x / peak, d.y / peak, d.z / peak, 1.0f);
+                p.darkScale = (std::clamp)(peak / 0.10f, 0.2f, 4.0f);
+            }
+            p.hover = Mix(colors.accent, colors.light, 0.25f);
+            p.active = Mix(colors.accent, colors.light, 0.55f);
+            p.background = ImVec4(colors.background.x, colors.background.y, colors.background.z, 1.0f);
+            return p;
+        }
+
+        Colors ToColors(const Palette& p) {
+            if (p.imguiDefault) return Colors{ Gray(0.06f), Gray(0.16f), p.accent, p.light };
+            return Colors{ p.background, Tinted(p, 0.10f), p.accent, p.light };
+        }
 
         void ApplyShape(ImGuiStyle& style) {
             style.WindowRounding = 4.0f;       // ウィンドウの角の丸み
@@ -74,25 +110,26 @@ namespace EditorTheme {
     const std::vector<Info>& List() {
         static const std::vector<Info> list = [] {
             std::vector<Info> v;
-            for (const Palette& p : Palettes()) {
-                const ImVec4 dark = p.imguiDefault ? Gray(0.06f) : Tinted(p, 0.10f);
-                v.push_back({ p.id, p.label, dark, p.accent, p.light });
-            }
+            for (const Palette& p : Palettes()) v.push_back({ p.id, p.label, ToColors(p) });
             return v;
         }();
         return list;
     }
 
-    std::string Apply(const std::string& id) {
-        const Palette& p = FindPalette(id);
+    Colors ColorsOf(const std::string& id) {
+        return ToColors(FindPalette(id));
+    }
+
+    std::string Apply(const std::string& id, const Colors* custom) {
+        const Palette p = (id == kCustomId && custom) ? FromColors(*custom) : FindPalette(id);
         ImGuiStyle& style = ImGui::GetStyle();
         ImGui::StyleColorsDark(&style);
         ApplyShape(style);
         if (p.imguiDefault) return p.id;
 
         ImVec4* c = style.Colors;
-        const ImVec4 black = Gray(0.01f);           // いちばん暗い背景
-        const ImVec4 blackSoft = Gray(0.03f);       // 入力欄など、少しだけ明るい黒
+        const ImVec4 black = p.background;               // いちばん暗い背景
+        const ImVec4 blackSoft = Lift(black, 0.02f);     // 入力欄など、少しだけ明るい黒
         const ImVec4 slider = Mix(p.active, p.light, 0.2f);
 
         // ---- 文字 ----
@@ -107,11 +144,11 @@ namespace EditorTheme {
         c[ImGuiCol_PopupBg]               = Alpha(blackSoft, 0.97f);
         c[ImGuiCol_Border]                = Tinted(p, 0.22f, 0.60f);
         c[ImGuiCol_BorderShadow]          = Gray(0.0f, 0.0f);
-        c[ImGuiCol_MenuBarBg]             = Gray(0.025f);
+        c[ImGuiCol_MenuBarBg]             = Lift(black, 0.015f);
         c[ImGuiCol_ModalWindowDimBg]      = Gray(0.0f, 0.60f);
-        c[ImGuiCol_DockingEmptyBg]        = Gray(0.005f);
+        c[ImGuiCol_DockingEmptyBg]        = ImVec4(black.x * 0.5f, black.y * 0.5f, black.z * 0.5f, 1.0f);
         // ---- タイトルバー ----
-        c[ImGuiCol_TitleBg]               = Gray(0.015f);
+        c[ImGuiCol_TitleBg]               = Lift(black, 0.005f);
         c[ImGuiCol_TitleBgActive]         = Tinted(p, 0.10f);
         c[ImGuiCol_TitleBgCollapsed]      = Alpha(black, 0.75f);
         // ---- 入力欄・スライダー・チェック ----
@@ -171,6 +208,14 @@ namespace EditorTheme {
         c[ImGuiCol_NavWindowingHighlight] = Gray(1.0f, 0.70f);
         c[ImGuiCol_NavWindowingDimBg]     = Gray(0.20f, 0.20f);
         return p.id;
+    }
+
+    std::string ApplyPreferences() {
+        const EditorPreferences& prefs = EditorPreferences::Get();
+        const EditorPreferences::CustomColors& cc = prefs.GetCustomColors();
+        auto v = [](const EditorPreferences::Rgb& c) { return ImVec4(c.r, c.g, c.b, 1.0f); };
+        const Colors custom{ v(cc.background), v(cc.dark), v(cc.accent), v(cc.light) };
+        return Apply(prefs.GetTheme(), &custom);
     }
 
 } // namespace EditorTheme
