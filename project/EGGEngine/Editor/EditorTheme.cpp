@@ -1,0 +1,179 @@
+#include "EGGEngine/Editor/EditorTheme.h"
+
+#ifdef EGG_EDITOR
+
+namespace EGGEngine {
+namespace EditorTheme {
+
+    namespace {
+
+        // ============================================================
+        // テーマの表
+        //   tint   : 背景の黒・枠線などに混ぜる色み (1 = その色を強く、全部 1 なら白黒)
+        //   accent : 差し色 (ボタンの基本色)
+        //   hover  : マウスを乗せたとき
+        //   active : 押している間・選択中
+        //   light  : 薄い差し色 (チェックマーク・スライダーのつまみなど、目立たせたい所)
+        //   imguiDefault : true なら ImGui 標準の色 (StyleColorsDark) のまま
+        // ============================================================
+        struct Palette {
+            const char* id;
+            const char* label;
+            ImVec4 tint, accent, hover, active, light;
+            bool imguiDefault;
+        };
+
+        ImVec4 C(float r, float g, float b) { return ImVec4(r, g, b, 1.0f); }
+
+        const std::vector<Palette>& Palettes() {
+            static const std::vector<Palette> palettes = {
+                //  id          label                    tint                       accent                     hover                      active                     light
+                { "Dawn",     "Dawn (暁)",          C(1.00f, 0.42f, 0.42f), C(0.55f, 0.20f, 0.20f), C(0.65f, 0.30f, 0.30f), C(0.78f, 0.36f, 0.36f), C(0.95f, 0.52f, 0.52f), false },
+                { "Forest",   "Forest (森)",        C(0.40f, 1.00f, 0.50f), C(0.16f, 0.45f, 0.24f), C(0.22f, 0.56f, 0.31f), C(0.28f, 0.68f, 0.38f), C(0.50f, 0.92f, 0.60f), false },
+                { "Abyss",    "Abyss (深海)",       C(0.40f, 0.55f, 1.00f), C(0.16f, 0.32f, 0.62f), C(0.22f, 0.42f, 0.74f), C(0.30f, 0.52f, 0.86f), C(0.52f, 0.72f, 1.00f), false },
+                { "Twilight", "Twilight (宵)",      C(0.70f, 0.42f, 1.00f), C(0.40f, 0.20f, 0.62f), C(0.50f, 0.28f, 0.74f), C(0.60f, 0.36f, 0.86f), C(0.80f, 0.60f, 1.00f), false },
+                { "Sumi",     "Sumi (墨)",          C(1.00f, 1.00f, 1.00f), C(0.36f, 0.36f, 0.36f), C(0.48f, 0.48f, 0.48f), C(0.62f, 0.62f, 0.62f), C(0.92f, 0.92f, 0.92f), false },
+                { "Ember",    "Ember (残り火)",     C(1.00f, 0.62f, 0.30f), C(0.66f, 0.34f, 0.10f), C(0.78f, 0.43f, 0.16f), C(0.90f, 0.52f, 0.20f), C(1.00f, 0.72f, 0.38f), false },
+                { "Sakura",   "Sakura (桜)",        C(1.00f, 0.50f, 0.75f), C(0.62f, 0.26f, 0.45f), C(0.74f, 0.34f, 0.55f), C(0.86f, 0.42f, 0.64f), C(1.00f, 0.66f, 0.84f), false },
+                { "Glacier",  "Glacier (氷)",       C(0.45f, 0.90f, 1.00f), C(0.12f, 0.45f, 0.52f), C(0.18f, 0.56f, 0.64f), C(0.24f, 0.68f, 0.76f), C(0.55f, 0.92f, 1.00f), false },
+                { "Gold",     "Gold (金)",          C(1.00f, 0.85f, 0.35f), C(0.58f, 0.46f, 0.12f), C(0.70f, 0.56f, 0.18f), C(0.82f, 0.66f, 0.24f), C(1.00f, 0.86f, 0.45f), false },
+                { "ImGuiDark","ImGui 標準",         C(1.00f, 1.00f, 1.00f), C(0.26f, 0.59f, 0.98f), C(0.26f, 0.59f, 0.98f), C(0.06f, 0.53f, 0.98f), C(0.26f, 0.59f, 0.98f), true },
+            };
+            return palettes;
+        }
+
+        const Palette& FindPalette(const std::string& id) {
+            for (const Palette& p : Palettes()) if (id == p.id) return p;
+            return Palettes().front();
+        }
+
+        ImVec4 Gray(float level, float a = 1.0f) { return ImVec4(level, level, level, a); }
+        // 色みのある黒 : level の明るさに tint を掛ける
+        ImVec4 Tinted(const Palette& p, float level, float a = 1.0f) {
+            return ImVec4(level * p.tint.x, level * p.tint.y, level * p.tint.z, a);
+        }
+        // グレーと色みのある黒の間 (amount = 0 でグレー、1 で Tinted)
+        ImVec4 Toned(const Palette& p, float level, float amount, float a = 1.0f) {
+            const ImVec4 t = Tinted(p, level);
+            return ImVec4(level + (t.x - level) * amount, level + (t.y - level) * amount, level + (t.z - level) * amount, a);
+        }
+        ImVec4 Mix(const ImVec4& x, const ImVec4& y, float t, float a = 1.0f) {
+            return ImVec4(x.x + (y.x - x.x) * t, x.y + (y.y - x.y) * t, x.z + (y.z - x.z) * t, a);
+        }
+        ImVec4 Alpha(ImVec4 v, float a) { v.w = a; return v; }
+
+        void ApplyShape(ImGuiStyle& style) {
+            style.WindowRounding = 4.0f;       // ウィンドウの角の丸み
+            style.FrameRounding = 2.0f;        // 入力欄・ボタンの角の丸み
+            style.GrabRounding = 2.0f;         // スライダーのつまみの角の丸み
+            style.TabRounding = 3.0f;          // タブの角の丸み
+        }
+
+    } // namespace
+
+    const std::vector<Info>& List() {
+        static const std::vector<Info> list = [] {
+            std::vector<Info> v;
+            for (const Palette& p : Palettes()) {
+                const ImVec4 dark = p.imguiDefault ? Gray(0.06f) : Tinted(p, 0.10f);
+                v.push_back({ p.id, p.label, dark, p.accent, p.light });
+            }
+            return v;
+        }();
+        return list;
+    }
+
+    std::string Apply(const std::string& id) {
+        const Palette& p = FindPalette(id);
+        ImGuiStyle& style = ImGui::GetStyle();
+        ImGui::StyleColorsDark(&style);
+        ApplyShape(style);
+        if (p.imguiDefault) return p.id;
+
+        ImVec4* c = style.Colors;
+        const ImVec4 black = Gray(0.01f);           // いちばん暗い背景
+        const ImVec4 blackSoft = Gray(0.03f);       // 入力欄など、少しだけ明るい黒
+        const ImVec4 slider = Mix(p.active, p.light, 0.2f);
+
+        // ---- 文字 ----
+        c[ImGuiCol_Text]                  = Gray(0.95f);
+        c[ImGuiCol_TextDisabled]          = Toned(p, 0.45f, 0.25f);
+        c[ImGuiCol_TextLink]              = p.light;
+        c[ImGuiCol_TextSelectedBg]        = Alpha(p.active, 0.45f);
+        c[ImGuiCol_InputTextCursor]       = Gray(0.95f);
+        // ---- 背景・枠 (元がグレーだった所 → 黒に近い色) ----
+        c[ImGuiCol_WindowBg]              = black;
+        c[ImGuiCol_ChildBg]               = Alpha(black, 0.0f);
+        c[ImGuiCol_PopupBg]               = Alpha(blackSoft, 0.97f);
+        c[ImGuiCol_Border]                = Tinted(p, 0.22f, 0.60f);
+        c[ImGuiCol_BorderShadow]          = Gray(0.0f, 0.0f);
+        c[ImGuiCol_MenuBarBg]             = Gray(0.025f);
+        c[ImGuiCol_ModalWindowDimBg]      = Gray(0.0f, 0.60f);
+        c[ImGuiCol_DockingEmptyBg]        = Gray(0.005f);
+        // ---- タイトルバー ----
+        c[ImGuiCol_TitleBg]               = Gray(0.015f);
+        c[ImGuiCol_TitleBgActive]         = Tinted(p, 0.10f);
+        c[ImGuiCol_TitleBgCollapsed]      = Alpha(black, 0.75f);
+        // ---- 入力欄・スライダー・チェック ----
+        c[ImGuiCol_FrameBg]               = blackSoft;
+        c[ImGuiCol_FrameBgHovered]        = Tinted(p, 0.12f);
+        c[ImGuiCol_FrameBgActive]         = Tinted(p, 0.22f);
+        c[ImGuiCol_CheckMark]             = p.light;
+        c[ImGuiCol_CheckboxSelectedBg]    = Tinted(p, 0.35f);
+        c[ImGuiCol_SliderGrab]            = slider;
+        c[ImGuiCol_SliderGrabActive]      = p.light;
+        // ---- ボタン (元が青だった所 → 差し色) ----
+        c[ImGuiCol_Button]                = p.accent;
+        c[ImGuiCol_ButtonHovered]         = p.hover;
+        c[ImGuiCol_ButtonActive]          = p.active;
+        // ---- 選択 (ヒエラルキー・折りたたみ見出し・メニュー) ----
+        c[ImGuiCol_Header]                = Alpha(p.accent, 0.45f);
+        c[ImGuiCol_HeaderHovered]         = Alpha(p.hover, 0.80f);
+        c[ImGuiCol_HeaderActive]          = p.active;
+        // ---- 区切り線・サイズ変更のつまみ ----
+        c[ImGuiCol_Separator]             = Toned(p, 0.18f, 0.6f);
+        c[ImGuiCol_SeparatorHovered]      = Alpha(p.hover, 0.78f);
+        c[ImGuiCol_SeparatorActive]       = p.active;
+        c[ImGuiCol_ResizeGrip]            = Alpha(p.accent, 0.20f);
+        c[ImGuiCol_ResizeGripHovered]     = Alpha(p.hover, 0.67f);
+        c[ImGuiCol_ResizeGripActive]      = Alpha(p.active, 0.95f);
+        // ---- スクロールバー ----
+        c[ImGuiCol_ScrollbarBg]           = Alpha(black, 0.60f);
+        c[ImGuiCol_ScrollbarGrab]         = Toned(p, 0.18f, 0.5f);
+        c[ImGuiCol_ScrollbarGrabHovered]  = Tinted(p, 0.40f);
+        c[ImGuiCol_ScrollbarGrabActive]   = Tinted(p, 0.60f);
+        // ---- タブ・ドッキング ----
+        c[ImGuiCol_Tab]                       = Tinted(p, 0.08f);
+        c[ImGuiCol_TabHovered]                = Alpha(p.hover, 0.80f);
+        c[ImGuiCol_TabSelected]               = Tinted(p, 0.42f);
+        c[ImGuiCol_TabSelectedOverline]       = p.light;
+        c[ImGuiCol_TabDimmed]                 = blackSoft;
+        c[ImGuiCol_TabDimmedSelected]         = Tinted(p, 0.20f);
+        c[ImGuiCol_TabDimmedSelectedOverline] = Tinted(p, 0.50f);
+        c[ImGuiCol_DockingPreview]            = Alpha(p.active, 0.70f);
+        // ---- 表・ツリー ----
+        c[ImGuiCol_TableHeaderBg]         = Tinted(p, 0.07f);
+        c[ImGuiCol_TableBorderStrong]     = Tinted(p, 0.25f);
+        c[ImGuiCol_TableBorderLight]      = Toned(p, 0.14f, 0.6f);
+        c[ImGuiCol_TableRowBg]            = Gray(0.0f, 0.0f);
+        c[ImGuiCol_TableRowBgAlt]         = Gray(1.0f, 0.03f);
+        c[ImGuiCol_TreeLines]             = Toned(p, 0.25f, 0.6f);
+        // ---- グラフ ----
+        c[ImGuiCol_PlotLines]             = Mix(p.light, Gray(0.6f), 0.4f);
+        c[ImGuiCol_PlotLinesHovered]      = p.light;
+        c[ImGuiCol_PlotHistogram]         = slider;
+        c[ImGuiCol_PlotHistogramHovered]  = p.light;
+        // ---- ドラッグ&ドロップ・キーボード操作 ----
+        c[ImGuiCol_DragDropTarget]        = Alpha(p.light, 0.90f);
+        c[ImGuiCol_DragDropTargetBg]      = Alpha(p.accent, 0.25f);
+        c[ImGuiCol_UnsavedMarker]         = p.light;
+        c[ImGuiCol_NavCursor]             = p.light;
+        c[ImGuiCol_NavWindowingHighlight] = Gray(1.0f, 0.70f);
+        c[ImGuiCol_NavWindowingDimBg]     = Gray(0.20f, 0.20f);
+        return p.id;
+    }
+
+} // namespace EditorTheme
+} // namespace EGGEngine
+
+#endif // EGG_EDITOR

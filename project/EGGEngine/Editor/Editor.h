@@ -97,7 +97,9 @@ namespace EGGEngine
 		SceneID currentScene_ = SceneID::None; // 直前に記録したシーン
 		bool hasCurrentScene_ = false;
 
-		static constexpr const char* kSaveFilePath = "resources/EditorWindowStates.json";
+		// シーンごとの開いているウィンドウは各自の設定なので UserSettings/EditorWindowStates.json に保存する (git に上げない)
+		static constexpr const char* kSaveFileName = "EditorWindowStates.json";
+		static constexpr const char* kLegacySaveFilePath = "resources/EditorWindowStates.json";   // 前の保存先 (引き継ぎ用)
 
 #ifdef EGG_EDITOR
 		bool cameraControlEnabled_ = true;

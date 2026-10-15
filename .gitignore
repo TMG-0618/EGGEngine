@@ -364,6 +364,9 @@ FodyWeavers.xsd
 
 imgui.ini
 
+# ---- 各自のエディタ設定 (テーマ・ウィンドウの配置など)。人ごとに違うので git に上げない ----
+UserSettings/
+
 *.log
 /logs
 

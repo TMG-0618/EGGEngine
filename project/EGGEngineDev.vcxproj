@@ -261,6 +261,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\AI\BehaviorTreeRunner.cpp" />
     <ClCompile Include="EGGEngine\Animation\AnimationClip.cpp" />
     <ClCompile Include="EGGEngine\Editor\SceneSwitcher.cpp" />
+    <ClCompile Include="EGGEngine\Editor\EditorPreferences.cpp" />
+    <ClCompile Include="EGGEngine\Editor\EditorTheme.cpp" />
     <ClCompile Include="main.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
       <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
@@ -365,6 +367,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Editor\ProjectSettingsWindow.h" />
     <ClInclude Include="EGGEngine\Editor\SceneEditor.h" />
     <ClInclude Include="EGGEngine\Editor\SceneSwitcher.h" />
+    <ClInclude Include="EGGEngine\Editor\EditorPreferences.h" />
+    <ClInclude Include="EGGEngine\Editor\EditorTheme.h" />
+    <ClInclude Include="EGGEngine\Editor\EditorSettingsWindow.h" />
     <ClInclude Include="EGGEngine\Editor\TileMapEditorWindow.h" />
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.h" />
     <ClInclude Include="EGGEngine\FieldManager\FieldManager.h" />

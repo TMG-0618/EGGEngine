@@ -363,6 +363,12 @@
     <ClCompile Include="EGGEngine\Editor\SceneSwitcher.cpp">
       <Filter>EGGEngine\Editor</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\EditorPreferences.cpp">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\EditorTheme.cpp">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClCompile>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="CG3Scene.cpp">
       <Filter>Scene\CG3</Filter>
@@ -870,6 +876,15 @@
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Editor\SceneSwitcher.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\EditorPreferences.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\EditorTheme.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\EditorSettingsWindow.h">
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Animation\AnimationClip.h">

@@ -5,6 +5,8 @@
 #include "externals/imgui/imgui_impl_dx12.h"
 #include "externals/imgui/imgui_impl_win32.h"
 #include"externals/ImGuizmo/ImGuizmo.h"
+#include "EGGEngine/Editor/EditorPreferences.h"
+#include "EGGEngine/Editor/EditorTheme.h"
 #endif
 #include <cassert>
 
@@ -66,13 +68,24 @@ namespace EGGEngine {
 		ImGui::CreateContext();
 		ImGuiIO& io = ImGui::GetIO();
 		io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+
+		// ウィンドウの配置 (imgui.ini) は各自の設定なので UserSettings/ に置く (git に上げない)。
+		// 前の場所 (project 直下の imgui.ini) にあれば、最初の 1 回だけ引き継ぐ
+		EditorPreferences::EnsureDirectory();
+		EditorPreferences::MigrateFile("imgui.ini", "imgui.ini");
+		static const std::string iniPath = EditorPreferences::Path("imgui.ini");
+		io.IniFilename = iniPath.c_str();
 		// io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
 		io.Fonts->AddFontFromFileTTF("C:/Windows/Fonts/msgothic.ttc", 12.0f, nullptr, io.Fonts->GetGlyphRangesJapanese());
 		io.ConfigWindowsMoveFromTitleBarOnly = true; 
-		ImGui::StyleColorsDark();
-
+		// エディタの色 : 各自が選んだテーマ (UserSettings/EditorPreferences.json)。
+		// Editor > Editor Settings で切り替えられる。テーマの中身は EGGEngine/Editor/EditorTheme.cpp
+		EditorPreferences::Get().Load();
+		EditorTheme::Apply(EditorPreferences::Get().GetTheme());
 		ImGuiStyle& style = ImGui::GetStyle();
+
+
 		if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
 			style.WindowRounding = 0.0f;
 			style.Colors[ImGuiCol_WindowBg].w = 1.0f;

@@ -14,6 +14,8 @@
 #include"EGGEngine/WindowApp/WindowApp.h"
 #include "SceneSwitcher.h"
 #include "ProjectSettingsWindow.h"
+#include "EditorSettingsWindow.h"
+#include "EditorPreferences.h"
 #include"BehaviorTreeEditorWindow.h"
 #include "ScriptConsoleWindow.h"
 #include "DebugTextWindow.h"
@@ -133,6 +135,7 @@ namespace EGGEngine
                 ImGui::EndMenu();
             }
 
+            EditorSettingsWindow::GetInstance()->DrawMenu();
             ProjectSettingsWindow::GetInstance()->DrawMenu();
             ScriptEngine::GetInstance()->DrawMenu();
 
@@ -141,6 +144,7 @@ namespace EGGEngine
 
         SceneSwitcher::GetInstance()->DrawPopup();
         ProjectSettingsWindow::GetInstance()->Draw();
+        EditorSettingsWindow::GetInstance()->Draw();
 #endif
     }
 
@@ -270,7 +274,7 @@ namespace EGGEngine
 
         root["Scenes"] = scenesJson;
 
-        fs::path path(kSaveFilePath);
+        fs::path path(EditorPreferences::Path(kSaveFileName));
         if (path.has_parent_path())
             fs::create_directories(path.parent_path());
 
@@ -283,7 +287,8 @@ namespace EGGEngine
 
     void Editor::LoadWindowStatesFromFile()
     {
-        std::ifstream file(kSaveFilePath);
+        EditorPreferences::MigrateFile(kLegacySaveFilePath, kSaveFileName);   // 前の場所から 1 回だけ引き継ぐ
+        std::ifstream file(EditorPreferences::Path(kSaveFileName));
         if (!file.is_open())
             return; // ファイルが無ければ何もしない（初回起動時など）
 
