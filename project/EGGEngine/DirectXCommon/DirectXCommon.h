@@ -132,6 +132,10 @@ public:
 	Microsoft::WRL::ComPtr<ID3D12Device>              GetDevice()                          const { return device_; }
 	Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> GetCommandList()                     const { return commandList_; }
 	ID3D12DescriptorHeap* GetSRVHeap() const;
+	/// <summary>
+	/// SRV ヒープの空き番号の管理。テクスチャ管理 (CreateTextureSRV / AllocateSRV) と ImGui (フォント・RegisterTexture) が共有する
+	/// </summary>
+	SRVManager& GetSRVManager() { return srvManager_; }
 	ID3D12DescriptorHeap* GetRTVHeap() const;
 	ID3D12DescriptorHeap* GetDSVHeap() const;
 	Microsoft::WRL::ComPtr<IDXGISwapChain4>           GetSwapChain()                       const { return swapChain_; }

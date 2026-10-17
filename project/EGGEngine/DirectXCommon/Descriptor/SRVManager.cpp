@@ -59,9 +59,18 @@ SRVAllocation SRVManager::Allocate()
 
 void SRVManager::Free(uint32_t index)
 {
-    assert(index < nextIndex_);
+    // 0 番は使わない (Initialize で 1 番から配っている)。範囲外は無視する
+    if (index == 0 || index >= nextIndex_) return;
 
     freeList_.push(index);
+}
+
+uint32_t SRVManager::GetIndex(D3D12_CPU_DESCRIPTOR_HANDLE cpuHandle) const
+{
+    if (!heap_ || descriptorSize_ == 0) return 0;
+    const SIZE_T start = heap_->GetCPUDescriptorHandleForHeapStart().ptr;
+    if (cpuHandle.ptr < start) return 0;
+    return static_cast<uint32_t>((cpuHandle.ptr - start) / descriptorSize_);
 }
 
 D3D12_CPU_DESCRIPTOR_HANDLE SRVManager::GetCPUHandle(uint32_t index) const

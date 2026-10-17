@@ -12,34 +12,23 @@
 
 namespace EGGEngine {
 
-	void ImGuiManager::AllocSrv(ImGui_ImplDX12_InitInfo* info,
+	// ImGui のフォントなどの SRV : エンジンのテクスチャ管理 (SRVManager) から番号をもらう
+	void ImGuiManager::AllocSrv(ImGui_ImplDX12_InitInfo* /*info*/,
 		D3D12_CPU_DESCRIPTOR_HANDLE* out_cpu,
 		D3D12_GPU_DESCRIPTOR_HANDLE* out_gpu)
 	{
-#ifdef EGG_EDITOR
-		ImGuiManager* mgr = static_cast<ImGuiManager*>(info->UserData);
-		assert(!mgr->freeSrvSlots_.empty() && "ImGui SRV heap is full");
-
-		uint32_t slot = mgr->freeSrvSlots_.back();
-		mgr->freeSrvSlots_.pop_back();
-
-		out_cpu->ptr = mgr->srvHeap_->GetCPUDescriptorHandleForHeapStart().ptr
-			+ (SIZE_T)mgr->srvDescriptorSize_ * slot;
-		out_gpu->ptr = mgr->srvHeap_->GetGPUDescriptorHandleForHeapStart().ptr
-			+ (UINT64)mgr->srvDescriptorSize_ * slot;
-#endif
+		const SRVAllocation allocation = DirectXCommon::GetInstance()->GetSRVManager().Allocate();
+		*out_cpu = allocation.cpuHandle;
+		*out_gpu = allocation.gpuHandle;
 	}
 
-	void ImGuiManager::FreeSrv(ImGui_ImplDX12_InitInfo* info,
+	// 番号を SRVManager に返す (テクスチャ管理でも再利用される)
+	void ImGuiManager::FreeSrv(ImGui_ImplDX12_InitInfo* /*info*/,
 		D3D12_CPU_DESCRIPTOR_HANDLE cpu,
 		D3D12_GPU_DESCRIPTOR_HANDLE /*gpu*/)
 	{
-#ifdef EGG_EDITOR
-		ImGuiManager* mgr = static_cast<ImGuiManager*>(info->UserData);
-		SIZE_T base = mgr->srvHeap_->GetCPUDescriptorHandleForHeapStart().ptr;
-		uint32_t slot = static_cast<uint32_t>((cpu.ptr - base) / mgr->srvDescriptorSize_);
-		mgr->freeSrvSlots_.push_back(slot);
-#endif
+		SRVManager& srv = DirectXCommon::GetInstance()->GetSRVManager();
+		srv.Free(srv.GetIndex(cpu));
 	}
 
 	void ImGuiManager::Initialize()
@@ -47,22 +36,6 @@ namespace EGGEngine {
 #ifdef EGG_EDITOR
 		auto* dxc = DirectXCommon::GetInstance();
 		auto  device = dxc->GetDevice();
-
-		D3D12_DESCRIPTOR_HEAP_DESC heapDesc{};
-		heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
-		heapDesc.NumDescriptors = kMaxSrvCount;
-		heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-		HRESULT hr = device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&srvHeap_));
-		assert(SUCCEEDED(hr));
-
-		srvDescriptorSize_ = device->GetDescriptorHandleIncrementSize(
-			D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-
-		// スロット0から順に使われるよう逆順で積む
-		freeSrvSlots_.reserve(kMaxSrvCount);
-		for (int i = (int)kMaxSrvCount - 1; i >= 0; --i) {
-			freeSrvSlots_.push_back((uint32_t)i);
-		}
 
 		IMGUI_CHECKVERSION();
 		ImGui::CreateContext();
@@ -99,15 +72,14 @@ namespace EGGEngine {
 		initInfo.NumFramesInFlight = 2;
 		initInfo.RTVFormat = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
 		initInfo.DSVFormat = DXGI_FORMAT_UNKNOWN;
-		initInfo.SrvDescriptorHeap = srvHeap_.Get();
+		// SRV はエンジンと共通のヒープを使う (専用ヒープは作らない)。番号の管理は SRVManager
+		initInfo.SrvDescriptorHeap = dxc->GetSRVHeap();
 		initInfo.SrvDescriptorAllocFn = &ImGuiManager::AllocSrv;
 		initInfo.SrvDescriptorFreeFn = &ImGuiManager::FreeSrv;
 		initInfo.UserData = this;
 		ImGui_ImplDX12_Init(&initInfo);
 
 		io.Fonts->Build();
-
-		assert(srvHeap_);
 
 #endif
 	}
@@ -157,39 +129,17 @@ namespace EGGEngine {
 #endif
 	}
 
-	void ImGuiManager::BeginGameView()
-	{
-#ifdef EGG_EDITOR
-		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-		ImGui::Begin("Game View");
-		ImGui::PopStyleVar();
-#endif
-	}
-
-	void ImGuiManager::EndGameView(const RenderTexture& renderTexture)
-	{
-#ifdef EGG_EDITOR
-		(void)renderTexture;
-		ImGui::End();
-#endif
-	}
-
 	void ImGuiManager::Render()
 	{
-		printf("%p\n", this);
-		printf("%p\n", srvHeap_.Get());
-
 #ifdef EGG_EDITOR
 		ImGui::Render();
 
 		auto* dxc = DirectXCommon::GetInstance();
 		auto  cmd = dxc->GetCommandList();
 
-		// ImGui 専用ヒープをセット
-		ID3D12DescriptorHeap* heaps[] = { srvHeap_.Get() };
+		// エンジンと共通の SRV ヒープ (ゲームの描画でセット済みだが、念のため同じ物をセットする)
+		ID3D12DescriptorHeap* heaps[] = { dxc->GetSRVHeap() };
 		cmd->SetDescriptorHeaps(1, heaps);
-
-		// ← 削除: cmd->SetGraphicsRootSignature(nullptr); ➜ ImGuiが内部で正しく設定する
 
 		ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), cmd.Get());
 
@@ -207,8 +157,10 @@ namespace EGGEngine {
 		ImGui_ImplDX12_Shutdown();
 		ImGui_ImplWin32_Shutdown();
 		ImGui::DestroyContext();
-		srvHeap_.Reset();
-		freeSrvSlots_.clear();
+		// ImGui_ImplDX12_Shutdown がフォントの SRV を FreeSrv で返す。残っている RegisterTexture の分も返す
+		SRVManager& srv = DirectXCommon::GetInstance()->GetSRVManager();
+		for (const auto& [id, texture] : textures_) srv.Free(texture.index);
+		textures_.clear();
 #endif
 	}
 
@@ -218,53 +170,21 @@ namespace EGGEngine {
 		const D3D12_SHADER_RESOURCE_VIEW_DESC& srvDesc)
 	{
 		assert(resource);
+		auto* dxc = DirectXCommon::GetInstance();
+		// テクスチャ管理と同じ SRVManager から番号をもらい、共通の SRV ヒープに SRV を作る
+		const SRVAllocation allocation = dxc->GetSRVManager().Allocate();
+		dxc->GetDevice()->CreateShaderResourceView(resource, &srvDesc, allocation.cpuHandle);
 
-		assert(!freeSrvSlots_.empty());
-
-		uint32_t slot = freeSrvSlots_.back();
-		freeSrvSlots_.pop_back();
-
-		D3D12_CPU_DESCRIPTOR_HANDLE cpu =
-			srvHeap_->GetCPUDescriptorHandleForHeapStart();
-
-		cpu.ptr += slot * srvDescriptorSize_;
-
-		D3D12_GPU_DESCRIPTOR_HANDLE gpu =
-			srvHeap_->GetGPUDescriptorHandleForHeapStart();
-
-		gpu.ptr += slot * srvDescriptorSize_;
-
-		auto device = DirectXCommon::GetInstance()->GetDevice();
-
-		device->CreateShaderResourceView(resource, &srvDesc, cpu);
-
-
-		ImTextureID id =
-			(ImTextureID)gpu.ptr;
-
-		textures_[id] =
-		{
-			slot,
-			cpu,
-			gpu
-		};
-
+		const ImTextureID id = static_cast<ImTextureID>(allocation.gpuHandle.ptr);
+		textures_[id] = { allocation.index, allocation.cpuHandle, allocation.gpuHandle };
 		return id;
-
-		return 0;
 	}
-
 
 	void ImGuiManager::UnregisterTexture(ImTextureID texture)
 	{
-
 		auto it = textures_.find(texture);
-
-		if (it == textures_.end())
-			return;
-
-		freeSrvSlots_.push_back(it->second.slot);
-
+		if (it == textures_.end()) return;
+		DirectXCommon::GetInstance()->GetSRVManager().Free(it->second.index);
 		textures_.erase(it);
 	}
 #endif

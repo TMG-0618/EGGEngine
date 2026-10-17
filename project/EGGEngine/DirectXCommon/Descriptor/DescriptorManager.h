@@ -25,7 +25,8 @@ public:
 private:
 
 
-    static constexpr uint32_t kSRVCount = 128;
+    // SRV ヒープの大きさ。テクスチャ管理と ImGui (フォント・Game View など) で共有するので多めに取る
+    static constexpr uint32_t kSRVCount = 1024;
     static constexpr uint32_t kRTVCount = 8;
     static constexpr uint32_t kDSVCount = 1;
 
