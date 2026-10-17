@@ -9,6 +9,7 @@
 // ============================================================
 #include <cmath>
 #include "EGGEngine/Component/Component.h"
+#include "EGGEngine/Math/Vector/Vector2/Vector2.h"
 #include "EGGEngine/SceneData/SceneMath.h"
 
 namespace EGGEngine {
@@ -28,6 +29,8 @@ namespace EGGEngine {
         float GetFovRadians() const { return fovDegrees_ * kDegToRad; }
         float GetNearZ() const { return nearZ_; }
         float GetFarZ() const { return farZ_; }
+        // カメラの正面を画面のどこに映すか(0〜1、左上が 0,0)。Camera::screenCenter と同じ
+        Vector2 GetScreenCenter() const { return { screenCenterX_, screenCenterY_ }; }
 
     private:
         int   cameraIndex_ = 0;
@@ -35,6 +38,8 @@ namespace EGGEngine {
         float fovDegrees_ = 26.0f;      // 既定カメラ(0.45rad)に近い値
         float nearZ_ = 0.1f;
         float farZ_ = 1000.0f;
+        float screenCenterX_ = 0.5f;
+        float screenCenterY_ = 0.5f;
     };
 
     // ------------------------------------------------------------

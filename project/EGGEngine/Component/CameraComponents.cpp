@@ -8,6 +8,9 @@ namespace EGGEngine {
         v.Float("fov", fovDegrees_, 0.1f);      // 度(縦方向)
         v.Float("nearZ", nearZ_, 0.01f);
         v.Float("farZ", farZ_, 1.0f);
+        // カメラの正面を画面のどこに映すか(0〜1。0.5 = 真ん中。x を小さくすると左寄りに映る。向きはそのまま)
+        v.Float("screenCenterX", screenCenterX_, 0.005f);
+        v.Float("screenCenterY", screenCenterY_, 0.005f);
     }
 
     void FollowCamera::LateUpdate(float dt) {

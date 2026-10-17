@@ -5,7 +5,9 @@
 #include <cstdio>
 #include <filesystem>
 #include "DataScene.h"
+#include "SceneTransition.h"
 #include "EGGEngine/Core/ProjectSettings.h"
+#include "EGGEngine/Core/GamePause.h"
 #include "EGGEngine/SceneData/SceneData.h"
 #include"EGGEngine/Editor/Editor.h"
 #include"EGGEngine/TileMap/TileMap.h"
@@ -83,6 +85,7 @@ void SceneManager::Initialize(SceneID initialScene, const std::string& dataScene
 
     currentDataPath_ = (initialScene == SceneID::Data) ? dataScenePath : std::string();
     currentScene_ = CreateScene(initialScene);
+    currentId_ = initialScene;
     currentScene_->Initialize();
 
 #ifdef EGG_EDITOR
@@ -121,6 +124,7 @@ void SceneManager::Update(float time) {
         // データシーンは、どのファイルを開くかを先に決めておく(DataScene::Initialize が読む)
         currentDataPath_ = (nextScene_ == SceneID::Data) ? nextDataPath_ : std::string();
         currentScene_ = CreateScene(nextScene_);
+        currentId_ = nextScene_;
         currentScene_->Initialize();
 #ifdef EGG_EDITOR
         SceneSwitcher::GetInstance()->SetCurrent(nextScene_, currentDataPath_);
@@ -132,6 +136,7 @@ void SceneManager::Update(float time) {
     // ────────────────────────────────────────────────────────
 
     currentScene_->Update(time);
+    EditorPause::EndFrame();    // エディタの1コマ送り(⏭)は、この1フレームで使い切る
 }
 
 void SceneManager::Draw() {
@@ -200,15 +205,48 @@ bool SceneManager::ResolveScene(const std::string& name, const std::string& path
     return false;
 }
 
+void SceneManager::RequestRestartFromGame(const std::string& transition) {
+    if (currentId_ == SceneID::None) return;
+    RequestGameChange(currentId_, currentDataPath_, transition);
+}
+
 void SceneManager::RequestChangeByName(const std::string& name) {
+    RequestChangeByName(name, std::string());
+}
+
+void SceneManager::RequestChangeByName(const std::string& name, const std::string& transition) {
     SceneID id = SceneID::None;
     std::string path;
     if (ResolveScene(name, std::string(), id, path)) {
+        RequestGameChange(id, path, transition);
+        return;
+    }
+    std::printf("[SceneManager] scene not found: %s\n", name.c_str());
+}
+
+void SceneManager::RequestGameChange(SceneID id, const std::string& path, const std::string& transition) {
+    SceneTransition* fade = SceneTransition::Get();
+    if (fade->IsSwitching()) return;     // 遷移の途中(もう切り替えが決まっている)
+    if (transition.empty() || transition == "None") {
         gameRequest_ = id;
         gameRequestPath_ = path;
         return;
     }
-    std::printf("[SceneManager] scene not found: %s\n", name.c_str());
+    // 画面が隠れきったら予約する(見つからない遷移なら、すぐ呼ばれる = 遷移なし)
+    fade->Play(transition, [this, id, path]() {
+        gameRequest_ = id;
+        gameRequestPath_ = path;
+    });
+}
+
+void SceneManager::RequestChangeWithTransition(SceneID id, const std::string& transition, const std::string& dataScenePath) {
+    SceneTransition* fade = SceneTransition::Get();
+    if (fade->IsSwitching()) return;
+    if (transition.empty() || transition == "None") {
+        RequestChange(id, dataScenePath);
+        return;
+    }
+    fade->Play(transition, [this, id, dataScenePath]() { RequestChange(id, dataScenePath); });
 }
 
 // ── データシーン ─────────────────────────────────────────

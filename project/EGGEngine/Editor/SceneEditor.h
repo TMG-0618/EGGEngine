@@ -43,9 +43,18 @@ public:
     // 追加したオブジェクトは選択状態になる。名前が被ったら末尾に 001, 002 … が付く。
     // UI のまとまり(UICanvas 付きの「UI」)を追加する
     uint32_t AddCanvas();
-    // UI の部品を追加する。kind : "Image" / "Text" / "Button"
+    // UI の部品を追加する。kind : "Image" / "Text" / "Button" / "Gauge"
     //   parentId が 0 なら、選択中の UI(無ければシーン内の UI、それも無ければ新しく作った UI)の子にする
     uint32_t AddUIElement(const std::string& kind, uint32_t parentId = 0);
+    // 状況に応じて出る画面(UIScreen)を追加する。pauseMenu = true ならポーズメニュー一式
+    //   (Esc / START で開閉・後ろを暗くする・再開 / やり直す / タイトルへ のボタン)
+    uint32_t AddScreen(bool pauseMenu);
+
+    // ---- 画面(UIScreen)の編集用の表示 ----
+    //   開始時に閉じている画面は、普段はエディタでも隠れている。「見る」にした画面だけ Game View に出る
+    bool IsScreenPreviewed(uint32_t id) const;
+    void SetScreenPreview(uint32_t id, bool show);
+    void SoloScreen(uint32_t id);       // その画面だけを見る(他の画面は隠す)。id = 0 で全部隠す
     // 画像ファイルを UIImage として追加する。position は画面上の位置(基準解像度 1280 x 720 のピクセル)
     uint32_t AddUIImageFromFile(const std::string& texturePath, uint32_t parentId, const Vector3& position);
     // 基本の形などを追加する。kind : "Cube" / "Sphere" / "Empty"
@@ -54,9 +63,25 @@ public:
     uint32_t EnsureCanvas();
 
     // Play: 現在の SceneData を退避してコンポーネントを実行 / Stop: 退避したデータに戻す
+    //   restartScene : SetRestartOnStop(true) のシーンなら、Stop の後にシーンを最初から作り直す
+    //                  (シーン切り替えの途中など、作り直したくないときは false)
     void Play();
-    void Stop();
+    void Stop(bool restartScene = true);
     bool IsPlaying() const { return playing_; }
+
+    // 一時停止(Play 中にゲーム全体を止める。Play 前に押しておくと、止まった状態で始まる)。Stop で解除される
+    void TogglePause();
+    bool IsPaused() const { return paused_; }
+    // 一時停止中に 1 フレームだけ進める
+    void StepFrame();
+    // Game View の上部に出す ▶ ⏸ ⏭ ■ ボタン(GameViewWindow から呼ばれる)
+    void DrawPlayToolbar();
+
+    // コードで動かすシーン用: Stop したらシーンを最初から作り直す(Player などがコードの初期状態に戻る)。
+    // エディタで編集中の(未保存の)配置データは、作り直した後のシーンへ引き継ぐ。
+    // シーンが切り替わると(ClearScene)オフに戻る。普通は EGGEngine/Core/PlayMode.h の EnablePlayStop() から使う
+    void SetRestartOnStop(bool restart) { restartOnStop_ = restart; }
+    bool IsRestartOnStop() const { return restartOnStop_; }
 
     // 親の付け替え。見た目(ワールド姿勢)が変わらないよう、ローカル値を計算し直す。循環になる指定は無視
     void SetParent(uint32_t id, uint32_t newParentId);
@@ -107,12 +132,20 @@ private:
     SceneObjectManager* manager_ = nullptr;
     std::string savePath_;
     uint32_t selected_ = 0;
+    std::vector<uint32_t> screenPreview_;   // エディタで表示している画面(UIScreen)
 
     int  gizmoActiveFrame_ = -1000;   // ギズモが反応した最後の ImGui フレーム番号
     bool pickPending_ = false;        // 左クリック押下中(離したときに選択判定する)
 
     bool playing_ = false;
+    bool paused_ = false;             // 一時停止(⏸)
     SceneData snapshot_;              // Play 開始時点のデータ(Stop で書き戻す)
+
+    // Stop でシーンを作り直すとき、編集中のデータを次のシーンへ引き継ぐ
+    bool restartOnStop_ = false;
+    bool hasRestoreData_ = false;
+    std::string restorePath_;
+    SceneData restoreData_;
 
     bool poseEdited_ = false;
     uint32_t previewId_ = 0;          // プレビュー中のオブジェクト(0 = していない)

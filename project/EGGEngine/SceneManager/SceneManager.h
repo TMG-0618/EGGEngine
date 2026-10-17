@@ -76,11 +76,29 @@ namespace EGGEngine {
         // エディタ表示中は Scene メニューと同じ手順(Play 停止 → 未保存なら確認)を通る。
         void RequestChangeByName(const std::string& name);
 
+        // ---- シーン遷移付きの切り替え ----
+        //   transition : resources/transitions の遷移の名前(エディタの Scene Transition で作る)。空 = 遷移なし
+        //   画面が隠れきった瞬間に切り替わり、新しいシーンが出てから幕が開く。
+        //   遷移の途中に来た切り替えの予約は無視する(ボタンの連打などで二重に切り替わらないように)。
+        //   遷移が見つからなければ、遷移なしで切り替える
+        void RequestChangeByName(const std::string& name, const std::string& transition);
+        // コードのシーン(SceneID)へ、遷移を付けて切り替える
+        void RequestChangeWithTransition(SceneID id, const std::string& transition, const std::string& dataScenePath = std::string());
+
+        // 今のシーンを最初からやり直す(ポーズメニューの「やり直す」など)。RequestChangeByName と同じ手順で切り替わる
+        void RequestRestartFromGame(const std::string& transition = std::string());
+
     private:
         SceneManager() = default;
         ~SceneManager() = default;
         SceneManager(const SceneManager&) = delete;
         SceneManager& operator=(const SceneManager&) = delete;
+
+        // ゲーム中からの切り替えを予約する(遷移があれば、画面が隠れてから予約する)
+        void RequestGameChange(SceneID id, const std::string& path, const std::string& transition);
+
+        // 破棄するシーンの物(SceneData・カメラ)をエディタから外す(Finalize の後、破棄の前に呼ぶ)
+        void ReleaseEditorReferences();
 
         // IDからシーンインスタンスを生成するファクトリ
         std::unique_ptr<IScene> CreateScene(SceneID id);
@@ -91,6 +109,7 @@ namespace EGGEngine {
         std::string             gameRequestPath_;             //   └ データシーンの場合のファイル
         std::string             nextDataPath_;                // nextScene_ がデータシーンの場合のファイル
         std::string             currentDataPath_;             // 今開いているデータシーンのファイル
+        SceneID                 currentId_ = SceneID::None;   // 今開いているシーン
     };
 
 } // namespace EGGEngine

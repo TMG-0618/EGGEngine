@@ -38,6 +38,9 @@ namespace EGGEngine
         isHovered_ = ImGui::IsWindowHovered();
         isFocused_ = ImGui::IsWindowFocused();
 
+        // 上部: ▶ Play / ⏸ 一時停止 / ⏭ 1コマ送り / ■ 停止
+        SceneEditor::GetInstance()->DrawPlayToolbar();
+
         isMouseOverGameImage_ = false;
 
         if (textureID_ != 0)

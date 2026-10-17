@@ -144,9 +144,10 @@ namespace EGGEngine {
 
     bool SceneObjectManager::GetUIRect(uint32_t id, UIRect& out) const {
         const UIElement* found = nullptr;
+        auto rank = [](const UIElement& e) { return e.isBackdrop ? 0 : (e.isText ? 1 : 2); };   // 画像 > 文字 > 暗幕
         for (const UIElement& e : uiElements_) {
             if (e.id != id) continue;
-            if (!found || (found->isText && !e.isText)) found = &e;
+            if (!found || rank(e) > rank(*found)) found = &e;
         }
         if (!found) return false;
         out.center = found->center;
@@ -171,33 +172,61 @@ namespace EGGEngine {
         const float sx = screenWidth / UIPlatform::kReferenceWidth;
         const float sy = screenHeight / UIPlatform::kReferenceHeight;
 
+        // 1 文字ずつ: 文字アトラスから、その文字の cell だけを切り取って描く。
+        //   kind = 1 (文字) / 3 (縁取り) / 4 (影)。texture が kInvalidTexture なら文字自身のテクスチャ
+        auto drawGlyphs = [&](const UIElement& e, int kind, uint32_t texture, const Vector2& offset, const Vector4* tint) {
+            auto glyphs = uiGlyphSprites_.find(UIKey{ e.id, kind });
+            if (glyphs == uiGlyphSprites_.end()) return;
+            for (size_t k = 0; k < e.glyphCount && k < glyphs->second.size(); ++k) {
+                const UIGlyphDraw& g = uiGlyphDraws_[e.glyphStart + k];
+                if (!glyphs->second[k] || g.cellSize.x <= 0.0f || g.cellSize.y <= 0.0f) continue;
+                Sprite& sprite = *glyphs->second[k];
+                sprite.SetTextureHandle(texture != UIPlatform::kInvalidTexture ? texture : g.texture);
+                const Vector2& textureSize = sprite.GetTextureActualSize();
+                const float drawWidth = g.size.x * sx, drawHeight = g.size.y * sy;
+                // テクスチャ全体を「cell が drawWidth x drawHeight になる倍率」で置いたことにして、cell だけ切り取る。
+                // アンカーを cell の中心にして、その文字の真ん中を軸に回転・拡大する
+                sprite.SetSize(Vector2{ textureSize.x * drawWidth / g.cellSize.x, textureSize.y * drawHeight / g.cellSize.y });
+                sprite.SetTextureRect(g.cellPos, g.cellSize);
+                sprite.SetAnchorPoint(Vector2{ g.cellSize.x / (2.0f * textureSize.x), g.cellSize.y / (2.0f * textureSize.y) });
+                sprite.SetPosition(Vector2{ (g.center.x + offset.x) * sx, (g.center.y + offset.y) * sy });
+                sprite.SetScale(Vector2{ 1.0f, 1.0f });
+                sprite.SetRotation(g.rotation);
+                sprite.SetColor(tint ? Vector4{ tint->x, tint->y, tint->z, tint->w * g.fade } : g.color);
+                sprite.Draw();
+            }
+        };
+        // 丸ごと 1 枚の文字の、縁取り / 影
+        auto drawTextLayer = [&](const UIElement& e, int kind, uint32_t texture, const Vector2& offset, const Vector4& color) {
+            auto it = uiVisuals_.find(UIKey{ e.id, kind });
+            if (it == uiVisuals_.end() || !it->second) return;
+            Sprite& sprite = *it->second;
+            sprite.SetTextureHandle(texture);
+            sprite.SetAnchorPoint(Vector2{ 0.5f, 0.5f });
+            sprite.SetPosition(Vector2{ (e.center.x + offset.x) * sx, (e.center.y + offset.y) * sy });
+            sprite.SetSize(Vector2{ e.size.x * sx, e.size.y * sy });
+            sprite.SetScale(Vector2{ 1.0f, 1.0f });
+            sprite.SetRotation(e.rotation);
+            sprite.SetColor(color);
+            sprite.Draw();
+        };
+
         UIPlatform::BeginDraw();
         for (const UIElement& e : uiElements_) {
-            if (e.glyphCount > 0) {
-                // 1 文字ずつ: 文字アトラスから、その文字の cell だけを切り取って描く
-                auto glyphs = uiGlyphSprites_.find(UIKey{ e.id, 1 });
-                if (glyphs == uiGlyphSprites_.end()) continue;
-                for (size_t k = 0; k < e.glyphCount && k < glyphs->second.size(); ++k) {
-                    const UIGlyphDraw& g = uiGlyphDraws_[e.glyphStart + k];
-                    if (!glyphs->second[k] || g.cellSize.x <= 0.0f || g.cellSize.y <= 0.0f) continue;
-                    Sprite& sprite = *glyphs->second[k];
-                    sprite.SetTextureHandle(g.texture);
-                    const Vector2& textureSize = sprite.GetTextureActualSize();
-                    const float drawWidth = g.size.x * sx, drawHeight = g.size.y * sy;
-                    // テクスチャ全体を「cell が drawWidth x drawHeight になる倍率」で置いたことにして、cell だけ切り取る。
-                    // アンカーを cell の中心にして、その文字の真ん中を軸に回転・拡大する
-                    sprite.SetSize(Vector2{ textureSize.x * drawWidth / g.cellSize.x, textureSize.y * drawHeight / g.cellSize.y });
-                    sprite.SetTextureRect(g.cellPos, g.cellSize);
-                    sprite.SetAnchorPoint(Vector2{ g.cellSize.x / (2.0f * textureSize.x), g.cellSize.y / (2.0f * textureSize.y) });
-                    sprite.SetPosition(Vector2{ g.center.x * sx, g.center.y * sy });
-                    sprite.SetScale(Vector2{ 1.0f, 1.0f });
-                    sprite.SetRotation(g.rotation);
-                    sprite.SetColor(g.color);
-                    sprite.Draw();
+            if (e.isText) {
+                // 影 → 縁取り → 文字 の順に重ねる。影は「縁取りがあれば縁取りの形」
+                const bool hasOutline = e.outlineTexture != UIPlatform::kInvalidTexture;
+                const uint32_t shadowTexture = hasOutline ? e.outlineTexture : e.texture;
+                if (e.glyphCount > 0) {
+                    if (e.shadow) drawGlyphs(e, 4, shadowTexture, e.shadowOffset, &e.shadowColor);
+                    if (hasOutline) drawGlyphs(e, 3, e.outlineTexture, Vector2{ 0.0f, 0.0f }, &e.outlineColor);
+                    drawGlyphs(e, 1, UIPlatform::kInvalidTexture, Vector2{ 0.0f, 0.0f }, nullptr);
+                    continue;
                 }
-                continue;
+                if (e.shadow) drawTextLayer(e, 4, shadowTexture, e.shadowOffset, e.shadowColor);
+                if (hasOutline) drawTextLayer(e, 3, e.outlineTexture, Vector2{ 0.0f, 0.0f }, e.outlineColor);
             }
-            auto it = uiVisuals_.find(UIKey{ e.id, e.isText ? 1 : 0 });
+            auto it = uiVisuals_.find(UIKey{ e.id, e.VisualKind() });
             if (it == uiVisuals_.end() || !it->second) continue;
             Sprite& sprite = *it->second;
             // 文字の作り直しなどでテクスチャが入れ替わるので、毎フレーム設定し直す
@@ -208,6 +237,29 @@ namespace EGGEngine {
             sprite.SetScale(Vector2{ 1.0f, 1.0f });
             sprite.SetRotation(e.rotation);
             sprite.SetColor(e.color);
+            if (!e.isText && e.fill < 1.0f) {
+                // ゲージ: 画像の一部だけを描く。切り取っても 1 ピクセルの大きさは変えず、
+                // 固定する側の端がずれないようにアンカーを動かす(回転の中心は部品の中心のまま)
+                if (e.fill <= 0.0f) continue;
+                const Vector2& textureSize = sprite.GetTextureActualSize();
+                const float f = e.fill;
+                switch (e.fillDirection) {
+                case 1:     // Right: 左端が右へ縮む(右端が固定)
+                    sprite.SetTextureRect(Vector2{ textureSize.x * (1.0f - f), 0.0f }, Vector2{ textureSize.x * f, textureSize.y });
+                    sprite.SetAnchorPoint(Vector2{ f - 0.5f, 0.5f });
+                    break;
+                case 2:     // Up: 下端が上へ縮む(上端が固定)
+                    sprite.SetTextureRect(Vector2{ 0.0f, 0.0f }, Vector2{ textureSize.x, textureSize.y * f });
+                    break;
+                case 3:     // Down: 上端が下へ縮む(下端が固定)
+                    sprite.SetTextureRect(Vector2{ 0.0f, textureSize.y * (1.0f - f) }, Vector2{ textureSize.x, textureSize.y * f });
+                    sprite.SetAnchorPoint(Vector2{ 0.5f, f - 0.5f });
+                    break;
+                default:    // Left: 右端が左へ縮む(左端が固定)
+                    sprite.SetTextureRect(Vector2{ 0.0f, 0.0f }, Vector2{ textureSize.x * f, textureSize.y });
+                    break;
+                }
+            }
             sprite.Draw();
         }
         UIPlatform::EndDraw();
@@ -234,6 +286,7 @@ namespace EGGEngine {
 
     void SceneObjectManager::StopPlay() {
         if (playData_) particles_.Clear();
+        GamePause::Flag() = false;
         runtime_.clear();
         pendingRuntime_.clear();
         pendingDestroy_.clear();
@@ -337,25 +390,48 @@ namespace EGGEngine {
         if (!playing_) return;
         FlushPending();
         if (dt <= 0.0f) return;
+        if (IsEditorPaused()) return;   // エディタの一時停止(⏸)中は、UI も含めて全部止める
+
+        // ポーズ中(mode = Pause の UIScreen が開いている間)は、UI のコンポーネント(RunsWhenPaused)だけ動かす
+        UpdatePauseState();
+        const bool paused = IsGamePaused();
 
         UpdateUIInput();    // ボタンの選択 / 決定(押された結果の生成・削除は下の FlushPending で確定)
         FlushPending();
 
         for (auto& c : runtime_) {
             if (!CanRun(*c)) continue;
+            if (paused && !c->RunsWhenPaused()) continue;
             c->Update(dt);
         }
         FlushPending();     // Update 中に生成 / 削除されたオブジェクトをここで確定させる
 
-        ResolveRigidbodyCollisions();
-        UpdateTriggers();
-        FlushPending();
+        if (!paused) {
+            ResolveRigidbodyCollisions();
+            UpdateTriggers();
+            FlushPending();
+        }
 
         for (auto& c : runtime_) {
             if (!CanRun(*c)) continue;
+            if (paused && !c->RunsWhenPaused()) continue;
             c->LateUpdate(dt);
         }
         FlushPending();
+
+        // このフレームで開いた / 閉じたポーズ画面を、すぐ反映する(この後のシーンの更新が止まる / 動き出す)
+        UpdatePauseState();
+    }
+
+    void SceneObjectManager::UpdatePauseState() {
+        bool paused = false;
+        if (playing_) {
+            for (auto& c : runtime_) {
+                auto* screen = dynamic_cast<UIScreenComponent*>(c.get());
+                if (screen && screen->IsPauseMode() && screen->owner.IsActiveInHierarchy()) { paused = true; break; }
+            }
+        }
+        GamePause::Flag() = paused;
     }
 
     void SceneObjectManager::RaiseEvent(const std::string& name, GameObject sender) {
@@ -386,9 +462,9 @@ namespace EGGEngine {
 
         // カメラのワールド行列(拡縮は除く)の逆行列がビュー行列
         camera.viewMatrix = Matrix4x4::Inverse(StripScale(ComputeWorldMatrix(*playData_, *o)));
-        camera.projectionMatrix = Matrix4x4::MakePerspectiveFovMatrix(
+        camera.projectionMatrix = Camera::ApplyScreenCenter(Matrix4x4::MakePerspectiveFovMatrix(
             activeCamera_->GetFovRadians(), camera.aspectRatio,
-            activeCamera_->GetNearZ(), activeCamera_->GetFarZ());
+            activeCamera_->GetNearZ(), activeCamera_->GetFarZ()), activeCamera_->GetScreenCenter());
         camera.TransferMatrix();
         return true;
     }
@@ -402,7 +478,10 @@ namespace EGGEngine {
         syncedData_ = nullptr;
 
         // UI: 文字のテクスチャは自分で作った物なので返す(画像ファイルのテクスチャは共有なのでそのまま)
-        for (auto& [key, text] : uiTexts_) UIPlatform::ReleaseTexture(text.handle);
+        for (auto& [key, text] : uiTexts_) {
+            UIPlatform::ReleaseTexture(text.handle);
+            UIPlatform::ReleaseTexture(text.outlineHandle);
+        }
         for (auto& grave : uiGraveyard_) UIPlatform::ReleaseTexture(grave.texture);
         uiTexts_.clear();
         uiGraveyard_.clear();
@@ -1323,6 +1402,11 @@ namespace EGGEngine {
         uiElements_.clear();
         uiGlyphDraws_.clear();
 
+        // ゲージを滑らかに動かすための経過時間(実時間。Play していなくても進む)
+        const double now = UITime();
+        uiGaugeDeltaTime_ = uiGaugeLastTime_ < 0.0 ? 0.0f : static_cast<float>((std::clamp)(now - uiGaugeLastTime_, 0.0, 0.1));
+        uiGaugeLastTime_ = now;
+
         for (auto& grave : uiGraveyard_) --grave.framesLeft;
         for (auto& grave : uiGraveyard_) {
             if (grave.framesLeft <= 0) UIPlatform::ReleaseTexture(grave.texture);
@@ -1368,6 +1452,7 @@ namespace EGGEngine {
         for (auto it = uiTexts_.begin(); it != uiTexts_.end();) {
             if (alive.count(it->first)) { ++it; continue; }
             RetireUI(nullptr, it->second.handle);
+            RetireUI(nullptr, it->second.outlineHandle);
             it = uiTexts_.erase(it);
         }
         for (auto it = uiGlyphSprites_.begin(); it != uiGlyphSprites_.end();) {
@@ -1489,6 +1574,7 @@ namespace EGGEngine {
             draw.cellPos = glyph.cellPos;
             draw.cellSize = glyph.cellSize;
             draw.texture = cache.handle;
+            draw.fade = alpha;
             uiGlyphDraws_.push_back(draw);
         }
         element.glyphCount = uiGlyphDraws_.size() - element.glyphStart;
@@ -1496,6 +1582,15 @@ namespace EGGEngine {
         // 文字ごとのスプライト (足りない分だけ作る。頂点バッファを文字ごとに持つ必要があるため)
         auto& sprites = uiGlyphSprites_[UIKey{ element.id, 1 }];
         while (sprites.size() < element.glyphCount) sprites.push_back(Sprite::Create(cache.handle, Vector2{ 0.0f, 0.0f }));
+        // 縁取り / 影も、文字ごとに 1 枚ずつ
+        if (cache.outlineHandle != UIPlatform::kInvalidTexture) {
+            auto& outline = uiGlyphSprites_[UIKey{ element.id, 3 }];
+            while (outline.size() < element.glyphCount) outline.push_back(Sprite::Create(cache.handle, Vector2{ 0.0f, 0.0f }));
+        }
+        if (text.HasShadow()) {
+            auto& shadow = uiGlyphSprites_[UIKey{ element.id, 4 }];
+            while (shadow.size() < element.glyphCount) shadow.push_back(Sprite::Create(cache.handle, Vector2{ 0.0f, 0.0f }));
+        }
     }
 
     int SceneObjectManager::CanvasOrder(const SceneObjectData& o) {
@@ -1518,8 +1613,19 @@ namespace EGGEngine {
 
     void SceneObjectManager::PushUIElement(const UIElement& element) {
         // スプライト(頂点バッファなど)は部品ごとに1つ。初めて表示するときに作る
-        auto& sprite = uiVisuals_[UIKey{ element.id, element.isText ? 1 : 0 }];
+        auto& sprite = uiVisuals_[UIKey{ element.id, element.VisualKind() }];
         if (!sprite) sprite = Sprite::Create(element.texture, Vector2{ 0.0f, 0.0f });
+        // 文字の縁取り / 影は、文字と別のスプライトで後ろに描く
+        if (element.isText && element.glyphCount == 0) {
+            if (element.outlineTexture != UIPlatform::kInvalidTexture) {
+                auto& outline = uiVisuals_[UIKey{ element.id, 3 }];
+                if (!outline) outline = Sprite::Create(element.texture, Vector2{ 0.0f, 0.0f });
+            }
+            if (element.shadow) {
+                auto& shadow = uiVisuals_[UIKey{ element.id, 4 }];
+                if (!shadow) shadow = Sprite::Create(element.texture, Vector2{ 0.0f, 0.0f });
+            }
+        }
         uiElements_.push_back(element);
     }
 
@@ -1541,6 +1647,33 @@ namespace EGGEngine {
             const bool focused = !playing_ && editorFocus_ != 0 &&
                 (editorFocus_ == o.id || data.IsDescendant(editorFocus_, o.id));
             if (!focused) hidden = true;
+        }
+
+        // ---- 画面(UIScreen): 状況に応じて出る UI のまとまり ----
+        UIScreenComponent screen;
+        const bool isScreen = ReadUIComponent(o, "UIScreen", screen);
+        if (isScreen) {
+            alive.insert(UIKey{ o.id, 2 });
+            // 編集中: 開始時に閉じている画面は、Screens で「見る」にしたときか、中の物を選んでいるときだけ見せる
+            if (!playing_ && !screen.IsStartOpen()) {
+                const bool previewed = std::find(editorScreenPreview_.begin(), editorScreenPreview_.end(), o.id) != editorScreenPreview_.end();
+                const bool focused = editorFocus_ != 0 && (editorFocus_ == o.id || data.IsDescendant(editorFocus_, o.id));
+                if (!previewed && !focused) hidden = true;
+            }
+            // 後ろを暗くする色(画面全体)。この画面の部品より奥に描く
+            const Vector4& backdrop = screen.GetBackdrop();
+            uint32_t white = UIPlatform::kInvalidTexture;
+            float whiteW = 0.0f, whiteH = 0.0f;
+            if (!hidden && backdrop.w > 0.0f && UIPlatform::LoadTexture(UIPlatform::kWhiteTexturePath, white, whiteW, whiteH)) {
+                UIElement element;
+                element.id = o.id;
+                element.isBackdrop = true;
+                element.center = Vector2{ UIPlatform::kReferenceWidth * 0.5f, UIPlatform::kReferenceHeight * 0.5f };
+                element.size = Vector2{ UIPlatform::kReferenceWidth, UIPlatform::kReferenceHeight };
+                element.color = backdrop;
+                element.texture = white;
+                PushUIElement(element);
+            }
         }
 
         UIImageComponent image;
@@ -1570,6 +1703,22 @@ namespace EGGEngine {
                 element.rotation = rotation;
                 element.color = image.GetDrawColor();
                 element.texture = texture;
+                // ゲージなら、表示する割合と向き(描くときに画像を切り取る)
+                UIGaugeComponent gauge;
+                if (ReadUIComponent(o, "UIGauge", gauge)) {
+                    const float target = (std::clamp)(gauge.GetFill(), 0.0f, 1.0f);
+                    // 表示は smoothSpeed(1 秒あたりの割合)で今の値へ近づける。0 ならすぐ合わせる
+                    auto found = uiGaugeFills_.find(o.id);
+                    float shown = target;
+                    if (found != uiGaugeFills_.end() && gauge.GetSmoothSpeed() > 0.0f) {
+                        const float step = gauge.GetSmoothSpeed() * uiGaugeDeltaTime_;
+                        shown = found->second < target ? (std::min)(target, found->second + step)
+                                                       : (std::max)(target, found->second - step);
+                    }
+                    uiGaugeFills_[o.id] = shown;
+                    element.fill = shown;
+                    element.fillDirection = gauge.GetDirectionIndex();
+                }
                 PushUIElement(element);
             }
         }
@@ -1578,6 +1727,8 @@ namespace EGGEngine {
         if (ReadUIComponent(o, "UIText", text)) {
             const UIKey key{ o.id, 1 };
             alive.insert(key);
+            alive.insert(UIKey{ o.id, 3 });     // 縁取り
+            alive.insert(UIKey{ o.id, 4 });     // 影
             if (!hidden) {
                 UITextTexture& cache = uiTexts_[key];
                 const int pixelSize = static_cast<int>(std::lround(text.GetFontSize()));
@@ -1587,8 +1738,9 @@ namespace EGGEngine {
                 const bool perGlyph = text.HasEffect();
                 if (!cache.attempted || cache.text != text.GetContent() || cache.font != fontName ||
                     cache.pixelSize != pixelSize || cache.bold != text.IsBold() || cache.align != text.GetAlignIndex() ||
-                    cache.perGlyph != perGlyph) {
+                    cache.perGlyph != perGlyph || cache.outline != text.GetOutlinePixels()) {
                     RetireUI(nullptr, cache.handle);    // 古い方は、GPU が使い終わってから解放する
+                    RetireUI(nullptr, cache.outlineHandle);
                     cache = UITextTexture{};
                     cache.attempted = true;
                     cache.text = text.GetContent();
@@ -1597,13 +1749,14 @@ namespace EGGEngine {
                     cache.bold = text.IsBold();
                     cache.align = text.GetAlignIndex();
                     cache.perGlyph = perGlyph;
+                    cache.outline = text.GetOutlinePixels();
                     cache.startTime = UITime();         // 文字が変わったら、出方のアニメーションを最初から
                     if (perGlyph) {
                         cache.handle = UIPlatform::CreateTextAtlas(cache.text, cache.font, cache.pixelSize,
-                            cache.bold, cache.align, cache.glyphs, cache.width, cache.height);
+                            cache.bold, cache.align, cache.glyphs, cache.width, cache.height, cache.outline, cache.outlineHandle);
                     } else {
                         cache.handle = UIPlatform::CreateTextTexture(cache.text, cache.font, cache.pixelSize,
-                            cache.bold, cache.align, cache.width, cache.height);
+                            cache.bold, cache.align, cache.width, cache.height, cache.outline, cache.outlineHandle);
                     }
                 }
                 if (cache.handle != UIPlatform::kInvalidTexture) {
@@ -1616,6 +1769,11 @@ namespace EGGEngine {
                     element.rotation = rotation;
                     element.color = text.GetColor();
                     element.texture = cache.handle;
+                    element.outlineTexture = cache.outlineHandle;
+                    element.outlineColor = text.GetOutlineColor();
+                    element.shadow = text.HasShadow();
+                    element.shadowColor = text.GetShadowColor();
+                    element.shadowOffset = Vector2{ text.GetShadowOffset().x * std::fabs(scale.x), text.GetShadowOffset().y * std::fabs(scale.y) };
                     if (cache.perGlyph) PushTextGlyphs(element, text, cache);
                     PushUIElement(element);
                 }

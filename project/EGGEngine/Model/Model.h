@@ -9,6 +9,7 @@
 #include "EGGEngine/Core/MyEngineTypes.h"
 #include"EGGEngine/Math/Vector/Vector4/Vector4.h"
 #include "EGGEngine/Light/Light.h"
+#include "EGGEngine/Model/FbxLoader.h"
 
 /// <summary>
 /// 3Dモデル (OBJ) の読み込み・GPU リソース管理・描画クラス
@@ -68,6 +69,19 @@ namespace EGGEngine {
 		static  std::unique_ptr<Model> CreateFromOBJ(const std::string& filename, const std::string& directoryPath = "resources");
 
 		/// <summary>
+		/// FBX ファイルを読み込んでモデルを生成する(形・UV・法線・マテリアルの色とテクスチャ)。
+		/// 向き・大きさは OBJ と同じになる(Blender から OBJ / FBX のどちらで書き出しても同じ見た目)。
+		/// ※ボーン・アニメーションはまだ描画に使わない(ボーン付きのモデルはバインドポーズで止まって出る)。
+		/// ※CreateFromOBJ / ModelManager::Load に .fbx を渡しても、自動でこちらの読み方になる。
+		/// </summary>
+		/// <param name="filename">FBXファイル名 (例: "player.fbx")</param>
+		/// <param name="scale">大きさの倍率(1 = FBX の単位をメートルに直した大きさ)</param>
+		static std::unique_ptr<Model> CreateFromFBX(const std::string& filename, const std::string& directoryPath = "resources", float scale = 1.0f);
+
+		/// <summary>FBX から読んだときの中身の概要(ボーン数・アニメーション名など。OBJ なら空)</summary>
+		const FbxModelInfo& GetFbxInfo() const { return fbxInfo_; }
+
+		/// <summary>
 		/// EGGEngine::Finalize() の直前に呼ぶ。
 		/// static メンバリソース (dummyTexture, ブレンド用PSO) をデバイス破棄前に解放する。
 		/// </summary>
@@ -92,8 +106,8 @@ namespace EGGEngine {
 		// インスタンスメソッド
 		// -----------------------------------------------
 
-		/// <summary>OBJファイルを読み込み、GPUリソースを生成する (CreateFromOBJ の内部実装)</summary>
-		void CreateObject(const std::string& filename, const std::string& directoryPath);
+		/// <summary>OBJ / FBX ファイルを読み込み、GPUリソースを生成する (CreateFromOBJ / CreateFromFBX の内部実装)。拡張子で読み方を決める</summary>
+		void CreateObject(const std::string& filename, const std::string& directoryPath, float fbxScale = 1.0f);
 
 		/// <summary>
 		/// モデルを描画する。
@@ -229,6 +243,7 @@ namespace EGGEngine {
 		Vector2 uvTranslate_ = { 0.0f,0.0f };
 		Vector2 uvScale_ = { 1.0f,1.0f };
 		float uvRotate_ = 0.0f;
+		FbxModelInfo fbxInfo_;
 
 		Vector3 boundsMin_{ 0,0,0 }, boundsMax_{ 0,0,0 };
 	};

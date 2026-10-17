@@ -109,5 +109,12 @@ namespace EGGEngine
             if (!Native.Ready || string.IsNullOrEmpty(sceneName)) return;
             fixed (byte* p = Native.Utf8(sceneName)) Native.Api.LoadScene(p);
         }
+
+        // シーン遷移を付けて切り替える(transition = エディタの Scene Transition で作った遷移の名前)
+        public static void LoadScene(string sceneName, string transition)
+        {
+            if (string.IsNullOrEmpty(transition)) { LoadScene(sceneName); return; }
+            LoadScene(sceneName + "|" + transition);
+        }
     }
 }

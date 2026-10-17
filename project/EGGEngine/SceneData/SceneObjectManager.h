@@ -76,6 +76,8 @@ namespace EGGEngine {
         // エディタで選択中のオブジェクト。編集中、無効(Active オフ)の UI は邪魔にならないよう隠すが、
         // 選択中のオブジェクトを含む無効な UI だけは表示する(非表示の画面を選んで編集できるように)
         void SetEditorFocus(uint32_t id) { editorFocus_ = id; }
+        // エディタで表示する画面(UIScreen)。startOpen がオフの画面は、ここに入っているか選択中のときだけ見える
+        void SetEditorScreenPreview(const std::vector<uint32_t>& ids) { editorScreenPreview_ = ids; }
 
         // ============================================================
         // 当たり判定 (コライダー) の表示
@@ -331,6 +333,18 @@ namespace EGGEngine {
             // 文字を 1 文字ずつ描くとき: uiGlyphDraws_ の [glyphStart, glyphStart + glyphCount) を描く (0 個なら丸ごと 1 枚)
             size_t glyphStart = 0;
             size_t glyphCount = 0;
+            // UIGauge: 表示する割合(1 = 全部)と、減っていく向き(0 = Left, 1 = Right, 2 = Up, 3 = Down)
+            float fill = 1.0f;
+            int fillDirection = 0;
+            // UIScreen の backdrop(画面全体に重ねる色)。スプライトは UIKey の 2 番を使う
+            bool isBackdrop = false;
+            int VisualKind() const { return isBackdrop ? 2 : (isText ? 1 : 0); }
+            // UIText の縁取り / 影 (縁取りのスプライトは UIKey の 3 番、影は 4 番)
+            uint32_t outlineTexture = UIPlatform::kInvalidTexture;
+            Vector4 outlineColor{ 0.0f, 0.0f, 0.0f, 1.0f };
+            bool shadow = false;
+            Vector4 shadowColor{ 0.0f, 0.0f, 0.0f, 0.5f };
+            Vector2 shadowOffset{ 0.0f, 0.0f };     // 基準解像度のピクセル (拡大率を掛けた後)
         };
         // 1 文字ぶんの描画 (位置・大きさは基準解像度のピクセル。動きを足した後の値)
         struct UIGlyphDraw {
@@ -341,8 +355,10 @@ namespace EGGEngine {
             Vector2 cellPos{ 0.0f, 0.0f };          // テクスチャ上の切り取り範囲
             Vector2 cellSize{ 0.0f, 0.0f };
             uint32_t texture = UIPlatform::kInvalidTexture;
+            float fade = 1.0f;                      // 出方 (appear) による透明度 (縁取り・影にも掛ける)
         };
-        using UIKey = std::pair<uint32_t, int>;     // (オブジェクト id, 0 = UIImage / 1 = UIText)
+        // (オブジェクト id, 0 = UIImage / 1 = UIText / 2 = UIScreen の backdrop / 3 = UIText の縁取り / 4 = UIText の影)
+        using UIKey = std::pair<uint32_t, int>;
 
         // UIText の文字を描いたテクスチャ(内容が変わったら作り直す)
         struct UITextTexture {
@@ -352,7 +368,9 @@ namespace EGGEngine {
             bool bold = false;
             int align = 0;
             bool perGlyph = false;                      // true: 文字アトラス (1 文字ずつ動かす用)
+            int outline = 0;                            // 縁取りの太さ (ピクセル)
             uint32_t handle = UIPlatform::kInvalidTexture;
+            uint32_t outlineHandle = UIPlatform::kInvalidTexture;   // 縁取り用 (文字の形を太らせたもの)
             float width = 0.0f, height = 0.0f;
             std::vector<UIPlatform::TextGlyph> glyphs;  // perGlyph のときの文字ごとの位置
             double startTime = 0.0;                     // 出方 (appear) のアニメーションを始めた時刻
@@ -392,6 +410,8 @@ namespace EGGEngine {
         }
 
         void PushUIElement(const UIElement& element);
+        // ポーズ中か(mode = Pause の UIScreen が開いているか)を調べて GamePause に書く
+        void UpdatePauseState();
 
         // UIText の文字ごとの描画 (位置 + 出方 + 動き) を uiGlyphDraws_ に積む
         void PushTextGlyphs(UIElement& element, const UITextComponent& text, const UITextTexture& cache);
@@ -422,7 +442,12 @@ namespace EGGEngine {
         std::vector<UIGlyphDraw> uiGlyphDraws_;                                      // このフレームの文字ごとの描画
         std::map<UIKey, std::vector<std::unique_ptr<Sprite>>> uiGlyphSprites_;      // 文字ごとのスプライト (UIText ごと)
         std::vector<UIGrave> uiGraveyard_;
+        // UIGauge の表示中の割合(smoothSpeed で今の値へ近づける)。Play していなくても動くよう、ここで持つ
+        std::unordered_map<uint32_t, float> uiGaugeFills_;
+        double uiGaugeLastTime_ = -1.0;
+        float uiGaugeDeltaTime_ = 0.0f;
         uint32_t editorFocus_ = 0;
+        std::vector<uint32_t> editorScreenPreview_;
         // Play 中のボタン操作の状態
         std::vector<UIFocus> uiFocusStack_;
         std::vector<uint32_t> uiHighlighted_;

@@ -33,6 +33,7 @@ namespace EGGEngine {
             EGG_KEY(V), EGG_KEY(W), EGG_KEY(X), EGG_KEY(Y), EGG_KEY(Z),
             EGG_KEY(UP), EGG_KEY(DOWN), EGG_KEY(LEFT), EGG_KEY(RIGHT),
             EGG_KEY(SPACE), EGG_KEY(LSHIFT), EGG_KEY(RETURN),
+            EGG_KEY(ESCAPE), EGG_KEY(TAB), EGG_KEY(BACK),
         };
 #undef EGG_KEY
         return table;

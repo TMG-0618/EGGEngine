@@ -145,7 +145,12 @@ namespace EGGEngine {
         int32_t N_GetGamePadButtonUp(int32_t mask) { return In()->IsGamePadButtonReleased(PadButton(mask)) ? 1 : 0; }
 
         void N_LoadScene(const char* name) {
-            if (name && *name) SceneManager::GetInstance()->RequestChangeByName(name);
+            if (!name || !*name) return;
+            // "シーン名|遷移名" なら、シーン遷移を付けて切り替える(C# の SceneManager.LoadScene(name, transition))
+            const std::string text = name;
+            const size_t bar = text.find('|');
+            if (bar == std::string::npos) SceneManager::GetInstance()->RequestChangeByName(text);
+            else SceneManager::GetInstance()->RequestChangeByName(text.substr(0, bar), text.substr(bar + 1));
         }
         void N_SetActiveCamera(int32_t index) {
             if (g_context.valid && g_context.events) g_context.events->SetActiveCamera(index);

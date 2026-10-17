@@ -6,6 +6,8 @@
 //   UIImage  : 画像(png など)を表示する。画像を指定しなければ単色の四角になる
 //   UIText   : 文字を表示する
 //   UIButton : マウス / 矢印キーで選べて、押すと決めた動作をするボタン
+//   UIGauge  : 同じオブジェクトの UIImage を、コードで登録した値の割合だけ表示する(体力バーなど)
+//   UIScreen : 状況に応じて出したり消したりする画面のまとまり(ポーズメニュー・オプション画面など)
 //
 //   ■座標
 //     UI は「基準解像度 1280 x 720 のピクセル」で配置する(左上が原点、右が +X、下が +Y)。
@@ -27,6 +29,8 @@
 #include "EGGEngine/Component/Component.h"
 #include "EGGEngine/Math/Vector/Vector4/Vector4.h"
 #include "EGGEngine/UI/UIPlatform.h"
+#include "EGGEngine/UI/UIGauge.h"
+#include "EGGEngine/Core/GamePause.h"
 
 namespace EGGEngine {
 
@@ -79,6 +83,132 @@ namespace EGGEngine {
     };
 
     // ============================================================
+    // UIGauge : ゲージ(体力バーなど)
+    //   同じオブジェクトの UIImage を、「data ÷ max」の割合だけ表示し、残りを切り取る。
+    //   max / data に出す値は、コードで EGGEngine::UIGauge::Max / Data を作って登録する(EGGEngine/UI/UIGauge.h)。
+    //
+    //   max         : 最大値の名前(コードで UIGauge::Max に付けた名前から選ぶ)
+    //   data        : 今の値の名前(コードで UIGauge::Data に付けた名前から選ぶ)
+    //   direction   : 減っていく向き
+    //                   Left  = 右端が左へ縮む(左端が固定。普通の横の体力バー)
+    //                   Right = 左端が右へ縮む(右端が固定)
+    //                   Up    = 下端が上へ縮む(上端が固定)
+    //                   Down  = 上端が下へ縮む(下端が固定。縦のゲージ)
+    //   smoothSpeed : 表示が今の値に追いつく速さ(1 秒あたりの割合。0 = すぐ変わる)。
+    //                 Play していないシーン(コードで動かしているシーン)でも効く(描く側の SceneObjectManager が動かす)
+    //   preview     : 値が見つからないとき(コード側がまだ無いとき)に表示する割合。エディタでの見た目確認用
+    // ============================================================
+    class UIGaugeComponent final : public Component {
+    public:
+        // コードからは UIGaugeComponent::Max / Data としても書ける
+        using Max = UIGauge::Max;
+        using Data = UIGauge::Data;
+
+        void Reflect(PropertyVisitor& v) override {
+            v.Choice("max", maxName_, UIGauge::Names(UIGauge::Kind::Max));
+            v.Choice("data", dataName_, UIGauge::Names(UIGauge::Kind::Data));
+            v.Choice("direction", direction_, Directions());
+            v.Float("smoothSpeed", smoothSpeed_, 0.001f);   // 小さい値(0.01〜0.05)も合わせやすいよう、ドラッグは細かく
+            v.Float("preview", preview_, 0.01f);
+            preview_ = (std::clamp)(preview_, 0.0f, 1.0f);
+            smoothSpeed_ = (std::max)(smoothSpeed_, 0.0f);
+        }
+
+        // 今の値の割合(0〜1)。smoothSpeed で滑らかにする前の値
+        float GetFill() const { return ComputeFill(); }
+        float GetSmoothSpeed() const { return smoothSpeed_; }
+        // 0 = Left, 1 = Right, 2 = Up, 3 = Down
+        int GetDirectionIndex() const {
+            const auto& d = Directions();
+            const auto it = std::find(d.begin(), d.end(), direction_);
+            return it == d.end() ? 0 : static_cast<int>(it - d.begin());
+        }
+
+        const std::string& GetMaxName() const { return maxName_; }
+        const std::string& GetDataName() const { return dataName_; }
+        void SetSources(const std::string& maxName, const std::string& dataName) { maxName_ = maxName; dataName_ = dataName; }
+
+        // max と data が両方見つかったか
+        bool HasValues() const {
+            float maxValue = 0.0f, dataValue = 0.0f;
+            return UIGauge::TryGetValue(UIGauge::Kind::Max, maxName_, maxValue) &&
+                UIGauge::TryGetValue(UIGauge::Kind::Data, dataName_, dataValue);
+        }
+
+    private:
+        static const std::vector<std::string>& Directions() {
+            static const std::vector<std::string> d = { "Left", "Right", "Up", "Down" };
+            return d;
+        }
+
+        float ComputeFill() const {
+            float maxValue = 0.0f, dataValue = 0.0f;
+            if (!UIGauge::TryGetValue(UIGauge::Kind::Max, maxName_, maxValue) ||
+                !UIGauge::TryGetValue(UIGauge::Kind::Data, dataName_, dataValue)) {
+                return preview_;
+            }
+            if (!(maxValue > 0.0f)) return 0.0f;
+            return (std::clamp)(dataValue / maxValue, 0.0f, 1.0f);
+        }
+
+        std::string maxName_;
+        std::string dataName_;
+        std::string direction_ = "Left";
+        float smoothSpeed_ = 0.0f;
+        float preview_ = 1.0f;
+    };
+
+    // ============================================================
+    // UIScreen : 状況に応じて出したり消したりする「画面」(ポーズメニュー・オプション画面・リザルト表示など)
+    //   これを付けたオブジェクトと、その子・孫がひとまとまりの画面になる。
+    //
+    //   mode
+    //     Pause   : 開いている間、ゲームが一時停止する(ポーズメニュー)。
+    //               UI(ボタンなど)以外のコンポーネントは止まり、コードのシーンは IsGameRunning() が false になる
+    //     Overlay : ゲームを止めずに重ねて出す(操作説明・お知らせなど)
+    //   startOpen       : ゲーム開始時から開いているか(オフなら、開始時に閉じる)
+    //   toggleKey       : このキーで開く / 閉じる(None = キーでは開かない)。ポーズメニューは ESCAPE
+    //   toggleWithStart : パッドの START ボタンでも開く / 閉じる
+    //   focusButtons    : 開いたとき、操作できるボタンをこの画面の中だけにする(後ろのボタンは押せない)
+    //   backdrop        : 開いている間、画面全体に重ねる色(後ろを暗くする。A = 0 で何も重ねない)
+    //
+    //   閉じる方法 : toggleKey / START、または中のボタン(onClick = CloseScreen)。
+    //               ほかの UIButton の Show / Hide / Toggle で target にしても開け閉めできる
+    //
+    //   エディタでは、startOpen がオフの画面は普段は隠れていて、Hierarchy の「Screens」で
+    //   「見る」を押した画面(または選択中の物を含む画面)だけが表示される。
+    //   ※オブジェクトの Active はオンのままにしておくこと(開け閉めは UIScreen が行う)
+    // ============================================================
+    class UIScreenComponent final : public Component {
+    public:
+        void Start() override;
+        void Update(float dt) override;
+        void Reflect(PropertyVisitor& v) override;
+
+        bool RunsWhenInactive() const override { return true; }    // 閉じている間もキーを見る
+        bool RunsWhenPaused() const override { return true; }
+
+        bool IsPauseMode() const { return mode_ == "Pause"; }
+        bool IsStartOpen() const { return startOpen_; }
+        const Vector4& GetBackdrop() const { return backdrop_; }
+        bool IsOpen() const { return owner.IsActiveInHierarchy(); }
+
+        // コードから開け閉めする
+        void Open();
+        void Close();
+
+    private:
+        static const std::vector<std::string>& Modes();
+
+        std::string mode_ = "Overlay";
+        bool startOpen_ = false;
+        uint8_t toggleKey_ = 0;
+        bool toggleWithStart_ = false;
+        bool focusButtons_ = true;
+        Vector4 backdrop_{ 0.0f, 0.0f, 0.0f, 0.0f };
+    };
+
+    // ============================================================
     // UIText : 文字を表示する
     //   text     : 表示する文字(改行可)
     //   fontFile : フォントファイル(resources 以下の .ttf / .otf / .ttc)。Project ウィンドウからドラッグでも指定できる。
@@ -88,6 +218,12 @@ namespace EGGEngine {
     //   bold     : 太字
     //   align    : 複数行のときの行揃え
     //   color    : 文字の色
+    //
+    //   ■縁取り / 影
+    //     outline       : 縁取りの太さ(ピクセル。0 = なし)    outlineColor : 縁取りの色
+    //     shadow        : 影を付ける                          shadowColor  : 影の色(半透明がおすすめ)
+    //     shadowOffsetX / shadowOffsetY : 影をずらす量(ピクセル。右・下が +)。縁取りがあれば縁取りごとの形の影になる
+    //     ※appear / motion と一緒に使える(縁取り・影も文字と一緒に動く)
     //
     //   ■文字の出方 (appear)  ※文字が変わるたびに最初から。エディタでは繰り返し再生して見せる
     //     None       : すぐ全部出る
@@ -103,10 +239,16 @@ namespace EGGEngine {
     //   ※大きさは文字の量と fontSize で決まる。文字を変えるたびに画像を作り直すので、
     //     毎フレーム内容が変わる表示(タイマーなど)に使うと重い。
     //   Play 中にコードから文字を変えるときは SetContent を使う。
+    //   ■イベントで文字を変える (bindEvent / bindFormat)  ※C# スクリプトからも使える
+    //     "<bindEvent>:<値>" という名前のイベントが届くと、bindFormat の {0} を値に置き換えた文字にする
+    //       例) bindEvent = BossFight.HUD.PlayerHP   bindFormat = HP {0}
+    //           → C# で RaiseEvent("BossFight.HUD.PlayerHP:80/100") すると「HP 80/100」
+    //     bindFormat が空なら、値をそのまま表示する
     // ============================================================
     class UITextComponent final : public Component {
     public:
         void Reflect(PropertyVisitor& v) override;
+        void OnEvent(const std::string& name, GameObject sender) override;
 
         const std::string& GetContent() const { return text_; }
         void SetContent(const std::string& text) { text_ = text; }
@@ -120,6 +262,19 @@ namespace EGGEngine {
         int GetAlignIndex() const { return align_ == "Center" ? 1 : (align_ == "Right" ? 2 : 0); }
         const Vector4& GetColor() const { return color_; }
         void SetColor(const Vector4& color) { color_ = color; }
+
+        // ---- 縁取り / 影 ----
+        // 縁取りの太さ (ピクセル。0 = 縁取りなし)。文字の周りを outlineColor で囲む
+        int GetOutlinePixels() const { return static_cast<int>(std::lround((std::clamp)(outline_, 0.0f, 64.0f))); }
+        const Vector4& GetOutlineColor() const { return outlineColor_; }
+        void SetOutline(float pixels, const Vector4& color) { outline_ = pixels; outlineColor_ = color; }
+        // 影 (文字 + 縁取りの形を、shadowOffset だけずらして shadowColor で後ろに描く)
+        bool HasShadow() const { return shadow_; }
+        const Vector4& GetShadowColor() const { return shadowColor_; }
+        Vector2 GetShadowOffset() const { return { shadowOffsetX_, shadowOffsetY_ }; }
+        void SetShadow(bool enabled, const Vector4& color, const Vector2& offset) {
+            shadow_ = enabled; shadowColor_ = color; shadowOffsetX_ = offset.x; shadowOffsetY_ = offset.y;
+        }
 
         // ---- 出方 / 動き ----
         enum class Appear { None, Typewriter, FadeIn, PopIn };
@@ -146,6 +301,12 @@ namespace EGGEngine {
         bool bold_ = false;
         std::string align_ = "Center";
         Vector4 color_{ 1.0f, 1.0f, 1.0f, 1.0f };
+        float outline_ = 0.0f;
+        Vector4 outlineColor_{ 0.0f, 0.0f, 0.0f, 1.0f };
+        bool shadow_ = false;
+        Vector4 shadowColor_{ 0.0f, 0.0f, 0.0f, 0.5f };
+        float shadowOffsetX_ = 3.0f;
+        float shadowOffsetY_ = 3.0f;
         std::string fontFile_;
         std::string appear_ = "None";
         float appearInterval_ = 0.05f;
@@ -153,6 +314,8 @@ namespace EGGEngine {
         std::string motion_ = "None";
         float motionSpeed_ = 1.0f;
         float motionStrength_ = 8.0f;
+        std::string bindEvent_;
+        std::string bindFormat_;
     };
 
     // ============================================================
@@ -170,12 +333,14 @@ namespace EGGEngine {
     //     highlightColor : 同じオブジェクトの UIImage に掛ける色(白 = 変えない)
     //
     //   押したときの動作 (onClick)
-    //     ChangeScene : scene のシーンへ切り替える
+    //     ChangeScene : scene のシーンへ切り替える(transition でシーン遷移を選べる。None = すぐ切り替わる)
     //     Show        : target を表示する(Active にする)。target の中にボタンがあれば、
     //                   操作できるのはその中のボタンだけになる(オプション画面などを開く用)。
     //                   target が非表示になると、選択はこのボタンに戻る
     //     Hide        : target を非表示にする(開いた画面の「戻る」ボタン用)
     //     Toggle      : target の表示 / 非表示を切り替える
+    //     CloseScreen : このボタンが入っている画面(UIScreen)を閉じる(ポーズメニューの「再開」など。target 不要)
+    //     Restart     : 今のシーンを最初からやり直す(transition も使える)
     //     Quit        : ゲームを終了する
     //   clickEvent : 押したときに発行するイベント名(空 = 発行しない)。onClick とは別に、常に発行される。
     //                自作コンポーネントの OnEvent や SceneObjectManager::SetEventHandler で受け取れる
@@ -187,6 +352,8 @@ namespace EGGEngine {
         void Update(float dt) override;
 
         void Reflect(PropertyVisitor& v) override;
+
+        bool RunsWhenPaused() const override { return true; }   // ポーズメニューのボタンも動く
 
         bool UsesMouse() const { return useMouse_; }
         bool UsesKeys() const { return useKeys_; }
@@ -211,6 +378,7 @@ namespace EGGEngine {
         Vector4 highlightColor_{ 1.0f, 1.0f, 1.0f, 1.0f };
         std::string action_;
         std::string sceneName_;
+        std::string transition_ = "None";
         uint32_t targetObjectId_ = 0;
         std::string clickEvent_;
 
@@ -227,6 +395,8 @@ namespace EGGEngine {
         registry.Register<UIImageComponent>("UIImage");
         registry.Register<UITextComponent>("UIText");
         registry.Register<UIButtonComponent>("UIButton");
+        registry.Register<UIGaugeComponent>("UIGauge");
+        registry.Register<UIScreenComponent>("UIScreen");
     }
 
 } // namespace EGGEngine

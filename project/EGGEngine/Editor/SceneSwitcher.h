@@ -65,6 +65,14 @@ namespace EGGEngine {
         // keepPlaying : 今 Play 中なら、切り替え先でも Play を続ける(ゲーム中からの切り替え用)
         void Request(SceneID id, const std::string& dataScenePath, bool keepPlaying = false);
 
+    public:
+        // 今のシーンを、確認なしで最初から作り直す(SceneEditor の Stop から使う)
+        void ReloadCurrent() {
+            if (requestChange_ && current_ != SceneID::None) requestChange_(current_, currentPath_);
+        }
+
+    private:
+
         void Commit() {
             if (requestChange_) requestChange_(pending_, pendingPath_);
         }

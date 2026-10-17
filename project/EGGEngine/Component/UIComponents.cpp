@@ -1,4 +1,5 @@
 #include "EGGEngine/Component/UIComponents.h"
+#include "EGGEngine/Input/Input.h"
 
 namespace EGGEngine {
 
@@ -17,12 +18,34 @@ namespace EGGEngine {
         v.Bool("bold", bold_);
         v.Choice("align", align_, Alignments());
         v.Color("color", color_);
+        // 縁取り: 太さ (ピクセル。0 = なし) と色
+        v.Float("outline", outline_, 0.1f);
+        v.Color("outlineColor", outlineColor_);
+        // 影: 文字 (+ 縁取り) の形を、ずらして後ろに描く。ずらす量はピクセル (右・下が +)
+        v.Bool("shadow", shadow_);
+        v.Color("shadowColor", shadowColor_);
+        v.Float("shadowOffsetX", shadowOffsetX_, 0.1f);
+        v.Float("shadowOffsetY", shadowOffsetY_, 0.1f);
         v.Choice("appear", appear_, Appears());
         v.Float("appearInterval", appearInterval_, 0.005f);
         v.Bool("appearLoop", appearLoop_);
         v.Choice("motion", motion_, Motions());
         v.Float("motionSpeed", motionSpeed_, 0.05f);
         v.Float("motionStrength", motionStrength_, 0.1f);
+        v.String("bindEvent", bindEvent_);
+        v.String("bindFormat", bindFormat_);
+    }
+
+    void UITextComponent::OnEvent(const std::string& name, GameObject /*sender*/) {
+        if (bindEvent_.empty()) return;
+        // "<bindEvent>:<値>" の形だけを受け取る
+        if (name.size() <= bindEvent_.size() || name.compare(0, bindEvent_.size(), bindEvent_) != 0 || name[bindEvent_.size()] != ':') return;
+        const std::string value = name.substr(bindEvent_.size() + 1);
+        std::string text = bindFormat_.empty() ? std::string("{0}") : bindFormat_;
+        for (size_t at = text.find("{0}"); at != std::string::npos; at = text.find("{0}", at + value.size())) {
+            text.replace(at, 3, value);
+        }
+        text_ = text;
     }
 
     const std::vector<std::string>& UITextComponent::Alignments() {
@@ -87,6 +110,8 @@ namespace EGGEngine {
         v.Color("highlightColor", highlightColor_);
         v.Choice("onClick", action_, Actions());
         v.Choice("scene", sceneName_, UIPlatform::GetSceneNames());
+        // ChangeScene / Restart のときのシーン遷移(エディタの Scene Transition で作る。None = 遷移なし)
+        v.Choice("transition", transition_, UIPlatform::GetTransitionNames());
         v.ObjectRef("target", targetObjectId_);
         v.String("clickEvent", clickEvent_);
     }
@@ -95,7 +120,7 @@ namespace EGGEngine {
         Raise(clickEvent_);
         GameObject target = owner.WithId(targetObjectId_);
         if (action_ == "ChangeScene") {
-            if (!sceneName_.empty()) UIPlatform::RequestSceneChange(sceneName_);
+            if (!sceneName_.empty()) UIPlatform::RequestSceneChange(sceneName_, transition_);
         } else if (action_ == "Show") {
             Show(target);
         } else if (action_ == "Hide") {
@@ -103,13 +128,20 @@ namespace EGGEngine {
         } else if (action_ == "Toggle") {
             if (target.IsActive()) target.SetActive(false);
             else Show(target);
+        } else if (action_ == "CloseScreen") {
+            // 親を辿って、最初に見つかった画面(UIScreen)を閉じる
+            for (GameObject o = owner; o.IsValid(); o = o.GetParent()) {
+                if (auto* screen = FindComponent<UIScreenComponent>(o)) { screen->Close(); break; }
+            }
+        } else if (action_ == "Restart") {
+            UIPlatform::RequestSceneRestart(transition_);
         } else if (action_ == "Quit") {
             UIPlatform::RequestQuit();
         }
     }
 
     const std::vector<std::string>& UIButtonComponent::Actions() {
-        static const std::vector<std::string> a = { "ChangeScene", "Show", "Hide", "Toggle", "Quit" };
+        static const std::vector<std::string> a = { "ChangeScene", "Show", "Hide", "Toggle", "CloseScreen", "Restart", "Quit" };
         return a;
     }
 
@@ -117,6 +149,53 @@ namespace EGGEngine {
         if (!target.IsValid()) return;
         target.SetActive(true);
         if (events) events->FocusUI(target.GetId(), owner.GetId());
+    }
+
+    // ============================================================
+    // UIScreen
+    // ============================================================
+    void UIScreenComponent::Start() {
+        // 開始時に閉じておく(エディタでは Active のまま編集できるように、閉じるのは Play 開始時)
+        if (!startOpen_) owner.SetActive(false);
+        else if (focusButtons_ && events) events->FocusUI(owner.GetId(), 0);
+    }
+
+    void UIScreenComponent::Update(float /*dt*/) {
+        Input* input = Input::GetInstance();
+        const bool keyPressed = toggleKey_ != 0 && input->IsKeyTriggered(toggleKey_);
+        const bool padPressed = toggleWithStart_ && input->IsGamePadButtonTriggered(Input::GamePadButton::Start);
+        if (!keyPressed && !padPressed) return;
+
+        if (IsOpen()) {
+            Close();
+            return;
+        }
+        // 別のポーズ画面で止まっている間は、同じキーで重ねて開かない(そのキーは開いている方を閉じるのに使う)
+        if (IsGamePaused()) return;
+        Open();
+    }
+
+    void UIScreenComponent::Open() {
+        owner.SetActive(true);
+        if (focusButtons_ && events) events->FocusUI(owner.GetId(), 0);
+    }
+
+    void UIScreenComponent::Close() {
+        owner.SetActive(false);
+    }
+
+    void UIScreenComponent::Reflect(PropertyVisitor& v) {
+        v.Choice("mode", mode_, Modes());
+        v.Bool("startOpen", startOpen_);
+        v.Key("toggleKey", toggleKey_);
+        v.Bool("toggleWithStart", toggleWithStart_);
+        v.Bool("focusButtons", focusButtons_);
+        v.Color("backdrop", backdrop_);
+    }
+
+    const std::vector<std::string>& UIScreenComponent::Modes() {
+        static const std::vector<std::string> m = { "Pause", "Overlay" };
+        return m;
     }
 
 } // namespace EGGEngine

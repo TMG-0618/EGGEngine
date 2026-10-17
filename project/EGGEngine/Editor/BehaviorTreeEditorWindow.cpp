@@ -235,6 +235,30 @@ namespace EGGEngine {
             std::snprintf(buf, sizeof(buf), "%s", n->name.c_str());
             if (ImGui::InputText("Name", buf, sizeof(buf))) { n->name = buf; dirty_ = true; }
 
+            // Action: ゲーム側が登録した名前から選べる(説明付き)
+            if (n->type == AI::NodeType::Action) {
+                const auto& catalog = AI::ActionCatalog::Get();
+                if (!catalog.Entries().empty()) {
+                    if (ImGui::BeginCombo("Action##actionCatalog", n->name.empty() ? "(選ぶ)" : n->name.c_str())) {
+                        std::string group = "\x01";
+                        for (const auto& e : catalog.Entries()) {
+                            if (e.group != group) {
+                                group = e.group;
+                                if (!group.empty()) ImGui::SeparatorText(group.c_str());
+                            }
+                            if (ImGui::Selectable(e.name.c_str(), e.name == n->name)) { n->name = e.name; dirty_ = true; }
+                            if (ImGui::IsItemHovered() && !e.description.empty()) ImGui::SetTooltip("%s", e.description.c_str());
+                        }
+                        ImGui::EndCombo();
+                    }
+                    if (const auto* entry = catalog.Find(n->name)) {
+                        ImGui::TextWrapped("%s", entry->description.c_str());
+                    } else if (!n->name.empty()) {
+                        ImGui::TextDisabled("(登録されていない Action 名。ゲーム側で受け取る処理が無いと何も起きない)");
+                    }
+                }
+            }
+
             if (n->type == AI::NodeType::SetIntent) {
                 const char* cur = n->intent.empty() ? "(none)" : n->intent.c_str();
                 if (ImGui::BeginCombo("Intent", cur)) {

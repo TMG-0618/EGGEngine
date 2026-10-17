@@ -26,6 +26,15 @@ namespace EGGEngine {
         float aspectRatio = 16.0f / 9.0f;
 
         /// <summary>
+        /// カメラの正面(視線のまっすぐ先)を、画面のどこに映すか。0〜1 で、左上が (0, 0)、右下が (1, 1)。初期値は真ん中。
+        /// カメラの向きは変えずに、映る絵だけを上下左右にずらす(レンズシフト / 軸ずらし)。
+        /// 例: { 0.32f, 0.5f } → カメラの正面に置いたフィールドが、正面から見た形のまま、画面の左寄り(左から 32%)に映る。
+        ///     (カメラ自体を横にずらすと、フィールドを斜めから見ることになり、まっすぐの物が斜めに見えてしまう)
+        /// UpdateMatrix で projectionMatrix に反映される。projectionMatrix を自分で作るときは ApplyScreenCenter を使う。
+        /// </summary>
+        Vector2 screenCenter = { 0.5f, 0.5f };
+
+        /// <summary>
         /// 視力値。1.0f = 正常視力（ぼやけなし）。
         /// 1.0f から離れるほど blurSigma が大きくなる。
         /// 眼鏡を通して見ている場合は effectiveVision = visionValue + correctionValue で計算される。
@@ -47,6 +56,12 @@ namespace EGGEngine {
 
         void Initialize();
         void UpdateMatrix();
+
+        /// <summary>
+        /// 射影行列に screenCenter のずらしをかける(透視・平行投影のどちらでも使える)。
+        /// screenCenter が (0.5, 0.5) なら何も変わらない。
+        /// </summary>
+        static Matrix4x4 ApplyScreenCenter(const Matrix4x4& projection, const Vector2& screenCenter);
         void TransferMatrix();
 
         /// <summary>

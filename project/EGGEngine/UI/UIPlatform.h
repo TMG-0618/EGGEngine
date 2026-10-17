@@ -54,8 +54,18 @@ namespace EGGEngine {
         //   outBlockWidth / outBlockHeight : 文字列全体の枠の大きさ (CreateTextTexture の大きさとほぼ同じ)
         uint32_t CreateTextAtlas(const std::string& utf8Text, const std::string& fontName, int pixelSize,
             bool bold, int align, std::vector<TextGlyph>& outGlyphs, float& outBlockWidth, float& outBlockHeight);
-        // CreateTextTexture / CreateTextAtlas で作ったテクスチャを解放する
+        // 縁取り付き: outlinePx (ピクセル) だけ文字の形を太らせたテクスチャ (縁取り用) も作って outOutlineHandle に返す。
+        //   縁取り用テクスチャは文字のテクスチャと同じ大きさ・同じ配置なので、同じ位置に重ねて描けば縁になる。
+        //   outlinePx の分だけ周りの余白も広がる (縁が切れないように)。outlinePx = 0 なら上と同じ (縁取り用は作らない)
+        uint32_t CreateTextTexture(const std::string& utf8Text, const std::string& fontName, int pixelSize,
+            bool bold, int align, float& outWidth, float& outHeight, int outlinePx, uint32_t& outOutlineHandle);
+        uint32_t CreateTextAtlas(const std::string& utf8Text, const std::string& fontName, int pixelSize,
+            bool bold, int align, std::vector<TextGlyph>& outGlyphs, float& outBlockWidth, float& outBlockHeight,
+            int outlinePx, uint32_t& outOutlineHandle);
+        // CreateTextTexture / CreateTextAtlas / CreateTextureRGBA で作ったテクスチャを解放する
         void ReleaseTexture(uint32_t handle);
+        // RGBA (1 ピクセル 4 バイト、上の行から) のデータからテクスチャを作る (シーン遷移の形など、コードで作る画像用)
+        uint32_t CreateTextureRGBA(const uint8_t* rgba, int width, int height, const std::string& name);
 
         // ---- フォント ----
         // フォントファイル (.ttf / .otf / .ttc) をこのアプリの中だけで使えるように登録し、フォント名を返す。
@@ -76,7 +86,11 @@ namespace EGGEngine {
 
         // ---- アプリ ----
         std::vector<std::string> GetSceneNames();
-        void RequestSceneChange(const std::string& sceneName);
+        // transition : シーン遷移の名前(空 / "None" = 遷移なし)
+        void RequestSceneChange(const std::string& sceneName, const std::string& transition = std::string());
+        void RequestSceneRestart(const std::string& transition = std::string());     // 今のシーンを最初からやり直す
+        // 選べるシーン遷移の名前(先頭は "None")
+        std::vector<std::string> GetTransitionNames();
         void RequestQuit();
 
     } // namespace UIPlatform

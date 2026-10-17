@@ -106,7 +106,8 @@ namespace EGGEngine {
         pendingPath_ = dataScenePath;
         resumePlay_ = keepPlaying && SceneEditor::GetInstance()->IsPlaying();
         // Play 中なら編集状態に戻してから判断する(Play 中の動いた後の状態を「変更」と誤認しないため)
-        SceneEditor::GetInstance()->Stop();
+        // (この後シーンを切り替えるので、Stop でのシーンの作り直しはしない)
+        SceneEditor::GetInstance()->Stop(false);
 
         if (SceneEditor::GetInstance()->HasUnsavedChanges()) {
             openPopup_ = true;        // 確認ダイアログへ(メニューの外で開く)

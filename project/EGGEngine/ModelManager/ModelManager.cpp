@@ -22,7 +22,7 @@ namespace EGGEngine {
 			return it->second.get();
 		}
 
-		// --- 初回だけファイルから読み込む ---
+		// --- 初回だけファイルから読み込む(.fbx なら FBX として読む) ---
 		std::unique_ptr<Model> model = Model::CreateFromOBJ(filename, directoryPath);
 		Model* raw = model.get();
 		self->models_.emplace(key, std::move(model));

@@ -20,6 +20,7 @@
 #include "ScriptConsoleWindow.h"
 #include "DebugTextWindow.h"
 #include "ParticleEditorWindow.h"
+#include "SceneTransitionEditorWindow.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
 #include "EGGEngine/SceneData/SceneObjectManager.h"
 
@@ -56,6 +57,7 @@ namespace EGGEngine
         windows_.push_back(std::make_unique<ScriptConsoleWindow>());
         windows_.push_back(std::make_unique<DebugTextWindow>());
         windows_.push_back(std::make_unique<ParticleEditorWindow>());
+        windows_.push_back(std::make_unique<SceneTransitionEditorWindow>());
 
         WindowApp::GetInstance()->SetDropFilesCallback(
             [](const std::vector<std::filesystem::path>& f) { SceneEditor::GetInstance()->ImportFiles(f); });

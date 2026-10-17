@@ -1,0 +1,20 @@
+{
+    "centerX": 0.5,
+    "centerY": 0.5,
+    "color": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+    ],
+    "count": 12,
+    "direction": "Right",
+    "easing": "EaseInOut",
+    "holdTime": 0.15,
+    "image": "",
+    "inMode": "Continue",
+    "inTime": 0.4,
+    "outTime": 0.4,
+    "stagger": 0.6,
+    "type": "Wipe"
+}

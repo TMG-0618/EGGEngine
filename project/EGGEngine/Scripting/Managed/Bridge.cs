@@ -572,6 +572,16 @@ namespace EGGEngine
             return null;
         }
 
+        internal static List<T> FindAllComponents<T>() where T : Component
+        {
+            List<T> result = new List<T>();
+            foreach (Instance inst in s_instances.Values)
+            {
+                if (inst.Target is T typed) result.Add(typed);
+            }
+            return result;
+        }
+
         // テスト・デバッグ用: 今いくつインスタンスがあるか
         internal static int InstanceCount => s_instances.Count;
     }

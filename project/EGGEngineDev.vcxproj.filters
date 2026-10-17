@@ -154,6 +154,12 @@
     <Filter Include="EGGEngine\DirectXCommon\RootSignatureBuilder">
       <UniqueIdentifier>{ae341163-960b-451a-8377-cf282ccb9264}</UniqueIdentifier>
     </Filter>
+    <Filter Include="externals">
+      <UniqueIdentifier>{79ac4ded-7a3d-48b0-a091-5a586db81061}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="externals\ufbx">
+      <UniqueIdentifier>{3bb63e73-5400-44ef-812b-0dcf858f2ead}</UniqueIdentifier>
+    </Filter>
     <Filter Include="EGGEngine\Particle">
       <UniqueIdentifier>{e23db892-ee77-42a6-b658-7661f472a642}</UniqueIdentifier>
     </Filter>
@@ -475,6 +481,21 @@
     <ClCompile Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.cpp">
       <Filter>EGGEngine\DirectXCommon\RootSignatureBuilder</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Particle\ModelParticle.cpp">
+      <Filter>EGGEngine\Particle</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Model\FbxLoader.cpp">
+      <Filter>EGGEngine\Model</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\SceneManager\SceneTransition.cpp">
+      <Filter>EGGEngine\SceneManager</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\SceneTransitionEditorWindow.cpp">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="externals\ufbx\ufbx.c">
+      <Filter>externals\ufbx</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Particle\Particle.cpp">
       <Filter>EGGEngine\Particle</Filter>
     </ClCompile>
@@ -793,6 +814,30 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.h">
       <Filter>EGGEngine\DirectXCommon\RootSignatureBuilder</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Particle\ModelParticle.h">
+      <Filter>EGGEngine\Particle</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Model\FbxLoader.h">
+      <Filter>EGGEngine\Model</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\SceneManager\SceneTransition.h">
+      <Filter>EGGEngine\SceneManager</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\SceneTransitionEditorWindow.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\UI\UIGauge.h">
+      <Filter>EGGEngine\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Core\PlayMode.h">
+      <Filter>EGGEngine\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Core\GamePause.h">
+      <Filter>EGGEngine\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="externals\ufbx\ufbx.h">
+      <Filter>externals\ufbx</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Particle\Particle.h">
       <Filter>EGGEngine\Particle</Filter>

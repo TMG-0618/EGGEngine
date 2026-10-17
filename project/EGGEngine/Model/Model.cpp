@@ -7,6 +7,7 @@
 #include <cassert>
 #include <cfloat>
 #include <cmath>
+#include <cstdio>
 #include <fstream>
 #include <sstream>
 
@@ -55,6 +56,12 @@ namespace EGGEngine {
 		return model;
 	}
 
+	std::unique_ptr<Model> Model::CreateFromFBX(const std::string& filename, const std::string& directoryPath, float scale) {
+		std::unique_ptr<Model> model = std::unique_ptr<Model>(new Model());
+		model->CreateObject(filename, directoryPath, scale);
+		return model;
+	}
+
 	ID3D12PipelineState* Model::GetBlendPipelineState(BlendMode mode) {
 		if (!blendPipelinesInitialized_) {
 			InitializeBlendPipelines();
@@ -87,9 +94,32 @@ namespace EGGEngine {
 	// ============================================================
 	// CreateObject
 	// ============================================================
-	void Model::CreateObject(const std::string& filename, const std::string& directoryPath)
+	void Model::CreateObject(const std::string& filename, const std::string& directoryPath, float fbxScale)
 	{
-		modelData_ = LoadObjFile(directoryPath, filename);
+		if (IsFbxFile(filename)) {
+			// FBX: 読み込みは FbxLoader(ufbx)。失敗しても止めずに、何も描かないモデルにする
+			FbxLoadSettings settings;
+			settings.scale = fbxScale;
+			std::string error;
+			if (!LoadFbxModelData(directoryPath, filename, modelData_, settings, &fbxInfo_, &error)) {
+				std::printf("[Model] %s\n", error.c_str());
+				OutputDebugStringA(("[Model] " + error + "\n").c_str());
+			} else {
+				if (fbxInfo_.boneCount > 0 || !fbxInfo_.animations.empty()) {
+					std::printf("[Model] %s: bones %d / animations %zu (not played yet: drawn in the bind pose)\n",
+						filename.c_str(), fbxInfo_.boneCount, fbxInfo_.animations.size());
+				}
+				for (const auto& skipped : fbxInfo_.skippedTextures) {
+					// 見つからない / 読めない形式のテクスチャは使わない(png か jpg にして FBX と同じフォルダへ)
+					const std::string message = "[Model] " + filename + ": texture not used (missing or unsupported format): " + skipped + "\n";
+					std::printf("%s", message.c_str());
+					OutputDebugStringA(message.c_str());
+				}
+			}
+			if (modelData_.meshes.empty()) modelData_.meshes.push_back(MeshData{});
+		} else {
+			modelData_ = LoadObjFile(directoryPath, filename);
+		}
 
 		bool first = true;
 		for (auto& mesh : modelData_.meshes) for (auto& v : mesh.vertices) {
@@ -122,12 +152,18 @@ namespace EGGEngine {
 		materialResource_ = DirectXCommon::GetInstance()->CreateBufferResource(sizeof(Material));
 		materialResource_->SetName(L"ModelMaterialConstBuffer");
 		materialResource_->Map(0, nullptr, reinterpret_cast<void**>(&materialData_));
-		materialData_->color = modelData_.meshes.back().material.color;
+		// 色・テクスチャはモデル全体で 1 つ(メッシュごとには持たない)。
+		// テクスチャのあるメッシュがあれば、その中の最後のもの。無ければ最後のメッシュ
+		const MeshData* materialSource = &modelData_.meshes.back();
+		for (const auto& mesh : modelData_.meshes) {
+			if (!mesh.material.textureFilePath.empty()) materialSource = &mesh;
+		}
+		materialData_->color = materialSource->material.color;
 		materialData_->enableLighting = true;
 		materialData_->uvTransform = Matrix4x4::MakeIdentity();
 
 		// --- テクスチャ ---
-		const std::string& texPath = modelData_.meshes.back().material.textureFilePath;
+		const std::string& texPath = materialSource->material.textureFilePath;
 		if (!texPath.empty()) {
 			uint32_t handle = TextureManager::Load(texPath);
 			textureSrvHandleGPU_ = TextureManager::GetInstance()->GetGPUSRVHandle(handle);

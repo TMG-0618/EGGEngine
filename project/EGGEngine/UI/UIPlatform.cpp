@@ -3,6 +3,7 @@
 #include <Windows.h>
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -15,6 +16,7 @@
 #include "EGGEngine/Model/Model.h"
 #include "EGGEngine/WindowApp/WindowApp.h"
 #include "EGGEngine/SceneManager/SceneManager.h"
+#include "EGGEngine/SceneManager/SceneTransition.h"
 #ifdef EGG_EDITOR
 #include "EGGEngine/Editor/Editor.h"
 #include "EGGEngine/Editor/Windows/GameViewWindow.h"
@@ -114,27 +116,68 @@ namespace EGGEngine {
                     DEFAULT_PITCH | FF_DONTCARE, font.empty() ? nullptr : font.c_str());
             }
 
-            // 黒地に白で描いた 32bit のビットマップを「白い文字 + α」のテクスチャにする
-            uint32_t MakeTextTexture(const void* bits, int width, int height) {
+            // 黒地に白で描いた 32bit のビットマップ (B, G, R, x) から、文字の濃さ (0〜255) を取り出す
+            std::vector<uint8_t> ReadCoverage(const void* bits, int width, int height) {
+                std::vector<uint8_t> coverage(static_cast<size_t>(width) * static_cast<size_t>(height));
+                const uint8_t* src = static_cast<const uint8_t*>(bits);
+                for (size_t i = 0; i < coverage.size(); ++i, src += 4) coverage[i] = (std::max)({ src[0], src[1], src[2] });
+                return coverage;
+            }
+
+            // 濃さを「白 + α」のテクスチャにする (色は描画時に掛ける)
+            uint32_t MakeAlphaTexture(const std::vector<uint8_t>& coverage, int width, int height) {
                 DirectX::ScratchImage image;
                 if (FAILED(image.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM_SRGB,
                     static_cast<size_t>(width), static_cast<size_t>(height), 1, 1))) return kInvalidTexture;
                 const DirectX::Image* target = image.GetImage(0, 0, 0);
-                const uint8_t* source = static_cast<const uint8_t*>(bits);
                 for (int y = 0; y < height; ++y) {
-                    const uint8_t* src = source + static_cast<size_t>(y) * static_cast<size_t>(width) * 4;
+                    const uint8_t* src = coverage.data() + static_cast<size_t>(y) * static_cast<size_t>(width);
                     uint8_t* dst = target->pixels + static_cast<size_t>(y) * target->rowPitch;
-                    for (int x = 0; x < width; ++x) {
-                        const uint8_t coverage = (std::max)({ src[0], src[1], src[2] });    // B, G, R
+                    for (int x = 0; x < width; ++x, dst += 4) {
                         dst[0] = 255;
                         dst[1] = 255;
                         dst[2] = 255;
-                        dst[3] = coverage;
-                        src += 4;
-                        dst += 4;
+                        dst[3] = src[x];
                     }
                 }
                 return TextureManager::CreateFromImage(image, "<ui-text>#" + std::to_string(textTextureSerial++));
+            }
+
+            // 縁取り用: 文字の形を radius ピクセル太らせる (縁はなめらかに薄くする)。
+            // regions の四角の中だけで処理する (文字アトラスで、隣の文字の cell にはみ出さないように)
+            struct Region { int left, top, right, bottom; };
+            std::vector<uint8_t> DilateCoverage(const std::vector<uint8_t>& src, int width, int height, int radius,
+                const std::vector<Region>& regions) {
+                std::vector<uint8_t> out(src.size(), 0);
+                struct Offset { int dx, dy; float weight; };
+                std::vector<Offset> disk;
+                const int reach = radius + 1;
+                for (int dy = -reach; dy <= reach; ++dy) {
+                    for (int dx = -reach; dx <= reach; ++dx) {
+                        const float distance = std::sqrt(static_cast<float>(dx * dx + dy * dy));
+                        const float weight = (std::clamp)(static_cast<float>(radius) + 1.0f - distance, 0.0f, 1.0f);
+                        if (weight > 0.0f) disk.push_back({ dx, dy, weight });
+                    }
+                }
+                for (const Region& r : regions) {
+                    const int left = (std::max)(r.left, 0), top = (std::max)(r.top, 0);
+                    const int right = (std::min)(r.right, width), bottom = (std::min)(r.bottom, height);
+                    for (int y = top; y < bottom; ++y) {
+                        for (int x = left; x < right; ++x) {
+                            const uint8_t c = src[static_cast<size_t>(y) * width + x];
+                            if (c == 0) continue;
+                            // 濃さのある点から、周りへ円形に広げる (重なった所は濃い方)
+                            for (const Offset& o : disk) {
+                                const int nx = x + o.dx, ny = y + o.dy;
+                                if (nx < left || ny < top || nx >= right || ny >= bottom) continue;
+                                const uint8_t v = static_cast<uint8_t>(c * o.weight + 0.5f);
+                                uint8_t& d = out[static_cast<size_t>(ny) * width + nx];
+                                if (v > d) d = v;
+                            }
+                        }
+                    }
+                }
+                return out;
             }
 
             bool HasImageExtension(const std::string& path) {
@@ -198,8 +241,16 @@ namespace EGGEngine {
 
         uint32_t CreateTextTexture(const std::string& utf8Text, const std::string& fontName, int pixelSize,
             bool bold, int align, float& outWidth, float& outHeight) {
+            uint32_t unused = kInvalidTexture;
+            return CreateTextTexture(utf8Text, fontName, pixelSize, bold, align, outWidth, outHeight, 0, unused);
+        }
+
+        uint32_t CreateTextTexture(const std::string& utf8Text, const std::string& fontName, int pixelSize,
+            bool bold, int align, float& outWidth, float& outHeight, int outlinePx, uint32_t& outOutlineHandle) {
             outWidth = 0.0f;
             outHeight = 0.0f;
+            outOutlineHandle = kInvalidTexture;
+            outlinePx = (std::clamp)(outlinePx, 0, 64);
 
             std::wstring text = ToWide(utf8Text);
             if (text.empty()) text = L" ";
@@ -225,7 +276,7 @@ namespace EGGEngine {
             // 必要な大きさを測る(改行があれば複数行になる)
             RECT measured{ 0, 0, 0, 0 };
             DrawTextW(dc, text.c_str(), -1, &measured, format | DT_CALCRECT);
-            constexpr int kPadding = 2;     // 縁がテクスチャの端で切れないための余白
+            const int kPadding = 2 + outlinePx;     // 縁がテクスチャの端で切れないための余白 (縁取りの分も)
             const int width = (std::clamp)(static_cast<int>(measured.right - measured.left) + kPadding * 2, 4, 4096);
             const int height = (std::clamp)(static_cast<int>(measured.bottom - measured.top) + kPadding * 2, 4, 4096);
 
@@ -250,27 +301,15 @@ namespace EGGEngine {
                 GdiFlush();
 
                 // ---- 黒地に白で描いた濃淡を「白い文字 + α」に変換して、テクスチャにする ----
-                DirectX::ScratchImage image;
-                if (SUCCEEDED(image.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM_SRGB,
-                    static_cast<size_t>(width), static_cast<size_t>(height), 1, 1))) {
-                    const DirectX::Image* target = image.GetImage(0, 0, 0);
-                    const uint8_t* source = static_cast<const uint8_t*>(bits);
-                    for (int y = 0; y < height; ++y) {
-                        const uint8_t* src = source + static_cast<size_t>(y) * static_cast<size_t>(width) * 4;
-                        uint8_t* dst = target->pixels + static_cast<size_t>(y) * target->rowPitch;
-                        for (int x = 0; x < width; ++x) {
-                            const uint8_t coverage = (std::max)({ src[0], src[1], src[2] });    // B, G, R
-                            dst[0] = 255;
-                            dst[1] = 255;
-                            dst[2] = 255;
-                            dst[3] = coverage;
-                            src += 4;
-                            dst += 4;
-                        }
-                    }
-                    handle = TextureManager::CreateFromImage(image, "<ui-text>#" + std::to_string(textTextureSerial++));
+                const std::vector<uint8_t> coverage = ReadCoverage(bits, width, height);
+                handle = MakeAlphaTexture(coverage, width, height);
+                if (handle != kInvalidTexture) {
                     outWidth = static_cast<float>(width);
                     outHeight = static_cast<float>(height);
+                    if (outlinePx > 0) {
+                        outOutlineHandle = MakeAlphaTexture(
+                            DilateCoverage(coverage, width, height, outlinePx, { { 0, 0, width, height } }), width, height);
+                    }
                 }
                 SelectObject(dc, oldBitmap);
             }
@@ -284,6 +323,15 @@ namespace EGGEngine {
 
         uint32_t CreateTextAtlas(const std::string& utf8Text, const std::string& fontName, int pixelSize,
             bool bold, int align, std::vector<TextGlyph>& outGlyphs, float& outBlockWidth, float& outBlockHeight) {
+            uint32_t unused = kInvalidTexture;
+            return CreateTextAtlas(utf8Text, fontName, pixelSize, bold, align, outGlyphs, outBlockWidth, outBlockHeight, 0, unused);
+        }
+
+        uint32_t CreateTextAtlas(const std::string& utf8Text, const std::string& fontName, int pixelSize,
+            bool bold, int align, std::vector<TextGlyph>& outGlyphs, float& outBlockWidth, float& outBlockHeight,
+            int outlinePx, uint32_t& outOutlineHandle) {
+            outOutlineHandle = kInvalidTexture;
+            outlinePx = (std::clamp)(outlinePx, 0, 64);
             outGlyphs.clear();
             outBlockWidth = 0.0f;
             outBlockHeight = 0.0f;
@@ -319,8 +367,8 @@ namespace EGGEngine {
                 maxLineWidth = (std::max)(maxLineWidth, line.width);
             }
 
-            constexpr int kPadding = 2;                                 // 枠の余白 (CreateTextTexture と同じ)
-            const int margin = (std::max)(2, pixelSize / 4);            // 文字の周りの余白 (はみ出す部分が切れないように)
+            const int kPadding = 2 + outlinePx;                         // 枠の余白 (CreateTextTexture と同じ)
+            const int margin = (std::max)({ 2, pixelSize / 4, outlinePx + 2 });   // 文字の周りの余白 (はみ出す部分・縁取りが切れないように)
             constexpr int kAtlasMaxWidth = 2048;
             constexpr int kAtlasMaxHeight = 4096;
 
@@ -388,9 +436,17 @@ namespace EGGEngine {
                     TextOutW(dc, cell.x + margin, cell.y + margin, cell.text.c_str(), static_cast<int>(cell.text.size()));
                 }
                 GdiFlush();
-                handle = MakeTextTexture(bits, atlasWidth, atlasHeight);
+                const std::vector<uint8_t> coverage = ReadCoverage(bits, atlasWidth, atlasHeight);
+                handle = MakeAlphaTexture(coverage, atlasWidth, atlasHeight);
                 if (handle != kInvalidTexture) {
                     for (const Cell& cell : cells) outGlyphs.push_back(cell.glyph);
+                    if (outlinePx > 0) {
+                        // 文字ごとの cell の中だけで太らせる (隣の文字の cell に縁がはみ出さないように)
+                        std::vector<Region> regions;
+                        for (const Cell& cell : cells) regions.push_back({ cell.x, cell.y, cell.x + cell.width, cell.y + cellHeight });
+                        outOutlineHandle = MakeAlphaTexture(
+                            DilateCoverage(coverage, atlasWidth, atlasHeight, outlinePx, regions), atlasWidth, atlasHeight);
+                    }
                 }
                 SelectObject(dc, oldBitmap);
             }
@@ -404,6 +460,19 @@ namespace EGGEngine {
 
         void ReleaseTexture(uint32_t handle) {
             if (handle != kInvalidTexture) TextureManager::Release(handle);
+        }
+
+        uint32_t CreateTextureRGBA(const uint8_t* rgba, int width, int height, const std::string& name) {
+            if (!rgba || width <= 0 || height <= 0) return kInvalidTexture;
+            DirectX::ScratchImage image;
+            if (FAILED(image.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM_SRGB,
+                static_cast<size_t>(width), static_cast<size_t>(height), 1, 1))) return kInvalidTexture;
+            const DirectX::Image* target = image.GetImage(0, 0, 0);
+            for (int y = 0; y < height; ++y) {
+                std::memcpy(target->pixels + static_cast<size_t>(y) * target->rowPitch,
+                    rgba + static_cast<size_t>(y) * static_cast<size_t>(width) * 4, static_cast<size_t>(width) * 4);
+            }
+            return TextureManager::CreateFromImage(image, "<ui-rgba>" + name + "#" + std::to_string(textTextureSerial++));
         }
 
         // ============================================================
@@ -472,8 +541,18 @@ namespace EGGEngine {
             return SceneManager::GetSceneNames();
         }
 
-        void RequestSceneChange(const std::string& sceneName) {
-            SceneManager::GetInstance()->RequestChangeByName(sceneName);
+        void RequestSceneChange(const std::string& sceneName, const std::string& transition) {
+            SceneManager::GetInstance()->RequestChangeByName(sceneName, transition);
+        }
+
+        void RequestSceneRestart(const std::string& transition) {
+            SceneManager::GetInstance()->RequestRestartFromGame(transition);
+        }
+
+        std::vector<std::string> GetTransitionNames() {
+            std::vector<std::string> names{ "None" };
+            for (const auto& name : SceneTransition::GetNames()) names.push_back(name);
+            return names;
         }
 
         void RequestQuit() {

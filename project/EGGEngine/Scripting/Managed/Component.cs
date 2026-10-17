@@ -17,6 +17,7 @@
 //     OnEvent(string name, GameObject sender)
 // ============================================================
 using System;
+using System.Collections.Generic;
 
 namespace EGGEngine
 {
@@ -34,6 +35,10 @@ namespace EGGEngine
 
         // 同じオブジェクトに付いている C# コンポーネントを探す(無ければ null)
         public T GetComponent<T>() where T : Component => Bridge.FindComponent<T>(ownerId);
+
+        // シーン中の T 型の C# コンポーネントを全部集める(Unity の FindObjectsOfType と同じ)。
+        // 削除待ち / 非アクティブのオブジェクトのものも入るので、必要なら gameObject.activeInHierarchy で絞る
+        public static List<T> FindObjectsOfType<T>() where T : Component => Bridge.FindAllComponents<T>();
 
         // 同じオブジェクトの C++ 動作コンポーネント(MoveAction / TransformAnimation など)を動かす。詳しくは GameObject.ExecuteAction
         public bool ExecuteAction(string label, float value = 1.0f) => gameObject.ExecuteAction(label, value);

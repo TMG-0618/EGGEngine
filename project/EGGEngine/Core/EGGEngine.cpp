@@ -2,6 +2,7 @@
 #include "EGGEngine/UI/UIPlatform.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
 #include "EGGEngine/LineRenderer/LineRenderer.h"
+#include "EGGEngine/SceneManager/SceneTransition.h"
 #include <Windows.h>
 #include <filesystem>
 #include <chrono>
@@ -139,6 +140,9 @@ bool EGGEngine::Update()
 
 void EGGEngine::Run()
 {
+	// シーン遷移(画面を隠し終わった瞬間に、シーンの切り替えを予約する)。実際の経過時間で進む
+	SceneTransition::Get()->Update(Time::GetInstance()->GetDeltaTime());
+
 	SceneManager::GetInstance()->Update(Time::GetInstance()->GetGameDeltaTime());
 
 	Renderer::GetInstance()->BeginFrame();
@@ -150,6 +154,9 @@ void EGGEngine::Run()
 
 	// シーンが描き終わった後に、UI(SceneObjectManager が予約したスプライト)を一番手前へ描く
 	UIPlatform::FlushDrawQueue();
+
+	// シーン遷移の幕は、UI よりもさらに手前
+	SceneTransition::Get()->Draw();
 
 	Renderer::GetInstance()->EndFrame();
 
@@ -176,6 +183,7 @@ void EGGEngine::Run()
 }
 
 void EGGEngine::Finalize() {
+	SceneTransition::Get()->Finalize();
 	EGGEngine::ScriptEngine::GetInstance()->Finalize();
 	AxisIndicator::GetInstance()->Finalize();
 #ifdef EGG_EDITOR

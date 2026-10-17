@@ -13,6 +13,7 @@
 #include "EGGEngine/SceneManager/SceneManager.h"
 #include "EGGEngine/Editor/SceneSwitcher.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
+#include "EGGEngine/Core/GamePause.h"
 
 #include <algorithm>
 #include <cctype>
@@ -216,11 +217,17 @@ namespace EGGEngine {
         manager_ = manager;
         savePath_ = savePath;
         selected_ = 0;
+        screenPreview_.clear();
+        // Stop で作り直したシーンなら、作り直す前に編集していたデータ(未保存の変更を含む)に戻す
+        if (hasRestoreData_ && data_ && restorePath_ == savePath_) *data_ = restoreData_;
+        hasRestoreData_ = false;
+        restoreData_ = SceneData{};
     }
 
     void SceneEditor::ClearScene() {
         EndAnimPreview();
-        if (playing_) Stop();
+        if (playing_) Stop(false);
+        restartOnStop_ = false;
         data_ = nullptr;
         manager_ = nullptr;
         selected_ = 0;
@@ -238,13 +245,108 @@ namespace EGGEngine {
         snapshot_ = *data_;                 // 編集中の状態を退避
         manager_->StartPlay(*data_);
         playing_ = true;
+        EditorPause::Flag() = paused_;      // Play 前に ⏸ を押していたら、止まった状態で始まる
+        EditorPause::StepFrames() = 0;
     }
 
-    void SceneEditor::Stop() {
+    void SceneEditor::TogglePause() {
+        paused_ = !paused_;
+        EditorPause::Flag() = playing_ && paused_;
+        EditorPause::StepFrames() = 0;
+    }
+
+    void SceneEditor::StepFrame() {
+        if (playing_ && paused_) EditorPause::StepFrames() = 1;
+    }
+
+    // ============================================================
+    // Game View 上部の ▶ ⏸ ⏭ ■ ボタン
+    // ============================================================
+    void SceneEditor::DrawPlayToolbar() {
+        constexpr float kSize = 26.0f;
+        constexpr float kGap = 4.0f;
+        constexpr int kButtons = 4;
+        const bool hasScene = HasScene();
+
+        // ウィンドウの中央にそろえる
+        const float total = kSize * kButtons + kGap * (kButtons - 1);
+        const float avail = ImGui::GetContentRegionAvail().x;
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + (std::max)(0.0f, (avail - total) * 0.5f));
+
+        enum Icon { kPlay, kPause, kStep, kStop };
+        auto iconButton = [&](const char* id, Icon icon, ImU32 activeColor, bool active, bool enabled, const char* tooltip) {
+            ImGui::PushID(id);
+            const ImVec2 p = ImGui::GetCursorScreenPos();
+            const bool pressed = ImGui::InvisibleButton("##btn", ImVec2(kSize, kSize));
+            const bool hovered = ImGui::IsItemHovered();
+            ImDrawList* dl = ImGui::GetWindowDrawList();
+            const ImU32 bg = active ? activeColor
+                : (hovered && enabled ? IM_COL32(78, 78, 88, 255) : IM_COL32(48, 48, 54, 255));
+            dl->AddRectFilled(p, ImVec2(p.x + kSize, p.y + kSize), bg, 4.0f);
+            const ImU32 fg = enabled ? IM_COL32(236, 236, 240, 255) : IM_COL32(110, 110, 116, 255);
+            // アイコン(フォントに頼らず図形で描く)
+            const float l = p.x + 8.0f, r = p.x + kSize - 8.0f, t = p.y + 7.0f, b = p.y + kSize - 7.0f;
+            const float cy = (t + b) * 0.5f;
+            switch (icon) {
+            case kPlay:
+                dl->AddTriangleFilled(ImVec2(l + 1.0f, t), ImVec2(l + 1.0f, b), ImVec2(r + 1.0f, cy), fg);
+                break;
+            case kPause:
+                dl->AddRectFilled(ImVec2(l + 1.0f, t), ImVec2(l + 4.5f, b), fg);
+                dl->AddRectFilled(ImVec2(r - 4.5f, t), ImVec2(r - 1.0f, b), fg);
+                break;
+            case kStep:
+                dl->AddTriangleFilled(ImVec2(l, t), ImVec2(l, b), ImVec2(r - 3.5f, cy), fg);
+                dl->AddRectFilled(ImVec2(r - 3.0f, t), ImVec2(r, b), fg);
+                break;
+            case kStop:
+                dl->AddRectFilled(ImVec2(l + 0.5f, t + 0.5f), ImVec2(r - 0.5f, b - 0.5f), fg);
+                break;
+            }
+            if (hovered && tooltip) ImGui::SetTooltip("%s", tooltip);
+            ImGui::PopID();
+            return pressed && enabled;
+        };
+
+        const ImU32 kPlayColor = IM_COL32(52, 110, 205, 255);
+        const ImU32 kPauseColor = IM_COL32(205, 135, 40, 255);
+        if (iconButton("play", kPlay, kPlayColor, playing_, hasScene,
+                playing_ ? "Play 中 (もう一度押すと停止)" : "Play (ゲームを動かす)")) {
+            if (playing_) Stop(); else Play();
+        }
+        ImGui::SameLine(0.0f, kGap);
+        if (iconButton("pause", kPause, kPauseColor, paused_, hasScene,
+                paused_ ? "一時停止中 (押すと再開)" : "一時停止")) {
+            TogglePause();
+        }
+        ImGui::SameLine(0.0f, kGap);
+        if (iconButton("step", kStep, kPauseColor, false, hasScene && playing_ && paused_,
+                "1コマ進める (一時停止中だけ)")) {
+            StepFrame();
+        }
+        ImGui::SameLine(0.0f, kGap);
+        if (iconButton("stop", kStop, kPlayColor, false, hasScene && playing_, "停止 (編集に戻る)")) {
+            Stop();
+        }
+    }
+
+    void SceneEditor::Stop(bool restartScene) {
+        // 一時停止も解除する(次の Play は動いた状態で始まる)
+        paused_ = false;
+        EditorPause::Flag() = false;
+        EditorPause::StepFrames() = 0;
         if (!playing_) return;
         if (manager_) manager_->StopPlay();
         if (data_) *data_ = snapshot_;      // Play 中の変更(移動・追加・削除)を全部戻す
         playing_ = false;
+
+        // コードで動かすシーン: シーンごと作り直して、Player などをコードの初期状態に戻す
+        if (restartScene && restartOnStop_ && data_) {
+            restoreData_ = *data_;
+            restorePath_ = savePath_;
+            hasRestoreData_ = true;
+            SceneSwitcher::GetInstance()->ReloadCurrent();
+        }
     }
 
     void SceneEditor::DeleteSelected() {
@@ -319,12 +421,89 @@ namespace EGGEngine {
             const uint32_t label = data_->AddNamed("Text", "", Vector3{ 0.0f, 0.0f, 0.0f }, id);
             data_->Find(label)->components.push_back(MakeComponentData("UIText", nlohmann::json{
                 { "text", "Button" }, { "fontSize", 28.0f } }));
+        } else if (kind == "Gauge") {
+            // ゲージ: 中身(UIImage + UIGauge)。max / data はコードで登録した名前を Inspector で選ぶ
+            data_->Find(id)->components.push_back(MakeComponentData("UIImage", nlohmann::json{
+                { "width", 300.0f }, { "height", 28.0f },
+                { "color", nlohmann::json::array({ 0.9f, 0.25f, 0.25f, 1.0f }) } }));
+            data_->Find(id)->components.push_back(MakeComponentData("UIGauge"));
         } else {
             data_->Find(id)->components.push_back(MakeComponentData("UIImage", nlohmann::json{
                 { "width", 100.0f }, { "height", 100.0f } }));
         }
         selected_ = id;
         return id;
+    }
+
+    // ============================================================
+    // 画面(UIScreen)
+    // ============================================================
+    uint32_t SceneEditor::AddScreen(bool pauseMenu) {
+        if (!data_) return 0;
+        const uint32_t canvas = EnsureCanvas();
+        const SceneObjectData* canvasData = data_->Find(canvas);
+        if (!canvasData) return 0;
+        // 画面の中央に置く
+        const Vector3 center{ UIPlatform::kReferenceWidth * 0.5f, UIPlatform::kReferenceHeight * 0.5f, 0.0f };
+        Vector3 local = Matrix4x4::Transform(center, Matrix4x4::Inverse(ComputeWorldMatrix(*data_, *canvasData)));
+        local.z = 0.0f;
+
+        const uint32_t root = data_->AddNamed(pauseMenu ? "PauseMenu" : "Screen", "", local, canvas);
+        nlohmann::json screenParams = pauseMenu
+            ? nlohmann::json{ { "mode", "Pause" }, { "toggleKey", "ESCAPE" }, { "toggleWithStart", true },
+                              { "focusButtons", true }, { "backdrop", nlohmann::json::array({ 0.0f, 0.0f, 0.0f, 0.55f }) } }
+            : nlohmann::json{ { "mode", "Overlay" }, { "focusButtons", true },
+                              { "backdrop", nlohmann::json::array({ 0.0f, 0.0f, 0.0f, 0.35f }) } };
+        data_->Find(root)->components.push_back(MakeComponentData("UIScreen", screenParams));
+
+        // パネル(背景の板)
+        const uint32_t panel = data_->AddNamed("Panel", "", Vector3{ 0.0f, 0.0f, 0.0f }, root);
+        data_->Find(panel)->components.push_back(MakeComponentData("UIImage", nlohmann::json{
+            { "width", 460.0f }, { "height", pauseMenu ? 420.0f : 300.0f },
+            { "color", nlohmann::json::array({ 0.10f, 0.10f, 0.14f, 0.92f }) } }));
+
+        // 見出し
+        const uint32_t title = data_->AddNamed("Title", "", Vector3{ 0.0f, pauseMenu ? -140.0f : -90.0f, 0.0f }, panel);
+        data_->Find(title)->components.push_back(MakeComponentData("UIText", nlohmann::json{
+            { "text", pauseMenu ? "PAUSE" : "Screen" }, { "fontSize", 56.0f }, { "bold", true } }));
+
+        // ボタン(押したときの動作 + 文字)
+        auto addButton = [&](const char* name, const char* label, float y, nlohmann::json buttonParams) {
+            const uint32_t id = data_->AddNamed(name, "", Vector3{ 0.0f, y, 0.0f }, panel);
+            data_->Find(id)->components.push_back(MakeComponentData("UIImage", nlohmann::json{
+                { "width", 300.0f }, { "height", 64.0f },
+                { "color", nlohmann::json::array({ 0.2f, 0.45f, 0.9f, 1.0f }) } }));
+            data_->Find(id)->components.push_back(MakeComponentData("UIButton", buttonParams));
+            const uint32_t text = data_->AddNamed("Text", "", Vector3{ 0.0f, 0.0f, 0.0f }, id);
+            data_->Find(text)->components.push_back(MakeComponentData("UIText", nlohmann::json{
+                { "text", label }, { "fontSize", 28.0f } }));
+        };
+        if (pauseMenu) {
+            addButton("ResumeButton", "再開", -30.0f, { { "onClick", "CloseScreen" }, { "selectedOnStart", true } });
+            addButton("RetryButton", "やり直す", 50.0f, { { "onClick", "Restart" } });
+            addButton("TitleButton", "タイトルへ", 130.0f, { { "onClick", "ChangeScene" }, { "scene", "Title" } });
+        } else {
+            addButton("CloseButton", "閉じる", 60.0f, { { "onClick", "CloseScreen" }, { "selectedOnStart", true } });
+        }
+
+        SoloScreen(root);   // 作った画面だけを表示して、すぐ編集できるようにする
+        selected_ = root;
+        return root;
+    }
+
+    bool SceneEditor::IsScreenPreviewed(uint32_t id) const {
+        return std::find(screenPreview_.begin(), screenPreview_.end(), id) != screenPreview_.end();
+    }
+
+    void SceneEditor::SetScreenPreview(uint32_t id, bool show) {
+        auto it = std::find(screenPreview_.begin(), screenPreview_.end(), id);
+        if (show && it == screenPreview_.end()) screenPreview_.push_back(id);
+        if (!show && it != screenPreview_.end()) screenPreview_.erase(it);
+    }
+
+    void SceneEditor::SoloScreen(uint32_t id) {
+        screenPreview_.clear();
+        if (id != 0) screenPreview_.push_back(id);
     }
 
     uint32_t SceneEditor::AddUIImageFromFile(const std::string& texturePath, uint32_t parentId, const Vector3& position) {
@@ -405,12 +584,13 @@ namespace EGGEngine {
 
         // 選択中のオブジェクトを伝える(編集中、選択した非表示の UI だけは見えるようにするため)
         if (manager_) manager_->SetEditorFocus(playing_ ? 0 : selected_);
+        if (manager_) manager_->SetEditorScreenPreview(playing_ ? std::vector<uint32_t>{} : screenPreview_);
 
         // Play 中はゲーム入力(WASD 等)を優先するため、編集機能(ギズモ・G/R/S・選択・ドロップ)は全部止める
         if (playing_) {
             uiDrag.mode = 0;
             ImGui::GetWindowDrawList()->AddText(ImVec2(imgMin.x + 8, imgMin.y + 6),
-                IM_COL32(255, 200, 80, 255), "PLAYING  (Stop で編集に戻る)");
+                IM_COL32(255, 200, 80, 255), paused_ ? "PAUSED  (一時停止中: 一時停止ボタンで再開 / 1コマ送りボタンで進める)" : "PLAYING  (停止ボタンで編集に戻る)");
             return;
         }
 
@@ -817,6 +997,14 @@ namespace EGGEngine {
             }
             fs::copy_file(src, importDir_ / src.filename(), fs::copy_options::skip_existing, ec);
             if (Lower(src.extension().string()) == ".obj") ImportObjDependencies(src);
+            if (Lower(src.extension().string()) == ".fbx") {
+                // FBX と同じ場所の「<名前>.fbm」(埋め込みテクスチャ)と textures フォルダも一緒に取り込む
+                for (const fs::path& extra : { src.parent_path() / (src.stem().string() + ".fbm"), src.parent_path() / "textures" }) {
+                    if (fs::is_directory(extra, ec)) {
+                        fs::copy(extra, importDir_ / extra.filename(), fs::copy_options::recursive | fs::copy_options::skip_existing, ec);
+                    }
+                }
+            }
         }
         ++importSerial_;   // Project ウィンドウにリフレッシュを促す
     }
@@ -885,6 +1073,11 @@ namespace EGGEngine {
             if (ImGui::MenuItem("Image")) ed->AddUIElement("Image");
             if (ImGui::MenuItem("Text")) ed->AddUIElement("Text");
             if (ImGui::MenuItem("Button")) ed->AddUIElement("Button");
+            if (ImGui::MenuItem("Gauge")) ed->AddUIElement("Gauge");
+            ImGui::Separator();
+            ImGui::TextDisabled("画面 (状況に応じて出る UI)");
+            if (ImGui::MenuItem("Pause Menu")) ed->AddScreen(true);
+            if (ImGui::MenuItem("Screen")) ed->AddScreen(false);
             ImGui::Separator();
             ImGui::TextDisabled("3D");
             if (ImGui::MenuItem("Cube")) ed->AddPrimitive("Cube");
@@ -903,13 +1096,7 @@ namespace EGGEngine {
             ImGui::EndPopup();
         }
         ImGui::SameLine();
-
-        if (ed->IsPlaying()) {
-            if (ImGui::Button("Stop")) ed->Stop();
-        } else {
-            if (ImGui::Button("Play")) ed->Play();
-        }
-        ImGui::SameLine();
+        // (Play / 一時停止 / Stop は Game View の上部のボタン)
         if (ImGui::Button(data->dirty ? "Save*" : "Save")) ed->Save();
         ImGui::SameLine();
         if (ImGui::Button("Duplicate")) ed->DuplicateSelected();
@@ -924,6 +1111,38 @@ namespace EGGEngine {
         ImGui::EndDisabled();
         ImGui::SameLine();
         ImGui::TextDisabled("並び順 (UI は下にあるほど手前)");
+
+        // ---- 画面(UIScreen)の一覧: どの画面を Game View に出して編集するかを選ぶ ----
+        std::vector<const SceneObjectData*> screens;
+        for (const auto& o : data->objects) if (HasComponentData(o, "UIScreen")) screens.push_back(&o);
+        if (!screens.empty() && ImGui::CollapsingHeader("Screens (状況に応じて出る画面)", ImGuiTreeNodeFlags_DefaultOpen)) {
+            ImGui::BeginDisabled(ed->IsPlaying());
+            if (ImGui::SmallButton("全部隠す")) ed->SoloScreen(0);
+            ImGui::SameLine();
+            ImGui::TextDisabled("「見る」にした画面だけ Game View に出る (ゲームには影響しない)");
+            for (const SceneObjectData* s : screens) {
+                ImGui::PushID(static_cast<int>(s->id));
+                std::string mode = "Overlay";
+                bool startOpen = false;
+                for (const auto& cd : s->components) {
+                    if (cd.type != "UIScreen") continue;
+                    if (cd.params.contains("mode") && cd.params["mode"].is_string()) mode = cd.params["mode"].get<std::string>();
+                    if (cd.params.contains("startOpen") && cd.params["startOpen"].is_boolean()) startOpen = cd.params["startOpen"].get<bool>();
+                }
+                bool show = startOpen || ed->IsScreenPreviewed(s->id);
+                ImGui::BeginDisabled(startOpen);    // 最初から開いている画面は、いつも見えている
+                if (ImGui::Checkbox("見る", &show)) ed->SetScreenPreview(s->id, show);
+                ImGui::EndDisabled();
+                ImGui::SameLine();
+                if (ImGui::SmallButton("これだけ")) { ed->SoloScreen(s->id); ed->Select(s->id); }
+                ImGui::SameLine();
+                if (ImGui::Selectable(s->name.c_str(), s->id == ed->GetSelected(), 0, ImVec2(160.0f, 0.0f))) ed->Select(s->id);
+                ImGui::SameLine();
+                ImGui::TextDisabled("%s%s", mode == "Pause" ? "ポーズ(ゲームを止める)" : "重ねて表示", startOpen ? " / 最初から開く" : "");
+                ImGui::PopID();
+            }
+            ImGui::EndDisabled();
+        }
         ImGui::Separator();
 
         // 親子をインデントで表示(親が見つからないオブジェクトはルート扱い)
@@ -937,7 +1156,8 @@ namespace EGGEngine {
 
         std::function<void(const SceneObjectData&, int)> drawNode = [&](const SceneObjectData& o, int depth) {
             char label[160];
-            std::snprintf(label, sizeof(label), "%s##%u", o.name.c_str(), o.id);
+            // 画面(UIScreen)は目印を付ける
+            std::snprintf(label, sizeof(label), "%s%s##%u", o.name.c_str(), HasComponentData(o, "UIScreen") ? "  [画面]" : "", o.id);
             if (depth > 0) ImGui::Indent(14.0f * depth);
             // 無効(非表示)のオブジェクトは薄く表示する
             const bool dimmed = !data->IsActiveInHierarchy(o);
@@ -1322,7 +1542,7 @@ namespace EGGEngine {
         ImGui::SameLine();
         ImGui::TextUnformatted(current_.generic_string().c_str());
         ImGui::TextDisabled("Explorer から .obj/.mtl/画像をドロップで、このフォルダに取り込み");
-        ImGui::TextDisabled(".obj は Game View へドラッグで配置 / 画像は Game View か Hierarchy へドラッグで UI に");
+        ImGui::TextDisabled(".obj / .fbx は Game View へドラッグで配置 / 画像は Game View か Hierarchy へドラッグで UI に");
         ImGui::TextDisabled("フォント (.ttf / .otf) は Text の Inspector の fontFile へドラッグ");
         ImGui::TextDisabled("[+] → Scene でシーンを作成 / [Scene] はダブルクリックで開く");
         ImGui::Separator();
@@ -1348,7 +1568,8 @@ namespace EGGEngine {
                 }
             } else {
                 // ドラッグして使えるのは、モデル(.obj → 3D オブジェクト)・画像(→ UI の画像)・フォント(→ UIText の fontFile)
-                const bool isObj = Lower(e.path.extension().string()) == ".obj";
+                const std::string extension = Lower(e.path.extension().string());
+                const bool isObj = extension == ".obj" || extension == ".fbx";     // モデル(OBJ / FBX)
                 const bool isImage = ImGuiPropertyVisitor::MatchesExtension(e.path.generic_string(), UIPlatform::kImageExtensions);
                 const bool isFont = ImGuiPropertyVisitor::MatchesExtension(e.path.generic_string(), UIPlatform::kFontExtensions);
                 const bool usable = isObj || isImage || isFont;

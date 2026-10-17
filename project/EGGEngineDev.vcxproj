@@ -168,6 +168,16 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.cpp" />
     <ClCompile Include="EGGEngine\Light\Light.cpp" />
     <ClCompile Include="EGGEngine\Particle\Particle.cpp" />
+    <ClCompile Include="EGGEngine\Particle\ModelParticle.cpp" />
+    <ClCompile Include="EGGEngine\Model\FbxLoader.cpp" />
+    <ClCompile Include="EGGEngine\SceneManager\SceneTransition.cpp" />
+    <ClCompile Include="EGGEngine\Editor\SceneTransitionEditorWindow.cpp" />
+    <ClCompile Include="externals\ufbx\ufbx.c">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Particle\ParticleSystem.cpp" />
     <ClCompile Include="EGGEngine\Component\ParticleComponents.cpp" />
     <ClCompile Include="EGGEngine\Editor\ParticleEditorWindow.cpp" />
@@ -385,6 +395,14 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Math\Matrix\MatrixIncludeFile.h" />
     <ClInclude Include="EGGEngine\Math\Vector\VectorIncludeFile.h" />
     <ClInclude Include="EGGEngine\Particle\Particle.h" />
+    <ClInclude Include="EGGEngine\Particle\ModelParticle.h" />
+    <ClInclude Include="EGGEngine\Model\FbxLoader.h" />
+    <ClInclude Include="EGGEngine\SceneManager\SceneTransition.h" />
+    <ClInclude Include="EGGEngine\Editor\SceneTransitionEditorWindow.h" />
+    <ClInclude Include="EGGEngine\UI\UIGauge.h" />
+    <ClInclude Include="EGGEngine\Core\PlayMode.h" />
+    <ClInclude Include="EGGEngine\Core\GamePause.h" />
+    <ClInclude Include="externals\ufbx\ufbx.h" />
     <ClInclude Include="EGGEngine\Particle\ParticleSystem.h" />
     <ClInclude Include="EGGEngine\Component\ParticleComponents.h" />
     <ClInclude Include="EGGEngine\Editor\ParticleEditorWindow.h" />

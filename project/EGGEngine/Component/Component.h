@@ -42,6 +42,18 @@ namespace EGGEngine {
         // 自分と子孫(子・孫…)の有効フラグをまとめて切り替える
         void SetActiveRecursive(bool active);
 
+        // 親(いなければ無効な持ち手)
+        GameObject GetParent() const { auto* d = Data(); return (d && d->parentId != 0) ? GameObject(data_, d->parentId) : GameObject(); }
+
+        // 同じシーンから、タグが一致するオブジェクトを全部探す(ヒエラルキーの順)
+        std::vector<GameObject> FindAllWithTag(const std::string& tag) const {
+            std::vector<GameObject> found;
+            if (data_ && !tag.empty()) {
+                for (const auto& o : data_->objects) if (o.tag == tag) found.push_back(GameObject(data_, o.id));
+            }
+            return found;
+        }
+
         // 同じシーンから、タグが一致する最初のオブジェクトを探す(無ければ無効な持ち手)
         GameObject FindWithTag(const std::string& tag) const;
 
@@ -150,6 +162,7 @@ namespace EGGEngine {
         virtual void OnCollisionExit(GameObject /*other*/) {}   // 非トリガーコライダー同士の接触が解けた瞬間
         virtual void OnEvent(const std::string& /*name*/, GameObject /*sender*/) {}   // 誰かが Raise したイベント
         virtual bool RunsWhenInactive() const { return false; } // true: 無効(非表示)中も Update / イベント受信を続ける
+        virtual bool RunsWhenPaused() const { return false; }   // true: ポーズ中も Update を続ける(UI のボタンなど)
 
         void Raise(const std::string& name) { if (events && !name.empty()) events->RaiseEvent(name, owner); }
         IEventSink* events = nullptr;           // Play 中に SceneObjectManager が設定する

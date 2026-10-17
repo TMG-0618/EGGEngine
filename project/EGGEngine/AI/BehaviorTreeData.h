@@ -82,6 +82,42 @@ namespace EGGEngine::AI {
     }
 
     // ============================================================
+    // Action の一覧(ゲーム側のコードが「この名前の Action を実行できる」と登録する)
+    //   エディタの Action ノードで選択肢と説明として出る。登録していない名前も使える(自由入力)
+    //   "Wait:1.5" のような ":値" 付きの名前は、":" より前で探す
+    // ============================================================
+    class ActionCatalog {
+    public:
+        struct Entry {
+            std::string name;
+            std::string description;
+            std::string group;      // エディタでの見出し(「陶芸の敵: 行動」など)
+        };
+
+        static ActionCatalog& Get() { static ActionCatalog c; return c; }
+
+        void Register(const std::string& name, const std::string& description, const std::string& group = std::string()) {
+            for (auto& e : entries_) {
+                if (e.name == name) { e.description = description; e.group = group; return; }
+            }
+            entries_.push_back({ name, description, group });
+        }
+
+        const std::vector<Entry>& Entries() const { return entries_; }
+
+        const Entry* Find(const std::string& actionName) const {
+            const std::string base = actionName.substr(0, actionName.find(':'));
+            for (const auto& e : entries_) {
+                if (e.name == base) return &e;
+            }
+            return nullptr;
+        }
+
+    private:
+        std::vector<Entry> entries_;
+    };
+
+    // ============================================================
     // 狙い(Intent)の一覧。全ツリー共通。エディタの入力欄から追加し、ノードで選ぶ
     // ============================================================
     class IntentRegistry {
