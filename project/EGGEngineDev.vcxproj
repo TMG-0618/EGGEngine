@@ -356,6 +356,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="Assets\NativeComponents\MonsterHealth.h" />
     <ClInclude Include="Assets\NativeComponents\DamagePopup.h" />
     <ClInclude Include="Assets\NativeComponents\TrainingDummy.h" />
+    <ClInclude Include="Assets\NativeComponents\HitEffect.h" />
     <ClInclude Include="EGGEngine\Component\CameraComponents.h" />
     <ClInclude Include="EGGEngine\Component\Component.h" />
     <ClInclude Include="Assets\NativeComponents\PlayerController.h" />

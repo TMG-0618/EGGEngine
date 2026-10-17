@@ -41,10 +41,12 @@
                     "gaugeFill": 403,
                     "gravity": 25.0,
                     "helmLeapSpeed": 10.0,
-                    "hitFlash": 601,
+                    "hitEffect": 621,
+                    "hitFlash": 0,
                     "hitFront": 436,
                     "hitHelm": 439,
                     "hitSpark": 600,
+                    "hitSweep": 620,
                     "hitThrust": 437,
                     "hitWide": 438,
                     "hurtbox": 431,
@@ -2756,6 +2758,54 @@
             ]
         },
         {
+            "active": false,
+            "colliders": [
+                {
+                    "center": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "direction": 1,
+                    "height": 2.0,
+                    "isTrigger": true,
+                    "radius": 0.5,
+                    "size": [
+                        2.3,
+                        1.1,
+                        1.0
+                    ],
+                    "type": "AABB"
+                }
+            ],
+            "components": [
+                {
+                    "targetTag": "Enemy",
+                    "type": "HunterBlade"
+                }
+            ],
+            "id": 620,
+            "model": "",
+            "name": "HunterHit Sweep",
+            "parent": 1,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "PlayerAttack",
+            "translate": [
+                1.1,
+                0.1,
+                0
+            ]
+        },
+        {
             "active": true,
             "colliders": [],
             "components": [
@@ -3263,6 +3313,361 @@
             "colliders": [],
             "components": [
                 {
+                    "lifetime": 0.35,
+                    "strongScale": 1.35,
+                    "type": "HitEffect"
+                }
+            ],
+            "id": 621,
+            "model": "",
+            "name": "HitEffect",
+            "parent": 400,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                640,
+                360,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        0
+                    ],
+                    "height": 140,
+                    "texture": "resources/MonkeyHunter/MonkeyHunterHitEffect.png",
+                    "type": "UIImage",
+                    "width": 140
+                },
+                {
+                    "color": [
+                        1.0,
+                        0.62,
+                        0.25,
+                        0.6
+                    ],
+                    "delay": 0.0,
+                    "endHeight": 460,
+                    "endWidth": 460,
+                    "fadeStart": 0.2,
+                    "lifetime": 0.26,
+                    "startHeight": 140,
+                    "startWidth": 140,
+                    "type": "HitFlashPart"
+                }
+            ],
+            "id": 622,
+            "model": "",
+            "name": "Halo",
+            "parent": 621,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        0
+                    ],
+                    "height": 80,
+                    "texture": "resources/MonkeyHunter/MonkeyHunterHitEffect.png",
+                    "type": "UIImage",
+                    "width": 200
+                },
+                {
+                    "color": [
+                        0.4,
+                        0.45,
+                        1.0,
+                        0.55
+                    ],
+                    "delay": 0.0,
+                    "endHeight": 26,
+                    "endWidth": 1250,
+                    "fadeStart": 0.25,
+                    "lifetime": 0.26,
+                    "startHeight": 80,
+                    "startWidth": 200,
+                    "type": "HitFlashPart"
+                }
+            ],
+            "id": 623,
+            "model": "",
+            "name": "StreakGlow",
+            "parent": 621,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        0
+                    ],
+                    "height": 40,
+                    "texture": "resources/MonkeyHunter/MonkeyHunterHitEffect.png",
+                    "type": "UIImage",
+                    "width": 180
+                },
+                {
+                    "color": [
+                        0.55,
+                        0.6,
+                        1.0,
+                        1.0
+                    ],
+                    "delay": 0.0,
+                    "endHeight": 16,
+                    "endWidth": 1200,
+                    "fadeStart": 0.3,
+                    "lifetime": 0.24,
+                    "startHeight": 40,
+                    "startWidth": 180,
+                    "type": "HitFlashPart"
+                }
+            ],
+            "id": 624,
+            "model": "",
+            "name": "StreakBlue",
+            "parent": 621,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        0
+                    ],
+                    "height": 30,
+                    "texture": "resources/MonkeyHunter/MonkeyHunterHitEffect.png",
+                    "type": "UIImage",
+                    "width": 160
+                },
+                {
+                    "color": [
+                        0.7,
+                        0.75,
+                        1.0,
+                        1.0
+                    ],
+                    "delay": 0.0,
+                    "endHeight": 10,
+                    "endWidth": 1100,
+                    "fadeStart": 0.3,
+                    "lifetime": 0.22,
+                    "startHeight": 30,
+                    "startWidth": 160,
+                    "type": "HitFlashPart"
+                }
+            ],
+            "id": 625,
+            "model": "",
+            "name": "StreakBlue2",
+            "parent": 621,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        0
+                    ],
+                    "height": 26,
+                    "texture": "resources/MonkeyHunter/MonkeyHunterHitEffect.png",
+                    "type": "UIImage",
+                    "width": 140
+                },
+                {
+                    "color": [
+                        1.0,
+                        0.92,
+                        0.78,
+                        1.0
+                    ],
+                    "delay": 0.02,
+                    "endHeight": 8,
+                    "endWidth": 900,
+                    "fadeStart": 0.3,
+                    "lifetime": 0.2,
+                    "startHeight": 26,
+                    "startWidth": 140,
+                    "type": "HitFlashPart"
+                }
+            ],
+            "id": 626,
+            "model": "",
+            "name": "StreakWhite",
+            "parent": 621,
+            "rotate": [
+                0,
+                0,
+                -14
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        0
+                    ],
+                    "height": 100,
+                    "texture": "resources/MonkeyHunter/MonkeyHunterHitEffect.png",
+                    "type": "UIImage",
+                    "width": 100
+                },
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "delay": 0.0,
+                    "endHeight": 380,
+                    "endWidth": 380,
+                    "fadeStart": 0.2,
+                    "lifetime": 0.17,
+                    "startHeight": 100,
+                    "startWidth": 100,
+                    "type": "HitFlashPart"
+                }
+            ],
+            "id": 627,
+            "model": "",
+            "name": "Core",
+            "parent": 621,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "active": false,
+            "colliders": [],
+            "components": [
+                {
                     "align": "Center",
                     "bold": true,
                     "color": [
@@ -3383,84 +3788,6 @@
             "id": 600,
             "model": "",
             "name": "HitSpark",
-            "parent": 0,
-            "rotate": [
-                0,
-                0,
-                0
-            ],
-            "scale": [
-                1,
-                1,
-                1
-            ],
-            "tag": "",
-            "translate": [
-                0,
-                0,
-                0
-            ]
-        },
-        {
-            "active": true,
-            "colliders": [],
-            "components": [
-                {
-                    "burst": 0,
-                    "colorEnd": [
-                        1.0,
-                        0.8,
-                        0.4,
-                        0.0
-                    ],
-                    "colorStart": [
-                        1.0,
-                        1.0,
-                        0.9,
-                        0.95
-                    ],
-                    "direction": [
-                        0,
-                        1,
-                        0
-                    ],
-                    "drag": 0.0,
-                    "duration": 0.1,
-                    "fieldGroup": "",
-                    "gravity": [
-                        0,
-                        0,
-                        0
-                    ],
-                    "lifeMax": 0.12,
-                    "lifeMin": 0.1,
-                    "loop": false,
-                    "maxParticles": 16,
-                    "playOnStart": false,
-                    "rate": 0.0,
-                    "shape": "Point",
-                    "shapeSize": [
-                        1,
-                        1,
-                        1
-                    ],
-                    "sizeEnd": 0.4,
-                    "sizeRandom": 0.1,
-                    "sizeStart": 1.8,
-                    "speedMax": 0.0,
-                    "speedMin": 0.0,
-                    "spinMax": 0.0,
-                    "spinMin": 0.0,
-                    "spread": 180.0,
-                    "texture": "resources/circle.png",
-                    "type": "ParticleEmitter",
-                    "useFields": false,
-                    "worldSpace": true
-                }
-            ],
-            "id": 601,
-            "model": "",
-            "name": "HitFlash",
             "parent": 0,
             "rotate": [
                 0,

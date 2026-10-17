@@ -13,6 +13,7 @@
 #include "Assets/NativeComponents/MonsterHealth.h"
 #include "Assets/NativeComponents/DamagePopup.h"
 #include "Assets/NativeComponents/TrainingDummy.h"
+#include "Assets/NativeComponents/HitEffect.h"
 
 namespace {
 
@@ -29,6 +30,8 @@ namespace {
         r.Register<EGGEngine::MonsterHealth>("MonsterHealth");
         r.Register<EGGEngine::DamagePopup>("DamagePopup");
         r.Register<EGGEngine::TrainingDummy>("TrainingDummy");
+        r.Register<EGGEngine::HitEffect>("HitEffect");
+        r.Register<EGGEngine::HitFlashPart>("HitFlashPart");
     }
 
     // プログラム起動時(main より前)に1回だけ登録する

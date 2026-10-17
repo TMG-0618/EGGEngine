@@ -6,6 +6,7 @@
 #include "EGGEngine/Component/JointComponent.h"
 #include "EGGEngine/Component/ParticleComponents.h"
 #include "Assets/NativeComponents/DamagePopup.h"
+#include "Assets/NativeComponents/HitEffect.h"
 #include "EGGEngine/TileMap/TileMap.h"
 
 namespace EGGEngine {
@@ -85,7 +86,7 @@ namespace EGGEngine {
 
     bool HunterPlayerController::Init() {
         homes_.clear();
-        for (uint32_t id : { hitFrontId_, hitThrustId_, hitWideId_, hitHelmId_ }) {
+        for (uint32_t id : { hitFrontId_, hitThrustId_, hitWideId_, hitHelmId_, hitSweepId_ }) {
             if (id == 0) continue;
             homes_.push_back({ id, owner.WithId(id).GetPosition() });
             owner.WithId(id).SetActive(false);
@@ -498,6 +499,7 @@ namespace EGGEngine {
         case Hitbox::Thrust: return hitThrustId_;
         case Hitbox::Wide:   return hitWideId_;
         case Hitbox::Helm:   return hitHelmId_;
+        case Hitbox::Sweep:  return hitSweepId_;
         default:             return 0;
         }
     }
@@ -577,6 +579,20 @@ namespace EGGEngine {
         };
         burst(hitSparkId_, enhanced_ ? 22 : 14);
         burst(hitFlashId_, 1);
+        if (hitEffectId_ != 0) {
+            GameObject effect = Instantiate(hitEffectId_, owner.WithId(hitEffectId_).GetWorldPosition());
+            if (effect.IsValid()) {
+                if (auto* e = FindComponent<HitEffect>(effect)) {
+                    // 光の筋の傾き : 突きは水平、斬りは斜め (向きで左右反転)。毎回少しずらす
+                    static int counter = 0;
+                    const float jitter = static_cast<float>((counter++ % 5) - 2) * 6.0f;
+                    const bool thrust = Hunter::GetMove(move_).hitbox == Hitbox::Thrust;
+                    const float angle = (thrust ? 0.0f : -22.0f * facing_) + jitter;
+                    const bool strong = enhanced_ || damage >= 45.0f;
+                    e->Setup(point, cameraId_, angle, strong);
+                }
+            }
+        }
         if (damageTextId_ != 0) {
             GameObject popup = Instantiate(damageTextId_, owner.WithId(damageTextId_).GetWorldPosition());
             if (popup.IsValid()) {
@@ -859,12 +875,14 @@ namespace EGGEngine {
         v.ObjectRef("hitThrust", hitThrustId_);
         v.ObjectRef("hitWide", hitWideId_);
         v.ObjectRef("hitHelm", hitHelmId_);
+        v.ObjectRef("hitSweep", hitSweepId_);
         v.ObjectRef("gaugeFill", gaugeFillId_);
         v.ObjectRef("enhancedFrame", enhancedFrameId_);
         v.ObjectRef("enhancedTimeFill", enhancedTimeFillId_);
         v.ObjectRef("staminaFill", staminaFillId_);
         v.ObjectRef("hitSpark", hitSparkId_);
         v.ObjectRef("hitFlash", hitFlashId_);
+        v.ObjectRef("hitEffect", hitEffectId_);
         v.ObjectRef("damageText", damageTextId_);
         v.ObjectRef("camera", cameraId_);
         v.Key("leftKey", leftKey_);

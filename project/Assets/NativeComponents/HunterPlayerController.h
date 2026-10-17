@@ -32,6 +32,7 @@
 //
 //   ■当てたときの手応え
 //     hitSpark / hitFlash (ParticleEmitter) を当たった所へ動かして出す。
+//     hitEffect (HitEffect 付きの UI のひな形。非表示にしておく) を複製して、画面に閃光と光の筋を重ねる。
 //     damageText (DamagePopup 付きの UIText のひな形。非表示にしておく) を複製して、ダメージの数字を出す。
 //     数字の位置を画面に直すのに camera (CameraComponent) を使う
 //
@@ -44,7 +45,7 @@
 //
 //   ■そのほかの子
 //     hurtbox / hurtboxCrouch : やられ判定 (タグ Player のトリガー)。ローリングの無敵中は消える
-//     hitFront / hitThrust / hitWide / hitHelm : 攻撃判定 (HunterBlade 付きのトリガー)。配置データの X は右向きのときの値
+//     hitFront / hitThrust / hitWide / hitHelm / hitSweep : 攻撃判定 (HunterBlade 付きのトリガー)。配置データの X は右向きのときの値
 //     gaugeFill / enhancedFrame / enhancedTimeFill : 鬼刃ゲージの UI (UIImage)
 // ============================================================
 #include <string>
@@ -132,7 +133,8 @@ namespace EGGEngine {
         uint32_t hitFrontId_ = 0, hitThrustId_ = 0, hitWideId_ = 0, hitHelmId_ = 0;
         uint32_t gaugeFillId_ = 0, enhancedFrameId_ = 0, enhancedTimeFillId_ = 0;
         uint32_t staminaFillId_ = 0;
-        uint32_t hitSparkId_ = 0, hitFlashId_ = 0, damageTextId_ = 0, cameraId_ = 0;
+        uint32_t hitSweepId_ = 0;
+        uint32_t hitSparkId_ = 0, hitFlashId_ = 0, hitEffectId_ = 0, damageTextId_ = 0, cameraId_ = 0;
         // ---- 設定 : 入力 ----
         uint8_t leftKey_ = DIK_A;
         uint8_t rightKey_ = DIK_D;
