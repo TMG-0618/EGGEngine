@@ -2,9 +2,12 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 #include <string>
 
 #include "EGGEngine/Component/Component.h"
+#include "EGGEngine/UI/UIGauge.h"
+#include "Assets/NativeComponents/HunterPlayerController.h"
 
 namespace EGGEngine {
 
@@ -204,24 +207,43 @@ namespace EGGEngine {
         Vector3 velocity_{};
     };
 
-    // ボスの弾・近接・突進イベントを受け取るプレイヤー側の簡易HP。
+    // ボスの弾・近接・突進イベントを受け取るプレイヤー側の HP。
+    //   ・体力は UIGauge の "Player HP" (max / data) に出る。HUD の画像に UIGauge を付けて max / data に "Player HP" を選ぶ
+    //     (UIGauge は画像を切り取って縮めるので、後で画像に差し替えてもそのまま使える)
+    //   ・当たると、同じオブジェクトの HunterPlayerController を攻撃してきた相手と反対へ吹き飛ばす
+    //   ・"Player.Damaged" / "Player.Defeated" を出す
     class BossFightPlayerHealth : public Component {
     public:
-        void Update(float dt) override { invulnerabilityLeft_ = (std::max)(0.0f, invulnerabilityLeft_ - dt); }
-
-        void OnEvent(const std::string& event, GameObject) override {
-            if (event != "Boss.ProjectileHit" && event != "Boss.MeleeHit" && event != "Boss.ChargeHit") return;
-            if (invulnerabilityLeft_ > 0.0f || health_ <= 0.0f) return;
-            health_ = (std::max)(0.0f, health_ - damage_);
-            invulnerabilityLeft_ = invulnerabilityDuration_;
-            if (health_ <= 0.0f) {
-                Raise("Player.Defeated");
-                owner.SetActive(false);
-            }
+        void Start() override {
+            current_ = health_;
+            invulnerabilityLeft_ = 0.0f;
+            maxGauge_ = std::make_unique<UIGauge::Max>("Player HP", health_);
+            dataGauge_ = std::make_unique<UIGauge::Data>("Player HP", current_);
         }
 
+        void Update(float dt) override { invulnerabilityLeft_ = (std::max)(0.0f, invulnerabilityLeft_ - dt); }
+
+        void OnEvent(const std::string& event, GameObject sender) override {
+            if (event != "Boss.ProjectileHit" && event != "Boss.MeleeHit" && event != "Boss.ChargeHit") return;
+            if (invulnerabilityLeft_ > 0.0f || current_ <= 0.0f) return;
+            HunterPlayerController* hunter = nullptr;
+            for (Component* c : siblings) if ((hunter = dynamic_cast<HunterPlayerController*>(c))) break;
+            if (hunter && hunter->IsKnocked()) return;     // 吹き飛んでいる間は当たらない
+            current_ = (std::max)(0.0f, current_ - damage_);
+            invulnerabilityLeft_ = invulnerabilityDuration_;
+            Raise("Player.Damaged");
+            if (current_ <= 0.0f) {
+                Raise("Player.Defeated");
+                owner.SetActive(false);
+                return;
+            }
+            if (hunter && sender.IsValid()) hunter->TakeHit(sender.GetWorldPosition().x);
+        }
+
+        float GetHealth() const { return current_; }
+
         void Reflect(PropertyVisitor& v) override {
-            v.Float("health", health_, 0.1f);
+            v.Float("health", health_, 0.1f);           // 最大の体力 (始めはこの値)
             v.Float("damagePerHit", damage_, 0.1f);
             v.Float("invulnerabilityDuration", invulnerabilityDuration_, 0.05f);
         }
@@ -231,6 +253,9 @@ namespace EGGEngine {
         float damage_ = 1.0f;
         float invulnerabilityDuration_ = 0.7f;
         float invulnerabilityLeft_ = 0.0f;
+        float current_ = 5.0f;
+        std::unique_ptr<UIGauge::Max> maxGauge_;
+        std::unique_ptr<UIGauge::Data> dataGauge_;
     };
 
 } // namespace EGGEngine

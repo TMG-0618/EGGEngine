@@ -11,6 +11,8 @@
 #include "Assets/NativeComponents/MonkeyBoss2D.h"
 #include "Assets/NativeComponents/HunterPlayerController.h"
 #include "Assets/NativeComponents/MonsterHealth.h"
+#include "Assets/NativeComponents/DamagePopup.h"
+#include "Assets/NativeComponents/TrainingDummy.h"
 
 namespace {
 
@@ -25,6 +27,8 @@ namespace {
         r.Register<EGGEngine::HunterPlayerController>("HunterPlayerController");
         r.Register<EGGEngine::HunterBlade>("HunterBlade");
         r.Register<EGGEngine::MonsterHealth>("MonsterHealth");
+        r.Register<EGGEngine::DamagePopup>("DamagePopup");
+        r.Register<EGGEngine::TrainingDummy>("TrainingDummy");
     }
 
     // プログラム起動時(main より前)に1回だけ登録する

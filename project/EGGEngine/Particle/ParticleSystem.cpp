@@ -172,6 +172,17 @@ namespace EGGEngine {
                     ++emitterIndex;
                     e.world = ComputeWorldMatrix(data, o);
                     e.origin = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, e.world);
+                    // 描画用の Particle (テクスチャの読み込みを含む) は、描画が始まる前のここで作っておく。
+                    // Draw の中で作ると、テクスチャの読み込み (ExecuteCommandsImmediately) が
+                    // 描画途中のコマンドリストを実行・リセットしてしまい、ディスクリプタヒープなどが外れて落ちる
+                    {
+                        const int maxCount = (std::clamp)(e.settings.maxParticles, 1, kMaxParticlesLimit);
+                        if (!e.renderer || e.rendererTexture != e.settings.texture || e.rendererMax < maxCount) {
+                            e.renderer = Particle::Create(static_cast<uint32_t>(maxCount), e.settings.texture);
+                            e.rendererTexture = e.settings.texture;
+                            e.rendererMax = maxCount;
+                        }
+                    }
                 }
             }
         }
@@ -324,12 +335,9 @@ namespace EGGEngine {
             if (!e.visible || e.particles.empty()) continue;
             const ParticleEmitterSettings& s = e.settings;
             const int maxCount = (std::clamp)(s.maxParticles, 1, kMaxParticlesLimit);
-            // 見た目 (テクスチャ) か最大数が変わったら、描画用の Particle を作り直す
-            if (!e.renderer || e.rendererTexture != s.texture || e.rendererMax < maxCount) {
-                e.renderer = Particle::Create(static_cast<uint32_t>(maxCount), s.texture);
-                e.rendererTexture = s.texture;
-                e.rendererMax = maxCount;
-            }
+            // 描画用の Particle は Update で作る (ここで作るとテクスチャの読み込みが描画途中のコマンドリストを壊す)。
+            // まだ用意できていなければ、このフレームは描かない
+            if (!e.renderer || e.rendererTexture != s.texture || e.rendererMax < maxCount) continue;
             instances.clear();
             for (const Particle_& p : e.particles) {
                 const float t = (std::clamp)(p.age / p.life, 0.0f, 1.0f);

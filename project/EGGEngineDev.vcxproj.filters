@@ -977,6 +977,12 @@
     <ClInclude Include="Assets\NativeComponents\MonsterHealth.h">
       <Filter>Assets\NativeComponents</Filter>
     </ClInclude>
+    <ClInclude Include="Assets\NativeComponents\DamagePopup.h">
+      <Filter>Assets\NativeComponents</Filter>
+    </ClInclude>
+    <ClInclude Include="Assets\NativeComponents\TrainingDummy.h">
+      <Filter>Assets\NativeComponents</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Component\CameraComponents.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>

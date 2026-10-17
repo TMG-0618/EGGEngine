@@ -4,6 +4,8 @@
 #include <cmath>
 
 #include "EGGEngine/Component/JointComponent.h"
+#include "EGGEngine/Component/ParticleComponents.h"
+#include "Assets/NativeComponents/DamagePopup.h"
 #include "EGGEngine/TileMap/TileMap.h"
 
 namespace EGGEngine {
@@ -39,6 +41,8 @@ namespace EGGEngine {
         constexpr float kHelmBranchDelay = 0.06f;       // 突進突きが当たってから飛び上がるまで
         const Vector4 kGaugeColor{ 0.55f, 0.80f, 1.00f, 1.0f };
         const Vector4 kGaugeReadyColor{ 1.00f, 0.82f, 0.20f, 1.0f };    // 2/3 以上 (強化できる)
+        const Vector4 kStaminaColor{ 0.95f, 0.85f, 0.25f, 1.0f };
+        const Vector4 kStaminaLowColor{ 0.95f, 0.35f, 0.20f, 1.0f };    // ローリング 1 回分に足りない
 
         // 丸まった体
         constexpr Pose kTuck{ 1.25f, -80.0f, -55.0f, -0.7f, 1.1f, 0.0f, -0.2f, 1.0f, 0.0f, -10.0f, 0.0f, -0.3f };
@@ -66,6 +70,8 @@ namespace EGGEngine {
         verticalVelocity_ = 0.0f;
         grounded_ = false;
         gauge_ = (std::clamp)(startGauge_, 0.0f, 1.0f);
+        stamina_ = maxStamina_;
+        staminaRegenWait_ = 0.0f;
         enhanced_ = false;
         enhancedTime_ = 0.0f;
         hitStop_ = 0.0f;
@@ -86,6 +92,7 @@ namespace EGGEngine {
         }
         gaugeBar_.Init(events, owner.WithId(gaugeFillId_));
         enhancedBar_.Init(events, owner.WithId(enhancedTimeFillId_));
+        staminaBar_.Init(events, owner.WithId(staminaFillId_));
         rigReady_ = InitRig();
         return true;
     }
@@ -161,6 +168,7 @@ namespace EGGEngine {
             switch (state_) {
             case State::Attack: UpdateAttack(dt); break;
             case State::Roll:   UpdateRoll(dt); break;
+            case State::Knocked: UpdateKnock(dt); break;
             default: {
                 const float before = owner.GetWorldPosition().x;
                 UpdateGround(dt, moveX, rollPressed, rollHeld);
@@ -170,6 +178,7 @@ namespace EGGEngine {
             }
             UpdateGravity(dt);
         }
+        UpdateStamina(dt);
 
         UpdateHitbox(frozen ? 0.0f : dt);
         UpdateHurtboxes();
@@ -196,6 +205,9 @@ namespace EGGEngine {
         const bool rightTrigger = pad && input->GetRightTrigger() > 0.5f;
         if (input->IsKeyTriggered(attack3Key_) || (rightTrigger && !previousRightTrigger_)) pressed |= Hunter::InputCombiner::kAttack3;
         previousRightTrigger_ = rightTrigger;
+        // 強化中は、攻撃3 を押しっぱなしにしたまま攻撃1 でも 3+1 (突進突き) にする
+        const bool attack3Held = input->IsKeyDown(attack3Key_) || rightTrigger;
+        if (enhanced_ && attack3Held && (pressed & Hunter::InputCombiner::kAttack1)) pressed |= Hunter::InputCombiner::kAttack3;
 
         combiner_.window = simultaneousWindow_;
         combiner_.Press(pressed, time_);
@@ -217,18 +229,64 @@ namespace EGGEngine {
         case State::Crouch: return true;
         case State::Roll:   return moveTime_ >= kRollCancel * (rollDuration_ / kRollBase);
         case State::Attack: return moveTime_ >= Hunter::GetMove(move_).cancelTime;
+        case State::Knocked: return false;
+        }
+        return false;
+    }
+
+    // ローリングを出せるか : 後隙が終わる (攻撃できるようになる) evadeLead 秒前から。攻撃判定が出ている間はだめ
+    bool HunterPlayerController::CanEvade() const {
+        switch (state_) {
+        case State::Ground:
+        case State::Crouch:
+            return true;
+        case State::Roll: {
+            const float scale = rollDuration_ / kRollBase;
+            const float evadeTime = (std::max)(kRollCancel * scale - evadeLead_, kRollInvincibleEnd * scale);
+            return moveTime_ >= evadeTime;
+        }
+        case State::Attack: {
+            // 空中 (兜割りの飛び上がり・落下) ではローリングしない
+            if (move_ == Move::HelmLeap || move_ == Move::HelmFall) return false;
+            const MoveData& data = Hunter::GetMove(move_);
+            // 技の時間は attackSpeed 倍で進むので、秒を技の時間に直す
+            const float lead = evadeLead_ * (std::max)(attackSpeed_, 0.05f);
+            const float attackUnlock = data.finisher ? data.duration : data.cancelTime;    // 後隙が終わるとき
+            float evadeTime = attackUnlock - lead;
+            if (data.finisher) evadeTime = (std::min)(evadeTime, data.cancelTime);         // 締めの技は今までどおり振り切ったら回避できる
+            evadeTime = (std::max)(evadeTime, data.hitEnd);
+            return moveTime_ >= evadeTime;
+        }
+        case State::Knocked:
+            return false;
         }
         return false;
     }
 
     void HunterPlayerController::TryConsumeBuffer(float moveX) {
-        if (buffered_ == Command::None || !CanAct()) return;
-        const Command command = buffered_;
-        buffered_ = Command::None;
-        if (command == Command::Roll) {
+        if (buffered_ == Command::None) return;
+        // 吹き飛んでいる間の入力は捨てる
+        if (state_ == State::Knocked) { buffered_ = Command::None; return; }
+        // 突進突きから飛び上がった後 : 攻撃ボタンで兜割り。何も押さなければそのまま着地する (ローリングはしない)
+        if (state_ == State::Attack && move_ == Move::HelmLeap) {
+            const Command command = buffered_;
+            buffered_ = Command::None;
+            if (command != Command::Roll && !grounded_) StartMove(Move::HelmFall, 0.0f, false);
+            return;
+        }
+        if (buffered_ == Command::Roll) {
+            if (!CanEvade()) return;
+            buffered_ = Command::None;
+            if (stamina_ < rollStaminaCost_) {      // スタミナ切れ : ローリングできない
+                Raise("Hunter.NoStamina");
+                return;
+            }
             StartRoll(rollDirection_);
             return;
         }
+        if (!CanAct()) return;
+        const Command command = buffered_;
+        buffered_ = Command::None;
         // 締めの技 : 振り切って体勢を戻すまで、攻撃はできない (ローリングだけ)
         if (state_ == State::Attack && Hunter::GetMove(move_).finisher) return;
         const Move current = state_ == State::Attack ? move_ : Move::None;
@@ -253,6 +311,9 @@ namespace EGGEngine {
         } else if (move == Move::HelmLeap) {
             verticalVelocity_ = helmLeapSpeed_;
             grounded_ = false;
+            // 飛び上がる前に押していた攻撃は使わない (空中で押し直したときだけ兜割り)
+            buffered_ = Command::None;
+            combiner_.Clear();
         }
         Raise(std::string("Hunter.") + Hunter::GetMove(move).name);
     }
@@ -264,7 +325,22 @@ namespace EGGEngine {
         moveTime_ = 0.0f;
         facing_ = direction;
         actionStartPose_ = pose_;
+        stamina_ = (std::max)(0.0f, stamina_ - rollStaminaCost_);
+        staminaRegenWait_ = staminaRegenDelay_;
         Raise("Hunter.Roll");
+    }
+
+    // スタミナ : ローリング中は回復しない。終わって少したってから回復する
+    void HunterPlayerController::UpdateStamina(float dt) {
+        if (state_ == State::Roll) {
+            staminaRegenWait_ = staminaRegenDelay_;
+            return;
+        }
+        if (staminaRegenWait_ > 0.0f) {
+            staminaRegenWait_ -= dt;
+            return;
+        }
+        stamina_ = (std::min)(maxStamina_, stamina_ + staminaRegen_ * dt);
     }
 
     void HunterPlayerController::EndAction() {
@@ -297,6 +373,13 @@ namespace EGGEngine {
             Raise("Hunter.Enhanced");
         }
 
+        // 兜割りを振り終えたら、強化状態が終わる
+        if (move_ == Move::HelmLand && enhanced_ && t >= data.hitEnd + 0.08f) {
+            enhanced_ = false;
+            enhancedTime_ = 0.0f;
+            Raise("Hunter.EnhancedEnd");
+        }
+
         switch (move_) {
         case Move::ThrustDash:
             // 突進突きが当たったら、飛び上がって兜割りへ
@@ -306,8 +389,12 @@ namespace EGGEngine {
             }
             break;
         case Move::HelmLeap:
-            MoveX(facing_ * 1.5f * dt);
-            if (verticalVelocity_ <= 0.0f || t >= data.duration) StartMove(Move::HelmFall, 0.0f, false);
+            // 上がっている間だけ少し前へ。攻撃ボタンが押されなければ、その場に落ちて着地する (TryConsumeBuffer で兜割りへ)
+            if (verticalVelocity_ > 0.0f) MoveX(facing_ * 1.5f * dt);
+            if (grounded_ && t > 0.1f) {
+                EndAction();
+                Raise("Hunter.LeapLand");
+            }
             return;
         case Move::HelmFall:
             // 刀を振り下ろしながら一気に落ちる。着地したら着地の斬り
@@ -328,6 +415,52 @@ namespace EGGEngine {
         auto progress = [&](float time) { return Smooth01((time / scale - 0.02f) / 0.48f); };
         MoveX(facing_ * rollDistance_ * (progress(moveTime_) - progress(previous)));
         if (moveTime_ >= rollDuration_) EndAction();
+    }
+
+    // ============================================================
+    // 被弾 : 吹き飛ぶ → 倒れる → 起き上がる
+    // ============================================================
+    void HunterPlayerController::TakeHit(float attackerX) {
+        if (!owner.IsValid() || state_ == State::Knocked) return;
+        // 兜割りの途中で被弾しても、強化状態は終わる
+        if (state_ == State::Attack && move_ == Move::HelmLand && enhanced_) {
+            enhanced_ = false;
+            enhancedTime_ = 0.0f;
+        }
+        SetHitbox(activeHitbox_, false);
+        const float x = owner.GetWorldPosition().x;
+        knockDirection_ = x >= attackerX ? 1.0f : -1.0f;
+        facing_ = -knockDirection_;             // 相手の方を向いたまま後ろへ飛ぶ
+        state_ = State::Knocked;
+        move_ = Move::None;
+        moveTime_ = 0.0f;
+        knockLanded_ = false;
+        knockLandTime_ = 0.0f;
+        verticalVelocity_ = knockbackUp_;
+        grounded_ = false;
+        hitStop_ = 0.0f;
+        buffered_ = Command::None;
+        combiner_.Clear();
+        actionStartPose_ = pose_;
+        Raise("Hunter.Knockback");
+    }
+
+    void HunterPlayerController::UpdateKnock(float dt) {
+        moveTime_ += dt;
+        if (!knockLanded_) {
+            MoveX(knockDirection_ * knockbackSpeed_ * dt);
+            if ((grounded_ && moveTime_ > 0.1f) || moveTime_ > 3.0f) {
+                knockLanded_ = true;
+                knockLandTime_ = moveTime_;
+                Raise("Hunter.KnockLand");
+            }
+            return;
+        }
+        // 着地 : 少しすべって止まり、倒れたまま待ってから起き上がる
+        const float down = moveTime_ - knockLandTime_;
+        const float slide = (std::max)(0.0f, 1.0f - down / 0.2f);
+        MoveX(knockDirection_ * knockbackSpeed_ * 0.4f * slide * dt);
+        if (down >= knockDownTime_) EndAction();
     }
 
     void HunterPlayerController::UpdateGround(float dt, float moveX, bool rollPressed, bool rollHeld) {
@@ -402,7 +535,7 @@ namespace EGGEngine {
         SetHitbox(data.hitbox, true);
     }
 
-    void HunterPlayerController::OnBladeHit(GameObject, GameObject target) {
+    void HunterPlayerController::OnBladeHit(GameObject blade, GameObject target) {
         if (state_ != State::Attack) return;
         const MoveData& data = Hunter::GetMove(move_);
         float damage = data.damage * attackScale_;
@@ -425,7 +558,33 @@ namespace EGGEngine {
         hitStop_ = (std::max)(hitStop_, data.hitStop);
         if (!hitConfirmed_) hitConfirmTime_ = moveTime_;
         hitConfirmed_ = true;
+        SpawnHitFeedback(blade, target, damage);
         Raise("Hunter.Hit");
+    }
+
+    // 当たった所に火花を出し、ダメージの数字を出す
+    void HunterPlayerController::SpawnHitFeedback(GameObject blade, GameObject target, float damage) {
+        const Vector3 b = blade.GetWorldPosition();
+        const Vector3 t = target.GetWorldPosition();
+        const Vector3 point{ (b.x + t.x) * 0.5f, b.y, b.z - 0.6f };   // 刀と相手の間。少し手前 (カメラ側) に出す
+        auto burst = [&](uint32_t id, int count) {
+            if (id == 0) return;
+            GameObject fx = owner.WithId(id);
+            if (!fx.IsValid()) return;
+            if (!fx.IsActive()) fx.SetActive(true);
+            fx.SetWorldPosition(point);
+            if (auto* emitter = FindComponent<ParticleEmitterComponent>(fx)) emitter->Burst(count);
+        };
+        burst(hitSparkId_, enhanced_ ? 22 : 14);
+        burst(hitFlashId_, 1);
+        if (damageTextId_ != 0) {
+            GameObject popup = Instantiate(damageTextId_, owner.WithId(damageTextId_).GetWorldPosition());
+            if (popup.IsValid()) {
+                if (auto* p = FindComponent<DamagePopup>(popup)) {
+                    p->Setup(Vector3{ point.x, point.y + 0.9f, point.z }, cameraId_, static_cast<int>(std::lround(damage)), enhanced_);
+                }
+            }
+        }
     }
 
     // ============================================================
@@ -433,7 +592,8 @@ namespace EGGEngine {
     // ============================================================
     void HunterPlayerController::UpdateHurtboxes() {
         const float scale = rollDuration_ / kRollBase;
-        const bool invincible = state_ == State::Roll && moveTime_ >= kRollInvincibleStart * scale && moveTime_ < kRollInvincibleEnd * scale;
+        const bool invincible = (state_ == State::Roll && moveTime_ >= kRollInvincibleStart * scale && moveTime_ < kRollInvincibleEnd * scale)
+            || state_ == State::Knocked;     // 吹き飛んで起き上がるまでは当たらない
         const bool crouch = state_ == State::Crouch;
         auto set = [this](uint32_t id, bool active) {
             if (id == 0) return;
@@ -506,6 +666,20 @@ namespace EGGEngine {
                 rollWeight = 1.0f - u;
                 rollAngle = -320.0f - 40.0f * u;
             }
+        } else if (state_ == State::Knocked) {
+            // 吹き飛び : 体をのけぞらせる → 着地したら倒れ込む
+            Pose target;
+            if (!knockLanded_) {
+                target = StancePose(28.0f, 0.0f, 0.0f);
+                target.head = 25.0f;
+                target.swordAngle = -50.0f;
+                target.swordSweep = 30.0f;
+            } else {
+                target = StancePose(-35.0f, 0.0f, 1.0f);
+                target.head = 15.0f;
+                target.swordAngle = 120.0f;
+            }
+            pose_ = Lerp(pose_, target, 1.0f - std::exp(-14.0f * dt));
         } else {
             // 構え / 歩き / しゃがみ : 目標の姿勢へ滑らかに寄せる
             Pose target = idle;
@@ -633,6 +807,8 @@ namespace EGGEngine {
         gaugeBar_.Set(gauge_);
         gaugeBar_.SetColor(gauge_ >= Hunter::kSpiritCost - 1e-4f ? kGaugeReadyColor : kGaugeColor);
         enhancedBar_.Set(enhanced_ && enhancedDuration_ > 0.0f ? enhancedTime_ / enhancedDuration_ : 0.0f);
+        staminaBar_.Set(maxStamina_ > 0.0f ? stamina_ / maxStamina_ : 0.0f);
+        staminaBar_.SetColor(stamina_ >= rollStaminaCost_ ? kStaminaColor : kStaminaLowColor);
         if (enhancedFrameId_ != 0) {
             GameObject frame = owner.WithId(enhancedFrameId_);
             if (frame.IsActive() != enhanced_) frame.SetActive(enhanced_);
@@ -670,6 +846,8 @@ namespace EGGEngine {
         Vector3 position = owner.GetWorldPosition();
         const float before = position.x;
         MoveAxis(position, 0, amount);
+        // ステージの外へは出ない
+        if (stageMaxX_ > stageMinX_) position.x = (std::clamp)(position.x, stageMinX_, stageMaxX_);
         owner.SetWorldPosition(position);
         return position.x - before;
     }
@@ -684,6 +862,11 @@ namespace EGGEngine {
         v.ObjectRef("gaugeFill", gaugeFillId_);
         v.ObjectRef("enhancedFrame", enhancedFrameId_);
         v.ObjectRef("enhancedTimeFill", enhancedTimeFillId_);
+        v.ObjectRef("staminaFill", staminaFillId_);
+        v.ObjectRef("hitSpark", hitSparkId_);
+        v.ObjectRef("hitFlash", hitFlashId_);
+        v.ObjectRef("damageText", damageTextId_);
+        v.ObjectRef("camera", cameraId_);
         v.Key("leftKey", leftKey_);
         v.Key("rightKey", rightKey_);
         v.Key("rollKey", rollKey_);
@@ -701,6 +884,16 @@ namespace EGGEngine {
         v.Float("rollDistance", rollDistance_, 0.05f);
         v.Float("rollDuration", rollDuration_, 0.01f);
         v.Float("helmLeapSpeed", helmLeapSpeed_, 0.1f);
+        v.Float("evadeLead", evadeLead_, 0.01f);
+        v.Float("stageMinX", stageMinX_, 0.1f);
+        v.Float("stageMaxX", stageMaxX_, 0.1f);
+        v.Float("knockbackSpeed", knockbackSpeed_, 0.1f);
+        v.Float("knockbackUp", knockbackUp_, 0.1f);
+        v.Float("knockDownTime", knockDownTime_, 0.01f);
+        v.Float("maxStamina", maxStamina_, 1.0f);
+        v.Float("rollStaminaCost", rollStaminaCost_, 0.5f);
+        v.Float("staminaRegen", staminaRegen_, 0.5f);
+        v.Float("staminaRegenDelay", staminaRegenDelay_, 0.01f);
         v.Float("attackSpeed", attackSpeed_, 0.01f);
         v.Float("attackScale", attackScale_, 0.05f);
         v.Float("enhancedDamageScale", enhancedDamageScale_, 0.05f);

@@ -138,6 +138,104 @@
             "components": [
                 {
                     "color": [
+                        0.2,
+                        0.45,
+                        0.9,
+                        1.0
+                    ],
+                    "height": 64,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 300
+                },
+                {
+                    "clickEvent": "",
+                    "highlightColor": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ],
+                    "highlightScale": 1.12,
+                    "onClick": "ChangeScene",
+                    "scaleSpeed": 14.0,
+                    "scene": "Training",
+                    "selectedOnStart": false,
+                    "target": 0,
+                    "transition": "None",
+                    "type": "UIButton",
+                    "useKeys": true,
+                    "useMouse": true
+                }
+            ],
+            "id": 6,
+            "model": "",
+            "name": "TrainingButton",
+            "parent": 2,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                624.39,
+                478.0,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "bold": false,
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 28,
+                    "text": "訓練場へ",
+                    "type": "UIText"
+                }
+            ],
+            "id": 7,
+            "model": "",
+            "name": "Text",
+            "parent": 6,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
                         1.0,
                         1.0,
                         1.0,
@@ -184,7 +282,7 @@
             "tag": "",
             "translate": [
                 618.815185546875,
-                551.7767944335938,
+                625.0,
                 0.0
             ]
         }

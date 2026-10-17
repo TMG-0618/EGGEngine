@@ -7,12 +7,33 @@
 //     スペース (A ボタン)       : 移動中ならローリング (前転。無敵時間あり)。止まっているときは押している間しゃがむ
 //     U (Y)  : 攻撃1 縦斬り       I (B) : 攻撃2 突き        O (RT) : 攻撃3 鬼刃斬り
 //     U + I 同時押し             : 切り払いながら後ろへ下がる
-//     強化中に O + U 同時押し     : 突進突き → 当たれば飛び上がって兜割り
+//     強化中に O + U 同時押し     : 突進突き (溜めてから踏み込む) → 当たれば飛び上がる → 空中で攻撃ボタンで兜割り
+//                                 (O を押しっぱなしのまま U でも出る。飛び上がって何も押さなければその場に着地)
+//                                 兜割りを振り終えると強化状態が終わる
 //     技のつながりは HunterCombo.h を参照。締めの技 (1>1>1 の 3 回目、切り上げ) の後は、体勢を戻すまでローリングだけできる
+//
+//   ■後隙と回避 (モンハン式)
+//     後隙 (次の攻撃が出せるまで) の間は攻撃できない。ローリングだけは後隙が終わる evadeLead 秒前から出せる
+//     (攻撃判定が出ている間は出せない)。ローリングの後のローリングも同じ
+//
+//   ■スタミナ
+//     ローリングで rollStaminaCost 使う。足りないとローリングできない (止まってスペースのしゃがみは使わない)。
+//     ローリングが終わって staminaRegenDelay 秒たつと、staminaRegen / 秒 で回復する。staminaFill に UIImage を指定するとバーになる
 //
 //   ■鬼刃ゲージ
 //     攻撃1・攻撃2 が当たると溜まる。2/3 以上で攻撃3 を出すと大きな横なぎをして強化状態に入る (2/3 使う。残りは残る)。
 //     強化状態 : 攻撃力が上がる (enhancedDamageScale 倍)、刀が赤くなる、3+1 で突進突きが出せる。enhancedDuration 秒続く
+//
+//   ■被弾 (TakeHit。BossFightPlayerHealth から呼ばれる)
+//     攻撃してきた相手と反対へ吹き飛ぶ → 倒れる → 起き上がる。その間は操作できず、やられ判定も消える
+//
+//   ■ステージの端
+//     stageMinX < stageMaxX のとき、X をその範囲に収める (ステージの外へ出ない)
+//
+//   ■当てたときの手応え
+//     hitSpark / hitFlash (ParticleEmitter) を当たった所へ動かして出す。
+//     damageText (DamagePopup 付きの UIText のひな形。非表示にしておく) を複製して、ダメージの数字を出す。
+//     数字の位置を画面に直すのに camera (CameraComponent) を使う
 //
 //   ■体 (関節で組んだモデル。子オブジェクトを名前で探す)
 //     HunterRig (向き・大きさ) → HunterRoll (前転の回転) → HunterGround (地面) → HunterRoot (腰)
@@ -55,13 +76,17 @@ namespace EGGEngine {
 
         // HunterBlade (攻撃判定) から呼ばれる : 攻撃が target に当たった
         void OnBladeHit(GameObject blade, GameObject target);
+        // 敵の攻撃を受けた : attackerX と反対の向きへ吹き飛ぶ
+        void TakeHit(float attackerX);
+        bool IsKnocked() const { return state_ == State::Knocked; }
 
         float GetGauge() const { return gauge_; }
+        float GetStamina() const { return stamina_; }
         bool IsEnhanced() const { return enhanced_; }
         Hunter::Move GetMove() const { return state_ == State::Attack ? move_ : Hunter::Move::None; }
 
     private:
-        enum class State { Ground, Crouch, Roll, Attack };
+        enum class State { Ground, Crouch, Roll, Attack, Knocked };
 
         bool Init();
         bool InitRig();
@@ -69,12 +94,16 @@ namespace EGGEngine {
 
         void ReadInput(float& moveX, bool& rollPressed, bool& rollHeld);
         bool CanAct() const;
+        bool CanEvade() const;
+        void UpdateStamina(float dt);
         void TryConsumeBuffer(float moveX);
         void StartMove(Hunter::Move move, float moveX, bool allowTurn);
         void StartRoll(float direction);
         void EndAction();
         void UpdateAttack(float dt);
         void UpdateRoll(float dt);
+        void UpdateKnock(float dt);
+        void SpawnHitFeedback(GameObject blade, GameObject target, float damage);
         void UpdateGround(float dt, float moveX, bool rollPressed, bool rollHeld);
         void UpdateGravity(float dt);
         void UpdateHitbox(float dt);
@@ -102,6 +131,8 @@ namespace EGGEngine {
         uint32_t hurtboxId_ = 0, hurtboxCrouchId_ = 0;
         uint32_t hitFrontId_ = 0, hitThrustId_ = 0, hitWideId_ = 0, hitHelmId_ = 0;
         uint32_t gaugeFillId_ = 0, enhancedFrameId_ = 0, enhancedTimeFillId_ = 0;
+        uint32_t staminaFillId_ = 0;
+        uint32_t hitSparkId_ = 0, hitFlashId_ = 0, damageTextId_ = 0, cameraId_ = 0;
         // ---- 設定 : 入力 ----
         uint8_t leftKey_ = DIK_A;
         uint8_t rightKey_ = DIK_D;
@@ -121,6 +152,18 @@ namespace EGGEngine {
         float rollDistance_ = 3.2f;
         float rollDuration_ = 0.62f;
         float helmLeapSpeed_ = 10.0f;       // 兜割りで飛び上がる速さ
+        float evadeLead_ = 0.12f;           // 後隙が終わる (攻撃できるようになる) この秒数前からローリングできる
+        float stageMinX_ = 0.0f;            // ステージの端 (min < max のときだけ使う)
+        float stageMaxX_ = 0.0f;
+        // ---- 設定 : 被弾 ----
+        float knockbackSpeed_ = 7.0f;       // 吹き飛ぶ横の速さ
+        float knockbackUp_ = 7.5f;          // 吹き飛ぶ上の速さ
+        float knockDownTime_ = 0.55f;       // 着地してから起き上がるまで (秒)
+        // ---- 設定 : スタミナ ----
+        float maxStamina_ = 100.0f;
+        float rollStaminaCost_ = 25.0f;     // ローリング 1 回で使う量
+        float staminaRegen_ = 35.0f;        // 1 秒で回復する量
+        float staminaRegenDelay_ = 0.4f;    // ローリングが終わってから回復し始めるまで (秒)
         // ---- 設定 : 攻撃 ----
         float attackSpeed_ = 0.72f;         // 技の速さ (1 = 表の時間どおり。小さいほどゆっくり振る)
         float attackScale_ = 1.0f;          // 全部の技の威力に掛ける
@@ -137,6 +180,8 @@ namespace EGGEngine {
         float verticalVelocity_ = 0.0f;
         bool grounded_ = false;
         float gauge_ = 0.0f;
+        float stamina_ = 100.0f;
+        float staminaRegenWait_ = 0.0f;
         bool enhanced_ = false;
         float enhancedTime_ = 0.0f;
         bool enteredEnhancedThisMove_ = false;
@@ -148,6 +193,9 @@ namespace EGGEngine {
         Hunter::Command buffered_ = Hunter::Command::None;
         float bufferTime_ = 0.0f;
         float rollDirection_ = 1.0f;
+        float knockDirection_ = 1.0f;
+        bool knockLanded_ = false;
+        float knockLandTime_ = 0.0f;
         float walkPhase_ = 0.0f;
         float walkAmount_ = 0.0f;           // 歩きの姿勢の混ざり具合
         float airAmount_ = 0.0f;            // 空中の姿勢の混ざり具合
@@ -162,7 +210,7 @@ namespace EGGEngine {
         struct Home { uint32_t id; Vector3 position; };
         std::vector<Home> homes_;           // 攻撃判定の配置 (右向きのときの位置)
         Vector3 HomeOf(uint32_t id) const;
-        UIFillBar gaugeBar_, enhancedBar_;
+        UIFillBar gaugeBar_, enhancedBar_, staminaBar_;
 
         // ---- 体の部品 ----
         GameObject rig_, roll_, ground_, root_, torso_, swordPivot_, swordNormal_, swordSpirit_;

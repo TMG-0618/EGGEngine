@@ -81,6 +81,13 @@ namespace EGGEngine {
             }
         }
 
+        // 満タンに戻す (訓練用の的など)
+        void Restore() {
+            health_ = maxHealth_;
+            defeated_ = false;
+            bar_.Set(Ratio());
+        }
+
         float GetHealth() const { return health_; }
         float Ratio() const { return maxHealth_ > 0.0f ? health_ / maxHealth_ : 0.0f; }
         bool IsDefeated() const { return defeated_; }

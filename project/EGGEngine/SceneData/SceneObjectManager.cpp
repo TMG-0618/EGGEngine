@@ -135,7 +135,9 @@ namespace EGGEngine {
         // 当たり判定の表示 (線は EGGEngine::Run が、シーンを描き終わった後にまとめて描く)
         LineRenderer::GetInstance()->SetCamera(camera);
         DrawColliderGizmos();
-        particles_.DrawDebug();     // フィールドの範囲 (白い立方体) と流れる線、エミッターの形 (エディタのみ)
+        // フィールドの範囲 (白い立方体) と流れる線、エミッターの形 (エディタのみ)。
+        // 編集中だけ出す (Play 中に出すと、ゲーム画面にエミッターの印が残って見えるため)
+        if (!playing_) particles_.DrawDebug();
 
         // UI は、シーンがこの後に描く物(タイルマップ・プレイヤーなど)よりも手前に出したいので、
         // ここでは予約だけして、シーンの Draw が終わった後(EGGEngine::Run)に描く

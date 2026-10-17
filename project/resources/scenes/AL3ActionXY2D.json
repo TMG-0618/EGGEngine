@@ -31,27 +31,42 @@
                         0.75,
                         0.3
                     ],
+                    "camera": 3,
+                    "damageText": 416,
                     "enhancedDamageScale": 1.3,
                     "enhancedDuration": 45.0,
                     "enhancedFrame": 401,
                     "enhancedTimeFill": 405,
+                    "evadeLead": 0.12,
                     "gaugeFill": 403,
                     "gravity": 25.0,
                     "helmLeapSpeed": 10.0,
+                    "hitFlash": 601,
                     "hitFront": 436,
                     "hitHelm": 439,
+                    "hitSpark": 600,
                     "hitThrust": 437,
                     "hitWide": 438,
                     "hurtbox": 431,
                     "hurtboxCrouch": 432,
                     "inputBuffer": 0.45,
+                    "knockDownTime": 0.55,
+                    "knockbackSpeed": 7.0,
+                    "knockbackUp": 7.5,
                     "leftKey": "A",
+                    "maxStamina": 100.0,
                     "moveSpeed": 4.5,
                     "rightKey": "D",
                     "rollDistance": 3.2,
                     "rollDuration": 0.62,
                     "rollKey": "SPACE",
+                    "rollStaminaCost": 25.0,
                     "simultaneousWindow": 0.08,
+                    "stageMaxX": 40.2,
+                    "stageMinX": 5.0,
+                    "staminaFill": 408,
+                    "staminaRegen": 35.0,
+                    "staminaRegenDelay": 0.4,
                     "startGauge": 0.0,
                     "type": "HunterPlayerController",
                     "useGamePad": true,
@@ -3068,8 +3083,8 @@
                     ],
                     "font": "Yu Gothic UI",
                     "fontFile": "",
-                    "fontSize": 20,
-                    "text": "鬼刃ゲージ",
+                    "fontSize": 16,
+                    "text": "鬼刃",
                     "type": "UIText"
                 }
             ],
@@ -3089,8 +3104,8 @@
             ],
             "tag": "",
             "translate": [
-                84,
-                22,
+                40,
+                86,
                 0
             ]
         },
@@ -3127,8 +3142,8 @@
             ],
             "tag": "",
             "translate": [
-                200,
-                48,
+                230,
+                86,
                 0
             ]
         },
@@ -3165,8 +3180,8 @@
             ],
             "tag": "",
             "translate": [
-                200,
-                48,
+                230,
+                86,
                 0
             ]
         },
@@ -3203,8 +3218,8 @@
             ],
             "tag": "",
             "translate": [
-                200,
-                48,
+                230,
+                86,
                 0
             ]
         },
@@ -3241,8 +3256,8 @@
             ],
             "tag": "",
             "translate": [
-                250,
-                48,
+                280,
+                86,
                 0
             ]
         },
@@ -3279,8 +3294,125 @@
             ],
             "tag": "",
             "translate": [
-                200,
-                66,
+                230,
+                104,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "bold": true,
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 14,
+                    "text": "スタミナ",
+                    "type": "UIText"
+                }
+            ],
+            "id": 409,
+            "model": "",
+            "name": "StaminaLabel",
+            "parent": 400,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                40,
+                56,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.05,
+                        0.05,
+                        0.08,
+                        0.8
+                    ],
+                    "height": 14,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 306
+                }
+            ],
+            "id": 407,
+            "model": "",
+            "name": "StaminaBack",
+            "parent": 400,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                230,
+                56,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.95,
+                        0.85,
+                        0.25,
+                        1.0
+                    ],
+                    "height": 8,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 300
+                }
+            ],
+            "id": 408,
+            "model": "",
+            "name": "StaminaFill",
+            "parent": 400,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                230,
+                56,
                 0
             ]
         },
@@ -3398,6 +3530,352 @@
             "translate": [
                 640,
                 40,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "bold": true,
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 16,
+                    "text": "体力",
+                    "type": "UIText"
+                }
+            ],
+            "id": 413,
+            "model": "",
+            "name": "PlayerHpLabel",
+            "parent": 400,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                40,
+                30,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.05,
+                        0.05,
+                        0.08,
+                        0.8
+                    ],
+                    "height": 20,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 306
+                }
+            ],
+            "id": 414,
+            "model": "",
+            "name": "PlayerHpBack",
+            "parent": 400,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                230,
+                30,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.3,
+                        0.85,
+                        0.35,
+                        1.0
+                    ],
+                    "height": 14,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 300
+                },
+                {
+                    "data": "Player HP",
+                    "direction": "Left",
+                    "max": "Player HP",
+                    "preview": 1.0,
+                    "smoothSpeed": 0.0,
+                    "type": "UIGauge"
+                }
+            ],
+            "id": 415,
+            "model": "",
+            "name": "PlayerHpFill",
+            "parent": 400,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                230,
+                30,
+                0
+            ]
+        },
+        {
+            "active": false,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "bold": true,
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 28,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0,
+                        0,
+                        0,
+                        1
+                    ],
+                    "text": "0",
+                    "type": "UIText"
+                },
+                {
+                    "lifetime": 0.9,
+                    "normalColor": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ],
+                    "rise": 46.0,
+                    "strongColor": [
+                        1.0,
+                        0.65,
+                        0.2,
+                        1.0
+                    ],
+                    "type": "DamagePopup"
+                }
+            ],
+            "id": 416,
+            "model": "",
+            "name": "DamageNumber",
+            "parent": 400,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                640,
+                360,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "burst": 0,
+                    "colorEnd": [
+                        1.0,
+                        0.35,
+                        0.1,
+                        0.0
+                    ],
+                    "colorStart": [
+                        1.0,
+                        0.92,
+                        0.55,
+                        1.0
+                    ],
+                    "direction": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "drag": 3.0,
+                    "duration": 0.1,
+                    "fieldGroup": "",
+                    "gravity": [
+                        0,
+                        -14,
+                        0
+                    ],
+                    "lifeMax": 0.32,
+                    "lifeMin": 0.14,
+                    "loop": false,
+                    "maxParticles": 128,
+                    "playOnStart": false,
+                    "rate": 0.0,
+                    "shape": "Sphere",
+                    "shapeSize": [
+                        0.3,
+                        0.3,
+                        0.3
+                    ],
+                    "sizeEnd": 0.0,
+                    "sizeRandom": 0.3,
+                    "sizeStart": 0.22,
+                    "speedMax": 10.0,
+                    "speedMin": 4.0,
+                    "spinMax": 0.0,
+                    "spinMin": 0.0,
+                    "spread": 180.0,
+                    "texture": "resources/circle.png",
+                    "type": "ParticleEmitter",
+                    "useFields": false,
+                    "worldSpace": true
+                }
+            ],
+            "id": 600,
+            "model": "",
+            "name": "HitSpark",
+            "parent": 0,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0,
+                0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "burst": 0,
+                    "colorEnd": [
+                        1.0,
+                        0.8,
+                        0.4,
+                        0.0
+                    ],
+                    "colorStart": [
+                        1.0,
+                        1.0,
+                        0.9,
+                        0.95
+                    ],
+                    "direction": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "drag": 0.0,
+                    "duration": 0.1,
+                    "fieldGroup": "",
+                    "gravity": [
+                        0,
+                        0,
+                        0
+                    ],
+                    "lifeMax": 0.12,
+                    "lifeMin": 0.1,
+                    "loop": false,
+                    "maxParticles": 16,
+                    "playOnStart": false,
+                    "rate": 0.0,
+                    "shape": "Point",
+                    "shapeSize": [
+                        1,
+                        1,
+                        1
+                    ],
+                    "sizeEnd": 0.4,
+                    "sizeRandom": 0.1,
+                    "sizeStart": 1.8,
+                    "speedMax": 0.0,
+                    "speedMin": 0.0,
+                    "spinMax": 0.0,
+                    "spinMin": 0.0,
+                    "spread": 180.0,
+                    "texture": "resources/circle.png",
+                    "type": "ParticleEmitter",
+                    "useFields": false,
+                    "worldSpace": true
+                }
+            ],
+            "id": 601,
+            "model": "",
+            "name": "HitFlash",
+            "parent": 0,
+            "rotate": [
+                0,
+                0,
+                0
+            ],
+            "scale": [
+                1,
+                1,
+                1
+            ],
+            "tag": "",
+            "translate": [
+                0,
+                0,
                 0
             ]
         }
