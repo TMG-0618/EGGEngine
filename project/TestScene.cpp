@@ -1,6 +1,7 @@
 #include "TestScene.h"
 #include<numbers>
 #include<iostream>
+#include <string>
 #include "EGGEngine/Component/BuiltinComponents.h"
 #ifdef EGG_EDITOR
 #include "EGGEngine/Editor/SceneEditor.h"
@@ -186,6 +187,37 @@ void TestScene::DrawImGui() {
 	light_->SetDirection(lightDirection_);
 	light_->SetIntensity(lightIntensity_);
 
+	ImGui::End();
+
+	// ---- 音のテスト (wav / mp3 の読み込みと再生) ----
+	ImGui::Begin("Audio Test");
+	{
+		static char path[256] = "resources/z_test.mp3";
+		static std::string status = "未読み込み";
+		static float bgmVolume = Audio::GetInstance()->GetBGMVolume();
+		static float seVolume = Audio::GetInstance()->GetSEVolume();
+		Audio* audio = Audio::GetInstance();
+
+		ImGui::InputText("file", path, sizeof(path));
+		if (ImGui::Button("Load")) {
+			status = audio->SoundLoad(path, "audioTest") ? std::string("読み込み成功 : ") + path : std::string("読み込み失敗 : ") + path;
+		}
+		ImGui::SameLine();
+		if (ImGui::Button("Unload")) { audio->SoundUnLoad("audioTest"); status = "解放しました"; }
+		ImGui::TextUnformatted(status.c_str());
+
+		ImGui::BeginDisabled(!audio->IsLoaded("audioTest"));
+		if (ImGui::Button("Play SE")) audio->SoundPlay("audioTest");
+		ImGui::SameLine();
+		if (ImGui::Button("Play BGM (loop)")) audio->SoundPlay("audioTest", true);
+		ImGui::EndDisabled();
+		if (ImGui::Button("Stop BGM")) audio->StopBGM();
+		ImGui::SameLine();
+		if (ImGui::Button("Stop All SE")) audio->StopAllSE();
+		if (ImGui::SliderFloat("BGM volume", &bgmVolume, 0.0f, 1.0f)) audio->SetBGMVolume(bgmVolume);
+		if (ImGui::SliderFloat("SE volume", &seVolume, 0.0f, 1.0f)) audio->SetSEVolume(seVolume);
+		ImGui::Text("BGM : %s", audio->IsBGMPlaying() ? "再生中" : "停止");
+	}
 	ImGui::End();
 
 	ImGui::Begin("Particle");
