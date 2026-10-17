@@ -102,6 +102,7 @@ bool EGGEngine::Update()
 	DebugLog::BeginFrame();   // 前のフレームの DebugLog::Print を消す
 	Time::GetInstance()->Update();
 	Input::GetInstance()->Update();
+	Audio::GetInstance()->Update();     // 鳴り終わった効果音のボイスを片付ける
 	AxisIndicator::GetInstance()->Update();
 	EGGEngine::ScriptEngine::GetInstance()->Update();
 
@@ -188,6 +189,7 @@ void EGGEngine::Finalize() {
 	Model::StaticFinalize();
 	DirectXCommon::GetInstance()->Finalize();
 	WindowApp::GetInstance()->Finalize();
+	Audio::GetInstance()->Finalize();   // XAudio2 / Media Foundation の解放は CoUninitialize より前
 	CoUninitialize();
 }
 
