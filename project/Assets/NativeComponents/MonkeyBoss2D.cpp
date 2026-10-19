@@ -26,6 +26,15 @@ namespace EGGEngine {
         constexpr Pose kJumpAir     = {  -35.00f,    5.00f,   70.00f,  -80.00f,   10.00f,  175.00f,   30.00f,  205.00f,  175.00f,   30.00f,  205.00f };
         constexpr Pose kJumpFall    = {  -50.00f,  -10.00f,   30.00f,  -20.00f,   20.00f,  185.00f,   15.00f,  200.00f,  185.00f,   15.00f,  200.00f };
         constexpr Pose kJumpLand    = {  -72.00f,   -5.00f,   88.00f,  -84.00f,    0.00f,   67.98f,    5.00f,    0.00f,   67.98f,    5.00f,    0.00f };
+        // 突進の予備動作 : 牛のように頭を下げ、地面を手で 2 回ひっかく (右手 → 左手)。
+        //   振り上げる (Up) → 前の地面に手を突く (Plant) → 後ろへ引っかく (Drag)
+        constexpr Pose kPawReady    = {  -70.00f,  -14.00f,   82.00f,  -76.00f,    0.00f,   22.00f,   12.00f,    0.00f,   22.00f,   12.00f,    0.00f };
+        constexpr Pose kPawRUp      = {  -63.00f,   -8.00f,   80.00f,  -74.00f,    0.00f,   24.00f,   12.00f,    0.00f,   60.00f,   55.00f,   60.00f };
+        constexpr Pose kPawRPlant   = {  -70.00f,  -14.00f,   82.00f,  -76.00f,    0.00f,   24.00f,   12.00f,    0.00f,   30.00f,    4.00f,    0.00f };
+        constexpr Pose kPawRDrag    = {  -74.00f,  -16.00f,   82.00f,  -76.00f,    0.00f,   24.00f,   12.00f,    0.00f,  -35.00f,    8.00f,  -20.00f };
+        constexpr Pose kPawLUp      = {  -63.00f,   -8.00f,   80.00f,  -74.00f,    0.00f,   60.00f,   55.00f,   60.00f,   24.00f,   12.00f,    0.00f };
+        constexpr Pose kPawLPlant   = {  -70.00f,  -14.00f,   82.00f,  -76.00f,    0.00f,   30.00f,    4.00f,    0.00f,   24.00f,   12.00f,    0.00f };
+        constexpr Pose kPawLDrag    = {  -74.00f,  -16.00f,   82.00f,  -76.00f,    0.00f,  -35.00f,    8.00f,  -20.00f,   24.00f,   12.00f,    0.00f };
         // 突進 : 身をかがめて腕を後ろへ → 腕を前に交互に出して駆ける → 体を起こして滑って止まる
         constexpr Pose kDashWindup  = {  -72.00f,  -15.00f,   86.00f,  -80.00f,    0.00f, -110.00f,   15.00f,  -95.00f, -110.00f,   15.00f,  -95.00f };
         constexpr Pose kDashA       = {  -80.00f,   12.00f,   40.00f,  -75.00f,  -10.00f,   75.00f,   10.00f,   60.00f,   50.00f,   25.00f,   50.00f };
@@ -54,7 +63,11 @@ namespace EGGEngine {
         constexpr float kJumpLiftoff = 0.50f, kJumpTouchdown = 1.45f;
         constexpr float kJumpBodyHitStart = 1.05f;              // 落ちてくる間は体に当たり判定
         constexpr float kShockwaveEnd = 1.62f;                  // 着地の衝撃波
-        constexpr float kDashStart = 0.60f, kDashEnd = 1.15f, kSkidEnd = 1.45f;
+        // 突進 : 地面を 2 回ひっかく (0.30〜1.05) → 身をかがめてためる → 突進。
+        //   ひっかいている間 (kDashAim まで) はプレイヤーの方へ向き直す。ために入ったら向きは変えない
+        constexpr float kPawStart = 0.30f, kPawInterval = 0.38f;  // ひっかき 1 回目の開始と、1 回の長さ
+        constexpr float kDashAim = 1.05f;
+        constexpr float kDashStart = 1.45f, kDashEnd = 2.00f, kSkidEnd = 2.30f;
         constexpr float kScratchInterval = 0.42f;               // ひっかき 1 回の長さ
         constexpr float kScratchUp = 0.18f, kScratchHit = 0.30f;    // 1 回の中の、振り上げ終わり・振り下ろし終わり
         constexpr float kScratchLungeTime = 0.14f;
@@ -303,6 +316,7 @@ namespace EGGEngine {
         }
 
         case Mode::Dash: {
+            if (t < kDashAim) facing_ = FacingToTarget();   // ひっかいている間は、プレイヤーの方を向き続ける
             float speed = 0.0f;
             if (t >= kDashStart && t < kDashEnd) speed = dashSpeed_;
             else if (t >= kDashEnd && t < kSkidEnd) speed = dashSpeed_ * 0.6f * (1.0f - (t - kDashEnd) / (kSkidEnd - kDashEnd));
@@ -397,12 +411,25 @@ namespace EGGEngine {
             { 0.85f, &kJumpAir, S }, { 1.25f, &kJumpFall, S }, { kJumpTouchdown, &kJumpLand, I },
             { 1.85f, &kJumpLand, S }, { 2.30f, &kRest, S } };
         static const std::vector<Key> dash = [] {
-            std::vector<Key> k = { { 0.00f, nullptr, S }, { 0.50f, &kDashWindup, S }, { kDashStart, &kDashWindup, S } };
+            std::vector<Key> k = { { 0.00f, nullptr, S }, { kPawStart, &kPawReady, S } };
+            // 地面を 2 回ひっかく (右手 → 左手)
+            const Pose* up[2] = { &kPawRUp, &kPawLUp };
+            const Pose* plant[2] = { &kPawRPlant, &kPawLPlant };
+            const Pose* drag[2] = { &kPawRDrag, &kPawLDrag };
+            for (int i = 0; i < 2; ++i) {
+                const float start = kPawStart + kPawInterval * i;
+                k.push_back({ start + 0.14f, up[i], S });       // 振り上げる
+                k.push_back({ start + 0.20f, plant[i], I });    // 前の地面に突く
+                k.push_back({ start + 0.34f, drag[i], S });     // 後ろへ引っかく
+            }
+            // 身をかがめて腕を後ろへ引き、ためる
+            k.push_back({ kDashAim + 0.25f, &kDashWindup, S });
+            k.push_back({ kDashStart, &kDashWindup, S });
             int step = 0;
-            for (float t = 0.68f; t < kDashEnd; t += 0.11f, ++step) k.push_back({ t, step % 2 == 0 ? &kDashA : &kDashB, S });
+            for (float t = kDashStart + 0.08f; t < kDashEnd; t += 0.11f, ++step) k.push_back({ t, step % 2 == 0 ? &kDashA : &kDashB, S });
             k.push_back({ kDashEnd, k.back().pose, S });
             k.push_back({ kSkidEnd, &kDashSkid, S });
-            k.push_back({ 1.80f, &kRest, S });
+            k.push_back({ kSkidEnd + 0.35f, &kRest, S });
             return k;
         }();
         static const std::vector<Key> scratch = [] {
