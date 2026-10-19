@@ -176,6 +176,9 @@ namespace EGGEngine {
         float enhancedDamageScale_ = 1.3f;
         float enhancedDuration_ = 45.0f;
         float startGauge_ = 0.0f;
+        // 縦斬りの踏み込み : 振りかぶる瞬間に前 (向いている方) を押していれば forward、押していなければ neutral だけ進む
+        float verticalStepForward_ = 1.4f;  // 2 歩ぶん
+        float verticalStepNeutral_ = 0.1f;  // ほぼその場
 
         // ---- 実行時の状態 ----
         State state_ = State::Ground;
@@ -198,6 +201,11 @@ namespace EGGEngine {
         Hunter::Hitbox activeHitbox_ = Hunter::Hitbox::None;
         Hunter::Command buffered_ = Hunter::Command::None;
         float bufferTime_ = 0.0f;
+        float inputX_ = 0.0f;               // このフレームの左右の入力 (-1〜1)
+        // 縦斬りの踏み込み (振りかぶる瞬間に決める)
+        bool stepDecided_ = false;
+        float stepDistance_ = 0.0f;
+        bool stepLegs_ = false;             // 2 歩踏み込むとき、足を送る動きを付ける
         float rollDirection_ = 1.0f;
         float knockDirection_ = 1.0f;
         bool knockLanded_ = false;

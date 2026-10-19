@@ -24,6 +24,5 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
     Model::StaticFinalize();
     EGGEngine::Finalize();
 
-
     return 0;
 }

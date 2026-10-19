@@ -106,6 +106,11 @@ namespace EGGEngine {
         constexpr float kRollCancel = 0.46f;            // 後半から次の行動へ
         constexpr float kRollBase = 0.62f;              // 下の時間の基準 (rollDuration で伸び縮み)
 
+        // 縦斬り (1 回目・2 回目) か
+        bool IsVerticalSlash(Move move) { return move == Move::Vertical1 || move == Move::Vertical2; }
+        // 縦斬りの踏み込みを始める時間 (= 入力を見る時間) : 右肩の後ろで担いで振りかぶるところ。そこから振り切りまでで進む
+        float VerticalStepStart(const MoveData& data) { return data.stepStart - 0.10f; }
+
         constexpr float kBlendTime = 0.08f;             // 技の出だしで、前の姿勢から滑らかにつなぐ時間
         constexpr float kHelmBranchDelay = 0.06f;       // 突進突きが当たってから飛び上がるまで
         const Vector4 kGaugeColor{ 0.55f, 0.80f, 1.00f, 1.0f };
@@ -238,6 +243,7 @@ namespace EGGEngine {
         float moveX = 0.0f;
         bool rollPressed = false, rollHeld = false;
         ReadInput(moveX, rollPressed, rollHeld);
+        inputX_ = moveX;
 
         if (enhanced_) {
             enhancedTime_ -= dt;
@@ -390,6 +396,9 @@ namespace EGGEngine {
         hitConfirmed_ = false;
         multiHitTimer_ = 0.0f;
         enteredEnhancedThisMove_ = false;
+        stepDecided_ = false;
+        stepDistance_ = 0.0f;
+        stepLegs_ = false;
 
         if (move == Move::SpiritBig) {
             // 2/3 を使う。満タンだった分は残す
@@ -446,7 +455,20 @@ namespace EGGEngine {
         const float t = moveTime_;
 
         // 技ごとの踏み込み / 下がり
-        if (data.stepDistance != 0.0f && data.stepEnd > data.stepStart) {
+        if (IsVerticalSlash(move_)) {
+            // 縦斬り : 振りかぶる瞬間の入力で決める。前を押していれば 2 歩踏み込み、押していなければほぼその場
+            const float stepStart = VerticalStepStart(data);
+            if (!stepDecided_ && t >= stepStart) {
+                stepDecided_ = true;
+                const bool forward = inputX_ * facing_ > 0.3f;
+                stepDistance_ = forward ? verticalStepForward_ : verticalStepNeutral_;
+                stepLegs_ = forward;
+            }
+            if (stepDecided_ && data.stepEnd > stepStart) {
+                auto progress = [&](float time) { return Smooth01((time - stepStart) / (data.stepEnd - stepStart)); };
+                MoveX(facing_ * stepDistance_ * (progress(t) - progress(previous)));
+            }
+        } else if (data.stepDistance != 0.0f && data.stepEnd > data.stepStart) {
             auto progress = [&](float time) { return Smooth01((time - data.stepStart) / (data.stepEnd - data.stepStart)); };
             MoveX(facing_ * data.stepDistance * (progress(t) - progress(previous)));
         }
@@ -728,7 +750,7 @@ namespace EGGEngine {
     }
 
     Pose HunterPlayerController::FromKey(const BladeKey& key) {
-        Pose p = StancePose(key.lean, key.lunge, 0.0f);
+        Pose p = StancePose(key.lean, key.lunge, key.crouch);
         p.swordAngle = key.angle;
         p.swordSweep = key.sweep;
         p.swordReach = key.reach;
@@ -764,6 +786,18 @@ namespace EGGEngine {
             // 技 : キーをそのまま使う (出だしだけ、前の姿勢から滑らかに)
             const MoveData& data = Hunter::GetMove(move_);
             Pose target = FromKey(Hunter::SampleKey(data, moveTime_));
+            if (stepLegs_ && IsVerticalSlash(move_)) {
+                // 縦斬りの 2 歩の踏み込み : 前足 → 後ろ足の順に送り足 (足を上げて前へ運び、着いたら体が追い越していく)
+                const float stepStart = VerticalStepStart(data);
+                const float u = (moveTime_ - stepStart) / (std::max)(data.stepEnd - stepStart, 1e-3f);
+                if (u > 0.0f && u < 1.0f) {
+                    const float w = std::sin(2.0f * kPi * u);
+                    target.frontZ -= 0.45f * w;
+                    target.frontLift += 0.35f * (std::max)(0.0f, w);
+                    target.backZ += 0.45f * w;
+                    target.backLift += 0.35f * (std::max)(0.0f, -w);
+                }
+            }
             pose_ = Lerp(actionStartPose_, target, Smooth01(moveTime_ / kBlendTime));
             if (data.bodySpin != 0.0f) spin = data.bodySpin * facing_ * Smooth01((moveTime_ - 0.22f) / 0.3f);
         } else if (state_ == State::Roll) {
@@ -1097,6 +1131,8 @@ namespace EGGEngine {
         v.Float("enhancedDamageScale", enhancedDamageScale_, 0.05f);
         v.Float("enhancedDuration", enhancedDuration_, 0.5f);
         v.Float("startGauge", startGauge_, 0.01f);
+        v.Float("verticalStepForward", verticalStepForward_, 0.05f);
+        v.Float("verticalStepNeutral", verticalStepNeutral_, 0.01f);
     }
 
     // ============================================================
