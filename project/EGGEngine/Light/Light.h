@@ -27,6 +27,26 @@ namespace EGGEngine {
     };
 
     /// <summary>
+    /// ポイントライトの減衰の仕方。シェーダ側の PointLight.attenuation と対応させる。
+    /// </summary>
+    enum class PointLightAttenuation : int32_t {
+        kRadius = 0,        // 範囲 (radius) と減衰率 (decay) : pow(saturate(1 - 距離 / radius), decay)。radius より遠くは 0
+        kInverseSquare = 1, // 逆二乗の法則 : 1 / 距離^2 (物理的。範囲の制限はない)
+    };
+
+    /// <summary>
+    /// ポイントライト (点光源) 1 つ分の設定。位置から全方向に光が出て、離れるほど暗くなる。
+    /// </summary>
+    struct PointLight {
+        Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };  // ライトの色
+        Vector3 position = { 0.0f, 0.0f, 0.0f };     // ライトの位置 (ワールド座標)
+        float intensity = 1.0f;                      // 輝度
+        float radius = 5.0f;                         // ライトの届く最大距離 (kRadius のとき)
+        float decay = 2.0f;                          // 減衰率。大きいほど急に暗くなる (kRadius のとき)
+        PointLightAttenuation attenuation = PointLightAttenuation::kRadius;
+    };
+
+    /// <summary>
     /// 平行光源クラス。
     /// Camera / WorldTransform と同様に自前でGPU定数バッファを持ち、
     /// Draw() 側は GetConstBuffer() をそのまま RootCBV にバインドするだけで良い。
@@ -66,6 +86,16 @@ namespace EGGEngine {
         /// <summary>標準の光沢度。マテリアルの shininess が 0 以下のモデルはこれを使う (大きいほど鋭いハイライト)</summary>
         void SetShininess(float shininess) { data_->shininess = shininess < 1.0f ? 1.0f : shininess; }
         // -----------------------------------------------
+        // ポイントライト (最大 kMaxPointLights 個。平行光源と同じ定数バッファに入れて送る)
+        // -----------------------------------------------
+        static constexpr int kMaxPointLights = 4;
+        /// <summary>index 番目のポイントライトを設定する (index は 0 〜 kMaxPointLights-1)</summary>
+        void SetPointLight(int index, const PointLight& pointLight);
+        /// <summary>使うポイントライトの数 (0 〜 kMaxPointLights)。0 ならポイントライトなし</summary>
+        void SetPointLightCount(int count);
+        void ClearPointLights() { SetPointLightCount(0); }
+        int GetPointLightCount() const { return data_->pointLightCount; }
+        // -----------------------------------------------
         // ゲッター
         // -----------------------------------------------
         const Vector4& GetColor()         const { return data_->color; }
@@ -91,6 +121,18 @@ namespace EGGEngine {
             float   minBrightness = 0.0f; // 世界の最低輝度 (SetMinBrightness)
             int32_t specularMode = 0;     // 鏡面反射 (SpecularMode と対応)
             float   shininess = 32.0f;    // 標準の光沢度 (SetShininess)
+            // ---- ポイントライト (シェーダ側の PointLight と 1:1。1 個 48byte) ----
+            int32_t pointLightCount = 0;
+            float   padding[3] = {};
+            struct PointLightData {
+                Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
+                Vector3 position = { 0.0f, 0.0f, 0.0f };
+                float   intensity = 1.0f;
+                float   radius = 5.0f;
+                float   decay = 2.0f;
+                int32_t attenuation = 0;
+                float   padding = 0.0f;
+            } pointLights[kMaxPointLights];
         };
 
         Microsoft::WRL::ComPtr<ID3D12Resource> resource_;

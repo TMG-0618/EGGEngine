@@ -1,6 +1,7 @@
 #include "EGGEngine/SceneData/SceneObjectManager.h"
 #include "EGGEngine/LineRenderer/LineRenderer.h"
 #include "EGGEngine/Component/JointComponent.h"
+#include "EGGEngine/Component/LightComponents.h"
 #include <chrono>
 
 namespace EGGEngine {
@@ -125,6 +126,7 @@ namespace EGGEngine {
             light.SetMinBrightness(syncedData_->lighting.minBrightness);
             light.SetSpecularMode(static_cast<SpecularMode>((std::clamp)(syncedData_->lighting.specularMode, 0, 2)));
             light.SetShininess(syncedData_->lighting.shininess);
+            ApplyPointLights(light);
         }
         for (auto& [id, inst] : instances_) {
             // 編集中は無効(active=false)のオブジェクトも見えるようにする。Play 中だけ隠す
@@ -140,6 +142,7 @@ namespace EGGEngine {
         // フィールドの範囲 (白い立方体) と流れる線、エミッターの形 (エディタのみ)。
         // 編集中だけ出す (Play 中に出すと、ゲーム画面にエミッターの印が残って見えるため)
         if (!playing_) particles_.DrawDebug();
+        if (!playing_) DrawPointLightGizmos();
 
         // UI は、シーンがこの後に描く物(タイルマップ・プレイヤーなど)よりも手前に出したいので、
         // ここでは予約だけして、シーンの Draw が終わった後(EGGEngine::Run)に描く
@@ -1179,6 +1182,77 @@ namespace EGGEngine {
     //   実際の判定に使っているワールド形状 (MakeWorldCollider の結果) をそのまま描く。
     //   回転したオブジェクトの AABB は、判定と同じく「回転後の箱を囲む軸に沿った箱」になる
     // ============================================================
+    // ============================================================
+    // ポイントライト
+    // ============================================================
+    namespace {
+        // オブジェクトの PointLight を順に呼び出す (Play 中は実行中のコンポーネントの値、編集中はシーンデータの値)
+        template <class Fn>
+        void ForEachPointLight(const SceneData& data, bool playing, IEventSink* events, Fn&& fn) {
+            for (const auto& o : data.objects) {
+                if (!data.IsActiveInHierarchy(o)) continue;
+                int nth = 0;
+                const std::vector<Component*>* runtime = (playing && events) ? events->GetComponents(o.id) : nullptr;
+                for (const ComponentData& cd : o.components) {
+                    if (cd.type != "PointLight") continue;
+                    PointLightSettings settings;
+                    const PointLightComponent* comp = nullptr;
+                    if (runtime) {
+                        int count = 0;
+                        for (Component* c : *runtime) {
+                            if (auto* p = dynamic_cast<PointLightComponent*>(c)) { if (count++ == nth) { comp = p; break; } }
+                        }
+                    }
+                    settings = comp ? comp->Settings() : ReadPointLightSettings(cd.params);
+                    ++nth;
+                    if (!settings.enabled) continue;
+                    const Vector3 position = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, ComputeWorldMatrix(data, o));
+                    fn(o, settings, position);
+                }
+            }
+        }
+    }
+
+    void SceneObjectManager::ApplyPointLights(Light& light) {
+        const SceneData* data = (playing_ && playData_) ? playData_ : syncedData_;
+        if (!data) return;
+        int count = 0;
+        ForEachPointLight(*data, playing_, this, [&](const SceneObjectData&, const PointLightSettings& s, const Vector3& position) {
+            if (count >= Light::kMaxPointLights) return;
+            PointLight p;
+            p.color = s.color;
+            p.position = position;
+            p.intensity = s.intensity;
+            p.radius = s.radius;
+            p.decay = s.decay;
+            p.attenuation = s.attenuation == "InverseSquare" ? PointLightAttenuation::kInverseSquare : PointLightAttenuation::kRadius;
+            light.SetPointLight(count++, p);
+        });
+        light.SetPointLightCount(count);
+    }
+
+    void SceneObjectManager::DrawPointLightGizmos() {
+        if (!syncedData_) return;
+        LineRenderer* lines = LineRenderer::GetInstance();
+        int count = 0;
+        ForEachPointLight(*syncedData_, false, nullptr, [&](const SceneObjectData& o, const PointLightSettings& s, const Vector3& position) {
+            const bool used = count++ < Light::kMaxPointLights;   // 5 個目以降は使われない (灰色で出す)
+            const Vector4 color = used ? Vector4{ s.color.x, s.color.y, s.color.z, 1.0f } : Vector4{ 0.5f, 0.5f, 0.5f, 1.0f };
+            // 位置の印 (小さい球と、3 軸の十字)
+            lines->AddSphere(position, 0.12f, color, 2.0f, 12);
+            const float k = 0.25f;
+            lines->AddLine(position - Vector3{ k, 0.0f, 0.0f }, position + Vector3{ k, 0.0f, 0.0f }, color, 2.0f);
+            lines->AddLine(position - Vector3{ 0.0f, k, 0.0f }, position + Vector3{ 0.0f, k, 0.0f }, color, 2.0f);
+            lines->AddLine(position - Vector3{ 0.0f, 0.0f, k }, position + Vector3{ 0.0f, 0.0f, k }, color, 2.0f);
+            // 届く範囲 (Radius のときだけ。選択中は濃く)
+            if (s.attenuation != "InverseSquare") {
+                const bool selected = o.id == editorFocus_;
+                const Vector4 rangeColor{ color.x, color.y, color.z, selected ? 0.9f : 0.35f };
+                lines->AddSphere(position, s.radius, rangeColor, selected ? 2.0f : 1.0f, 32);
+            }
+        });
+    }
+
     void SceneObjectManager::DrawColliderGizmos() {
         if (gColliderGizmoMode == ColliderGizmoMode::Off) return;
         const SceneData* data = (playing_ && playData_) ? playData_ : syncedData_;

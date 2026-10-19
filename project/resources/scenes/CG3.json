@@ -7,14 +7,14 @@
             1.0
         ],
         "direction": [
-            -1.0,
-            1.0,
-            1.0
+            0.6759999990463257,
+            0.5590000152587891,
+            -1.0
         ],
         "intensity": 1.0,
         "minBrightness": 0.0,
         "mode": 1,
-        "shininess": 32.0,
+        "shininess": 34.0,
         "specularMode": 2
     },
     "objects": [
@@ -166,6 +166,46 @@
                 0.0,
                 0.0,
                 0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "attenuation": "Radius",
+                    "color": [
+                        0.7461140155792236,
+                        0.23581840097904205,
+                        0.23581840097904205,
+                        1.0
+                    ],
+                    "decay": 0.6000000238418579,
+                    "enabled": true,
+                    "intensity": 1.0,
+                    "radius": 1.649999976158142,
+                    "type": "PointLight"
+                }
+            ],
+            "id": 12,
+            "model": "",
+            "name": "Point Light",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                -0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.5788388848304749,
+                0.7930583357810974,
+                -1.0499999523162842
             ]
         }
     ],

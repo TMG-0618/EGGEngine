@@ -274,6 +274,10 @@ namespace EGGEngine {
 
         // 当たり判定の表示 (Draw から呼ぶ)
         void DrawColliderGizmos();
+        // シーンの PointLight コンポーネントを集めて、ライトのポイントライトに入れる (最大 Light::kMaxPointLights 個)
+        void ApplyPointLights(Light& light);
+        // 編集中 : ポイントライトの位置の印と、届く範囲 (radius) の球を出す
+        void DrawPointLightGizmos();
 
         static bool Overlap(const WorldCollider& a, const WorldCollider& b);
 

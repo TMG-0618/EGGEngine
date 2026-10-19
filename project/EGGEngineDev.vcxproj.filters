@@ -505,6 +505,9 @@
     <ClCompile Include="EGGEngine\Component\ParticleComponents.cpp">
       <Filter>EGGEngine\Component</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Component\LightComponents.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Editor\ParticleEditorWindow.cpp">
       <Filter>EGGEngine\Editor</Filter>
     </ClCompile>
@@ -846,6 +849,9 @@
       <Filter>EGGEngine\Particle</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\ParticleComponents.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\LightComponents.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Editor\ParticleEditorWindow.h">

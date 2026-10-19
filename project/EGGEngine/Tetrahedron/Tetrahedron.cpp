@@ -1,4 +1,5 @@
 #include "Tetrahedron.h"
+#include <cstring>
 #include "d3dx12.h"   // UpdateSubresources など(DirectXCommon.h からは外したので直接インクルード)
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include "EGGEngine/WorldTransform/WorldTransform.h"
@@ -133,9 +134,12 @@ namespace EGGEngine {
 		materialData_->specularColor = { 1.0f, 1.0f, 1.0f };
 
 		// --- 平行光源定数バッファ ---
-		lightResource_ = dx->CreateBufferResource(sizeof(DirectionalLight));
+		// シェーダのライトの定数バッファは 256 byte (平行光源 + ポイントライト)。全体を 0 で埋めて、ポイントライト 0 個にしておく
+		constexpr size_t kLightBufferSize = 256;
+		lightResource_ = dx->CreateBufferResource(kLightBufferSize);
 		lightResource_->SetName(L"TetrahedronLightConstBuffer");
 		lightResource_->Map(0, nullptr, reinterpret_cast<void**>(&lightData_));
+		std::memset(lightData_, 0, kLightBufferSize);
 		*lightData_ = DirectionalLight{};
 
 		// --- ダミーテクスチャ (白 1x1) ---

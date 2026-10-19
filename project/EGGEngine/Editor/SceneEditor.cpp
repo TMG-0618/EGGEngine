@@ -9,6 +9,7 @@
 #include "EGGEngine/Component/UIComponents.h"
 #include "EGGEngine/Component/JointComponent.h"
 #include "EGGEngine/Component/IKComponent.h"
+#include "EGGEngine/Component/LightComponents.h"
 #include "EGGEngine/UI/UIPlatform.h"
 #include "EGGEngine/SceneManager/SceneManager.h"
 #include "EGGEngine/Editor/SceneSwitcher.h"
@@ -1083,6 +1084,25 @@ namespace EGGEngine {
             if (ImGui::MenuItem("Cube")) ed->AddPrimitive("Cube");
             if (ImGui::MenuItem("Sphere")) ed->AddPrimitive("Sphere");
             if (ImGui::MenuItem("Empty")) ed->AddPrimitive("Empty");
+            ImGui::Separator();
+            ImGui::TextDisabled("Light");
+            if (ImGui::MenuItem("Point Light")) {
+                // 空のオブジェクト + PointLight コンポーネント (位置がライトの位置になる)
+                if (SceneData* d = ed->GetData(); d && !ed->IsPlaying()) {
+                    const uint32_t id = d->AddNamed("Point Light", "", Vector3{ 0.0f, 2.0f, 0.0f });
+                    if (SceneObjectData* o = d->Find(id)) {
+                        PointLightSettings settings;
+                        JsonWriteVisitor writer;
+                        ReflectPointLightSettings(writer, settings);
+                        ComponentData cd;
+                        cd.type = "PointLight";
+                        cd.params = writer.Result();
+                        o->components.push_back(cd);
+                    }
+                    d->dirty = true;
+                    ed->Select(id);
+                }
+            }
             ImGui::Separator();
             ImGui::TextDisabled("Particle");
             if (ImGui::BeginMenu("Particle Emitter")) {

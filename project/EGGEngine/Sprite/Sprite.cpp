@@ -1,4 +1,5 @@
 #include "Sprite.h"
+#include <cstring>
 #include "EGGEngine/TextureManager/TextureManager.h"
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include "EGGEngine/Math/Matrix/Matrix4x4/Matrix4x4.h"
@@ -78,8 +79,11 @@ namespace EGGEngine {
         // Sprite自体はライティングを使わない (materialData_->enableLighting = false) が、
         // シェーダのcbuffer宣言自体は常に読まれるため、有効なCBVが無いと
         // GPUベース検証で ROOT_ARGUMENT_UNINITIALIZED になる。
-        lightResource_ = dx->CreateBufferResource(sizeof(DirectionalLight));
+        // シェーダのライトの定数バッファは 256 byte (平行光源 + ポイントライト)。全体を 0 で埋めて、ポイントライト 0 個にしておく
+        constexpr size_t kLightBufferSize = 256;
+        lightResource_ = dx->CreateBufferResource(kLightBufferSize);
         lightResource_->Map(0, nullptr, reinterpret_cast<void**>(&lightData_));
+        std::memset(lightData_, 0, kLightBufferSize);
         *lightData_ = DirectionalLight{};
     }
 
