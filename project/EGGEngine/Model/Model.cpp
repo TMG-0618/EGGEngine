@@ -46,6 +46,8 @@ namespace EGGEngine {
 		model->materialData_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
 		model->materialData_->enableLighting = true;
 		model->materialData_->uvTransform = Matrix4x4::MakeIdentity();
+		model->materialData_->shininess = 0.0f;                         // 0 = ライトの標準の光沢度を使う
+		model->materialData_->specularColor = { 1.0f, 1.0f, 1.0f };
 
 		return model;
 	}
@@ -161,6 +163,8 @@ namespace EGGEngine {
 		materialData_->color = materialSource->material.color;
 		materialData_->enableLighting = true;
 		materialData_->uvTransform = Matrix4x4::MakeIdentity();
+		materialData_->shininess = 0.0f;                         // 0 = ライトの標準の光沢度を使う
+		materialData_->specularColor = { 1.0f, 1.0f, 1.0f };
 
 		// --- テクスチャ ---
 		const std::string& texPath = materialSource->material.textureFilePath;
@@ -346,6 +350,8 @@ namespace EGGEngine {
 			materialData_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
 			materialData_->enableLighting = true;
 			materialData_->uvTransform = Matrix4x4::MakeIdentity();
+			materialData_->shininess = 0.0f;                         // 0 = ライトの標準の光沢度を使う
+			materialData_->specularColor = { 1.0f, 1.0f, 1.0f };
 		}
 
 		// --- 立方体頂点バッファ (halfExtent が変わったら再生成) ---
@@ -431,6 +437,7 @@ namespace EGGEngine {
 		cmd->SetGraphicsRootDescriptorTable(2, gpuHandle);
 		cmd->SetGraphicsRootConstantBufferView(3, light.GetConstBuffer()->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootConstantBufferView(4, camera.GetConstBuffer()->GetGPUVirtualAddress());
+		cmd->SetGraphicsRootConstantBufferView(5, camera.GetConstBuffer()->GetGPUVirtualAddress());   // PS b2: Camera (鏡面反射用のカメラ位置)
 
 		cmd->IASetVertexBuffers(0, 1, &cubeVertexBufferView_);
 		cmd->DrawInstanced(36, 1, 0, 0);
@@ -487,6 +494,7 @@ namespace EGGEngine {
 		cmd->SetGraphicsRootDescriptorTable(2, srvHandle);   // ← ここだけ差し替え
 		cmd->SetGraphicsRootConstantBufferView(3, light.GetConstBuffer()->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootConstantBufferView(4, camera.GetConstBuffer()->GetGPUVirtualAddress());
+		cmd->SetGraphicsRootConstantBufferView(5, camera.GetConstBuffer()->GetGPUVirtualAddress());   // PS b2: Camera (鏡面反射用のカメラ位置)
 
 		for (size_t i = 0; i < modelData_.meshes.size(); ++i) {
 			cmd->IASetVertexBuffers(0, 1, &vertexBufferViews_[i]);
@@ -726,6 +734,16 @@ namespace EGGEngine {
 	void Model::SetColor(const Vector4& color) {
 		assert(materialData_); // CreateObject() 前に呼ぶと落ちる
 		materialData_->color = color;
+	}
+
+	void Model::SetShininess(float shininess) {
+		assert(materialData_);
+		materialData_->shininess = shininess < 0.0f ? 0.0f : shininess;
+	}
+
+	void Model::SetSpecularColor(const Vector3& color) {
+		assert(materialData_);
+		materialData_->specularColor = color;
 	}
 
 	void Model::InitializeDummyTexture()

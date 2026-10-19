@@ -84,7 +84,8 @@ namespace EGGEngine {
 		identityResource_->SetName(L"LineRendererIdentityBuffer");
 		Matrix4x4* identity = nullptr;
 		identityResource_->Map(0, nullptr, reinterpret_cast<void**>(&identity));
-		*identity = Matrix4x4::MakeIdentity();
+		identity[0] = Matrix4x4::MakeIdentity();   // World (と ViewProjection)
+		identity[1] = Matrix4x4::MakeIdentity();   // World の逆転置行列 (法線用)
 		identityResource_->Unmap(0, nullptr);
 
 		light_ = std::make_unique<Light>();
@@ -313,6 +314,7 @@ namespace EGGEngine {
 		cmd->SetGraphicsRootDescriptorTable(2, TextureManager::GetInstance()->GetGPUSRVHandle(whiteTexture_));
 		cmd->SetGraphicsRootConstantBufferView(3, light_->GetConstBuffer()->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootConstantBufferView(4, identityResource_->GetGPUVirtualAddress());   // ViewProjection
+		cmd->SetGraphicsRootConstantBufferView(5, identityResource_->GetGPUVirtualAddress());   // PS b2: Camera (鏡面反射用のカメラ位置)
 
 		size_t vertexCount = 0;
 		size_t batchCount = 0;

@@ -264,6 +264,9 @@ namespace EGGEngine {
 		cmd->IASetVertexBuffers(0, 1, &vertexBufferView_);
 		cmd->DrawInstanced(kVertexCount, numInstance_, 0, 0);
 
+		// 後の描画のために、ルートシグネチャと PSO の両方を Object3D 用に戻す
+		// (PSO だけ戻すと、パーティクル用のルートシグネチャ (引数 0〜4) のまま次の描画がされてしまう)
+		cmd->SetGraphicsRootSignature(dx->GetObject3DPipeline().rootSignature.Get());
 		cmd->SetPipelineState(dx->GetObject3DPipeline().pipelineState.Get());
 	}
 

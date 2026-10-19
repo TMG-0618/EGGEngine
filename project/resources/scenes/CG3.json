@@ -1,4 +1,173 @@
 {
-    "objects": [],
+    "lighting": {
+        "color": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "direction": [
+            -1.0,
+            1.0,
+            1.0
+        ],
+        "intensity": 1.0,
+        "minBrightness": 0.0,
+        "mode": 1,
+        "shininess": 32.0,
+        "specularMode": 2
+    },
+    "objects": [
+        {
+            "active": true,
+            "colliders": [],
+            "components": [],
+            "id": 1,
+            "model": "resources/bunny.obj",
+            "name": "bunny",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                180.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -0.5,
+                0.09852123260498047
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "burst": 0,
+                    "colorEnd": [
+                        1.0,
+                        0.6000000238418579,
+                        1.0,
+                        0.0
+                    ],
+                    "colorStart": [
+                        0.699999988079071,
+                        0.8999999761581421,
+                        1.0,
+                        1.0
+                    ],
+                    "direction": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "drag": 0.0,
+                    "duration": 5.0,
+                    "fieldGroup": "",
+                    "gravity": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "lifeMax": 1.2000000476837158,
+                    "lifeMin": 0.5,
+                    "loop": true,
+                    "maxParticles": 256,
+                    "playOnStart": true,
+                    "rate": 30.0,
+                    "shape": "Sphere",
+                    "shapeSize": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "sizeEnd": 0.0,
+                    "sizeRandom": 0.5,
+                    "sizeStart": 0.18000000715255737,
+                    "speedMax": 0.4000000059604645,
+                    "speedMin": 0.10000000149011612,
+                    "spinMax": 0.0,
+                    "spinMin": 0.0,
+                    "spread": 180.0,
+                    "texture": "resources/circle.png",
+                    "type": "ParticleEmitter",
+                    "useFields": true,
+                    "worldSpace": true
+                }
+            ],
+            "id": 5,
+            "model": "",
+            "name": "Particle Sparkle",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                -0.0,
+                0.0
+            ],
+            "scale": [
+                3.6399998664855957,
+                3.6399998664855957,
+                3.6399998664855957
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                7.450580596923828e-09,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "colliders": [],
+            "components": [
+                {
+                    "direction": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "falloff": 0.0,
+                    "fieldType": "Vortex",
+                    "frequency": 1.0,
+                    "group": "",
+                    "localSpace": true,
+                    "showEffect": true,
+                    "size": [
+                        4.0,
+                        3.0,
+                        3.0
+                    ],
+                    "strength": 5.0,
+                    "type": "ParticleField",
+                    "vortexPull": 1.5
+                }
+            ],
+            "id": 11,
+            "model": "",
+            "name": "Field Vortex",
+            "parent": 0,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        }
+    ],
     "version": 1
 }

@@ -49,12 +49,19 @@ namespace EGGEngine {
 		return result;
 	}
 
+	Vector3 Camera::GetWorldPosition() const {
+		// ビュー行列の逆行列 = カメラのワールド行列。その平行移動成分がカメラの位置
+		const Matrix4x4 cameraWorld = Matrix4x4::Inverse(viewMatrix);
+		return Vector3{ cameraWorld.m[3][0], cameraWorld.m[3][1], cameraWorld.m[3][2] };
+	}
+
 	void Camera::TransferMatrix() {
 
 		viewProjectionMatrix = Matrix4x4::Multiply(viewMatrix, projectionMatrix);
 
 		assert(constMap_);
 		constMap_->viewProjection = viewProjectionMatrix;
+		constMap_->worldPosition = GetWorldPosition();
 
 	}
 

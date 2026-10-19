@@ -90,6 +90,11 @@ namespace EGGEngine {
     ParticleSystem::~ParticleSystem() = default;
 
     void ParticleSystem::Clear() {
+        // Play / Stop のボタン (ImGui) から呼ばれると、このフレームのパーティクル描画の命令が
+        // もうコマンドリストに積まれている。描画用のバッファはすぐには消さず、次の Update まで取っておく
+        for (auto& [key, e] : emitters_) {
+            if (e.renderer) retiredRenderers_.push_back(std::move(e.renderer));
+        }
         emitters_.clear();
         fields_.clear();
         time_ = 0.0f;
@@ -104,6 +109,9 @@ namespace EGGEngine {
     // Update
     // ============================================================
     void ParticleSystem::Update(float dt, const SceneData& data, bool playing, IEventSink* events) {
+        // 前のフレームで外した描画用のバッファを消す (前のフレームの GPU の処理は終わっている)
+        retiredRenderers_.clear();
+
         EditorOptions& options = Options();
         debugTime_ += (std::max)(dt, 0.0f);
         if (options.restartRequested) {

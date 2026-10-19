@@ -36,6 +36,8 @@ namespace EGGEngine {
         materialData_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
         materialData_->enableLighting = true;
         materialData_->uvTransform = Matrix4x4::MakeIdentity();
+        materialData_->shininess = 0.0f;
+        materialData_->specularColor = { 1.0f, 1.0f, 1.0f };
 
         // --- ダミーテクスチャ (白 1x1) ---
         InitializeDummyTexture();
@@ -149,11 +151,14 @@ namespace EGGEngine {
 
         auto cmd = DirectXCommon::GetInstance()->GetCommandList();
         cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        // 前の描画 (パーティクルなど) が別のルートシグネチャを残していても大丈夫なように、自分でセットする
+        cmd->SetGraphicsRootSignature(DirectXCommon::GetInstance()->GetObject3DPipeline().rootSignature.Get());
         cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
         cmd->SetGraphicsRootConstantBufferView(1, worldTransform.GetConstBuffer()->GetGPUVirtualAddress());
         cmd->SetGraphicsRootDescriptorTable(2, dummyTextureSrvHandleGPU_);
         cmd->SetGraphicsRootConstantBufferView(3,light.GetConstBuffer()->GetGPUVirtualAddress());
         cmd->SetGraphicsRootConstantBufferView(4, camera.GetConstBuffer()->GetGPUVirtualAddress());
+        cmd->SetGraphicsRootConstantBufferView(5, camera.GetConstBuffer()->GetGPUVirtualAddress());   // PS b2: Camera (鏡面反射用のカメラ位置)
         cmd->IASetVertexBuffers(0, 1, &vertexBufferView_);
         cmd->DrawInstanced(3, 1, 0, 0);
     }

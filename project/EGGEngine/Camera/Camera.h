@@ -10,6 +10,8 @@ namespace EGGEngine {
     // 定数バッファ用データ構造体（カメラ専用）
     struct ConstBufferDataCamera {
         Matrix4x4 viewProjection; // ビュー×プロジェクション変換行列
+        Vector3 worldPosition;    // カメラ (視点) のワールド座標。PS で鏡面反射の計算に使う
+        float padding;
     };
 
     class Camera {
@@ -76,6 +78,8 @@ namespace EGGEngine {
         const Matrix4x4& GetViewMatrix()           const { return viewMatrix; }
         const Matrix4x4& GetProjectionMatrix()     const { return projectionMatrix; }
         const Matrix4x4& GetViewProjectionMatrix() const { return viewProjectionMatrix; }
+        /// <summary>カメラ (視点) のワールド座標。ビュー行列の逆行列から求める (デバッグカメラの行列を入れたときも正しい位置になる)</summary>
+        Vector3 GetWorldPosition() const;
         /// <summary>
         /// 定数バッファの取得
         /// </summary>

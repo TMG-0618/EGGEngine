@@ -10,6 +10,7 @@ namespace EGGEngine {
 	// 定数バッファ用データ構造体
 	struct ConstBufferDataWorldTransform {
 		Matrix4x4 matWorld; // ローカル → ワールド変換行列
+		Matrix4x4 matWorldInverseTranspose; // ワールド行列の逆転置行列 (法線の変換用)
 	};
 
 	/// <summary>
@@ -54,6 +55,12 @@ namespace EGGEngine {
 		/// 外で計算したワールド行列をそのまま使って転送する (関節など、scale / rotate / translate だけでは表せない姿勢用)
 		/// </summary>
 		void SetWorldMatrix(const Matrix4x4& world);
+
+		/// <summary>
+		/// ワールド行列の逆転置行列を求める。法線はこれで変換すると、非均一スケールでも面に垂直なままになる。
+		/// 大きさ 0 の軸があって逆行列が作れないときは、ワールド行列をそのまま返す
+		/// </summary>
+		static Matrix4x4 ComputeInverseTranspose(const Matrix4x4& world);
 		/// <summary>
 		/// 定数バッファの取得
 		/// </summary>

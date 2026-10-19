@@ -18,6 +18,15 @@ namespace EGGEngine {
     };
 
     /// <summary>
+    /// 鏡面反射 (ハイライト) の種類。シェーダ側の gDirectionalLight.specularMode と対応させる。
+    /// </summary>
+    enum class SpecularMode : int32_t {
+        kNone = 0,   // 鏡面反射なし (拡散反射だけ)
+        kPhong = 1,  // フォンの反射モデル (光の反射ベクトルと視線の向きでハイライトを出す)
+        kBlinnPhong = 2, // ブリン・フォンの反射モデル (ライトとカメラの中間の向き = ハーフベクトルと法線でハイライトを出す)
+    };
+
+    /// <summary>
     /// 平行光源クラス。
     /// Camera / WorldTransform と同様に自前でGPU定数バッファを持ち、
     /// Draw() 側は GetConstBuffer() をそのまま RootCBV にバインドするだけで良い。
@@ -52,6 +61,10 @@ namespace EGGEngine {
         /// </summary>
         void SetMinBrightness(float brightness) { data_->minBrightness = brightness < 0.0f ? 0.0f : (brightness > 1.0f ? 1.0f : brightness); }
 
+        /// <summary>鏡面反射 (ハイライト) の種類</summary>
+        void SetSpecularMode(SpecularMode mode) { data_->specularMode = static_cast<int32_t>(mode); }
+        /// <summary>標準の光沢度。マテリアルの shininess が 0 以下のモデルはこれを使う (大きいほど鋭いハイライト)</summary>
+        void SetShininess(float shininess) { data_->shininess = shininess < 1.0f ? 1.0f : shininess; }
         // -----------------------------------------------
         // ゲッター
         // -----------------------------------------------
@@ -60,13 +73,15 @@ namespace EGGEngine {
         float          GetIntensity()     const { return data_->intensity; }
         LightingMode   GetLightingMode()  const { return static_cast<LightingMode>(data_->lightingMode); }
         float          GetMinBrightness() const { return data_->minBrightness; }
+        SpecularMode   GetSpecularMode()  const { return static_cast<SpecularMode>(data_->specularMode); }
+        float          GetShininess()     const { return data_->shininess; }
 
         /// <summary>Draw() で SetGraphicsRootConstantBufferView にそのまま渡すための定数バッファ</summary>
         ID3D12Resource* GetConstBuffer() const { return resource_.Get(); }
 
     private:
         // シェーダ側 cbuffer と1:1で対応するレイアウト。
-        // Vector4(16) + Vector3(12)+float(4)=16 + int32(4)+float(4)+padding(8)=16 で計48byte、
+        // Vector4(16) + Vector3(12)+float(4)=16 + int32(4)+float(4)+int32(4)+float(4)=16 で計48byte、
         // HLSLの16byteパッキング境界にちょうど揃う。
         struct ConstBufferData {
             Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -74,7 +89,8 @@ namespace EGGEngine {
             float   intensity = 1.0f;
             int32_t lightingMode = 0; // 0:Lambert, 1:HalfLambert (LightingMode と対応)
             float   minBrightness = 0.0f; // 世界の最低輝度 (SetMinBrightness)
-            float   padding[2] = {};
+            int32_t specularMode = 0;     // 鏡面反射 (SpecularMode と対応)
+            float   shininess = 32.0f;    // 標準の光沢度 (SetShininess)
         };
 
         Microsoft::WRL::ComPtr<ID3D12Resource> resource_;

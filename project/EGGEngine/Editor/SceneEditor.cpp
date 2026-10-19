@@ -1226,6 +1226,17 @@ namespace EGGEngine {
             lightingChanged |= ImGui::Combo("Lighting mode", &data->lighting.mode, lightingModes, 3);
             lightingChanged |= ImGui::SliderFloat("Min brightness", &data->lighting.minBrightness, 0.0f, 1.0f);
             if (ImGui::IsItemHovered()) ImGui::SetTooltip("World minimum brightness. Faces the light never reaches keep this much of their color.");
+            // 鏡面反射 (フォンの反射モデル)。光と視線の向きでハイライトが出て、金属やプラスチックのような光沢になる
+            const char* specularModes[] = { "None", "Phong", "Blinn-Phong" };
+            lightingChanged |= ImGui::Combo("Specular", &data->lighting.specularMode, specularModes, 3);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Phong: highlight from the reflected light and view direction.\nBlinn-Phong: uses the half vector between light and view (closer to real materials).");
+            ImGui::BeginDisabled(data->lighting.specularMode == 0);
+            if (ImGui::DragFloat("Shininess", &data->lighting.shininess, 0.5f, 1.0f, 512.0f, "%.1f")) {
+                data->lighting.shininess = (std::max)(data->lighting.shininess, 1.0f);
+                lightingChanged = true;
+            }
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Larger = smaller, sharper highlight. Used by models whose material shininess is 0.");
+            ImGui::EndDisabled();
             if (Vector3::Length(data->lighting.direction) <= 0.001f) {
                 ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.2f, 1.0f), "Direction cannot be zero; a default direction is used.");
             }

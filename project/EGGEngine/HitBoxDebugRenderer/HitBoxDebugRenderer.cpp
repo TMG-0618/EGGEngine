@@ -190,6 +190,7 @@ namespace EGGEngine {
         cmd->SetGraphicsRootDescriptorTable(2, dummyTextureSrvHandleGPU_);
         cmd->SetGraphicsRootConstantBufferView(3, light.GetConstBuffer()->GetGPUVirtualAddress());
         cmd->SetGraphicsRootConstantBufferView(4, camera.GetConstBuffer()->GetGPUVirtualAddress());
+        cmd->SetGraphicsRootConstantBufferView(5, camera.GetConstBuffer()->GetGPUVirtualAddress());   // PS b2: Camera (鏡面反射用のカメラ位置)
         cmd->IASetVertexBuffers(0, 1, &slot.vertexBufferView);
         cmd->DrawInstanced(UINT(vertexCount), 1, 0, 0);
 

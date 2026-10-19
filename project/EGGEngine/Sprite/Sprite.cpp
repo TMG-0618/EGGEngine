@@ -71,6 +71,7 @@ namespace EGGEngine {
         transformResource_->Map(0, nullptr, reinterpret_cast<void**>(&transformData_));
         transformData_->WVP = Matrix4x4::MakeIdentity();
         transformData_->World = Matrix4x4::MakeIdentity();
+        transformData_->WorldInverseTranspose = Matrix4x4::MakeIdentity();
 
         // --- ライト定数バッファ ---
         // Object3D用 RootSignature の param[3] (PS b1: Light) がバインド必須のため用意する。
@@ -171,12 +172,15 @@ namespace EGGEngine {
 
         auto cmd = DirectXCommon::GetInstance()->GetCommandList();
         cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        // 前の描画 (パーティクルなど) が別のルートシグネチャを残していても大丈夫なように、自分でセットする
+        cmd->SetGraphicsRootSignature(DirectXCommon::GetInstance()->GetObject3DPipeline().rootSignature.Get());
         cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
         cmd->SetGraphicsRootConstantBufferView(1, transformResource_->GetGPUVirtualAddress());
         cmd->SetGraphicsRootDescriptorTable(2, textureSrvHandleGPU_);
         cmd->SetGraphicsRootConstantBufferView(3, lightResource_->GetGPUVirtualAddress());
         // param[4] (ViewProjection) は 2D描画では単位行列でよいので transformResource_ を使い回す
         cmd->SetGraphicsRootConstantBufferView(4, transformResource_->GetGPUVirtualAddress());
+        cmd->SetGraphicsRootConstantBufferView(5, transformResource_->GetGPUVirtualAddress());   // PS b2: Camera (鏡面反射用のカメラ位置)
         cmd->IASetVertexBuffers(0, 1, &vertexBufferView_);
         cmd->IASetIndexBuffer(&indexBufferView_);
         cmd->DrawIndexedInstanced(6, 1, 0, 0, 0);
@@ -261,6 +265,7 @@ namespace EGGEngine {
         vertexData_[3] = { ToNDC(p3), { uvLT.x + uvSz.x, uvLT.y + uvSz.y }, { 0,0,-1 } };
 
         transformData_->World = Matrix4x4::MakeIdentity();
+        transformData_->WorldInverseTranspose = Matrix4x4::MakeIdentity();
         transformData_->WVP = Matrix4x4::MakeIdentity();
     }
 

@@ -41,7 +41,9 @@ void CG3Scene::Initialize() {
 		particle_->SetLifeTime(i, RandomFloat(1.0f, 3.0f)); // 1〜3秒でバラバラに消える
 	}
 
-	
+	// 保存しておいた配置 (resources/scenes/CG3.json) を読み込む。無ければ空のシーンから始まる
+	sceneData_.LoadFromFile(kSceneFile);
+
 #ifdef EGG_EDITOR
 	// --- GameViewWindowにカメラを教える ---
 	Editor::GetInstance()->SetGameViewCamera(camera_.get());
@@ -121,16 +123,26 @@ void CG3Scene::DrawImGui() {
 
 	ImGui::End();
 
+	// ライトの値は、シーンのライティング (Inspector の Scene Lighting と同じ値。シーンファイルに保存される) にまとめる。
+	// ここで light_ に直接書くと、SceneObjectManager::Draw がシーンの値を入れた後に上書きしてしまい、
+	// Inspector で変えても反映されなくなるため、このウィンドウもシーンの値を編集する
 	ImGui::Begin("light");
-
-	ImGui::SliderFloat3("direction", &lightDirection_.x, -10.0f, 10.0f);
-	ImGui::SliderFloat("intensity", &lightIntensity_, 0.0f, 10.0f);
-	ImGui::ColorEdit4("color", &lightColor_.x);
-
-	light_->SetColor(lightColor_);
-	light_->SetDirection(lightDirection_);
-	light_->SetIntensity(lightIntensity_);
-
+	{
+		SceneLightingData& lighting = sceneData_.lighting;
+		bool changed = false;
+		changed |= ImGui::SliderFloat3("direction", &lighting.direction.x, -1.0f, 1.0f);
+		changed |= ImGui::SliderFloat("intensity", &lighting.intensity, 0.0f, 10.0f);
+		changed |= ImGui::ColorEdit4("color", &lighting.color.x);
+		const char* lightingModes[] = { "Lambert", "Half-Lambert", "Unlit" };
+		changed |= ImGui::Combo("lighting", &lighting.mode, lightingModes, 3);
+		const char* specularModes[] = { "None", "Phong", "Blinn-Phong" };
+		changed |= ImGui::Combo("specular", &lighting.specularMode, specularModes, 3);
+		if (ImGui::DragFloat("shininess", &lighting.shininess, 0.5f, 1.0f, 512.0f, "%.1f")) {
+			lighting.shininess = (std::max)(lighting.shininess, 1.0f);
+			changed = true;
+		}
+		if (changed) sceneData_.dirty = true;   // 保存されていない変更あり (Ctrl+S で CG3.json に保存)
+	}
 	ImGui::End();
 
 	ImGui::Begin("particle");

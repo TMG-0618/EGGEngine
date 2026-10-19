@@ -29,12 +29,15 @@ struct Material {
 	int32_t   enableLighting = true;
 	float     padding[3] = {};
 	Matrix4x4 uvTransform = {};
+	float     shininess = 0.0f;                         // 光沢度。0 以下ならライトの標準の光沢度を使う
+	Vector3   specularColor = { 1.0f, 1.0f, 1.0f };     // 鏡面反射色 (ハイライトの色)
 };
 
 /// <summary>WVP行列定数バッファ用</summary>
 struct TransformationMatrix {
 	Matrix4x4 WVP;
 	Matrix4x4 World;
+	Matrix4x4 WorldInverseTranspose;	// ワールド行列の逆転置行列 (法線の変換用)
 };
 
 /// <summary>平行光源定数バッファ用</summary>

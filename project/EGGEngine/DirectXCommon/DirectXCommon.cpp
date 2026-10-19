@@ -603,6 +603,7 @@ void DirectXCommon::InitializePipeline()
 		.AddDescriptorTable(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 0, 1, D3D12_SHADER_VISIBILITY_PIXEL) // PS t0: Texture
 		.AddCBV(1, D3D12_SHADER_VISIBILITY_PIXEL)   // PS b1: Light
 		.AddCBV(1, D3D12_SHADER_VISIBILITY_VERTEX)  // VS b1: ViewProjection
+		.AddCBV(2, D3D12_SHADER_VISIBILITY_PIXEL)   // PS b2: Camera (カメラの位置。鏡面反射に使う)
 		.AddStaticSampler(sampler);
 
 	object3DPipeline_.rootSignature = builder.Build(device_.Get(), "Object3DRootSignature");

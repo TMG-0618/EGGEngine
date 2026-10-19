@@ -43,6 +43,10 @@ namespace EGGEngine {
         int mode = 1; // 0: Lambert, 1: Half-Lambert, 2: unlit
         // 世界の最低輝度 (0 〜 1)。光が全く当たらない面でも、元の色のこの割合までは明るさを残す
         float minBrightness = 0.0f;
+        // 鏡面反射 (ハイライト)。0: なし, 1: フォン (Phong), 2: ブリン・フォン (Blinn-Phong)
+        int specularMode = 0;
+        // 標準の光沢度 (大きいほど小さく鋭いハイライト)。マテリアルで光沢度を決めていないモデルはこれを使う
+        float shininess = 32.0f;
     };
 
     struct SceneObjectData {

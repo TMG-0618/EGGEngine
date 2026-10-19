@@ -103,6 +103,10 @@ namespace EGGEngine {
         std::vector<FieldState> fields_;
         float time_ = 0.0f;         // シミュレーションの時間 (乱流のうねりに使う)
         float debugTime_ = 0.0f;    // 表示の時間 (止めていても線は流れる)
+
+        // Clear で外した描画用の Particle。今のフレームのコマンドリストがまだ参照しているかもしれないので、
+        // その場では消さずに、次の Update (前のフレームの GPU の処理が終わった後) で消す
+        std::vector<std::unique_ptr<Particle>> retiredRenderers_;
     };
 
 } // namespace EGGEngine

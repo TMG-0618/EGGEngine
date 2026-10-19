@@ -177,16 +177,17 @@ void TestScene::DrawImGui() {
 
 	// ※旧 "plane" ウィンドウは Hierarchy / Inspector に置き換えたので削除
 
+	// ライトはシーンのライティング (Inspector の Scene Lighting と同じ値) を編集する。
+	// light_ に直接書くと、SceneObjectManager::Draw が入れたシーンの値を上書きしてしまうため
 	ImGui::Begin("light");
-
-	ImGui::SliderFloat3("direction", &lightDirection_.x, -1.0f, 1.0f);
-	ImGui::SliderFloat("intensity", &lightIntensity_, 0.0f, 10.0f);
-	ImGui::ColorEdit4("color", &lightColor_.x);
-
-	light_->SetColor(lightColor_);
-	light_->SetDirection(lightDirection_);
-	light_->SetIntensity(lightIntensity_);
-
+	{
+		SceneLightingData& lighting = sceneData_.lighting;
+		bool changed = false;
+		changed |= ImGui::SliderFloat3("direction", &lighting.direction.x, -1.0f, 1.0f);
+		changed |= ImGui::SliderFloat("intensity", &lighting.intensity, 0.0f, 10.0f);
+		changed |= ImGui::ColorEdit4("color", &lighting.color.x);
+		if (changed) sceneData_.dirty = true;
+	}
 	ImGui::End();
 
 	// ---- 音のテスト (wav / mp3 の読み込みと再生) ----

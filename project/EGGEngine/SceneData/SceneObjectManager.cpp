@@ -123,6 +123,8 @@ namespace EGGEngine {
             light.SetIntensity(syncedData_->lighting.intensity);
             light.SetLightingMode(static_cast<LightingMode>((std::clamp)(syncedData_->lighting.mode, 0, 2)));
             light.SetMinBrightness(syncedData_->lighting.minBrightness);
+            light.SetSpecularMode(static_cast<SpecularMode>((std::clamp)(syncedData_->lighting.specularMode, 0, 2)));
+            light.SetShininess(syncedData_->lighting.shininess);
         }
         for (auto& [id, inst] : instances_) {
             // 編集中は無効(active=false)のオブジェクトも見えるようにする。Play 中だけ隠す

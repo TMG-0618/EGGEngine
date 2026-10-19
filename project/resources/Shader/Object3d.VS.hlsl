@@ -3,6 +3,7 @@
 struct World
 {
     float32_t4x4 matWorld;
+    float32_t4x4 matWorldInverseTranspose;  // ワールド行列の逆転置行列 (法線の変換用。非均一スケールでも法線が面に垂直なまま)
 };
 
 struct ViewProjection
@@ -28,6 +29,8 @@ VertexShaderOutput main(VertexShaderInput input)
 
     output.position = mul(input.position, wvp);
     output.texcoord = input.texcoord;
-    output.normal = normalize(mul(input.normal, (float32_t3x3) gWorld.matWorld));
+    // 法線は逆転置行列で変換する (ワールド行列のままだと、非均一スケールで法線が面から傾き、ハイライトがずれる)
+    output.normal = normalize(mul(input.normal, (float32_t3x3) gWorld.matWorldInverseTranspose));
+    output.worldPosition = mul(input.position, gWorld.matWorld).xyz;
     return output;
 }
