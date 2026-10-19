@@ -998,6 +998,7 @@ namespace EGGEngine {
             }
             fs::copy_file(src, importDir_ / src.filename(), fs::copy_options::skip_existing, ec);
             if (Lower(src.extension().string()) == ".obj") ImportObjDependencies(src);
+            if (Lower(src.extension().string()) == ".gltf") ImportGltfDependencies(src);
             if (Lower(src.extension().string()) == ".fbx") {
                 // FBX と同じ場所の「<名前>.fbm」(埋め込みテクスチャ)と textures フォルダも一緒に取り込む
                 for (const fs::path& extra : { src.parent_path() / (src.stem().string() + ".fbm"), src.parent_path() / "textures" }) {
@@ -1008,6 +1009,28 @@ namespace EGGEngine {
             }
         }
         ++importSerial_;   // Project ウィンドウにリフレッシュを促す
+    }
+
+    // glTF (.gltf) が参照するバッファ (.bin) と画像を、元のフォルダから一緒にコピー (data: で埋め込まれている物は不要)
+    void SceneEditor::ImportGltfDependencies(const fs::path& srcGltf) {
+        std::error_code ec;
+        std::ifstream file(srcGltf);
+        if (!file.is_open()) return;
+        const nlohmann::json root = nlohmann::json::parse(file, nullptr, false);
+        if (root.is_discarded()) return;
+        for (const char* key : { "buffers", "images" }) {
+            if (!root.contains(key) || !root[key].is_array()) continue;
+            for (const auto& entry : root[key]) {
+                const std::string uri = entry.value("uri", std::string());
+                if (uri.empty() || uri.rfind("data:", 0) == 0) continue;
+                const fs::path relative(std::u8string(uri.begin(), uri.end()));
+                const fs::path from = srcGltf.parent_path() / relative;
+                const fs::path to = importDir_ / relative;
+                if (!fs::exists(from, ec)) continue;
+                if (to.has_parent_path()) fs::create_directories(to.parent_path(), ec);
+                fs::copy_file(from, to, fs::copy_options::skip_existing, ec);
+            }
+        }
     }
 
     // obj が参照する mtl と、mtl が参照するテクスチャ(map_Kd)を元フォルダから一緒にコピー
@@ -1593,8 +1616,8 @@ namespace EGGEngine {
         if (ImGui::Button("Refresh")) needRefresh_ = true;
         ImGui::SameLine();
         ImGui::TextUnformatted(current_.generic_string().c_str());
-        ImGui::TextDisabled("Explorer から .obj/.mtl/画像をドロップで、このフォルダに取り込み");
-        ImGui::TextDisabled(".obj / .fbx は Game View へドラッグで配置 / 画像は Game View か Hierarchy へドラッグで UI に");
+        ImGui::TextDisabled("Explorer から .obj/.mtl/.gltf/.glb/画像をドロップで、このフォルダに取り込み");
+        ImGui::TextDisabled(".obj / .fbx / .gltf / .glb は Game View へドラッグで配置 / 画像は Game View か Hierarchy へドラッグで UI に");
         ImGui::TextDisabled("フォント (.ttf / .otf) は Text の Inspector の fontFile へドラッグ");
         ImGui::TextDisabled("[+] → Scene でシーンを作成 / [Scene] はダブルクリックで開く");
         ImGui::Separator();
@@ -1621,7 +1644,7 @@ namespace EGGEngine {
             } else {
                 // ドラッグして使えるのは、モデル(.obj → 3D オブジェクト)・画像(→ UI の画像)・フォント(→ UIText の fontFile)
                 const std::string extension = Lower(e.path.extension().string());
-                const bool isObj = extension == ".obj" || extension == ".fbx";     // モデル(OBJ / FBX)
+                const bool isObj = extension == ".obj" || extension == ".fbx" || extension == ".gltf" || extension == ".glb";     // モデル(OBJ / FBX / glTF)
                 const bool isImage = ImGuiPropertyVisitor::MatchesExtension(e.path.generic_string(), UIPlatform::kImageExtensions);
                 const bool isFont = ImGuiPropertyVisitor::MatchesExtension(e.path.generic_string(), UIPlatform::kFontExtensions);
                 const bool usable = isObj || isImage || isFont;

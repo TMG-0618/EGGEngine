@@ -184,6 +184,16 @@ namespace EGGEngine {
 			float rotate,
 			const Vector2& translate);
 
+		/// <summary>
+		/// Root ノードの行列 (glTF などで読んだモデルの、シーン全体の一番上の行列)。
+		/// 描画するときにワールド行列の前に掛ける (WVP = rootMatrix * worldMatrix * viewProjection)
+		/// </summary>
+		const Matrix4x4& GetRootMatrix() const { return rootMatrix_; }
+		/// <summary>Root ノードの行列を差し替える (アニメーションなどで動かすとき)</summary>
+		void SetRootMatrix(const Matrix4x4& matrix);
+		/// <summary>読み込んだノードの階層構造 (assimp で読んだモデルのみ。OBJ は Root だけ)</summary>
+		const Node& GetRootNode() const { return modelData_.rootNode; }
+
 		const Vector3& GetBoundsMin() const { return boundsMin_; }
 		const Vector3& GetBoundsMax() const { return boundsMax_; }
 
@@ -250,6 +260,19 @@ namespace EGGEngine {
 		FbxModelInfo fbxInfo_;
 
 		Vector3 boundsMin_{ 0,0,0 }, boundsMax_{ 0,0,0 };
+
+		// ---- Root ノードの行列 (描画時にワールド行列の前に掛ける) ----
+		Matrix4x4 rootMatrix_ = Matrix4x4::MakeIdentity();
+		bool hasRootMatrix_ = false;    // 単位行列でないとき true (単位行列なら WorldTransform の定数バッファをそのまま使う)
+		// rootMatrix × ワールド行列 を入れる定数バッファ。1 フレームに同じモデルを何回描いてもいいように、描くたびに 1 つずつ使う
+		struct RootTransformBuffer {
+			Microsoft::WRL::ComPtr<ID3D12Resource> resource;
+			Matrix4x4* data = nullptr;  // [0] = World, [1] = World の逆転置行列
+		};
+		std::vector<RootTransformBuffer> rootTransformBuffers_;
+		size_t rootTransformCursor_ = 0;
+		uint64_t rootTransformFrame_ = UINT64_MAX;
+		D3D12_GPU_VIRTUAL_ADDRESS PrepareWorldBuffer(const WorldTransform& worldTransform);
 	};
 
 }

@@ -136,6 +136,11 @@ public:
 	/// SRV ヒープの空き番号の管理。テクスチャ管理 (CreateTextureSRV / AllocateSRV) と ImGui (フォント・RegisterTexture) が共有する
 	/// </summary>
 	SRVManager& GetSRVManager() { return srvManager_; }
+	/// <summary>
+	/// 描画したフレームの数 (PostDraw で GPU の処理を待った後に 1 増える)。
+	/// 1 フレームの中で使い回す定数バッファを、次のフレームで使い直してよいかの判定に使う
+	/// </summary>
+	uint64_t GetFrameCount() const { return frameCount_; }
 	ID3D12DescriptorHeap* GetRTVHeap() const;
 	ID3D12DescriptorHeap* GetDSVHeap() const;
 	Microsoft::WRL::ComPtr<IDXGISwapChain4>           GetSwapChain()                       const { return swapChain_; }
@@ -224,6 +229,7 @@ private:
 	Microsoft::WRL::ComPtr<ID3D12Fence> fence_;
 	HANDLE                              fenceEvent_ = nullptr;
 	uint32_t                            fenceValue_ = 0;
+	uint64_t                            frameCount_ = 0;   // GetFrameCount
 
 	// DXC
 	Microsoft::WRL::ComPtr<IDxcUtils>         dxcUtils_;

@@ -2,61 +2,85 @@
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
     <Filter Include="code">
-      <UniqueIdentifier>{19e19f38-35cd-4641-839b-0ca0e5eeb1f9}</UniqueIdentifier>
+      <UniqueIdentifier>{6f95f5be-80b2-5720-8cca-c458b86b673e}</UniqueIdentifier>
     </Filter>
     <Filter Include="code\AssetLib">
-      <UniqueIdentifier>{fbfad991-7e61-4636-a5c9-99e83cf23598}</UniqueIdentifier>
+      <UniqueIdentifier>{c56952a9-fd5d-538b-8c54-40cea70a838f}</UniqueIdentifier>
     </Filter>
     <Filter Include="code\AssetLib\ObjFile">
-      <UniqueIdentifier>{7177771f-2b71-422e-a4bd-1e68c8d9ee9c}</UniqueIdentifier>
+      <UniqueIdentifier>{176097e5-ac05-5f06-be2e-ae1104819015}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="code\AssetLib\glTF">
+      <UniqueIdentifier>{77ee6894-2507-525c-8c50-f5a3362a7484}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="code\AssetLib\glTF2">
+      <UniqueIdentifier>{d01e80df-f0aa-5231-82d4-bb84b607c64c}</UniqueIdentifier>
     </Filter>
     <Filter Include="code\CApi">
-      <UniqueIdentifier>{55d9a9c4-da8c-4fd1-aec6-8b05879568d1}</UniqueIdentifier>
+      <UniqueIdentifier>{2f529fee-6a84-59f6-bdd9-be670e3562cf}</UniqueIdentifier>
     </Filter>
     <Filter Include="code\Common">
-      <UniqueIdentifier>{72f4019a-ab96-4465-800b-065f2d0a292f}</UniqueIdentifier>
+      <UniqueIdentifier>{4e92d976-811f-5189-95aa-fe568d415ed6}</UniqueIdentifier>
     </Filter>
     <Filter Include="code\Geometry">
-      <UniqueIdentifier>{91989e07-cfb3-46a1-8acb-b19d13a71c3c}</UniqueIdentifier>
+      <UniqueIdentifier>{d2b0e606-5fb1-5bfb-95c4-43d9727385fe}</UniqueIdentifier>
     </Filter>
     <Filter Include="code\Material">
-      <UniqueIdentifier>{18c3243b-1063-4573-b3b8-70e6057c4605}</UniqueIdentifier>
+      <UniqueIdentifier>{396b591f-879c-5735-916d-cbac28130322}</UniqueIdentifier>
     </Filter>
     <Filter Include="code\PostProcessing">
-      <UniqueIdentifier>{ebd82c08-0e2e-46dd-a1ab-56989061546b}</UniqueIdentifier>
+      <UniqueIdentifier>{34362903-0c53-5632-8cc4-42aa8a27bd97}</UniqueIdentifier>
     </Filter>
     <Filter Include="contrib">
-      <UniqueIdentifier>{18baabc7-2cf4-4956-9414-2e8df5c0446f}</UniqueIdentifier>
+      <UniqueIdentifier>{d4faa10c-2b29-54e7-a120-7b71b5bc93c4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="contrib\rapidjson">
+      <UniqueIdentifier>{2a39e71e-8695-552d-a6f3-357356503119}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="contrib\rapidjson\include">
+      <UniqueIdentifier>{3aa6a3e8-e8fc-5731-bb5e-afcf4286a608}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="contrib\rapidjson\include\rapidjson">
+      <UniqueIdentifier>{3f3d955b-8102-5152-bc5a-607061ff90a4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="contrib\rapidjson\include\rapidjson\error">
+      <UniqueIdentifier>{2562b7d2-2335-54e3-9cf4-308e5730db03}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="contrib\rapidjson\include\rapidjson\internal">
+      <UniqueIdentifier>{f6095d19-8e71-5f8e-8441-847e0084fe65}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="contrib\rapidjson\include\rapidjson\msinttypes">
+      <UniqueIdentifier>{1383563c-5fda-5332-b048-39f67bd9f698}</UniqueIdentifier>
     </Filter>
     <Filter Include="contrib\unzip">
-      <UniqueIdentifier>{8552451e-b226-44d5-af39-5d27439d9edd}</UniqueIdentifier>
+      <UniqueIdentifier>{c706b0d0-374c-5a82-ba90-7b6afb8211d3}</UniqueIdentifier>
     </Filter>
     <Filter Include="contrib\utf8cpp">
-      <UniqueIdentifier>{887bd81e-0c42-4efc-b72c-6f22381bd111}</UniqueIdentifier>
+      <UniqueIdentifier>{77a3eab6-b991-532d-8fa2-546f1fec7b8b}</UniqueIdentifier>
     </Filter>
     <Filter Include="contrib\utf8cpp\source">
-      <UniqueIdentifier>{d3a5c49e-f4b8-45e9-abc6-056fb0b9b646}</UniqueIdentifier>
+      <UniqueIdentifier>{88e5e3ea-9045-59d2-b8c1-4d0c06f52df9}</UniqueIdentifier>
     </Filter>
     <Filter Include="contrib\utf8cpp\source\utf8">
-      <UniqueIdentifier>{322c3e03-77c0-48d9-b4a1-eeb7979d45f5}</UniqueIdentifier>
+      <UniqueIdentifier>{002c02c5-07ec-504b-adab-c5832ffbe241}</UniqueIdentifier>
     </Filter>
     <Filter Include="contrib\zlib">
-      <UniqueIdentifier>{80fdb48b-38a0-4ff9-8b91-40a4c81fdf09}</UniqueIdentifier>
+      <UniqueIdentifier>{a0cb3d13-253d-51c6-8d50-9aa7618075c6}</UniqueIdentifier>
     </Filter>
     <Filter Include="include">
-      <UniqueIdentifier>{950cbf4e-2b4d-4f42-9ce7-54984aaa1e95}</UniqueIdentifier>
+      <UniqueIdentifier>{a4fe241f-80b8-5e8f-bcc3-5fca89839c33}</UniqueIdentifier>
     </Filter>
     <Filter Include="include\assimp">
-      <UniqueIdentifier>{9c780bd5-dca1-4e50-8dae-26363a2a243a}</UniqueIdentifier>
+      <UniqueIdentifier>{7beb4ab8-d440-5fb0-baa2-32d94909f018}</UniqueIdentifier>
     </Filter>
     <Filter Include="include\assimp\Compiler">
-      <UniqueIdentifier>{46d13f8a-5497-49dc-814d-9993650f57ee}</UniqueIdentifier>
+      <UniqueIdentifier>{406f40a9-1e6b-5270-9ebe-635ecfb4f4ad}</UniqueIdentifier>
     </Filter>
     <Filter Include="include\assimp\port">
-      <UniqueIdentifier>{bc30875c-3351-409c-a547-458b11977d8d}</UniqueIdentifier>
+      <UniqueIdentifier>{3ef2d1a9-30d4-5596-9168-006e196ea70e}</UniqueIdentifier>
     </Filter>
     <Filter Include="include\assimp\port\AndroidJNI">
-      <UniqueIdentifier>{fc59db95-f439-4fe9-b50b-3e51e5a4f29e}</UniqueIdentifier>
+      <UniqueIdentifier>{b37b9837-d28a-5db5-894f-6794941416e0}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -71,6 +95,15 @@
     </ClCompile>
     <ClCompile Include="code\AssetLib\ObjFile\ObjFileParser.cpp">
       <Filter>code\AssetLib\ObjFile</Filter>
+    </ClCompile>
+    <ClCompile Include="code\AssetLib\glTF\glTFCommon.cpp">
+      <Filter>code\AssetLib\glTF</Filter>
+    </ClCompile>
+    <ClCompile Include="code\AssetLib\glTF\glTFImporter.cpp">
+      <Filter>code\AssetLib\glTF</Filter>
+    </ClCompile>
+    <ClCompile Include="code\AssetLib\glTF2\glTF2Importer.cpp">
+      <Filter>code\AssetLib\glTF2</Filter>
     </ClCompile>
     <ClCompile Include="code\CApi\AssimpCExport.cpp">
       <Filter>code\CApi</Filter>
@@ -344,6 +377,39 @@
     <ClInclude Include="code\AssetLib\ObjFile\ObjTools.h">
       <Filter>code\AssetLib\ObjFile</Filter>
     </ClInclude>
+    <ClInclude Include="code\AssetLib\glTF\glTFAsset.h">
+      <Filter>code\AssetLib\glTF</Filter>
+    </ClInclude>
+    <ClInclude Include="code\AssetLib\glTF\glTFAsset.inl">
+      <Filter>code\AssetLib\glTF</Filter>
+    </ClInclude>
+    <ClInclude Include="code\AssetLib\glTF\glTFAssetWriter.h">
+      <Filter>code\AssetLib\glTF</Filter>
+    </ClInclude>
+    <ClInclude Include="code\AssetLib\glTF\glTFAssetWriter.inl">
+      <Filter>code\AssetLib\glTF</Filter>
+    </ClInclude>
+    <ClInclude Include="code\AssetLib\glTF\glTFCommon.h">
+      <Filter>code\AssetLib\glTF</Filter>
+    </ClInclude>
+    <ClInclude Include="code\AssetLib\glTF\glTFImporter.h">
+      <Filter>code\AssetLib\glTF</Filter>
+    </ClInclude>
+    <ClInclude Include="code\AssetLib\glTF2\glTF2Asset.h">
+      <Filter>code\AssetLib\glTF2</Filter>
+    </ClInclude>
+    <ClInclude Include="code\AssetLib\glTF2\glTF2Asset.inl">
+      <Filter>code\AssetLib\glTF2</Filter>
+    </ClInclude>
+    <ClInclude Include="code\AssetLib\glTF2\glTF2AssetWriter.h">
+      <Filter>code\AssetLib\glTF2</Filter>
+    </ClInclude>
+    <ClInclude Include="code\AssetLib\glTF2\glTF2AssetWriter.inl">
+      <Filter>code\AssetLib\glTF2</Filter>
+    </ClInclude>
+    <ClInclude Include="code\AssetLib\glTF2\glTF2Importer.h">
+      <Filter>code\AssetLib\glTF2</Filter>
+    </ClInclude>
     <ClInclude Include="code\CApi\CInterfaceIOWrapper.h">
       <Filter>code\CApi</Filter>
     </ClInclude>
@@ -505,6 +571,120 @@
     </ClInclude>
     <ClInclude Include="code\PostProcessing\ValidateDataStructure.h">
       <Filter>code\PostProcessing</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\allocators.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\cursorstreamwrapper.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\document.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\encodedstream.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\encodings.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\filereadstream.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\filewritestream.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\fwd.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\istreamwrapper.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\memorybuffer.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\memorystream.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\ostreamwrapper.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\pointer.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\prettywriter.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\rapidjson.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\reader.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\schema.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\stream.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\stringbuffer.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\uri.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\writer.h">
+      <Filter>contrib\rapidjson\include\rapidjson</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\error\en.h">
+      <Filter>contrib\rapidjson\include\rapidjson\error</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\error\error.h">
+      <Filter>contrib\rapidjson\include\rapidjson\error</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\internal\biginteger.h">
+      <Filter>contrib\rapidjson\include\rapidjson\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\internal\clzll.h">
+      <Filter>contrib\rapidjson\include\rapidjson\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\internal\diyfp.h">
+      <Filter>contrib\rapidjson\include\rapidjson\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\internal\dtoa.h">
+      <Filter>contrib\rapidjson\include\rapidjson\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\internal\ieee754.h">
+      <Filter>contrib\rapidjson\include\rapidjson\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\internal\itoa.h">
+      <Filter>contrib\rapidjson\include\rapidjson\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\internal\meta.h">
+      <Filter>contrib\rapidjson\include\rapidjson\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\internal\pow10.h">
+      <Filter>contrib\rapidjson\include\rapidjson\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\internal\regex.h">
+      <Filter>contrib\rapidjson\include\rapidjson\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\internal\stack.h">
+      <Filter>contrib\rapidjson\include\rapidjson\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\internal\strfunc.h">
+      <Filter>contrib\rapidjson\include\rapidjson\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\internal\strtod.h">
+      <Filter>contrib\rapidjson\include\rapidjson\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\internal\swap.h">
+      <Filter>contrib\rapidjson\include\rapidjson\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\msinttypes\inttypes.h">
+      <Filter>contrib\rapidjson\include\rapidjson\msinttypes</Filter>
+    </ClInclude>
+    <ClInclude Include="contrib\rapidjson\include\rapidjson\msinttypes\stdint.h">
+      <Filter>contrib\rapidjson\include\rapidjson\msinttypes</Filter>
     </ClInclude>
     <ClInclude Include="contrib\unzip\crypt.h">
       <Filter>contrib\unzip</Filter>

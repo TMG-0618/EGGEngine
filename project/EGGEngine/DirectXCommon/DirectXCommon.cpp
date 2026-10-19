@@ -200,6 +200,7 @@ void DirectXCommon::PostDraw() {
 	swapChain_->Present(1, 0);
 
 	WaitForGPU();
+	++frameCount_;   // GPU の処理が終わったので、このフレームで使った定数バッファは使い直してよい
 
 	hr = commandAllocator_->Reset();
 	assert(SUCCEEDED(hr));

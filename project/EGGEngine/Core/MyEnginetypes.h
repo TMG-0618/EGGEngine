@@ -61,9 +61,19 @@ struct MeshData {
 	MaterialData            material;
 };
 
+/// <summary>
+/// モデルのノード (階層構造の 1 つ分)。glTF などは、ノードごとに位置・回転・拡大 (行列) を持つ
+/// </summary>
+struct Node {
+	Matrix4x4         localMatrix = Matrix4x4::MakeIdentity();  // ノードのローカル行列 (親から見た Transform)
+	std::string       name;                                     // ノードの名前
+	std::vector<Node> children;                                 // 子供のノード
+};
+
 /// <summary>モデルデータ (複数メッシュ対応)</summary>
 struct ModelData {
 	std::vector<MeshData> meshes;
+	Node                  rootNode;   // シーン全体の階層構造の一番上 (assimp で読んだモデル)。Root の行列は描画時に掛ける
 };
 
 struct ParticleWorld {

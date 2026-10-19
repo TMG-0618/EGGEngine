@@ -121,16 +121,22 @@ namespace EGGEngine {
 			}
 			if (modelData_.meshes.empty()) modelData_.meshes.push_back(MeshData{});
 		} else {
-			// OBJ などは assimp で読む (座標系・UV・頂点順は今までの自前の読み込みと同じにそろえてある)。
-			// assimp で読めなかったときだけ、今までの自前の OBJ 読み込みを使う
+			// OBJ / glTF (.gltf / .glb) は assimp で読む (座標系・UV・頂点順は今までの自前の OBJ 読み込みと同じにそろえてある)。
+			// OBJ が assimp で読めなかったときだけ、今までの自前の OBJ 読み込みを使う
 			std::string error;
 			if (!LoadModelDataWithAssimp(directoryPath, filename, modelData_, &error)) {
-				const std::string message = "[Model] " + error + " (fallback to the built-in OBJ loader)\n";
+				const bool isObj = IsAssimpModelFile(filename) && filename.size() >= 4 &&
+					(filename.substr(filename.size() - 4) == ".obj" || filename.substr(filename.size() - 4) == ".OBJ");
+				const std::string message = "[Model] " + error + (isObj ? " (fallback to the built-in OBJ loader)\n" : "\n");
 				std::printf("%s", message.c_str());
 				OutputDebugStringA(message.c_str());
-				modelData_ = LoadObjFile(directoryPath, filename);
+				if (isObj) modelData_ = LoadObjFile(directoryPath, filename);
 			}
+			if (modelData_.meshes.empty()) modelData_.meshes.push_back(MeshData{});
 		}
+
+		// Root ノードの行列 (glTF など)。描画するときにワールド行列の前に掛ける
+		SetRootMatrix(modelData_.rootNode.localMatrix);
 
 		bool first = true;
 		for (auto& mesh : modelData_.meshes) for (auto& v : mesh.vertices) {
@@ -499,7 +505,8 @@ namespace EGGEngine {
 		cmd->SetPipelineState(blendPipelineStates_[static_cast<size_t>(blendMode_)].Get());
 
 		cmd->SetGraphicsRootConstantBufferView(0, materialAddress);   // 色・UV 変換 (モデルのもの or オブジェクトのもの)
-		cmd->SetGraphicsRootConstantBufferView(1, worldTransform.GetConstBuffer()->GetGPUVirtualAddress());
+		// ワールド行列 (Root ノードの行列があれば rootMatrix × ワールド行列)
+		cmd->SetGraphicsRootConstantBufferView(1, PrepareWorldBuffer(worldTransform));
 		cmd->SetGraphicsRootDescriptorTable(2, srvHandle);   // ← ここだけ差し替え
 		cmd->SetGraphicsRootConstantBufferView(3, light.GetConstBuffer()->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootConstantBufferView(4, camera.GetConstBuffer()->GetGPUVirtualAddress());
@@ -511,6 +518,43 @@ namespace EGGEngine {
 		}
 
 		cmd->SetPipelineState(dx->GetObject3DPipeline().pipelineState.Get());
+	}
+
+	// ============================================================
+	// Root ノードの行列
+	// ============================================================
+	void Model::SetRootMatrix(const Matrix4x4& matrix) {
+		rootMatrix_ = matrix;
+		hasRootMatrix_ = false;
+		for (int r = 0; r < 4 && !hasRootMatrix_; ++r) for (int c = 0; c < 4; ++c) {
+			if (std::fabs(matrix.m[r][c] - (r == c ? 1.0f : 0.0f)) > 1e-6f) { hasRootMatrix_ = true; break; }
+		}
+	}
+
+	D3D12_GPU_VIRTUAL_ADDRESS Model::PrepareWorldBuffer(const WorldTransform& worldTransform) {
+		// Root の行列が無ければ、WorldTransform の定数バッファをそのまま使う
+		if (!hasRootMatrix_) return worldTransform.GetConstBuffer()->GetGPUVirtualAddress();
+
+		// フレームが変わったら、前のフレームの分は GPU が使い終わっているので最初から使い直す
+		auto* dx = DirectXCommon::GetInstance();
+		if (rootTransformFrame_ != dx->GetFrameCount()) {
+			rootTransformFrame_ = dx->GetFrameCount();
+			rootTransformCursor_ = 0;
+		}
+		if (rootTransformCursor_ >= rootTransformBuffers_.size()) {
+			RootTransformBuffer buffer;
+			buffer.resource = dx->CreateBufferResource(sizeof(Matrix4x4) * 2);
+			buffer.resource->SetName(L"ModelRootTransformBuffer");
+			buffer.resource->Map(0, nullptr, reinterpret_cast<void**>(&buffer.data));
+			rootTransformBuffers_.push_back(std::move(buffer));
+		}
+		RootTransformBuffer& buffer = rootTransformBuffers_[rootTransformCursor_++];
+
+		// World = rootNode.localMatrix * worldMatrix (行ベクトル形式なので Root が左)
+		const Matrix4x4 world = Matrix4x4::Multiply(rootMatrix_, worldTransform.matWorld_);
+		buffer.data[0] = world;
+		buffer.data[1] = WorldTransform::ComputeInverseTranspose(world);
+		return buffer.resource->GetGPUVirtualAddress();
 	}
 
 	ModelData Model::LoadObjFile(const std::string& directoryPath, const std::string& filename) {

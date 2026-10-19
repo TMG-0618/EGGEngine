@@ -127,6 +127,8 @@ private:
     bool previewHasJoint_ = false;
     Vector3 previewBaseJoint_{ 0.0f, 0.0f, 0.0f };
     void ImportObjDependencies(const std::filesystem::path& srcObj);
+    // glTF (.gltf) が参照する .bin と画像を、元のフォルダから一緒にコピー
+    void ImportGltfDependencies(const std::filesystem::path& srcGltf);
 
     SceneData* data_ = nullptr;
     SceneObjectManager* manager_ = nullptr;
