@@ -47,6 +47,22 @@ namespace EGGEngine {
     };
 
     /// <summary>
+    /// スポットライト 1 つ分の設定。位置から direction の向きに円錐状に光が出る。
+    ///   ・距離による減衰 : pow(saturate(1 - 距離 / distance), decay) (ポイントライトの Radius と同じ)
+    ///   ・角度による減衰 (Falloff) : 中心から falloffStart までは 1、angle で 0 になる
+    /// </summary>
+    struct SpotLight {
+        Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };  // ライトの色
+        Vector3 position = { 0.0f, 3.0f, 0.0f };     // ライトの位置 (ワールド座標)
+        float intensity = 4.0f;                      // 輝度
+        Vector3 direction = { 0.0f, -1.0f, 0.0f };   // スポットライトの向き (ワールド)
+        float distance = 10.0f;                      // ライトの届く最大距離
+        float decay = 2.0f;                          // 減衰率
+        float angle = 30.0f;                         // 光が当たる角度 (中心からの半角、度)。ここで 0 になる
+        float falloffStart = 20.0f;                  // Falloff の始まる角度 (度)。ここまでは減衰しない
+    };
+
+    /// <summary>
     /// 平行光源クラス。
     /// Camera / WorldTransform と同様に自前でGPU定数バッファを持ち、
     /// Draw() 側は GetConstBuffer() をそのまま RootCBV にバインドするだけで良い。
@@ -96,6 +112,15 @@ namespace EGGEngine {
         void ClearPointLights() { SetPointLightCount(0); }
         int GetPointLightCount() const { return data_->pointLightCount; }
         // -----------------------------------------------
+        // スポットライト (最大 kMaxSpotLights 個)
+        // -----------------------------------------------
+        static constexpr int kMaxSpotLights = 4;
+        /// <summary>index 番目のスポットライトを設定する。角度は度で渡す (cos はここで計算する)</summary>
+        void SetSpotLight(int index, const SpotLight& spotLight);
+        void SetSpotLightCount(int count);
+        void ClearSpotLights() { SetSpotLightCount(0); }
+        int GetSpotLightCount() const { return data_->spotLightCount; }
+        // -----------------------------------------------
         // ゲッター
         // -----------------------------------------------
         const Vector4& GetColor()         const { return data_->color; }
@@ -133,6 +158,20 @@ namespace EGGEngine {
                 int32_t attenuation = 0;
                 float   padding = 0.0f;
             } pointLights[kMaxPointLights];
+            // ---- スポットライト (シェーダ側の SpotLight と 1:1。1 個 64byte) ----
+            int32_t spotLightCount = 0;
+            float   padding2[3] = {};
+            struct SpotLightData {
+                Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
+                Vector3 position = { 0.0f, 0.0f, 0.0f };
+                float   intensity = 1.0f;
+                Vector3 direction = { 0.0f, -1.0f, 0.0f };
+                float   distance = 10.0f;
+                float   decay = 2.0f;
+                float   cosAngle = 0.866f;        // 光が当たる角度の cos
+                float   cosFalloffStart = 0.94f;  // Falloff の始まる角度の cos (cosAngle より大きい)
+                float   padding = 0.0f;
+            } spotLights[kMaxSpotLights];
         };
 
         Microsoft::WRL::ComPtr<ID3D12Resource> resource_;

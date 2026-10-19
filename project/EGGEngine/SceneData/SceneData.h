@@ -37,6 +37,9 @@ namespace EGGEngine {
 
     // Scene-wide directional lighting used by SceneObjectManager for all placed models.
     struct SceneLightingData {
+        // 平行光源 (太陽の光) を使うか。false にすると平行光源の光が消え、ポイントライト・スポットライトだけで照らす
+        //   (minBrightness は環境光として残るので、真っ暗にしたいときは minBrightness も 0 にする)
+        bool enabled = true;
         Vector3 direction{ 0.0f, -1.0f, 0.0f };
         Vector4 color{ 1.0f, 1.0f, 1.0f, 1.0f };
         float intensity = 1.0f;

@@ -1103,6 +1103,23 @@ namespace EGGEngine {
                     ed->Select(id);
                 }
             }
+            if (ImGui::MenuItem("Spot Light")) {
+                // 空のオブジェクト + SpotLight コンポーネント (位置がライトの位置、オブジェクトの回転で向きが変わる。初めは真下向き)
+                if (SceneData* d = ed->GetData(); d && !ed->IsPlaying()) {
+                    const uint32_t id = d->AddNamed("Spot Light", "", Vector3{ 0.0f, 3.0f, 0.0f });
+                    if (SceneObjectData* o = d->Find(id)) {
+                        SpotLightSettings settings;
+                        JsonWriteVisitor writer;
+                        ReflectSpotLightSettings(writer, settings);
+                        ComponentData cd;
+                        cd.type = "SpotLight";
+                        cd.params = writer.Result();
+                        o->components.push_back(cd);
+                    }
+                    d->dirty = true;
+                    ed->Select(id);
+                }
+            }
             ImGui::Separator();
             ImGui::TextDisabled("Particle");
             if (ImGui::BeginMenu("Particle Emitter")) {
@@ -1239,9 +1256,13 @@ namespace EGGEngine {
             ImGui::TextUnformatted("Scene Lighting");
             ImGui::TextDisabled("Applies to models placed from the Project window too.");
             bool lightingChanged = false;
+            lightingChanged |= ImGui::Checkbox("Directional light", &data->lighting.enabled);
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Off: the sun light is removed and only Point / Spot lights light the scene.\nMin brightness still works as ambient light (set it to 0 for full darkness).");
+            ImGui::BeginDisabled(!data->lighting.enabled);
             lightingChanged |= ImGui::SliderFloat3("Light direction", &data->lighting.direction.x, -1.0f, 1.0f);
             lightingChanged |= ImGui::ColorEdit4("Light color", &data->lighting.color.x);
             lightingChanged |= ImGui::SliderFloat("Light intensity", &data->lighting.intensity, 0.0f, 10.0f);
+            ImGui::EndDisabled();
             const char* lightingModes[] = { "Lambert", "Half-Lambert", "Unlit" };
             lightingChanged |= ImGui::Combo("Lighting mode", &data->lighting.mode, lightingModes, 3);
             lightingChanged |= ImGui::SliderFloat("Min brightness", &data->lighting.minBrightness, 0.0f, 1.0f);

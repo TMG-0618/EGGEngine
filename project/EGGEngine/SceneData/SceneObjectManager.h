@@ -278,6 +278,10 @@ namespace EGGEngine {
         void ApplyPointLights(Light& light);
         // 編集中 : ポイントライトの位置の印と、届く範囲 (radius) の球を出す
         void DrawPointLightGizmos();
+        // シーンの SpotLight コンポーネントを集めて、ライトのスポットライトに入れる (最大 Light::kMaxSpotLights 個)
+        void ApplySpotLights(Light& light);
+        // 編集中 : スポットライトの光の円錐を出す
+        void DrawSpotLightGizmos();
 
         static bool Overlap(const WorldCollider& a, const WorldCollider& b);
 

@@ -130,11 +130,13 @@ void CG3Scene::DrawImGui() {
 	{
 		SceneLightingData& lighting = sceneData_.lighting;
 		bool changed = false;
+		changed |= ImGui::Checkbox("directional light", &lighting.enabled);   // オフ : ポイントライト・スポットライトだけで照らす
 		changed |= ImGui::SliderFloat3("direction", &lighting.direction.x, -1.0f, 1.0f);
 		changed |= ImGui::SliderFloat("intensity", &lighting.intensity, 0.0f, 10.0f);
 		changed |= ImGui::ColorEdit4("color", &lighting.color.x);
 		const char* lightingModes[] = { "Lambert", "Half-Lambert", "Unlit" };
 		changed |= ImGui::Combo("lighting", &lighting.mode, lightingModes, 3);
+		changed |= ImGui::SliderFloat("min brightness", &lighting.minBrightness, 0.0f, 1.0f);
 		const char* specularModes[] = { "None", "Phong", "Blinn-Phong" };
 		changed |= ImGui::Combo("specular", &lighting.specularMode, specularModes, 3);
 		if (ImGui::DragFloat("shininess", &lighting.shininess, 0.5f, 1.0f, 512.0f, "%.1f")) {

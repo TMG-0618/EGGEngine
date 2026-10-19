@@ -23,6 +23,22 @@ struct PointLight
 
 static const int32_t kMaxPointLights = 4;
 
+// スポットライト。位置から direction の向きに円錐状に光が出る
+struct SpotLight
+{
+    float32_t4 color;       // ライトの色
+    float32_t3 position;    // ライトの位置
+    float32_t intensity;    // 輝度
+    float32_t3 direction;   // スポットライトの方向
+    float32_t distance;     // ライトの届く最大距離
+    float32_t decay;        // 減衰率
+    float32_t cosAngle;     // スポットライトの余弦 (この角度で光が 0 になる)
+    float32_t cosFalloffStart; // Falloff の始まる角度の余弦 (ここまでは減衰しない)
+    float32_t padding;
+};
+
+static const int32_t kMaxSpotLights = 4;
+
 // 平行光源 + ポイントライト (C++ の Light と 1:1)
 struct DirectionalLight
 {
@@ -36,6 +52,9 @@ struct DirectionalLight
     int32_t pointLightCount;            // 使うポイントライトの数
     float32_t3 padding;
     PointLight pointLights[kMaxPointLights];
+    int32_t spotLightCount;             // 使うスポットライトの数
+    float32_t3 padding2;
+    SpotLight spotLights[kMaxSpotLights];
 };
 
 struct Camera
@@ -157,8 +176,36 @@ PixelShaderOutput main(VertexShaderOutput input)
             specularPointLight += pointLightColor * SpecularFactor(normal, pointLightDirection, toEye) * gMaterial.specularColor;
         }
 
-        // 平行光源とポイントライトの拡散反射・鏡面反射をすべて足す
-        output.color.rgb = diffuseDirectionalLight + specularDirectionalLight + diffusePointLight + specularPointLight;
+        // ---- スポットライト ----
+        float32_t3 diffuseSpotLight = float32_t3(0.0f, 0.0f, 0.0f);
+        float32_t3 specularSpotLight = float32_t3(0.0f, 0.0f, 0.0f);
+        int32_t spotLightCount = min(gDirectionalLight.spotLightCount, kMaxSpotLights);
+        for (int32_t j = 0; j < spotLightCount; ++j)
+        {
+            SpotLight light = gDirectionalLight.spotLights[j];
+            // 入射光 : スポットライトから物体表面への向き
+            float32_t3 toSurface = input.worldPosition - light.position;
+            float distance = length(toSurface);
+            float32_t3 spotLightDirectionOnSurface = distance > 0.0001f ? toSurface / distance : light.direction;
+
+            // 距離による減衰 (ポイントライトと同様)
+            float attenuationFactor = pow(saturate(-distance / light.distance + 1.0f), light.decay);
+            // 角度による減衰 (Falloff) : falloffStart までは 1、angle で 0
+            //   (cosFalloffStart > cosAngle になるよう、C++ 側 (Light::SetSpotLight) で検証済み)
+            float cosAngle = dot(spotLightDirectionOnSurface, light.direction);
+            float falloffFactor = saturate((cosAngle - light.cosAngle) / (light.cosFalloffStart - light.cosAngle));
+
+            float32_t3 spotLightColor = light.color.rgb * light.intensity * attenuationFactor * falloffFactor;
+
+            diffuseSpotLight += albedo * spotLightColor * DiffuseFactor(normal, spotLightDirectionOnSurface);
+            specularSpotLight += spotLightColor * SpecularFactor(normal, spotLightDirectionOnSurface, toEye) * gMaterial.specularColor;
+        }
+
+        // 平行光源・ポイントライト・スポットライトの拡散反射・鏡面反射をすべて足す
+        output.color.rgb =
+            diffuseDirectionalLight + specularDirectionalLight +
+            diffusePointLight + specularPointLight +
+            diffuseSpotLight + specularSpotLight;
         output.color.a = gMaterial.color.a * textureColor.a;
     }
     else

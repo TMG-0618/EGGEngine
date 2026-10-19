@@ -395,6 +395,7 @@ namespace EGGEngine {
         r.Register<ParticleEmitterComponent>("ParticleEmitter");
         r.Register<ParticleFieldComponent>("ParticleField");
         r.Register<PointLightComponent>("PointLight");
+        r.Register<SpotLightComponent>("SpotLight");
         RegisterUIComponents();
         // ゲーム固有の C++ コンポーネントは Assets/NativeComponents/GameComponents.cpp で登録している
     }

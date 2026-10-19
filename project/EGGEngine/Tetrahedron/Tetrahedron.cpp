@@ -134,8 +134,8 @@ namespace EGGEngine {
 		materialData_->specularColor = { 1.0f, 1.0f, 1.0f };
 
 		// --- 平行光源定数バッファ ---
-		// シェーダのライトの定数バッファは 256 byte (平行光源 + ポイントライト)。全体を 0 で埋めて、ポイントライト 0 個にしておく
-		constexpr size_t kLightBufferSize = 256;
+		// シェーダのライトの定数バッファは 528 byte (平行光源 + ポイントライト + スポットライト)。全体を 0 で埋めて、どちらも 0 個にしておく
+		constexpr size_t kLightBufferSize = 1024;
 		lightResource_ = dx->CreateBufferResource(kLightBufferSize);
 		lightResource_->SetName(L"TetrahedronLightConstBuffer");
 		lightResource_->Map(0, nullptr, reinterpret_cast<void**>(&lightData_));

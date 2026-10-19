@@ -175,6 +175,7 @@ namespace EGGEngine {
         json root;
         root["version"] = 1;
         root["lighting"] = {
+            { "enabled", lighting.enabled },
             { "direction", V3(lighting.direction) },
             { "color", V4(lighting.color) },
             { "intensity", lighting.intensity },
@@ -239,6 +240,7 @@ namespace EGGEngine {
 
         if (root.contains("lighting") && root["lighting"].is_object()) {
             const auto& lj = root["lighting"];
+            lighting.enabled = lj.value("enabled", lighting.enabled);
             lighting.direction = ReadV3(lj, "direction", lighting.direction);
             lighting.color = ReadV4(lj, "color", lighting.color);
             lighting.intensity = lj.value("intensity", lighting.intensity);

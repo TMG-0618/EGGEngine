@@ -121,12 +121,14 @@ namespace EGGEngine {
             else direction = Vector3::Normalize(direction);
             light.SetDirection(direction);
             light.SetColor(syncedData_->lighting.color);
-            light.SetIntensity(syncedData_->lighting.intensity);
+            // 平行光源をオフにしたら強さ 0 (拡散反射も鏡面反射も消える)。ポイントライト・スポットライトはそのまま
+            light.SetIntensity(syncedData_->lighting.enabled ? syncedData_->lighting.intensity : 0.0f);
             light.SetLightingMode(static_cast<LightingMode>((std::clamp)(syncedData_->lighting.mode, 0, 2)));
             light.SetMinBrightness(syncedData_->lighting.minBrightness);
             light.SetSpecularMode(static_cast<SpecularMode>((std::clamp)(syncedData_->lighting.specularMode, 0, 2)));
             light.SetShininess(syncedData_->lighting.shininess);
             ApplyPointLights(light);
+            ApplySpotLights(light);
         }
         for (auto& [id, inst] : instances_) {
             // 編集中は無効(active=false)のオブジェクトも見えるようにする。Play 中だけ隠す
@@ -143,6 +145,7 @@ namespace EGGEngine {
         // 編集中だけ出す (Play 中に出すと、ゲーム画面にエミッターの印が残って見えるため)
         if (!playing_) particles_.DrawDebug();
         if (!playing_) DrawPointLightGizmos();
+        if (!playing_) DrawSpotLightGizmos();
 
         // UI は、シーンがこの後に描く物(タイルマップ・プレイヤーなど)よりも手前に出したいので、
         // ここでは予約だけして、シーンの Draw が終わった後(EGGEngine::Run)に描く
@@ -1249,6 +1252,97 @@ namespace EGGEngine {
                 const bool selected = o.id == editorFocus_;
                 const Vector4 rangeColor{ color.x, color.y, color.z, selected ? 0.9f : 0.35f };
                 lines->AddSphere(position, s.radius, rangeColor, selected ? 2.0f : 1.0f, 32);
+            }
+        });
+    }
+
+    // ============================================================
+    // スポットライト
+    // ============================================================
+    namespace {
+        // オブジェクトの SpotLight を順に呼び出す。position / direction はワールド
+        template <class Fn>
+        void ForEachSpotLight(const SceneData& data, bool playing, IEventSink* events, Fn&& fn) {
+            for (const auto& o : data.objects) {
+                if (!data.IsActiveInHierarchy(o)) continue;
+                int nth = 0;
+                const std::vector<Component*>* runtime = (playing && events) ? events->GetComponents(o.id) : nullptr;
+                for (const ComponentData& cd : o.components) {
+                    if (cd.type != "SpotLight") continue;
+                    const SpotLightComponent* comp = nullptr;
+                    if (runtime) {
+                        int count = 0;
+                        for (Component* c : *runtime) {
+                            if (auto* p = dynamic_cast<SpotLightComponent*>(c)) { if (count++ == nth) { comp = p; break; } }
+                        }
+                    }
+                    const SpotLightSettings settings = comp ? comp->Settings() : ReadSpotLightSettings(cd.params);
+                    ++nth;
+                    if (!settings.enabled) continue;
+                    const Matrix4x4 world = ComputeWorldMatrix(data, o);
+                    const Vector3 position = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, world);
+                    Vector3 direction = Matrix4x4::TransformNormal(settings.direction, world);
+                    if (Vector3::Length(direction) <= 1e-5f) direction = { 0.0f, -1.0f, 0.0f };
+                    direction = Vector3::Normalize(direction);
+                    fn(o, settings, position, direction);
+                }
+            }
+        }
+    }
+
+    void SceneObjectManager::ApplySpotLights(Light& light) {
+        const SceneData* data = (playing_ && playData_) ? playData_ : syncedData_;
+        if (!data) return;
+        int count = 0;
+        ForEachSpotLight(*data, playing_, this, [&](const SceneObjectData&, const SpotLightSettings& s, const Vector3& position, const Vector3& direction) {
+            if (count >= Light::kMaxSpotLights) return;
+            SpotLight spot;
+            spot.color = s.color;
+            spot.position = position;
+            spot.intensity = s.intensity;
+            spot.direction = direction;
+            spot.distance = s.distance;
+            spot.decay = s.decay;
+            spot.angle = s.angle;
+            spot.falloffStart = s.falloffStart;
+            light.SetSpotLight(count++, spot);
+        });
+        light.SetSpotLightCount(count);
+    }
+
+    void SceneObjectManager::DrawSpotLightGizmos() {
+        if (!syncedData_) return;
+        LineRenderer* lines = LineRenderer::GetInstance();
+        int count = 0;
+        ForEachSpotLight(*syncedData_, false, nullptr, [&](const SceneObjectData& o, const SpotLightSettings& s, const Vector3& position, const Vector3& direction) {
+            const bool used = count++ < Light::kMaxSpotLights;   // 5 個目以降は使われない (灰色)
+            const bool selected = o.id == editorFocus_;
+            const Vector4 color = used ? Vector4{ s.color.x, s.color.y, s.color.z, 1.0f } : Vector4{ 0.5f, 0.5f, 0.5f, 1.0f };
+            const Vector4 faint{ color.x, color.y, color.z, selected ? 0.9f : 0.4f };
+
+            // 向きに垂直な 2 本の軸
+            const Vector3 helper = std::fabs(direction.y) < 0.95f ? Vector3{ 0.0f, 1.0f, 0.0f } : Vector3{ 1.0f, 0.0f, 0.0f };
+            const Vector3 u = Vector3::Normalize(Vector3::Cross(direction, helper));
+            const Vector3 v = Vector3::Cross(u, direction);
+            constexpr float kDegToRad = 3.14159265f / 180.0f;
+
+            // 光源の印と向き
+            lines->AddSphere(position, 0.1f, color, 2.0f, 12);
+            lines->AddLine(position, position + direction * s.distance, faint, selected ? 2.0f : 1.0f);
+
+            // 外側の円錐 (angle) : 届く距離の位置の円と、4 本の母線
+            const float outerRadius = s.distance * std::tan(s.angle * kDegToRad);
+            const Vector3 end = position + direction * s.distance;
+            lines->AddCircle(end, u, v, outerRadius, faint, selected ? 2.0f : 1.0f);
+            for (int i = 0; i < 4; ++i) {
+                const float a = i * 1.5707963f;
+                const Vector3 rim = end + (u * std::cos(a) + v * std::sin(a)) * outerRadius;
+                lines->AddLine(position, rim, faint, selected ? 2.0f : 1.0f);
+            }
+            // 内側 (falloffStart) : 選択中だけ
+            if (selected) {
+                const float innerRadius = s.distance * std::tan(s.falloffStart * kDegToRad);
+                lines->AddCircle(end, u, v, innerRadius, Vector4{ color.x, color.y, color.z, 0.5f }, 1.0f);
             }
         });
     }
