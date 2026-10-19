@@ -1,0 +1,438 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  assimp (Open Asset Import Library) v5.4.3 : OBJ の読み込みに必要な分だけを入れた静的ライブラリ
+  ・CMake を使わずにソリューション内でビルドする (CI でもそのままビルドできる)
+  ・OBJ 以外の読み込み・書き出しは ASSIMP_BUILD_NO_*_IMPORTER / ASSIMP_BUILD_NO_EXPORT で外している
+  ・ランタイムライブラリはエンジンに合わせて静的 (Debug : /MTd、Development / Release : /MT)
+  ・Debug でもモデルの読み込みが遅くならないよう、最適化 (/O2) を有効にしている (_DEBUG / /MTd はエンジンと同じ)
+-->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Development|x64">
+      <Configuration>Development</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>17.0</VCProjectVersion>
+    <Keyword>Win32Proj</Keyword>
+    <ProjectGuid>{C8501F7E-6924-41E4-930F-25FEB8C27E41}</ProjectGuid>
+    <RootNamespace>assimp</RootNamespace>
+    <ProjectName>assimp</ProjectName>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Development|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <OutDir>$(MSBuildThisFileDirectory)..\..\..\generated\obj\assimp\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(MSBuildThisFileDirectory)..\..\..\generated\obj\assimp\$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>assimp</TargetName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Development|x64'">
+    <OutDir>$(MSBuildThisFileDirectory)..\..\..\generated\obj\assimp\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(MSBuildThisFileDirectory)..\..\..\generated\obj\assimp\$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>assimp</TargetName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <OutDir>$(MSBuildThisFileDirectory)..\..\..\generated\obj\assimp\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(MSBuildThisFileDirectory)..\..\..\generated\obj\assimp\$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>assimp</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <PreprocessorDefinitions>_DEBUG;_LIB;ASSIMP_BUILD_NO_3DS_IMPORTER;ASSIMP_BUILD_NO_3D_IMPORTER;ASSIMP_BUILD_NO_3MF_IMPORTER;ASSIMP_BUILD_NO_AC_IMPORTER;ASSIMP_BUILD_NO_AMF_IMPORTER;ASSIMP_BUILD_NO_ASE_IMPORTER;ASSIMP_BUILD_NO_ASSBIN_IMPORTER;ASSIMP_BUILD_NO_B3D_IMPORTER;ASSIMP_BUILD_NO_BLEND_IMPORTER;ASSIMP_BUILD_NO_BVH_IMPORTER;ASSIMP_BUILD_NO_C4D_IMPORTER;ASSIMP_BUILD_NO_COB_IMPORTER;ASSIMP_BUILD_NO_COLLADA_IMPORTER;ASSIMP_BUILD_NO_CSM_IMPORTER;ASSIMP_BUILD_NO_DXF_IMPORTER;ASSIMP_BUILD_NO_FBX_IMPORTER;ASSIMP_BUILD_NO_GLTF_IMPORTER;ASSIMP_BUILD_NO_HMP_IMPORTER;ASSIMP_BUILD_NO_IFC_IMPORTER;ASSIMP_BUILD_NO_IQM_IMPORTER;ASSIMP_BUILD_NO_IRRMESH_IMPORTER;ASSIMP_BUILD_NO_IRR_IMPORTER;ASSIMP_BUILD_NO_LWO_IMPORTER;ASSIMP_BUILD_NO_LWS_IMPORTER;ASSIMP_BUILD_NO_M3D_IMPORTER;ASSIMP_BUILD_NO_MD2_IMPORTER;ASSIMP_BUILD_NO_MD3_IMPORTER;ASSIMP_BUILD_NO_MD5_IMPORTER;ASSIMP_BUILD_NO_MDC_IMPORTER;ASSIMP_BUILD_NO_MDL_IMPORTER;ASSIMP_BUILD_NO_MMD_IMPORTER;ASSIMP_BUILD_NO_MS3D_IMPORTER;ASSIMP_BUILD_NO_NDO_IMPORTER;ASSIMP_BUILD_NO_NFF_IMPORTER;ASSIMP_BUILD_NO_OFF_IMPORTER;ASSIMP_BUILD_NO_OGRE_IMPORTER;ASSIMP_BUILD_NO_OPENGEX_IMPORTER;ASSIMP_BUILD_NO_PLY_IMPORTER;ASSIMP_BUILD_NO_Q3BSP_IMPORTER;ASSIMP_BUILD_NO_Q3D_IMPORTER;ASSIMP_BUILD_NO_RAW_IMPORTER;ASSIMP_BUILD_NO_SIB_IMPORTER;ASSIMP_BUILD_NO_SMD_IMPORTER;ASSIMP_BUILD_NO_STL_IMPORTER;ASSIMP_BUILD_NO_TERRAGEN_IMPORTER;ASSIMP_BUILD_NO_USD_IMPORTER;ASSIMP_BUILD_NO_X3D_IMPORTER;ASSIMP_BUILD_NO_XGL_IMPORTER;ASSIMP_BUILD_NO_X_IMPORTER;ASSIMP_BUILD_NO_EXPORT;ASSIMP_BUILD_NO_M3D_EXPORTER;_CRT_SECURE_NO_WARNINGS;_SCL_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_DEPRECATE;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)include;$(MSBuildThisFileDirectory)code;$(MSBuildThisFileDirectory);$(MSBuildThisFileDirectory)contrib\zlib;$(MSBuildThisFileDirectory)contrib\unzip;$(MSBuildThisFileDirectory)contrib\utf8cpp\source;$(MSBuildThisFileDirectory)contrib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 /bigobj %(AdditionalOptions)</AdditionalOptions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
+      <Optimization>MaxSpeed</Optimization>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <WholeProgramOptimization>false</WholeProgramOptimization>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+    </ClCompile>
+    <Lib>
+      <TreatLibWarningAsErrors>false</TreatLibWarningAsErrors>
+    </Lib>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Development|x64'">
+    <ClCompile>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <PreprocessorDefinitions>NDEBUG;_LIB;ASSIMP_BUILD_NO_3DS_IMPORTER;ASSIMP_BUILD_NO_3D_IMPORTER;ASSIMP_BUILD_NO_3MF_IMPORTER;ASSIMP_BUILD_NO_AC_IMPORTER;ASSIMP_BUILD_NO_AMF_IMPORTER;ASSIMP_BUILD_NO_ASE_IMPORTER;ASSIMP_BUILD_NO_ASSBIN_IMPORTER;ASSIMP_BUILD_NO_B3D_IMPORTER;ASSIMP_BUILD_NO_BLEND_IMPORTER;ASSIMP_BUILD_NO_BVH_IMPORTER;ASSIMP_BUILD_NO_C4D_IMPORTER;ASSIMP_BUILD_NO_COB_IMPORTER;ASSIMP_BUILD_NO_COLLADA_IMPORTER;ASSIMP_BUILD_NO_CSM_IMPORTER;ASSIMP_BUILD_NO_DXF_IMPORTER;ASSIMP_BUILD_NO_FBX_IMPORTER;ASSIMP_BUILD_NO_GLTF_IMPORTER;ASSIMP_BUILD_NO_HMP_IMPORTER;ASSIMP_BUILD_NO_IFC_IMPORTER;ASSIMP_BUILD_NO_IQM_IMPORTER;ASSIMP_BUILD_NO_IRRMESH_IMPORTER;ASSIMP_BUILD_NO_IRR_IMPORTER;ASSIMP_BUILD_NO_LWO_IMPORTER;ASSIMP_BUILD_NO_LWS_IMPORTER;ASSIMP_BUILD_NO_M3D_IMPORTER;ASSIMP_BUILD_NO_MD2_IMPORTER;ASSIMP_BUILD_NO_MD3_IMPORTER;ASSIMP_BUILD_NO_MD5_IMPORTER;ASSIMP_BUILD_NO_MDC_IMPORTER;ASSIMP_BUILD_NO_MDL_IMPORTER;ASSIMP_BUILD_NO_MMD_IMPORTER;ASSIMP_BUILD_NO_MS3D_IMPORTER;ASSIMP_BUILD_NO_NDO_IMPORTER;ASSIMP_BUILD_NO_NFF_IMPORTER;ASSIMP_BUILD_NO_OFF_IMPORTER;ASSIMP_BUILD_NO_OGRE_IMPORTER;ASSIMP_BUILD_NO_OPENGEX_IMPORTER;ASSIMP_BUILD_NO_PLY_IMPORTER;ASSIMP_BUILD_NO_Q3BSP_IMPORTER;ASSIMP_BUILD_NO_Q3D_IMPORTER;ASSIMP_BUILD_NO_RAW_IMPORTER;ASSIMP_BUILD_NO_SIB_IMPORTER;ASSIMP_BUILD_NO_SMD_IMPORTER;ASSIMP_BUILD_NO_STL_IMPORTER;ASSIMP_BUILD_NO_TERRAGEN_IMPORTER;ASSIMP_BUILD_NO_USD_IMPORTER;ASSIMP_BUILD_NO_X3D_IMPORTER;ASSIMP_BUILD_NO_XGL_IMPORTER;ASSIMP_BUILD_NO_X_IMPORTER;ASSIMP_BUILD_NO_EXPORT;ASSIMP_BUILD_NO_M3D_EXPORTER;_CRT_SECURE_NO_WARNINGS;_SCL_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_DEPRECATE;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)include;$(MSBuildThisFileDirectory)code;$(MSBuildThisFileDirectory);$(MSBuildThisFileDirectory)contrib\zlib;$(MSBuildThisFileDirectory)contrib\unzip;$(MSBuildThisFileDirectory)contrib\utf8cpp\source;$(MSBuildThisFileDirectory)contrib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 /bigobj %(AdditionalOptions)</AdditionalOptions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <Optimization>MaxSpeed</Optimization>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <WholeProgramOptimization>false</WholeProgramOptimization>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+    </ClCompile>
+    <Lib>
+      <TreatLibWarningAsErrors>false</TreatLibWarningAsErrors>
+    </Lib>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <PreprocessorDefinitions>NDEBUG;_LIB;ASSIMP_BUILD_NO_3DS_IMPORTER;ASSIMP_BUILD_NO_3D_IMPORTER;ASSIMP_BUILD_NO_3MF_IMPORTER;ASSIMP_BUILD_NO_AC_IMPORTER;ASSIMP_BUILD_NO_AMF_IMPORTER;ASSIMP_BUILD_NO_ASE_IMPORTER;ASSIMP_BUILD_NO_ASSBIN_IMPORTER;ASSIMP_BUILD_NO_B3D_IMPORTER;ASSIMP_BUILD_NO_BLEND_IMPORTER;ASSIMP_BUILD_NO_BVH_IMPORTER;ASSIMP_BUILD_NO_C4D_IMPORTER;ASSIMP_BUILD_NO_COB_IMPORTER;ASSIMP_BUILD_NO_COLLADA_IMPORTER;ASSIMP_BUILD_NO_CSM_IMPORTER;ASSIMP_BUILD_NO_DXF_IMPORTER;ASSIMP_BUILD_NO_FBX_IMPORTER;ASSIMP_BUILD_NO_GLTF_IMPORTER;ASSIMP_BUILD_NO_HMP_IMPORTER;ASSIMP_BUILD_NO_IFC_IMPORTER;ASSIMP_BUILD_NO_IQM_IMPORTER;ASSIMP_BUILD_NO_IRRMESH_IMPORTER;ASSIMP_BUILD_NO_IRR_IMPORTER;ASSIMP_BUILD_NO_LWO_IMPORTER;ASSIMP_BUILD_NO_LWS_IMPORTER;ASSIMP_BUILD_NO_M3D_IMPORTER;ASSIMP_BUILD_NO_MD2_IMPORTER;ASSIMP_BUILD_NO_MD3_IMPORTER;ASSIMP_BUILD_NO_MD5_IMPORTER;ASSIMP_BUILD_NO_MDC_IMPORTER;ASSIMP_BUILD_NO_MDL_IMPORTER;ASSIMP_BUILD_NO_MMD_IMPORTER;ASSIMP_BUILD_NO_MS3D_IMPORTER;ASSIMP_BUILD_NO_NDO_IMPORTER;ASSIMP_BUILD_NO_NFF_IMPORTER;ASSIMP_BUILD_NO_OFF_IMPORTER;ASSIMP_BUILD_NO_OGRE_IMPORTER;ASSIMP_BUILD_NO_OPENGEX_IMPORTER;ASSIMP_BUILD_NO_PLY_IMPORTER;ASSIMP_BUILD_NO_Q3BSP_IMPORTER;ASSIMP_BUILD_NO_Q3D_IMPORTER;ASSIMP_BUILD_NO_RAW_IMPORTER;ASSIMP_BUILD_NO_SIB_IMPORTER;ASSIMP_BUILD_NO_SMD_IMPORTER;ASSIMP_BUILD_NO_STL_IMPORTER;ASSIMP_BUILD_NO_TERRAGEN_IMPORTER;ASSIMP_BUILD_NO_USD_IMPORTER;ASSIMP_BUILD_NO_X3D_IMPORTER;ASSIMP_BUILD_NO_XGL_IMPORTER;ASSIMP_BUILD_NO_X_IMPORTER;ASSIMP_BUILD_NO_EXPORT;ASSIMP_BUILD_NO_M3D_EXPORTER;_CRT_SECURE_NO_WARNINGS;_SCL_SECURE_NO_WARNINGS;_CRT_NONSTDC_NO_DEPRECATE;WIN32_LEAN_AND_MEAN;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)include;$(MSBuildThisFileDirectory)code;$(MSBuildThisFileDirectory);$(MSBuildThisFileDirectory)contrib\zlib;$(MSBuildThisFileDirectory)contrib\unzip;$(MSBuildThisFileDirectory)contrib\utf8cpp\source;$(MSBuildThisFileDirectory)contrib;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalOptions>/utf-8 /bigobj %(AdditionalOptions)</AdditionalOptions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <Optimization>MaxSpeed</Optimization>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <FunctionLevelLinking>true</FunctionLevelLinking>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <WholeProgramOptimization>false</WholeProgramOptimization>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+    </ClCompile>
+    <Lib>
+      <TreatLibWarningAsErrors>false</TreatLibWarningAsErrors>
+    </Lib>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="code\AssetLib\ObjFile\ObjExporter.cpp" />
+    <ClCompile Include="code\AssetLib\ObjFile\ObjFileImporter.cpp" />
+    <ClCompile Include="code\AssetLib\ObjFile\ObjFileMtlImporter.cpp" />
+    <ClCompile Include="code\AssetLib\ObjFile\ObjFileParser.cpp" />
+    <ClCompile Include="code\CApi\AssimpCExport.cpp" />
+    <ClCompile Include="code\CApi\CInterfaceIOWrapper.cpp" />
+    <ClCompile Include="code\Common\AssertHandler.cpp" />
+    <ClCompile Include="code\Common\Assimp.cpp" />
+    <ClCompile Include="code\Common\Base64.cpp" />
+    <ClCompile Include="code\Common\BaseImporter.cpp" />
+    <ClCompile Include="code\Common\BaseProcess.cpp" />
+    <ClCompile Include="code\Common\Bitmap.cpp" />
+    <ClCompile Include="code\Common\Compression.cpp" />
+    <ClCompile Include="code\Common\CreateAnimMesh.cpp" />
+    <ClCompile Include="code\Common\DefaultIOStream.cpp" />
+    <ClCompile Include="code\Common\DefaultIOSystem.cpp" />
+    <ClCompile Include="code\Common\DefaultLogger.cpp" />
+    <ClCompile Include="code\Common\Exceptional.cpp" />
+    <ClCompile Include="code\Common\Exporter.cpp" />
+    <ClCompile Include="code\Common\IOSystem.cpp" />
+    <ClCompile Include="code\Common\Importer.cpp" />
+    <ClCompile Include="code\Common\ImporterRegistry.cpp" />
+    <ClCompile Include="code\Common\PostStepRegistry.cpp" />
+    <ClCompile Include="code\Common\RemoveComments.cpp" />
+    <ClCompile Include="code\Common\SGSpatialSort.cpp" />
+    <ClCompile Include="code\Common\SceneCombiner.cpp" />
+    <ClCompile Include="code\Common\ScenePreprocessor.cpp" />
+    <ClCompile Include="code\Common\SkeletonMeshBuilder.cpp" />
+    <ClCompile Include="code\Common\SpatialSort.cpp" />
+    <ClCompile Include="code\Common\StandardShapes.cpp" />
+    <ClCompile Include="code\Common\Subdivision.cpp" />
+    <ClCompile Include="code\Common\TargetAnimation.cpp" />
+    <ClCompile Include="code\Common\Version.cpp" />
+    <ClCompile Include="code\Common\VertexTriangleAdjacency.cpp" />
+    <ClCompile Include="code\Common\ZipArchiveIOSystem.cpp" />
+    <ClCompile Include="code\Common\material.cpp" />
+    <ClCompile Include="code\Common\scene.cpp" />
+    <ClCompile Include="code\Common\simd.cpp" />
+    <ClCompile Include="code\Geometry\GeometryUtils.cpp" />
+    <ClCompile Include="code\Material\MaterialSystem.cpp" />
+    <ClCompile Include="code\PostProcessing\ArmaturePopulate.cpp" />
+    <ClCompile Include="code\PostProcessing\CalcTangentsProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\ComputeUVMappingProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\ConvertToLHProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\DeboneProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\DropFaceNormalsProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\EmbedTexturesProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\FindDegenerates.cpp" />
+    <ClCompile Include="code\PostProcessing\FindInstancesProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\FindInvalidDataProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\FixNormalsStep.cpp" />
+    <ClCompile Include="code\PostProcessing\GenBoundingBoxesProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\GenFaceNormalsProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\GenVertexNormalsProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\ImproveCacheLocality.cpp" />
+    <ClCompile Include="code\PostProcessing\JoinVerticesProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\LimitBoneWeightsProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\MakeVerboseFormat.cpp" />
+    <ClCompile Include="code\PostProcessing\OptimizeGraph.cpp" />
+    <ClCompile Include="code\PostProcessing\OptimizeMeshes.cpp" />
+    <ClCompile Include="code\PostProcessing\PretransformVertices.cpp" />
+    <ClCompile Include="code\PostProcessing\ProcessHelper.cpp" />
+    <ClCompile Include="code\PostProcessing\RemoveRedundantMaterials.cpp" />
+    <ClCompile Include="code\PostProcessing\RemoveVCProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\ScaleProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\SortByPTypeProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\SplitByBoneCountProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\SplitLargeMeshes.cpp" />
+    <ClCompile Include="code\PostProcessing\TextureTransform.cpp" />
+    <ClCompile Include="code\PostProcessing\TriangulateProcess.cpp" />
+    <ClCompile Include="code\PostProcessing\ValidateDataStructure.cpp" />
+    <ClCompile Include="contrib\unzip\ioapi.c">
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <ClCompile Include="contrib\unzip\unzip.c">
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <ClCompile Include="contrib\zlib\adler32.c">
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <ClCompile Include="contrib\zlib\compress.c">
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <ClCompile Include="contrib\zlib\crc32.c">
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <ClCompile Include="contrib\zlib\deflate.c">
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <ClCompile Include="contrib\zlib\gzclose.c">
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <ClCompile Include="contrib\zlib\gzlib.c">
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <ClCompile Include="contrib\zlib\gzread.c">
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <ClCompile Include="contrib\zlib\gzwrite.c">
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <ClCompile Include="contrib\zlib\infback.c">
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <ClCompile Include="contrib\zlib\inffast.c">
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <ClCompile Include="contrib\zlib\inflate.c">
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <ClCompile Include="contrib\zlib\inftrees.c">
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <ClCompile Include="contrib\zlib\trees.c">
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <ClCompile Include="contrib\zlib\uncompr.c">
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+    <ClCompile Include="contrib\zlib\zutil.c">
+      <CompileAs>CompileAsC</CompileAs>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="code\AssetLib\ObjFile\ObjExporter.h" />
+    <ClInclude Include="code\AssetLib\ObjFile\ObjFileData.h" />
+    <ClInclude Include="code\AssetLib\ObjFile\ObjFileImporter.h" />
+    <ClInclude Include="code\AssetLib\ObjFile\ObjFileMtlImporter.h" />
+    <ClInclude Include="code\AssetLib\ObjFile\ObjFileParser.h" />
+    <ClInclude Include="code\AssetLib\ObjFile\ObjTools.h" />
+    <ClInclude Include="code\CApi\CInterfaceIOWrapper.h" />
+    <ClInclude Include="code\Common\BaseProcess.h" />
+    <ClInclude Include="code\Common\Compression.h" />
+    <ClInclude Include="code\Common\DefaultProgressHandler.h" />
+    <ClInclude Include="code\Common\FileLogStream.h" />
+    <ClInclude Include="code\Common\FileSystemFilter.h" />
+    <ClInclude Include="code\Common\IFF.h" />
+    <ClInclude Include="code\Common\Importer.h" />
+    <ClInclude Include="code\Common\Maybe.h" />
+    <ClInclude Include="code\Common\PolyTools.h" />
+    <ClInclude Include="code\Common\ScenePreprocessor.h" />
+    <ClInclude Include="code\Common\ScenePrivate.h" />
+    <ClInclude Include="code\Common\StackAllocator.h" />
+    <ClInclude Include="code\Common\StackAllocator.inl" />
+    <ClInclude Include="code\Common\StbCommon.h" />
+    <ClInclude Include="code\Common\StdOStreamLogStream.h" />
+    <ClInclude Include="code\Common\TargetAnimation.h" />
+    <ClInclude Include="code\Common\VertexTriangleAdjacency.h" />
+    <ClInclude Include="code\Common\Win32DebugLogStream.h" />
+    <ClInclude Include="code\Common\assbin_chunks.h" />
+    <ClInclude Include="code\Common\simd.h" />
+    <ClInclude Include="code\Geometry\GeometryUtils.h" />
+    <ClInclude Include="code\Material\MaterialSystem.h" />
+    <ClInclude Include="code\PostProcessing\ArmaturePopulate.h" />
+    <ClInclude Include="code\PostProcessing\CalcTangentsProcess.h" />
+    <ClInclude Include="code\PostProcessing\ComputeUVMappingProcess.h" />
+    <ClInclude Include="code\PostProcessing\ConvertToLHProcess.h" />
+    <ClInclude Include="code\PostProcessing\DeboneProcess.h" />
+    <ClInclude Include="code\PostProcessing\DropFaceNormalsProcess.h" />
+    <ClInclude Include="code\PostProcessing\EmbedTexturesProcess.h" />
+    <ClInclude Include="code\PostProcessing\FindDegenerates.h" />
+    <ClInclude Include="code\PostProcessing\FindInstancesProcess.h" />
+    <ClInclude Include="code\PostProcessing\FindInvalidDataProcess.h" />
+    <ClInclude Include="code\PostProcessing\FixNormalsStep.h" />
+    <ClInclude Include="code\PostProcessing\GenBoundingBoxesProcess.h" />
+    <ClInclude Include="code\PostProcessing\GenFaceNormalsProcess.h" />
+    <ClInclude Include="code\PostProcessing\GenVertexNormalsProcess.h" />
+    <ClInclude Include="code\PostProcessing\ImproveCacheLocality.h" />
+    <ClInclude Include="code\PostProcessing\JoinVerticesProcess.h" />
+    <ClInclude Include="code\PostProcessing\LimitBoneWeightsProcess.h" />
+    <ClInclude Include="code\PostProcessing\MakeVerboseFormat.h" />
+    <ClInclude Include="code\PostProcessing\OptimizeGraph.h" />
+    <ClInclude Include="code\PostProcessing\OptimizeMeshes.h" />
+    <ClInclude Include="code\PostProcessing\PretransformVertices.h" />
+    <ClInclude Include="code\PostProcessing\ProcessHelper.h" />
+    <ClInclude Include="code\PostProcessing\RemoveRedundantMaterials.h" />
+    <ClInclude Include="code\PostProcessing\RemoveVCProcess.h" />
+    <ClInclude Include="code\PostProcessing\ScaleProcess.h" />
+    <ClInclude Include="code\PostProcessing\SortByPTypeProcess.h" />
+    <ClInclude Include="code\PostProcessing\SplitByBoneCountProcess.h" />
+    <ClInclude Include="code\PostProcessing\SplitLargeMeshes.h" />
+    <ClInclude Include="code\PostProcessing\TextureTransform.h" />
+    <ClInclude Include="code\PostProcessing\TriangulateProcess.h" />
+    <ClInclude Include="code\PostProcessing\ValidateDataStructure.h" />
+    <ClInclude Include="contrib\unzip\crypt.h" />
+    <ClInclude Include="contrib\unzip\ioapi.h" />
+    <ClInclude Include="contrib\unzip\unzip.h" />
+    <ClInclude Include="contrib\utf8cpp\source\utf8.h" />
+    <ClInclude Include="contrib\utf8cpp\source\utf8\checked.h" />
+    <ClInclude Include="contrib\utf8cpp\source\utf8\core.h" />
+    <ClInclude Include="contrib\utf8cpp\source\utf8\cpp11.h" />
+    <ClInclude Include="contrib\utf8cpp\source\utf8\cpp17.h" />
+    <ClInclude Include="contrib\utf8cpp\source\utf8\unchecked.h" />
+    <ClInclude Include="contrib\zlib\crc32.h" />
+    <ClInclude Include="contrib\zlib\deflate.h" />
+    <ClInclude Include="contrib\zlib\gzguts.h" />
+    <ClInclude Include="contrib\zlib\inffast.h" />
+    <ClInclude Include="contrib\zlib\inffixed.h" />
+    <ClInclude Include="contrib\zlib\inflate.h" />
+    <ClInclude Include="contrib\zlib\inftrees.h" />
+    <ClInclude Include="contrib\zlib\trees.h" />
+    <ClInclude Include="contrib\zlib\zconf.h" />
+    <ClInclude Include="contrib\zlib\zlib.h" />
+    <ClInclude Include="contrib\zlib\zutil.h" />
+    <ClInclude Include="include\assimp\AssertHandler.h" />
+    <ClInclude Include="include\assimp\Base64.hpp" />
+    <ClInclude Include="include\assimp\BaseImporter.h" />
+    <ClInclude Include="include\assimp\Bitmap.h" />
+    <ClInclude Include="include\assimp\BlobIOSystem.h" />
+    <ClInclude Include="include\assimp\ByteSwapper.h" />
+    <ClInclude Include="include\assimp\ColladaMetaData.h" />
+    <ClInclude Include="include\assimp\CreateAnimMesh.h" />
+    <ClInclude Include="include\assimp\DefaultIOStream.h" />
+    <ClInclude Include="include\assimp\DefaultIOSystem.h" />
+    <ClInclude Include="include\assimp\DefaultLogger.hpp" />
+    <ClInclude Include="include\assimp\Exceptional.h" />
+    <ClInclude Include="include\assimp\Exporter.hpp" />
+    <ClInclude Include="include\assimp\GenericProperty.h" />
+    <ClInclude Include="include\assimp\GltfMaterial.h" />
+    <ClInclude Include="include\assimp\Hash.h" />
+    <ClInclude Include="include\assimp\IOStream.hpp" />
+    <ClInclude Include="include\assimp\IOStreamBuffer.h" />
+    <ClInclude Include="include\assimp\IOSystem.hpp" />
+    <ClInclude Include="include\assimp\Importer.hpp" />
+    <ClInclude Include="include\assimp\LineSplitter.h" />
+    <ClInclude Include="include\assimp\LogAux.h" />
+    <ClInclude Include="include\assimp\LogStream.hpp" />
+    <ClInclude Include="include\assimp\Logger.hpp" />
+    <ClInclude Include="include\assimp\MathFunctions.h" />
+    <ClInclude Include="include\assimp\MemoryIOWrapper.h" />
+    <ClInclude Include="include\assimp\NullLogger.hpp" />
+    <ClInclude Include="include\assimp\ObjMaterial.h" />
+    <ClInclude Include="include\assimp\ParsingUtils.h" />
+    <ClInclude Include="include\assimp\Profiler.h" />
+    <ClInclude Include="include\assimp\ProgressHandler.hpp" />
+    <ClInclude Include="include\assimp\RemoveComments.h" />
+    <ClInclude Include="include\assimp\SGSpatialSort.h" />
+    <ClInclude Include="include\assimp\SceneCombiner.h" />
+    <ClInclude Include="include\assimp\SkeletonMeshBuilder.h" />
+    <ClInclude Include="include\assimp\SmallVector.h" />
+    <ClInclude Include="include\assimp\SmoothingGroups.h" />
+    <ClInclude Include="include\assimp\SmoothingGroups.inl" />
+    <ClInclude Include="include\assimp\SpatialSort.h" />
+    <ClInclude Include="include\assimp\StandardShapes.h" />
+    <ClInclude Include="include\assimp\StreamReader.h" />
+    <ClInclude Include="include\assimp\StreamWriter.h" />
+    <ClInclude Include="include\assimp\StringComparison.h" />
+    <ClInclude Include="include\assimp\StringUtils.h" />
+    <ClInclude Include="include\assimp\Subdivision.h" />
+    <ClInclude Include="include\assimp\TinyFormatter.h" />
+    <ClInclude Include="include\assimp\Vertex.h" />
+    <ClInclude Include="include\assimp\XMLTools.h" />
+    <ClInclude Include="include\assimp\XmlParser.h" />
+    <ClInclude Include="include\assimp\ZipArchiveIOSystem.h" />
+    <ClInclude Include="include\assimp\aabb.h" />
+    <ClInclude Include="include\assimp\ai_assert.h" />
+    <ClInclude Include="include\assimp\anim.h" />
+    <ClInclude Include="include\assimp\camera.h" />
+    <ClInclude Include="include\assimp\cexport.h" />
+    <ClInclude Include="include\assimp\cfileio.h" />
+    <ClInclude Include="include\assimp\cimport.h" />
+    <ClInclude Include="include\assimp\color4.h" />
+    <ClInclude Include="include\assimp\color4.inl" />
+    <ClInclude Include="include\assimp\commonMetaData.h" />
+    <ClInclude Include="include\assimp\config.h" />
+    <ClInclude Include="include\assimp\defs.h" />
+    <ClInclude Include="include\assimp\fast_atof.h" />
+    <ClInclude Include="include\assimp\importerdesc.h" />
+    <ClInclude Include="include\assimp\light.h" />
+    <ClInclude Include="include\assimp\material.h" />
+    <ClInclude Include="include\assimp\material.inl" />
+    <ClInclude Include="include\assimp\matrix3x3.h" />
+    <ClInclude Include="include\assimp\matrix3x3.inl" />
+    <ClInclude Include="include\assimp\matrix4x4.h" />
+    <ClInclude Include="include\assimp\matrix4x4.inl" />
+    <ClInclude Include="include\assimp\mesh.h" />
+    <ClInclude Include="include\assimp\metadata.h" />
+    <ClInclude Include="include\assimp\pbrmaterial.h" />
+    <ClInclude Include="include\assimp\postprocess.h" />
+    <ClInclude Include="include\assimp\qnan.h" />
+    <ClInclude Include="include\assimp\quaternion.h" />
+    <ClInclude Include="include\assimp\quaternion.inl" />
+    <ClInclude Include="include\assimp\revision.h" />
+    <ClInclude Include="include\assimp\scene.h" />
+    <ClInclude Include="include\assimp\texture.h" />
+    <ClInclude Include="include\assimp\types.h" />
+    <ClInclude Include="include\assimp\vector2.h" />
+    <ClInclude Include="include\assimp\vector2.inl" />
+    <ClInclude Include="include\assimp\vector3.h" />
+    <ClInclude Include="include\assimp\vector3.inl" />
+    <ClInclude Include="include\assimp\version.h" />
+    <ClInclude Include="include\assimp\Compiler\poppack1.h" />
+    <ClInclude Include="include\assimp\Compiler\pstdint.h" />
+    <ClInclude Include="include\assimp\Compiler\pushpack1.h" />
+    <ClInclude Include="include\assimp\port\AndroidJNI\AndroidJNIIOSystem.h" />
+    <ClInclude Include="include\assimp\port\AndroidJNI\BundledAssetIOSystem.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

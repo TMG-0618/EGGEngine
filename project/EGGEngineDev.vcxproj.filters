@@ -487,6 +487,9 @@
     <ClCompile Include="EGGEngine\Model\FbxLoader.cpp">
       <Filter>EGGEngine\Model</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Model\AssimpLoader.cpp">
+      <Filter>EGGEngine\Model</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\SceneManager\SceneTransition.cpp">
       <Filter>EGGEngine\SceneManager</Filter>
     </ClCompile>
@@ -822,6 +825,9 @@
       <Filter>EGGEngine\Particle</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Model\FbxLoader.h">
+      <Filter>EGGEngine\Model</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Model\AssimpLoader.h">
       <Filter>EGGEngine\Model</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\SceneManager\SceneTransition.h">

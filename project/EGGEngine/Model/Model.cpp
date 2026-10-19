@@ -1,4 +1,5 @@
 #include "Model.h"
+#include "EGGEngine/Model/AssimpLoader.h"
 #include "d3dx12.h"   // UpdateSubresources など(DirectXCommon.h からは外したので直接インクルード)
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include "EGGEngine/TextureManager/TextureManager.h"
@@ -120,7 +121,15 @@ namespace EGGEngine {
 			}
 			if (modelData_.meshes.empty()) modelData_.meshes.push_back(MeshData{});
 		} else {
-			modelData_ = LoadObjFile(directoryPath, filename);
+			// OBJ などは assimp で読む (座標系・UV・頂点順は今までの自前の読み込みと同じにそろえてある)。
+			// assimp で読めなかったときだけ、今までの自前の OBJ 読み込みを使う
+			std::string error;
+			if (!LoadModelDataWithAssimp(directoryPath, filename, modelData_, &error)) {
+				const std::string message = "[Model] " + error + " (fallback to the built-in OBJ loader)\n";
+				std::printf("%s", message.c_str());
+				OutputDebugStringA(message.c_str());
+				modelData_ = LoadObjFile(directoryPath, filename);
+			}
 		}
 
 		bool first = true;

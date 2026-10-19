@@ -80,7 +80,7 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <TreatWarningAsError>true</TreatWarningAsError>
-      <AdditionalIncludeDirectories>$(ProjectDir)externals\DirectXTex; $(ProjectDir)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)externals\DirectXTex; $(ProjectDir)externals\assimp\include; $(ProjectDir)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -107,7 +107,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
-      <AdditionalIncludeDirectories>$(ProjectDir)externals\DirectXTex; $(ProjectDir)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)externals\DirectXTex; $(ProjectDir)externals\assimp\include; $(ProjectDir)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -133,7 +133,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
-      <AdditionalIncludeDirectories>$(ProjectDir)externals\DirectXTex; $(ProjectDir)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)externals\DirectXTex; $(ProjectDir)externals\assimp\include; $(ProjectDir)</AdditionalIncludeDirectories>
       <Optimization>Disabled</Optimization>
       <WholeProgramOptimization>false</WholeProgramOptimization>
     </ClCompile>
@@ -170,6 +170,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Particle\Particle.cpp" />
     <ClCompile Include="EGGEngine\Particle\ModelParticle.cpp" />
     <ClCompile Include="EGGEngine\Model\FbxLoader.cpp" />
+    <ClCompile Include="EGGEngine\Model\AssimpLoader.cpp" />
     <ClCompile Include="EGGEngine\SceneManager\SceneTransition.cpp" />
     <ClCompile Include="EGGEngine\Editor\SceneTransitionEditorWindow.cpp" />
     <ClCompile Include="externals\ufbx\ufbx.c">
@@ -401,6 +402,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Particle\Particle.h" />
     <ClInclude Include="EGGEngine\Particle\ModelParticle.h" />
     <ClInclude Include="EGGEngine\Model\FbxLoader.h" />
+    <ClInclude Include="EGGEngine\Model\AssimpLoader.h" />
     <ClInclude Include="EGGEngine\SceneManager\SceneTransition.h" />
     <ClInclude Include="EGGEngine\Editor\SceneTransitionEditorWindow.h" />
     <ClInclude Include="EGGEngine\UI\UIGauge.h" />
@@ -490,6 +492,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   <ItemGroup>
     <ProjectReference Include="externals\DirectXTex\DirectXTex_Desktop_2022_Win10.vcxproj">
       <Project>{371b9fa9-4c90-4ac6-a123-aced756d6c77}</Project>
+    </ProjectReference>
+    <ProjectReference Include="externals\assimp\assimp.vcxproj">
+      <Project>{c8501f7e-6924-41e4-930f-25feb8c27e41}</Project>
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
