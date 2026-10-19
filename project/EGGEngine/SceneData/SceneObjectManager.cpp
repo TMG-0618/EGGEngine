@@ -2,6 +2,7 @@
 #include "EGGEngine/LineRenderer/LineRenderer.h"
 #include "EGGEngine/Component/JointComponent.h"
 #include "EGGEngine/Component/LightComponents.h"
+#include "EGGEngine/Component/ModelAnimatorComponent.h"
 #include <chrono>
 
 namespace EGGEngine {
@@ -132,7 +133,19 @@ namespace EGGEngine {
         }
         for (auto& [id, inst] : instances_) {
             // 編集中は無効(active=false)のオブジェクトも見えるようにする。Play 中だけ隠す
-            if (inst->model && (inst->active || !playing_)) inst->model->Draw(*inst->wt, camera, light);
+            if (!inst->model || !(inst->active || !playing_)) continue;
+            int clip = -1;
+            float time = 0.0f;
+            if (GetAnimationPose(id, *inst, clip, time)) {
+                // ボーン付きモデルのアニメーション : オブジェクトごとの頂点バッファにポーズを書いてから描く
+                if (!inst->skin || inst->skin->GetModel() != inst->model) {
+                    inst->skin = std::make_unique<SkinnedModelInstance>(*inst->model);
+                }
+                inst->skin->Update(clip, time);
+                inst->model->DrawSkinned(*inst->wt, camera, light, *inst->skin);
+            } else {
+                inst->model->Draw(*inst->wt, camera, light);
+            }
         }
 
         // パーティクル (半透明なので、モデルの後に描く)
@@ -393,6 +406,9 @@ namespace EGGEngine {
         if (const SceneData* particleData = (playing_ && playData_) ? playData_ : syncedData_) {
             particles_.Update(dt, *particleData, playing_, this);
         }
+
+        // 編集中のアニメーションのプレビュー (Play 中はコンポーネントが動かす)
+        if (!playing_) UpdateAnimationPreviews(dt);
 
         // A zero game delta is used by Time hit stop. Skip the entire
         // component frame so event-driven hitboxes and trigger/collision
@@ -702,6 +718,137 @@ namespace EGGEngine {
             cur = playData_->Find(cur->parentId);
         }
         return 0;
+    }
+
+    // ============================================================
+    // モデルのアニメーション
+    // ============================================================
+    namespace {
+        const ComponentData* FindComponentData(const SceneObjectData& o, const char* type) {
+            for (const auto& cd : o.components) if (cd.type == type) return &cd;
+            return nullptr;
+        }
+    }
+
+    void SceneObjectManager::UpdateAnimationPreviews(float dt) {
+        if (!syncedData_) return;
+        for (const auto& o : syncedData_->objects) {
+            auto it = instances_.find(o.id);
+            if (it == instances_.end() || !it->second) continue;
+            Instance& inst = *it->second;
+            const ComponentData* cd = FindComponentData(o, "ModelAnimator");
+            const SkinnedModelData* skin = inst.model ? inst.model->GetSkin() : nullptr;
+            if (!cd || !skin || skin->clips.empty()) { inst.previewStarted = false; continue; }
+
+            const ModelAnimatorSettings s = ReadModelAnimatorSettings(cd->params);
+            int clip = skin->FindClip(s.clip);
+            if (clip < 0) clip = 0;
+            const float duration = skin->clips[clip].duration;
+
+            if (!inst.previewStarted || inst.preview.clip != clip || inst.previewModel != inst.model) {
+                // 最初 / clip やモデルを変えたとき : 開始時間から
+                float start = (std::min)(s.startTime, duration);
+                if (s.speed < 0.0f && s.startTime <= 0.0f) start = duration;
+                inst.preview.Play(clip, start);
+                inst.preview.playing = s.previewInEditor;
+                inst.previewAuto = s.previewInEditor;
+                inst.previewModel = inst.model;
+                inst.previewStarted = true;
+            }
+            if (s.previewInEditor != inst.previewAuto) {
+                // previewInEditor を切り替えた : 再生 / 停止
+                inst.previewAuto = s.previewInEditor;
+                inst.preview.playing = s.previewInEditor;
+                if (inst.preview.playing && inst.preview.finished) inst.preview.Play(clip, 0.0f);
+            }
+            inst.preview.speed = s.speed;
+            inst.preview.loop = LoopModeFromName(s.loop);
+            inst.preview.Advance(dt, duration);
+        }
+    }
+
+    bool SceneObjectManager::GetAnimationPose(uint32_t id, const Instance& inst, int& clip, float& time) {
+        const SkinnedModelData* skin = inst.model ? inst.model->GetSkin() : nullptr;
+        if (!skin || skin->clips.empty()) return false;
+        if (playing_) {
+            const ModelAnimatorComponent* animator = GetComponent<ModelAnimatorComponent>(id);
+            if (!animator || animator->GetClipIndex() < 0) return false;
+            clip = animator->GetClipIndex();
+            time = animator->GetTime();
+        } else {
+            if (!inst.previewStarted) return false;
+            clip = inst.preview.clip;
+            time = inst.preview.time;
+        }
+        return clip >= 0 && clip < static_cast<int>(skin->clips.size());
+    }
+
+    bool SceneObjectManager::GetAnimationPreview(uint32_t id, AnimationPreviewInfo& out) {
+        auto it = instances_.find(id);
+        if (it == instances_.end() || !it->second) return false;
+        const Instance& inst = *it->second;
+        const SkinnedModelData* skin = inst.model ? inst.model->GetSkin() : nullptr;
+        if (!skin || skin->clips.empty()) return false;
+        int clip = -1;
+        if (playing_) {
+            const ModelAnimatorComponent* animator = GetComponent<ModelAnimatorComponent>(id);
+            if (!animator) return false;
+            clip = animator->GetClipIndex();
+            out.time = animator->GetTime();
+            out.playing = animator->IsPlaying();
+            out.runtime = true;
+        } else {
+            if (!inst.previewStarted) return false;
+            clip = inst.preview.clip;
+            out.time = inst.preview.time;
+            out.playing = inst.preview.playing;
+            out.runtime = false;
+        }
+        if (clip < 0 || clip >= static_cast<int>(skin->clips.size())) return false;
+        const SkeletalClip& c = skin->clips[clip];
+        out.clip = c.name;
+        out.duration = c.duration;
+        out.sampleRate = c.sampleRate;
+        out.frameCount = c.frameCount;
+        return true;
+    }
+
+    void SceneObjectManager::SetAnimationPreviewTime(uint32_t id, float time) {
+        if (playing_) {
+            if (ModelAnimatorComponent* animator = GetComponent<ModelAnimatorComponent>(id)) {
+                animator->Pause();
+                animator->SetTime(time);
+            }
+            return;
+        }
+        auto it = instances_.find(id);
+        if (it == instances_.end() || !it->second || !it->second->previewStarted) return;
+        Instance& inst = *it->second;
+        const SkinnedModelData* skin = inst.model ? inst.model->GetSkin() : nullptr;
+        if (!skin || inst.preview.clip < 0 || inst.preview.clip >= static_cast<int>(skin->clips.size())) return;
+        inst.preview.playing = false;
+        inst.preview.finished = false;
+        inst.preview.time = (std::clamp)(time, 0.0f, skin->clips[inst.preview.clip].duration);
+    }
+
+    void SceneObjectManager::SetAnimationPreviewPlaying(uint32_t id, bool play) {
+        if (playing_) {
+            if (ModelAnimatorComponent* animator = GetComponent<ModelAnimatorComponent>(id)) {
+                if (play) animator->Resume(); else animator->Pause();
+            }
+            return;
+        }
+        auto it = instances_.find(id);
+        if (it == instances_.end() || !it->second || !it->second->previewStarted) return;
+        Instance& inst = *it->second;
+        if (play && inst.preview.finished) {
+            const SkinnedModelData* skin = inst.model ? inst.model->GetSkin() : nullptr;
+            const float duration = (skin && inst.preview.clip >= 0 && inst.preview.clip < static_cast<int>(skin->clips.size()))
+                ? skin->clips[inst.preview.clip].duration : 0.0f;
+            inst.preview.Play(inst.preview.clip, inst.preview.speed < 0.0f ? duration : 0.0f);
+            return;
+        }
+        inst.preview.playing = play;
     }
 
     Model* SceneObjectManager::GetOrLoadModel(const std::string& path) {

@@ -203,6 +203,48 @@ namespace EGGEngine {
             return true;
         }
 
+        // Inspector : ModelAnimator の下に出す「Animation Preview」(再生 / 一時停止・コマ送り・時間のスライダー)。
+        // 編集中はプレビューの時間、Play 中は実行中のコンポーネントの時間を動かす (どちらもシーンには保存しない)
+        void DrawModelAnimatorPreview(SceneObjectManager* manager, uint32_t id) {
+            if (!manager) return;
+            ImGui::SeparatorText("Animation Preview");
+            SceneObjectManager::AnimationPreviewInfo info;
+            if (!manager->GetAnimationPreview(id, info)) {
+                ImGui::TextDisabled("ボーンとアニメーションの入ったモデル (FBX) がありません");
+                return;
+            }
+            const float frameTime = info.sampleRate > 0.0f ? 1.0f / info.sampleRate : 1.0f / 60.0f;
+            const int frame = static_cast<int>(std::floor(info.time / frameTime + 0.5f));
+            const int lastFrame = info.frameCount > 0 ? static_cast<int>(info.frameCount) - 1 : 0;
+
+            ImGui::Text("%s%s", info.clip.c_str(), info.runtime ? "  (Play 中)" : "");
+            if (ImGui::Button(info.playing ? "Pause" : "Play", ImVec2(60.0f, 0.0f))) {
+                manager->SetAnimationPreviewPlaying(id, !info.playing);
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("|<")) manager->SetAnimationPreviewTime(id, 0.0f);
+            ImGui::SetItemTooltip("最初へ");
+            ImGui::SameLine();
+            if (ImGui::Button("<")) manager->SetAnimationPreviewTime(id, (std::max)(frame - 1, 0) * frameTime);
+            ImGui::SetItemTooltip("1 フレーム戻す");
+            ImGui::SameLine();
+            if (ImGui::Button(">")) manager->SetAnimationPreviewTime(id, (std::min)(frame + 1, lastFrame) * frameTime);
+            ImGui::SetItemTooltip("1 フレーム進める");
+            ImGui::SameLine();
+            if (ImGui::Button(">|")) manager->SetAnimationPreviewTime(id, info.duration);
+            ImGui::SetItemTooltip("最後へ");
+
+            float time = info.time;
+            if (ImGui::SliderFloat("Time", &time, 0.0f, info.duration, "%.3f s")) {
+                manager->SetAnimationPreviewTime(id, time);
+            }
+            int frameValue = frame;
+            if (ImGui::SliderInt("Frame", &frameValue, 0, lastFrame)) {
+                manager->SetAnimationPreviewTime(id, frameValue * frameTime);
+            }
+            ImGui::TextDisabled("%.2f s / %u frames / %.0f fps", info.duration, info.frameCount, info.sampleRate);
+        }
+
     } // namespace
 
     // ============================================================
@@ -1480,6 +1522,7 @@ namespace EGGEngine {
                             EnforceSingleStartingCamera(*data, &cd);
                         }
                     }
+                    if (cd.type == "ModelAnimator") DrawModelAnimatorPreview(ed->GetManager(), obj->id);
                 }
                 if (cd.type == "UIImage") {
                     // 0 にしておくと、画像そのものの大きさが使われる(選択中なので、すぐ実際の数値に置き換わる)

@@ -136,6 +136,26 @@ namespace EGGEngine {
             uint32_t ignoreTreeId, Vector3& outPoint, Vector3& outNormal) override;
         bool OverlapSolid(const Vector3& center, const Vector3& halfExtents, uint32_t ignoreTreeId) override;
 
+        // ============================================================
+        // モデルのアニメーション (ModelAnimator コンポーネント)
+        //   編集中は、ModelAnimator の設定 (previewInEditor) でプレビュー再生する。Play 中は実行中のコンポーネントの時間で動く
+        // ============================================================
+        struct AnimationPreviewInfo {
+            std::string clip;           // 再生中のアニメーションの名前
+            float time = 0.0f;          // 今の時間 (秒)
+            float duration = 0.0f;      // 長さ (秒)
+            float sampleRate = 0.0f;    // 1 秒のフレーム数 (FBX のフレームレート)
+            uint32_t frameCount = 0;
+            bool playing = false;
+            bool runtime = false;       // true = Play 中のコンポーネントの状態
+        };
+        // id のオブジェクトのアニメーションの状態。ボーン付きのモデル + アニメーションが無ければ false
+        bool GetAnimationPreview(uint32_t id, AnimationPreviewInfo& out);
+        // 時間を指定する (編集中のプレビュー / Play 中のコンポーネント)。止めてから動かす
+        void SetAnimationPreviewTime(uint32_t id, float time);
+        // 再生 / 一時停止 (終わっていたら最初から)
+        void SetAnimationPreviewPlaying(uint32_t id, bool playing);
+
         // パーティクル (ParticleEmitter / ParticleField)。編集中も動く (プレビューは「Particles」ウィンドウで操作)
         ParticleSystem& GetParticleSystem() { return particles_; }
 
@@ -201,6 +221,12 @@ namespace EGGEngine {
             WorldTransform* parentWt = nullptr;   // 現在設定している親
             bool active = true;                   // SceneObjectData::active の反映(Play 中は非表示にする)
             bool moved = false;                   // 今回の Sync で行列を更新したか(子の再計算判定用)
+            // ---- ボーン付きモデルのアニメーション ----
+            std::unique_ptr<SkinnedModelInstance> skin;   // 動かした頂点 (このオブジェクト専用)
+            AnimationPlayer preview;                      // 編集中のプレビューの再生状態
+            const Model* previewModel = nullptr;          // preview を作ったときのモデル (差し替えたら作り直す)
+            bool previewStarted = false;
+            bool previewAuto = false;                     // previewInEditor の前回の値 (切り替えたときだけ再生 / 停止する)
         };
         struct Grave { int framesLeft; std::unique_ptr<Instance> inst; };
 
@@ -271,6 +297,11 @@ namespace EGGEngine {
         // other を円柱 cylinder の外へ押し出す向きと量 (normal は 円柱 → other の向き)。重なっていなければ false。
         // 上下 (上面に乗る / 下面から押し返す) と横 (円の外へ) のうち、押し出す量が少ない方を選ぶ
         static bool SeparateFromCylinder(const WorldCollider& other, const WorldCollider& cylinder, Vector3& normal, float& depth);
+
+        // 編集中 : ModelAnimator の設定で、アニメーションのプレビューを進める
+        void UpdateAnimationPreviews(float dt);
+        // inst を描くときのアニメーション (clip 番号と時間)。アニメーションさせないなら false
+        bool GetAnimationPose(uint32_t id, const Instance& inst, int& clip, float& time);
 
         // 当たり判定の表示 (Draw から呼ぶ)
         void DrawColliderGizmos();

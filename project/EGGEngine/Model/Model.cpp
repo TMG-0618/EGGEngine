@@ -9,8 +9,10 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <unordered_map>
 
 namespace EGGEngine {
 
@@ -21,7 +23,41 @@ namespace EGGEngine {
 	bool Model::blendPipelinesInitialized_ = false;
 	std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, static_cast<size_t>(Model::BlendMode::kCount)> Model::blendPipelineStates_;
 
+	namespace {
+		// 読み込んだファイルのパス → Model (FindBySource 用)。大文字小文字・区切り文字の違いは同じパスとみなす
+		std::unordered_map<std::string, Model*>& SourceRegistry() {
+			static std::unordered_map<std::string, Model*> registry;
+			return registry;
+		}
+
+		std::string NormalizeSourcePath(const std::string& path) {
+			std::string key = std::filesystem::path(path).lexically_normal().generic_string();
+			for (char& c : key) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+			return key;
+		}
+	}
+
+	Model* Model::FindBySource(const std::string& path) {
+		if (path.empty()) return nullptr;
+		auto& registry = SourceRegistry();
+		auto it = registry.find(NormalizeSourcePath(path));
+		return it != registry.end() ? it->second : nullptr;
+	}
+
+	std::vector<std::string> Model::GetAnimationNames() const {
+		std::vector<std::string> names;
+		if (skin_) for (const auto& clip : skin_->clips) names.push_back(clip.name);
+		return names;
+	}
+
 	Model::~Model() {
+		// FindBySource の登録を外す (同じパスで後から読まれた別の Model が登録されていたらそのまま)
+		if (!sourcePath_.empty()) {
+			auto& registry = SourceRegistry();
+			auto it = registry.find(NormalizeSourcePath(sourcePath_));
+			if (it != registry.end() && it->second == this) registry.erase(it);
+		}
+
 		// Map済みリソースを Unmap してから解放する
 		// (Unmap なしで解放するとリークチェッカーが反応する場合がある)
 		if (materialResource_) materialResource_->Unmap(0, nullptr);
@@ -99,18 +135,26 @@ namespace EGGEngine {
 	// ============================================================
 	void Model::CreateObject(const std::string& filename, const std::string& directoryPath, float fbxScale)
 	{
+		sourcePath_ = directoryPath.empty() ? filename : directoryPath + "/" + filename;
+		SourceRegistry()[NormalizeSourcePath(sourcePath_)] = this;
+
 		if (IsFbxFile(filename)) {
 			// FBX: 読み込みは FbxLoader(ufbx)。失敗しても止めずに、何も描かないモデルにする
 			FbxLoadSettings settings;
 			settings.scale = fbxScale;
 			std::string error;
-			if (!LoadFbxModelData(directoryPath, filename, modelData_, settings, &fbxInfo_, &error)) {
+			auto skin = std::make_unique<SkinnedModelData>();
+			if (!LoadFbxModelData(directoryPath, filename, modelData_, settings, &fbxInfo_, &error, skin.get())) {
 				std::printf("[Model] %s\n", error.c_str());
 				OutputDebugStringA(("[Model] " + error + "\n").c_str());
 			} else {
-				if (fbxInfo_.boneCount > 0 || !fbxInfo_.animations.empty()) {
-					std::printf("[Model] %s: bones %d / animations %zu (not played yet: drawn in the bind pose)\n",
-						filename.c_str(), fbxInfo_.boneCount, fbxInfo_.animations.size());
+				// ボーンがあって、メッシュの数がそろっているときだけスキンとして使う
+				if (!skin->bones.empty() && skin->meshes.size() == modelData_.meshes.size()) {
+					skin_ = std::move(skin);
+					const std::string message = "[Model] " + filename + ": bones " + std::to_string(skin_->bones.size()) +
+						" / animations " + std::to_string(skin_->clips.size()) + "\n";
+					std::printf("%s", message.c_str());
+					OutputDebugStringA(message.c_str());
 				}
 				for (const auto& skipped : fbxInfo_.skippedTextures) {
 					// 見つからない / 読めない形式のテクスチャは使わない(png か jpg にして FBX と同じフォルダへ)
@@ -490,8 +534,17 @@ namespace EGGEngine {
 		DrawMeshesInternal(worldTransform, camera, light, handle, materialAddress);
 	}
 
+	void Model::DrawSkinned(const WorldTransform& worldTransform, const Camera& camera,
+		const Light& light, const SkinnedModelInstance& instance)
+	{
+		assert(materialResource_ && "CreateFromOBJ / CreateFromFBX で作ったモデルで呼ぶこと");
+		assert(instance.GetModel() == this && "この Model から作った SkinnedModelInstance を渡すこと");
+		DrawMeshesInternal(worldTransform, camera, light, textureSrvHandleGPU_, materialResource_->GetGPUVirtualAddress(), &instance);
+	}
+
 	void Model::DrawMeshesInternal(const WorldTransform& worldTransform, const Camera& camera,
-		const Light& light, D3D12_GPU_DESCRIPTOR_HANDLE srvHandle, D3D12_GPU_VIRTUAL_ADDRESS materialAddress)
+		const Light& light, D3D12_GPU_DESCRIPTOR_HANDLE srvHandle, D3D12_GPU_VIRTUAL_ADDRESS materialAddress,
+		const SkinnedModelInstance* skinned)
 	{
 		if (!blendPipelinesInitialized_) {
 			InitializeBlendPipelines();
@@ -513,11 +566,68 @@ namespace EGGEngine {
 		cmd->SetGraphicsRootConstantBufferView(5, camera.GetConstBuffer()->GetGPUVirtualAddress());   // PS b2: Camera (鏡面反射用のカメラ位置)
 
 		for (size_t i = 0; i < modelData_.meshes.size(); ++i) {
-			cmd->IASetVertexBuffers(0, 1, &vertexBufferViews_[i]);
+			// アニメーション中は、オブジェクトごとの動かした頂点バッファを使う (スキンの無いメッシュはモデルのまま)
+			const D3D12_VERTEX_BUFFER_VIEW* view = skinned ? skinned->GetView(i) : nullptr;
+			cmd->IASetVertexBuffers(0, 1, view ? view : &vertexBufferViews_[i]);
 			cmd->DrawInstanced(UINT(modelData_.meshes[i].vertices.size()), 1, 0, 0);
 		}
 
 		cmd->SetPipelineState(dx->GetObject3DPipeline().pipelineState.Get());
+	}
+
+	// ============================================================
+	// SkinnedModelInstance (CPU スキニングの書き込み先)
+	// ============================================================
+	SkinnedModelInstance::SkinnedModelInstance(const Model& model) : model_(&model) {
+		const ModelData& data = model.GetModelData();
+		const SkinnedModelData* skin = model.GetSkin();
+		meshes_.resize(data.meshes.size());
+		if (!skin) return;
+		auto* dx = DirectXCommon::GetInstance();
+		for (size_t i = 0; i < data.meshes.size(); ++i) {
+			if (!skin->IsMeshSkinned(i) || data.meshes[i].vertices.empty()) continue;
+			MeshBuffer& buffer = meshes_[i];
+			const size_t size = sizeof(VertexData) * data.meshes[i].vertices.size();
+			buffer.resource = dx->CreateBufferResource(size);
+			buffer.resource->SetName(L"SkinnedVertexBuffer");
+			buffer.resource->Map(0, nullptr, reinterpret_cast<void**>(&buffer.mapped));
+			std::memcpy(buffer.mapped, data.meshes[i].vertices.data(), size);   // 最初はバインドポーズ
+			buffer.view.BufferLocation = buffer.resource->GetGPUVirtualAddress();
+			buffer.view.SizeInBytes = UINT(size);
+			buffer.view.StrideInBytes = sizeof(VertexData);
+		}
+		boneWorld_ = skin->bindWorld;
+	}
+
+	SkinnedModelInstance::~SkinnedModelInstance() {
+		for (auto& buffer : meshes_) {
+			if (buffer.resource) buffer.resource->Unmap(0, nullptr);
+		}
+	}
+
+	const D3D12_VERTEX_BUFFER_VIEW* SkinnedModelInstance::GetView(size_t meshIndex) const {
+		if (meshIndex >= meshes_.size() || !meshes_[meshIndex].resource) return nullptr;
+		return &meshes_[meshIndex].view;
+	}
+
+	void SkinnedModelInstance::Update(int clip, float time) {
+		const SkinnedModelData* skin = model_ ? model_->GetSkin() : nullptr;
+		if (!skin) return;
+		// 前と同じポーズなら計算し直さない (一時停止中や、1 フレームに何回も描くとき)
+		if (clip == lastClip_ && time == lastTime_) return;
+		// GPU はフレームの終わりに待っているので、前のフレームの描画はもう終わっている → 同じバッファに上書きしてよい。
+		// (同じフレームの中で違うポーズに書き換えると、先に積んだ描画も新しいポーズになる。1 体 1 ポーズ / フレーム)
+		lastClip_ = clip;
+		lastTime_ = time;
+
+		skin->SampleBoneWorld(clip, time, boneWorld_);
+		const ModelData& data = model_->GetModelData();
+		for (size_t i = 0; i < meshes_.size() && i < data.meshes.size(); ++i) {
+			MeshBuffer& buffer = meshes_[i];
+			if (!buffer.mapped) continue;
+			skin->ComputeSkinMatrices(i, boneWorld_, skinMatrices_);
+			SkinVertices(data.meshes[i].vertices, skin->meshes[i].weights, skinMatrices_, buffer.mapped);
+		}
 	}
 
 	// ============================================================

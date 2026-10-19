@@ -99,6 +99,23 @@ namespace EGGEngine {
             return out;
         }
 
+        // ufbx の行列 (列ベクトル形式・右手系) → エンジンの行列 (行ベクトル形式・X 反転で左手系・scale 倍)
+        //   頂点を p_engine = p * C (C = diag(-scale, scale, scale, 1)) で変換しているので、行列は C^-1 * A^T * C
+        Matrix4x4 ToEngineMatrix(const ufbx_matrix& a, float scale) {
+            const float sign[3] = { -1.0f, 1.0f, 1.0f };
+            Matrix4x4 m = Matrix4x4::MakeIdentity();
+            for (int r = 0; r < 3; ++r) {
+                const ufbx_vec3 basis = a.cols[r];      // 転置すると、列が行になる
+                const float v[3] = { static_cast<float>(basis.x), static_cast<float>(basis.y), static_cast<float>(basis.z) };
+                for (int c = 0; c < 3; ++c) m.m[r][c] = sign[r] * sign[c] * v[c];
+                m.m[r][3] = 0.0f;
+            }
+            const float t[3] = { static_cast<float>(a.cols[3].x), static_cast<float>(a.cols[3].y), static_cast<float>(a.cols[3].z) };
+            for (int c = 0; c < 3; ++c) m.m[3][c] = sign[c] * t[c] * scale;
+            m.m[3][3] = 1.0f;
+            return m;
+        }
+
         float Determinant3x3(const ufbx_matrix& m) {
             const ufbx_vec3 a = m.cols[0], b = m.cols[1], c = m.cols[2];
             return static_cast<float>(a.x * (b.y * c.z - b.z * c.y) - b.x * (a.y * c.z - a.z * c.y) + c.x * (a.y * b.z - a.z * b.y));
@@ -112,8 +129,9 @@ namespace EGGEngine {
     }
 
     bool LoadFbxModelData(const std::string& directoryPath, const std::string& filename, ModelData& out,
-        const FbxLoadSettings& settings, FbxModelInfo* info, std::string* error) {
+        const FbxLoadSettings& settings, FbxModelInfo* info, std::string* error, SkinnedModelData* outSkin) {
         out.meshes.clear();
+        if (outSkin) *outSkin = SkinnedModelData{};
         const std::string path = directoryPath.empty() ? filename : directoryPath + "/" + filename;
 
         // ---- 読み込み ----
@@ -148,6 +166,29 @@ namespace EGGEngine {
         const float scale = settings.scale;
         std::vector<uint32_t> triangleIndices;
 
+        // ---- ボーン (スキンのクラスターが指しているノード) ----
+        //   boneOfNode[ノードの typed_id] = ボーンの番号 (-1 = ボーンではない)
+        std::vector<int> boneOfNode(scene->nodes.count, -1);
+        std::vector<const ufbx_node*> boneNodes;
+        if (outSkin) {
+            for (size_t i = 0; i < scene->skin_clusters.count; ++i) {
+                const ufbx_skin_cluster* cluster = scene->skin_clusters.data[i];
+                const ufbx_node* bone = cluster->bone_node;
+                if (!bone || boneOfNode[bone->typed_id] >= 0) continue;
+                boneOfNode[bone->typed_id] = static_cast<int>(boneNodes.size());
+                boneNodes.push_back(bone);
+                outSkin->bindWorld.push_back(ToEngineMatrix(cluster->bind_to_world, scale));
+            }
+            for (const ufbx_node* bone : boneNodes) {
+                SkeletalBone b;
+                b.name = ToString(bone->name);
+                for (const ufbx_node* p = bone->parent; p; p = p->parent) {
+                    if (boneOfNode[p->typed_id] >= 0) { b.parent = boneOfNode[p->typed_id]; break; }
+                }
+                outSkin->bones.push_back(std::move(b));
+            }
+        }
+
         // ---- メッシュを持っているノードごとに、マテリアルごとの MeshData を作る ----
         for (size_t n = 0; n < scene->nodes.count; ++n) {
             const ufbx_node* node = scene->nodes.data[n];
@@ -161,6 +202,50 @@ namespace EGGEngine {
             const ufbx_material_list& materials = node->materials.count > 0 ? node->materials : mesh->materials;
             triangleIndices.resize(mesh->max_face_triangles * 3);
 
+            // スキン (ボーンの重み)。逆バインド行列 = バインドポーズの頂点 (ワールド) → ボーンの空間
+            const ufbx_skin_deformer* skin = (outSkin && !boneNodes.empty() && mesh->skin_deformers.count > 0) ? mesh->skin_deformers.data[0] : nullptr;
+            std::vector<Matrix4x4> meshInverseBind;
+            if (skin) {
+                meshInverseBind.assign(boneNodes.size(), Matrix4x4::MakeIdentity());
+                const ufbx_matrix worldToGeometry = ufbx_matrix_invert(&toWorld);
+                for (size_t c = 0; c < skin->clusters.count; ++c) {
+                    const ufbx_skin_cluster* cluster = skin->clusters.data[c];
+                    if (!cluster->bone_node) continue;
+                    const ufbx_matrix worldToBone = ufbx_matrix_mul(&cluster->geometry_to_bone, &worldToGeometry);
+                    meshInverseBind[boneOfNode[cluster->bone_node->typed_id]] = ToEngineMatrix(worldToBone, scale);
+                }
+            }
+            // 頂点 (FBX の頂点番号) の重み → 上位 4 本を合計 1 にして SkinWeight にする
+            auto makeWeight = [&](uint32_t index) {
+                SkinWeight result;
+                const uint32_t vertex = mesh->vertex_indices.data[index];
+                if (!skin || vertex >= skin->vertices.count) return result;
+                const ufbx_skin_vertex& sv = skin->vertices.data[vertex];
+                struct Influence { uint32_t bone; float weight; };
+                Influence top[4] = {};
+                int used = 0;
+                for (uint32_t w = 0; w < sv.num_weights; ++w) {
+                    const ufbx_skin_weight& sw = skin->weights.data[sv.weight_begin + w];
+                    if (sw.cluster_index >= skin->clusters.count || !skin->clusters.data[sw.cluster_index]->bone_node) continue;
+                    const Influence inf{ static_cast<uint32_t>(boneOfNode[skin->clusters.data[sw.cluster_index]->bone_node->typed_id]), static_cast<float>(sw.weight) };
+                    if (inf.weight <= 0.0f) continue;
+                    // 重みの大きい順に 4 本まで残す
+                    int slot = used < 4 ? used++ : -1;
+                    if (slot < 0) {
+                        int smallest = 0;
+                        for (int k = 1; k < 4; ++k) if (top[k].weight < top[smallest].weight) smallest = k;
+                        if (top[smallest].weight >= inf.weight) continue;
+                        slot = smallest;
+                    }
+                    top[slot] = inf;
+                }
+                float total = 0.0f;
+                for (int k = 0; k < used; ++k) total += top[k].weight;
+                if (total <= 0.0f) return result;
+                for (int k = 0; k < used; ++k) { result.bone[k] = top[k].bone; result.weight[k] = top[k].weight / total; }
+                return result;
+            };
+
             // マテリアルが分かれていなければ、全部の面を 1 つとして扱う
             const size_t partCount = mesh->material_parts.count > 0 ? mesh->material_parts.count : 1;
             for (size_t p = 0; p < partCount; ++p) {
@@ -169,6 +254,7 @@ namespace EGGEngine {
                 if (faceCount == 0) continue;
 
                 MeshData meshData;
+                SkinnedMeshData skinMesh;
                 const uint32_t materialIndex = part ? part->index : 0;
                 const ufbx_material* material = materialIndex < materials.count ? materials.data[materialIndex] : nullptr;
                 meshData.material = ToMaterial(material, directoryPath, embeddedDirectory, info);
@@ -179,8 +265,10 @@ namespace EGGEngine {
                     const uint32_t triangles = ufbx_triangulate_face(triangleIndices.data(), triangleIndices.size(), mesh, face);
                     for (uint32_t t = 0; t < triangles; ++t) {
                         VertexData corner[3];
+                        SkinWeight cornerWeight[3];
                         for (int c = 0; c < 3; ++c) {
                             const uint32_t index = triangleIndices[t * 3 + c];
+                            if (skin) cornerWeight[c] = makeWeight(index);
                             const ufbx_vec3 p = ufbx_transform_position(&toWorld, ufbx_get_vertex_vec3(&mesh->vertex_position, index));
                             ufbx_vec3 nrm = { 0.0, 1.0, 0.0 };
                             if (mesh->vertex_normal.exists) {
@@ -198,20 +286,54 @@ namespace EGGEngine {
                             v.texcoord = { static_cast<float>(uv.x), 1.0f - static_cast<float>(uv.y) };
                         }
                         // X を反転したので面の表裏が逆になる → 頂点の順番を逆にする(OBJ と同じ)
-                        if (mirrored) {
-                            meshData.vertices.push_back(corner[0]);
-                            meshData.vertices.push_back(corner[1]);
-                            meshData.vertices.push_back(corner[2]);
-                        } else {
-                            meshData.vertices.push_back(corner[2]);
-                            meshData.vertices.push_back(corner[1]);
-                            meshData.vertices.push_back(corner[0]);
+                        static constexpr int kNormalOrder[3] = { 2, 1, 0 };
+                        static constexpr int kMirroredOrder[3] = { 0, 1, 2 };
+                        for (int k : (mirrored ? kMirroredOrder : kNormalOrder)) {
+                            meshData.vertices.push_back(corner[k]);
+                            if (skin) skinMesh.weights.push_back(cornerWeight[k]);
                         }
                     }
                 }
                 if (meshData.vertices.empty()) continue;
                 if (info) info->triangleCount += static_cast<int>(meshData.vertices.size() / 3);
                 out.meshes.push_back(std::move(meshData));
+                if (outSkin) {
+                    if (skin) skinMesh.inverseBind = meshInverseBind;
+                    outSkin->meshes.push_back(std::move(skinMesh));
+                }
+            }
+        }
+
+        // ---- アニメーション : FBX のフレームレートで、各フレームのボーンのワールド行列を記録する ----
+        if (outSkin && !boneNodes.empty()) {
+            double rate = scene->settings.frames_per_second;
+            if (!(rate > 0.0)) rate = 30.0;
+            for (size_t a = 0; a < scene->anim_stacks.count; ++a) {
+                const ufbx_anim_stack* stack = scene->anim_stacks.data[a];
+                const double begin = stack->time_begin;
+                const double length = (std::max)(stack->time_end - stack->time_begin, 0.0);
+                SkeletalClip clip;
+                clip.name = ToString(stack->name);
+                clip.duration = static_cast<float>(length);
+                clip.sampleRate = static_cast<float>(rate);
+                clip.frameCount = static_cast<uint32_t>(std::floor(length * rate + 0.5)) + 1;
+                clip.boneWorld.resize(static_cast<size_t>(clip.frameCount) * boneNodes.size());
+                for (uint32_t f = 0; f < clip.frameCount; ++f) {
+                    const double time = (std::min)(begin + f / rate, stack->time_end);
+                    ufbx_scene* evaluated = ufbx_evaluate_scene(scene, stack->anim, time, nullptr, nullptr);
+                    if (!evaluated) {
+                        // 計算できなかったフレームはバインドポーズにしておく (潰れて見えないように)
+                        std::copy(outSkin->bindWorld.begin(), outSkin->bindWorld.end(),
+                            clip.boneWorld.begin() + static_cast<std::ptrdiff_t>(static_cast<size_t>(f) * boneNodes.size()));
+                        continue;
+                    }
+                    for (size_t b = 0; b < boneNodes.size(); ++b) {
+                        const ufbx_node* node = evaluated->nodes.data[boneNodes[b]->typed_id];
+                        clip.boneWorld[static_cast<size_t>(f) * boneNodes.size() + b] = ToEngineMatrix(node->node_to_world, scale);
+                    }
+                    ufbx_free_scene(evaluated);
+                }
+                if (clip.frameCount > 0) outSkin->clips.push_back(std::move(clip));
             }
         }
         ufbx_free_scene(scene);

@@ -487,6 +487,9 @@
     <ClCompile Include="EGGEngine\Model\FbxLoader.cpp">
       <Filter>EGGEngine\Model</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Model\SkeletalAnimation.cpp">
+      <Filter>EGGEngine\Model</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Model\AssimpLoader.cpp">
       <Filter>EGGEngine\Model</Filter>
     </ClCompile>
@@ -509,6 +512,9 @@
       <Filter>EGGEngine\Component</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Component\LightComponents.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Component\ModelAnimatorComponent.cpp">
       <Filter>EGGEngine\Component</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Editor\ParticleEditorWindow.cpp">
@@ -827,6 +833,9 @@
     <ClInclude Include="EGGEngine\Model\FbxLoader.h">
       <Filter>EGGEngine\Model</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\Model\SkeletalAnimation.h">
+      <Filter>EGGEngine\Model</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Model\AssimpLoader.h">
       <Filter>EGGEngine\Model</Filter>
     </ClInclude>
@@ -858,6 +867,9 @@
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\LightComponents.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\ModelAnimatorComponent.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Editor\ParticleEditorWindow.h">

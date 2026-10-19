@@ -33,6 +33,7 @@ namespace EGGEngine {
 
 	class Camera;
 	class WorldTransform;
+	class SkinnedModelInstance;
 
 	class Model {
 	public:
@@ -71,7 +72,8 @@ namespace EGGEngine {
 		/// <summary>
 		/// FBX ファイルを読み込んでモデルを生成する(形・UV・法線・マテリアルの色とテクスチャ)。
 		/// 向き・大きさは OBJ と同じになる(Blender から OBJ / FBX のどちらで書き出しても同じ見た目)。
-		/// ※ボーン・アニメーションはまだ描画に使わない(ボーン付きのモデルはバインドポーズで止まって出る)。
+		/// ※ボーン付きのモデルは、ボーン・頂点の重み・アニメーションも読む (GetSkin)。
+		///   動かすには SkinnedModelInstance + DrawSkinned を使う (シーンでは ModelAnimator コンポーネントを付けるだけ)。
 		/// ※CreateFromOBJ / ModelManager::Load に .fbx を渡しても、自動でこちらの読み方になる。
 		/// </summary>
 		/// <param name="filename">FBXファイル名 (例: "player.fbx")</param>
@@ -80,6 +82,22 @@ namespace EGGEngine {
 
 		/// <summary>FBX から読んだときの中身の概要(ボーン数・アニメーション名など。OBJ なら空)</summary>
 		const FbxModelInfo& GetFbxInfo() const { return fbxInfo_; }
+
+		// -----------------------------------------------
+		// スケルトンアニメーション (ボーン付きの FBX)
+		// -----------------------------------------------
+
+		/// <summary>ボーン・頂点の重み・アニメーション。ボーンの無いモデルなら nullptr</summary>
+		const SkinnedModelData* GetSkin() const { return skin_.get(); }
+		bool HasSkeleton() const { return skin_ != nullptr; }
+		/// <summary>アニメーション (クリップ) の名前の一覧 (Blender のアクション / FBX のテイク)。無ければ空</summary>
+		std::vector<std::string> GetAnimationNames() const;
+		/// <summary>読み込んだファイルのパス ("resources/player.fbx" など)</summary>
+		const std::string& GetSourcePath() const { return sourcePath_; }
+		/// <summary>そのパスから読み込まれた Model (無ければ nullptr)。コンポーネントがモデルのアニメーション名を調べるのに使う</summary>
+		static Model* FindBySource(const std::string& path);
+		/// <summary>読み込んだメッシュのデータ (頂点はバインドポーズ)</summary>
+		const ModelData& GetModelData() const { return modelData_; }
 
 		/// <summary>
 		/// EGGEngine::Finalize() の直前に呼ぶ。
@@ -144,6 +162,15 @@ namespace EGGEngine {
 			const Camera& camera,
 			const Light& light,
 			D3D12_GPU_DESCRIPTOR_HANDLE srvHandle);
+
+		/// <summary>
+		/// アニメーションさせたポーズで描画する (instance.Update で頂点を動かしてから呼ぶ)。
+		/// スキンの無いメッシュは、普通の Draw と同じ頂点で描く
+		/// </summary>
+		void DrawSkinned(const WorldTransform& worldTransform,
+			const Camera& camera,
+			const Light& light,
+			const SkinnedModelInstance& instance);
 
 		/// <summary>
 		/// モデルのマテリアルの代わりに、外から渡したマテリアル (色・UV 変換などの定数バッファ) で描画する。
@@ -212,7 +239,8 @@ namespace EGGEngine {
 			const Camera& camera,
 			const Light& light,
 			D3D12_GPU_DESCRIPTOR_HANDLE srvHandle,
-			D3D12_GPU_VIRTUAL_ADDRESS materialAddress);
+			D3D12_GPU_VIRTUAL_ADDRESS materialAddress,
+			const SkinnedModelInstance* skinned = nullptr);
 
 		// OBJ / MTLパーサ
 		static ModelData         LoadObjFile(const std::string& directoryPath, const std::string& filename);
@@ -258,6 +286,8 @@ namespace EGGEngine {
 		Vector2 uvScale_ = { 1.0f,1.0f };
 		float uvRotate_ = 0.0f;
 		FbxModelInfo fbxInfo_;
+		std::unique_ptr<SkinnedModelData> skin_;    // ボーン付きのときだけ
+		std::string sourcePath_;                    // 読み込んだファイル (FindBySource 用)
 
 		Vector3 boundsMin_{ 0,0,0 }, boundsMax_{ 0,0,0 };
 
@@ -273,6 +303,46 @@ namespace EGGEngine {
 		size_t rootTransformCursor_ = 0;
 		uint64_t rootTransformFrame_ = UINT64_MAX;
 		D3D12_GPU_VIRTUAL_ADDRESS PrepareWorldBuffer(const WorldTransform& worldTransform);
+	};
+
+	/// <summary>
+	/// ボーン付きモデルを、オブジェクトごとに違うポーズで描くための頂点バッファ (CPU スキニングの書き込み先)。
+	///   SkinnedModelInstance skin(*model);
+	///   // 毎フレーム
+	///   skin.Update(clipIndex, time);                 // その時間のポーズに頂点を動かす
+	///   model->DrawSkinned(worldTransform, camera, light, skin);
+	/// ※同じ Model を使うオブジェクトが何体いても、1 体につき 1 つ作る
+	/// </summary>
+	class SkinnedModelInstance {
+	public:
+		explicit SkinnedModelInstance(const Model& model);
+		~SkinnedModelInstance();
+		SkinnedModelInstance(const SkinnedModelInstance&) = delete;
+		SkinnedModelInstance& operator=(const SkinnedModelInstance&) = delete;
+
+		const Model* GetModel() const { return model_; }
+
+		/// <summary>clip 番目のアニメーションの time 秒のポーズにする (clip = -1 でバインドポーズ)。前と同じポーズなら何もしない</summary>
+		void Update(int clip, float time);
+
+		/// <summary>メッシュ meshIndex の動かした頂点バッファ (スキンの無いメッシュは nullptr)</summary>
+		const D3D12_VERTEX_BUFFER_VIEW* GetView(size_t meshIndex) const;
+
+		/// <summary>今のポーズのボーンのワールド行列 (モデルのローカル空間。ボーンの番号は GetSkin()->bones と同じ)。剣を手に持たせるなどに使う</summary>
+		const std::vector<Matrix4x4>& GetBoneWorld() const { return boneWorld_; }
+
+	private:
+		struct MeshBuffer {
+			Microsoft::WRL::ComPtr<ID3D12Resource> resource;
+			VertexData* mapped = nullptr;
+			D3D12_VERTEX_BUFFER_VIEW view{};
+		};
+		const Model* model_ = nullptr;
+		std::vector<MeshBuffer> meshes_;    // Model のメッシュと同じ順番 (スキンの無いメッシュは resource が空)
+		std::vector<Matrix4x4> boneWorld_;
+		std::vector<Matrix4x4> skinMatrices_;
+		int lastClip_ = -2;
+		float lastTime_ = -1.0f;
 	};
 
 }

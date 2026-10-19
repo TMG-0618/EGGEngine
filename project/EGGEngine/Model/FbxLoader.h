@@ -10,14 +10,18 @@
 //     ・各ノードの位置・回転・大きさは、頂点に焼き込む(Blender で動かした位置のまま出る)
 //     ・マテリアルの色とテクスチャ(画像ファイル / FBX に埋め込まれた画像)
 //     ・座標系・単位を OBJ と同じ向き・大きさに合わせる(Blender から OBJ / FBX どちらで出しても同じ見た目)
-//   ■まだできないこと(読むだけで、描画には使わない)
-//     ・ボーン(スキニング)とアニメーション。ボーン付きのモデルは「バインドポーズ(T ポーズなど)」で止まって出る
-//     → FbxModelInfo にボーンの数・アニメーションの名前などを入れて返すので、確認には使える
+//     ・ボーン (スキニング) とアニメーション (outSkin を渡したとき)
+//         ボーン 1 頂点につき最大 4 本 (重みの大きい順)。アニメーションは FBX のテイク (Blender のアクション) ごとに、
+//         FBX のフレームレートで全ボーンのワールド行列を記録する (SkeletalAnimation.h)
+//   ■まだできないこと
+//     ・ボーンに親子付けしただけの (スキンの無い) メッシュは、ボーンについて動かない
+//     ・ブレンドシェイプ (シェイプキー)
 // ============================================================
 #include <string>
 #include <vector>
 
 #include "EGGEngine/Core/MyEngineTypes.h"
+#include "EGGEngine/Model/SkeletalAnimation.h"
 
 namespace EGGEngine {
 
@@ -42,8 +46,11 @@ namespace EGGEngine {
     };
 
     // directoryPath/filename の FBX を読んで out に入れる。失敗したら false(error に理由)
+    //   outSkin を渡すと、ボーン・頂点の重み・アニメーション (スケルトンアニメーション) も読む。
+    //   スキンの無い FBX なら outSkin->bones は空のまま
     bool LoadFbxModelData(const std::string& directoryPath, const std::string& filename, ModelData& out,
-        const FbxLoadSettings& settings = FbxLoadSettings{}, FbxModelInfo* info = nullptr, std::string* error = nullptr);
+        const FbxLoadSettings& settings = FbxLoadSettings{}, FbxModelInfo* info = nullptr, std::string* error = nullptr,
+        SkinnedModelData* outSkin = nullptr);
 
     // ファイル名が .fbx か(大文字小文字を区別しない)
     bool IsFbxFile(const std::string& filename);

@@ -1,6 +1,7 @@
 #include "EGGEngine/Component/BuiltinComponents.h"
 #include "EGGEngine/Component/ParticleComponents.h"
 #include "EGGEngine/Component/LightComponents.h"
+#include "EGGEngine/Component/ModelAnimatorComponent.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -396,6 +397,7 @@ namespace EGGEngine {
         r.Register<ParticleFieldComponent>("ParticleField");
         r.Register<PointLightComponent>("PointLight");
         r.Register<SpotLightComponent>("SpotLight");
+        r.Register<ModelAnimatorComponent>("ModelAnimator");
         RegisterUIComponents();
         // ゲーム固有の C++ コンポーネントは Assets/NativeComponents/GameComponents.cpp で登録している
     }

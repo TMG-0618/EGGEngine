@@ -32,6 +32,8 @@ namespace EGGEngine {
 
         const std::string& GetName() const { static const std::string kEmpty; auto* d = Data(); return d ? d->name : kEmpty; }
         const std::string& GetTag() const { static const std::string kEmpty; auto* d = Data(); return d ? d->tag : kEmpty; }
+        // 表示しているモデルのファイル ("resources/player.fbx" など。モデル無しなら空)
+        const std::string& GetModelPath() const { static const std::string kEmpty; auto* d = Data(); return d ? d->modelPath : kEmpty; }
 
         // 有効フラグ。false の間は描画されず、(RunsWhenInactive でない)コンポーネントは動かず、トリガー判定も受けない
         bool IsActive() const { auto* d = Data(); return d && d->active; }
