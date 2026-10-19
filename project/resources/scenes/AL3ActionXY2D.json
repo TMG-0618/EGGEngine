@@ -1409,7 +1409,7 @@
             "colliders": [],
             "components": [],
             "id": 491,
-            "model": "resources/MonkeyHunter/MonkeyHunterWepon.obj",
+            "model": "resources/MonkeyHunter/MonkeyHunterWeponLong.obj",
             "name": "SwordNormal",
             "parent": 490,
             "rotate": [
@@ -1434,7 +1434,7 @@
             "colliders": [],
             "components": [],
             "id": 492,
-            "model": "resources/hunter/MonkeyHunterWeponSpirit.obj",
+            "model": "resources/hunter/MonkeyHunterWeponSpiritLong.obj",
             "name": "SwordSpirit",
             "parent": 490,
             "rotate": [

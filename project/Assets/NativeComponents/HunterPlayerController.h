@@ -40,7 +40,7 @@
 //     HunterRig (向き・大きさ) → HunterRoll (前転の回転) → HunterGround (地面) → HunterRoot (腰)
 //       → Torso (胴体の傾き) → Neck / L_,R_Shoulder → _ArmRoll → _Elbow / L_,R_Hip → _Knee → _Ankle / SwordPivot
 //     ・足は IK : 姿勢で決めた地面の上の位置に足の裏を置くように、太もも・ひざ・足首の角度を計算する
-//     ・腕は IK : 両手が刀の持ち手 (根元) に付いていくように、肩・ひじの角度を計算する (カメラ側の手が上)
+//     ・腕は IK : 両手が刀の持ち手 (根元) に付いていくように、肩・ひじの角度を計算する (右手がつば側、左手が柄の端側。体の正面で持つ)
 //     ・刀の振り・体の傾き・踏み込みは、技ごとのキー (HunterCombo.h) を時間で補間する
 //
 //   ■そのほかの子
@@ -69,6 +69,8 @@ namespace EGGEngine {
             float frontZ, frontLift, frontPitch;    // 前の足の裏の位置 (前後・高さ)・つま先の角度
             float backZ, backLift, backPitch;       // 後ろの足
             float swordAngle, swordSweep, swordReach;
+            float handWeight = 0.0f;                // 1 で手を (handX, handY, handZ) に置く (胴体の空間)。0 で刀の角度から決める
+            float handX = 0.0f, handY = 0.0f, handZ = 0.0f;
         };
 
         void Start() override;
@@ -121,12 +123,14 @@ namespace EGGEngine {
         void ApplyPose(const Pose& pose, float rollAngle, float rollWeight, float spin, float dt);
         void SolveLeg(int index, const Matrix4x4& groundToTorso, float z, float lift, float pitch, float lean);
         void SolveArm(int index, const Vector3& gripWorld, const Matrix4x4& worldToTorso);
+        Vector3 KeepSwordClear(const Vector3& mid, const Matrix4x4& worldToTorso);
 
         bool IsBlocked(const Vector3& position) const;
         bool MoveAxis(Vector3& position, int axis, float amount) const;
         float MoveX(float amount);
 
         static float Smooth01(float t);
+        static Vector3 GripPosition(float swordAngle);
 
         // ---- 設定 : 参照 ----
         uint32_t hurtboxId_ = 0, hurtboxCrouchId_ = 0;

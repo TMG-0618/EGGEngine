@@ -1409,7 +1409,7 @@
             "colliders": [],
             "components": [],
             "id": 491,
-            "model": "resources/MonkeyHunter/MonkeyHunterWepon.obj",
+            "model": "resources/MonkeyHunter/MonkeyHunterWeponLong.obj",
             "name": "SwordNormal",
             "parent": 490,
             "rotate": [
@@ -1434,7 +1434,7 @@
             "colliders": [],
             "components": [],
             "id": 492,
-            "model": "resources/hunter/MonkeyHunterWeponSpirit.obj",
+            "model": "resources/hunter/MonkeyHunterWeponSpiritLong.obj",
             "name": "SwordSpirit",
             "parent": 490,
             "rotate": [
@@ -3908,7 +3908,7 @@
                     "font": "Yu Gothic UI",
                     "fontFile": "",
                     "fontSize": 17,
-                    "text": "操作ガイド\nA / D ・ 左スティック : 移動\n方向 + スペース (A) : ローリング\n　スタミナを 25 使う\n止まってスペース : しゃがみ\nU (Y) : 縦斬り　U > U > U\nI (B) : 突き　I > U で切り上げ\nU + I : 切り払い (後ろへ下がる)\nO (RT) : 鬼刃斬り\n　ゲージ 2/3 以上で強化状態\n強化中 O + U : 突進突き\n　O 押しっぱなし + U でも出る\n　当たって飛んだら攻撃で兜割り\n　兜割りで強化状態は終わる\n攻撃の後隙の終わり際は\n　ローリングで切り上げられる\nESC (START) : メニュー",
+                    "text": "操作ガイド\nA / D ・ 左スティック : 移動\n方向 + スペース (A) : ローリング\n　スタミナを 25 使う\n止まってスペース : しゃがみ\nU (Y) : 縦斬り → 縦斬り → 逆袈裟\nI (B) : 突き　I > U で切り上げ\nU + I : 切り払い (後ろへ下がる)\nO (RT) : 鬼刃斬り\n　ゲージ 2/3 以上で強化状態\n強化中 O + U : 突進突き\n　O 押しっぱなし + U でも出る\n　当たって飛んだら攻撃で兜割り\n　兜割りで強化状態は終わる\n技の後隙は、次の技か\n　ローリングで切り上げられる\nESC (START) : メニュー",
                     "type": "UIText"
                 }
             ],

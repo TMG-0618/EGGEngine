@@ -25,9 +25,77 @@ namespace EGGEngine {
         constexpr float kUpperArm = 1.12f, kForearm = 1.26f;   // 肩→ひじ、ひじ→手の中心
         constexpr float kThigh = 1.45f, kShin = 1.45f;         // 腰→ひざ、ひざ→足首
         const Vector3 kSoleFromAnkle{ 0.0f, -0.16f, -0.12f };   // 足首から足の裏の中心 (足が水平のとき)
-        const Vector3 kGripTop{ 0.0f, 0.38f, 0.0f };            // 刀の持ち手 (SwordPivot から)。カメラ側の手
-        const Vector3 kGripBottom{ 0.0f, -0.30f, 0.0f };        // 奥の手
-        const Vector3 kSwordBase{ 0.15f, 1.25f, -0.95f };        // 刀を持つ位置 (胴体から。X はカメラ側へずらす量)
+        // ---- 刀 (MonkeyHunterWeponLong.obj を 1.15 倍。SwordPivot から見た位置) ----
+        //   持ち手 : つば (0.52) 〜 柄の端 (-1.88)。長さ約 2.4 = 腕の長さ。刃 : つば 〜 切っ先 (5.37)。長さ約 4.8
+        const Vector3 kGripTop{ 0.0f, 0.30f, 0.0f };            // 右手 : つばのすぐ下 (刃に近い所)
+        const Vector3 kGripBottom{ 0.0f, -1.55f, 0.0f };        // 左手 : 柄の端より少し内側
+        constexpr float kHandMid = (0.30f - 1.55f) * 0.5f;      // 両手の真ん中
+        constexpr float kPommel = -1.88f;                       // 柄の端
+        constexpr float kBladeTip = 5.37f;                      // 切っ先
+        // ---- 刀が入ってはいけない体の範囲 (胴体の空間) ----
+        constexpr float kTorsoRadius = 0.82f;                   // 胴体の筒 (半径 0.7) + 柄の太さ
+        constexpr float kTorsoBottom = -0.15f, kTorsoTop = 2.7f;
+        const Vector3 kHeadCenter{ 0.0f, 3.36f, 0.0f };
+        constexpr float kHeadRadius = 0.8f;
+        constexpr float kLeftHandClear = 1.1f;                  // 左手と胴体の中心の距離の下限
+        // 両手の真ん中の位置 (胴体の空間。-X がキャラの右)。刀の向き (角度) ごとに 10 度おきに決めてある。
+        //   手はなるべく体の正面 (X = 0) で持つ。柄 (長さ約 2.4) を両手で広く持つので、刀が前〜斜め下を向く間は
+        //   AutoSweep で刀を右へ倒し、柄の端が体の左脇を抜けるようにする。
+        //   sweep 15 (+ AutoSweep) で次を満たし、隣の角度となめらかにつながる位置を計算で選んだ。
+        //     ・柄が胴体・頭に入らない、切っ先・柄の端が地面に刺さらない
+        //     ・左手は左肩から 1.5 以上、胴体の中心から 1.1 以上離す (左腕が折りたたまれて胴体に入らないように)
+        //     ・両腕が届く (2.3 以内)
+        //   真下を向く 190 度だけは長い刀を地面に刺さないことを優先して、左手の条件を外している。
+        //   ほかの傾きのときは KeepSwordClear が押し出して直す
+        struct GripKey { float angle; Vector3 position; };
+        const GripKey kGripKeys[] = {
+            {   0.0f, {  0.00f,  2.90f, -1.30f } },
+            {  10.0f, {  0.00f,  2.70f, -1.40f } },
+            {  20.0f, {  0.10f,  2.40f, -1.50f } },
+            {  30.0f, {  0.60f,  1.60f, -1.40f } },
+            {  40.0f, {  0.60f,  1.60f, -1.40f } },
+            {  50.0f, {  0.00f,  1.90f, -1.70f } },
+            {  60.0f, {  0.00f,  1.90f, -1.70f } },
+            {  70.0f, {  0.00f,  1.90f, -1.70f } },
+            {  80.0f, {  0.00f,  1.80f, -1.80f } },
+            {  90.0f, {  0.00f,  1.80f, -1.80f } },
+            { 100.0f, {  0.00f,  1.80f, -1.80f } },
+            { 110.0f, {  0.00f,  1.80f, -1.80f } },
+            { 120.0f, {  0.00f,  1.80f, -1.80f } },
+            { 130.0f, {  0.00f,  2.00f, -1.70f } },
+            { 140.0f, {  0.00f,  2.00f, -1.70f } },
+            { 150.0f, {  0.00f,  2.60f, -1.40f } },
+            { 160.0f, {  0.10f,  3.10f, -1.10f } },
+            { 170.0f, {  0.40f,  3.40f, -0.90f } },
+            { 180.0f, {  0.80f,  3.40f, -0.80f } },
+            { 190.0f, {  0.70f,  3.40f, -0.70f } },
+            { 200.0f, {  0.70f,  3.10f, -1.10f } },
+            { 210.0f, {  0.60f,  2.80f, -1.30f } },
+            { 220.0f, {  0.70f,  2.70f, -1.30f } },
+            { 230.0f, {  0.80f,  2.60f, -1.30f } },
+            { 240.0f, {  0.80f,  2.60f, -1.30f } },
+            { 250.0f, {  0.80f,  2.60f, -1.30f } },
+            { 260.0f, {  0.80f,  2.60f, -1.30f } },
+            { 270.0f, {  0.50f,  3.00f, -1.10f } },
+            { 280.0f, {  0.50f,  3.00f, -1.20f } },
+            { 290.0f, {  0.50f,  3.00f, -1.20f } },
+            { 300.0f, {  0.40f,  3.00f, -1.30f } },
+            { 310.0f, {  0.10f,  3.00f, -1.40f } },
+            { 320.0f, {  0.00f,  3.00f, -1.30f } },
+            { 330.0f, {  0.00f,  3.00f, -1.20f } },
+            { 340.0f, {  0.00f,  3.00f, -1.20f } },
+            { 350.0f, {  0.00f,  3.00f, -1.20f } },
+            { 360.0f, {  0.00f,  2.90f, -1.30f } },
+        };
+
+        // 刀が前〜斜め下 (30 〜 170 度) を向く間は、右へ自動で倒す (最大 55 度)。
+        // 正面で持っても柄の端と左手が胴体から離れ、左腕が胴体に入らないように
+        float AutoSweep(float swordAngle) {
+            float a = std::fmod(swordAngle, 360.0f);
+            if (a < 0.0f) a += 360.0f;
+            auto smooth = [](float t) { t = (std::clamp)(t, 0.0f, 1.0f); return t * t * (3.0f - 2.0f * t); };
+            return 55.0f * smooth((a - 30.0f) / 40.0f) * (1.0f - smooth((a - 130.0f) / 40.0f));
+        }
 
         // ---- 前転 ----
         // 丸まった体の中心 (地面の空間) と、前後・上下の半分の大きさ。回すときは一番下が地面に付くように中心を上下させる
@@ -53,6 +121,23 @@ namespace EGGEngine {
             joint->SetAngle(degrees);
             joint->SnapToTarget();
         }
+    }
+
+    // 刀の角度から、両手の真ん中の位置を決める (表の間は直線でつなぐ)
+    Vector3 HunterPlayerController::GripPosition(float swordAngle) {
+        float a = std::fmod(swordAngle, 360.0f);
+        if (a < 0.0f) a += 360.0f;
+        const size_t count = sizeof(kGripKeys) / sizeof(kGripKeys[0]);
+        for (size_t i = 0; i + 1 < count; ++i) {
+            const GripKey& k0 = kGripKeys[i];
+            const GripKey& k1 = kGripKeys[i + 1];
+            if (a > k1.angle) continue;
+            const float u = (a - k0.angle) / (k1.angle - k0.angle);
+            return Vector3{ k0.position.x + (k1.position.x - k0.position.x) * u,
+                            k0.position.y + (k1.position.y - k0.position.y) * u,
+                            k0.position.z + (k1.position.z - k0.position.z) * u };
+        }
+        return kGripKeys[0].position;
     }
 
     float HunterPlayerController::Smooth01(float t) {
@@ -587,7 +672,9 @@ namespace EGGEngine {
                     static int counter = 0;
                     const float jitter = static_cast<float>((counter++ % 5) - 2) * 6.0f;
                     const bool thrust = Hunter::GetMove(move_).hitbox == Hitbox::Thrust;
-                    const float angle = (thrust ? 0.0f : -22.0f * facing_) + jitter;
+                    // 逆袈裟 (左下から右上へ切り上げ) は、筋を逆に傾ける
+                    const float slant = move_ == Move::Vertical3 ? 28.0f : -22.0f;
+                    const float angle = (thrust ? 0.0f : slant * facing_) + jitter;
                     const bool strong = enhanced_ || damage >= 45.0f;
                     e->Setup(point, cameraId_, angle, strong);
                 }
@@ -632,8 +719,10 @@ namespace EGGEngine {
         p.backZ = 0.6f + 0.35f * lunge + 0.2f * crouch;
         p.frontLift = p.backLift = 0.0f;
         p.frontPitch = p.backPitch = 0.0f;
-        p.swordAngle = 40.0f;
-        p.swordSweep = 0.0f;
+        // 下段の構え : 刀を体の前で斜め下へ垂らし、切っ先を少し手前 (カメラ側) へ向ける
+        //   (地面に対して 20 度下向き = 正面の水平 90 度 + 20 度。刀は体の右側を前へ伸びる)
+        p.swordAngle = 110.0f;
+        p.swordSweep = 15.0f;
         p.swordReach = 0.0f;
         return p;
     }
@@ -643,15 +732,28 @@ namespace EGGEngine {
         p.swordAngle = key.angle;
         p.swordSweep = key.sweep;
         p.swordReach = key.reach;
+        p.handWeight = key.handWeight;
+        p.handX = key.handX;
+        p.handY = key.handY;
+        p.handZ = key.handZ;
         return p;
     }
 
     Pose HunterPlayerController::Lerp(const Pose& a, const Pose& b, float t) {
         auto l = [t](float x, float y) { return x + (y - x) * t; };
+        // 刀の角度は 360 を越えた値 (背中を回して振る技) もあるので、近い向きを通って補間する
+        // (技の終わりの 500 度から構えの 140 度へ戻るときに、逆回りに一回転しないように)
+        auto angle = [t](float x, float y) {
+            float d = std::fmod(y - x, 360.0f);
+            if (d > 180.0f) d -= 360.0f;
+            if (d < -180.0f) d += 360.0f;
+            return x + d * t;
+        };
         return Pose{ l(a.rootY, b.rootY), l(a.lean, b.lean), l(a.head, b.head),
                      l(a.frontZ, b.frontZ), l(a.frontLift, b.frontLift), l(a.frontPitch, b.frontPitch),
                      l(a.backZ, b.backZ), l(a.backLift, b.backLift), l(a.backPitch, b.backPitch),
-                     l(a.swordAngle, b.swordAngle), l(a.swordSweep, b.swordSweep), l(a.swordReach, b.swordReach) };
+                     angle(a.swordAngle, b.swordAngle), l(a.swordSweep, b.swordSweep), l(a.swordReach, b.swordReach),
+                     l(a.handWeight, b.handWeight), l(a.handX, b.handX), l(a.handY, b.handY), l(a.handZ, b.handZ) };
     }
 
     void HunterPlayerController::UpdateBody(float dt, float walked) {
@@ -702,7 +804,7 @@ namespace EGGEngine {
             if (state_ == State::Crouch) {
                 target = StancePose(-25.0f, 0.0f, 1.0f);
                 target.head = 12.0f;
-                target.swordAngle = 60.0f;
+                target.swordAngle = 105.0f;
             }
             const float model = rig_.GetScale().x > 1e-4f ? rig_.GetScale().x : 1.0f;
             walkAmount_ += ((walked > 1e-5f ? 1.0f : 0.0f) - walkAmount_) * (1.0f - std::exp(-10.0f * dt));
@@ -717,7 +819,7 @@ namespace EGGEngine {
                 walk.backZ = 0.05f + 0.65f * s;
                 walk.backLift = 0.45f * (std::max)(0.0f, -c);
                 walk.rootY = 2.92f + 0.06f * std::cos(2.0f * walkPhase_);
-                walk.swordAngle = 40.0f + 4.0f * s;
+                walk.swordAngle = 110.0f + 4.0f * s;
                 target = Lerp(target, walk, walkAmount_);
             }
             pose_ = Lerp(pose_, target, 1.0f - std::exp(-12.0f * dt));
@@ -762,18 +864,25 @@ namespace EGGEngine {
         SolveLeg(0, groundToTorso, p.frontZ, p.frontLift, p.frontPitch, p.lean);
         SolveLeg(1, groundToTorso, p.backZ, p.backLift, p.backPitch, p.lean);
 
-        // ---- 刀 : 胴体の前、カメラ側に少しずらして持つ ----
-        const float cameraSide = -facing_;      // 右向きのとき、カメラ側はモデルの -X
-        swordPivot_.SetPosition(Vector3{ cameraSide * kSwordBase.x, kSwordBase.y, kSwordBase.z - p.swordReach });
-        swordPivot_.SetRotation(Vector3{ -p.swordAngle, p.swordSweep * facing_, 0.0f });
+        // ---- 刀 : 体の正面で、両手で持つ ----
+        // 手は体の正面 (右手がつば側、左手が柄の端側)。sweep の + はキャラの右へ倒す
+        Vector3 mid = GripPosition(p.swordAngle);       // 両手の真ん中 (胴体の空間。SwordPivot の親は Torso)
+        // 技のキーで手の位置を決めているとき (縦斬りの振りかぶりなど) は、そちらへ寄せる
+        const float handWeight = (std::clamp)(p.handWeight, 0.0f, 1.0f);
+        mid = Vector3{ mid.x + (p.handX - mid.x) * handWeight, mid.y + (p.handY - mid.y) * handWeight, mid.z + (p.handZ - mid.z) * handWeight };
+        mid.z -= p.swordReach;
+        // 自動で右へ倒すのは、手の位置を刀の角度で決めているときだけ (キーで手を決めている技は、キーの sweep をそのまま使う)
+        swordPivot_.SetRotation(Vector3{ -p.swordAngle, p.swordSweep + AutoSweep(p.swordAngle) * (1.0f - handWeight), 0.0f });
+        const Vector3 hold = KeepSwordClear(mid, worldToTorso);
+        swordPivot_.SetPosition(hold);
 
-        // ---- 腕 (IK) : 両手を刀の持ち手へ。カメラ側の手が上 ----
+        // ---- 腕 (IK) : 両手を刀の持ち手へ ----
         const Matrix4x4 pivotWorld = swordPivot_.GetWorldMatrix();
         const Vector3 top = Matrix4x4::Transform(kGripTop, pivotWorld);
         const Vector3 bottom = Matrix4x4::Transform(kGripBottom, pivotWorld);
-        const int nearArm = facing_ > 0.0f ? 0 : 1;
-        SolveArm(nearArm, top, worldToTorso);
-        SolveArm(1 - nearArm, bottom, worldToTorso);
+        // arms_[0] (モデルの -X 側) がキャラの右腕 : つば側を持つ。arms_[1] が左腕 : 柄の端側
+        SolveArm(0, top, worldToTorso);
+        SolveArm(1, bottom, worldToTorso);
     }
 
     // 腰から足首までを、太もも・すねの 2 本で届かせる (横から見た平面の中で。膝は前に出る)
@@ -794,6 +903,77 @@ namespace EGGEngine {
         SetJoint(leg.hipJoint, { thigh, 0.0f, 0.0f });
         SetJoint(leg.knee, { bend, 0.0f, 0.0f });
         SetJoint(leg.ankle, { pitch - (lean + thigh + bend), 0.0f, 0.0f });     // 足の裏の向き (地面に対して pitch)
+    }
+
+    // 両手の真ん中 (mid) から SwordPivot の位置を決める。
+    // 刀の持ち手 (柄の端 〜 つば) が胴体・頭に入っていたら、外へ押し出す。
+    // 切っ先や柄の端が地面より下に行くなら、持ち上げる。どれも胴体の空間
+    Vector3 HunterPlayerController::KeepSwordClear(const Vector3& mid, const Matrix4x4& worldToTorso) {
+        // 刀の向き (胴体の空間) を求めて、両手の真ん中が mid に来るように SwordPivot を置く
+        Vector3 hold = mid;
+        {
+            swordPivot_.SetPosition(hold);
+            const Matrix4x4 pivotToTorso = Matrix4x4::Multiply(swordPivot_.GetWorldMatrix(), worldToTorso);
+            const Vector3 origin = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, pivotToTorso);
+            const Vector3 axis = Matrix4x4::Transform(Vector3{ 0.0f, 1.0f, 0.0f }, pivotToTorso) - origin;
+            hold = hold - axis * kHandMid;
+        }
+        for (int iteration = 0; iteration < 4; ++iteration) {
+            swordPivot_.SetPosition(hold);
+            const Matrix4x4 pivotToTorso = Matrix4x4::Multiply(swordPivot_.GetWorldMatrix(), worldToTorso);
+            const Vector3 origin = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, pivotToTorso);
+            Vector3 axis = Matrix4x4::Transform(Vector3{ 0.0f, 1.0f, 0.0f }, pivotToTorso) - origin;
+            const float axisLength = Vector3::Length(axis);
+            if (axisLength < 1e-5f) break;
+            axis = axis * (1.0f / axisLength);
+            float deepest = 0.0f;
+            Vector3 push{ 0.0f, 0.0f, 0.0f };
+            for (int k = 0; k <= 10; ++k) {
+                const float t = kPommel + (kGripTop.y - kPommel) * (static_cast<float>(k) / 10.0f);
+                const Vector3 point = origin + axis * t;
+                // 胴体 (縦の筒) : 横へ押し出す
+                if (point.y > kTorsoBottom && point.y < kTorsoTop) {
+                    const float r = std::sqrt(point.x * point.x + point.z * point.z);
+                    if (r < kTorsoRadius && kTorsoRadius - r > deepest) {
+                        deepest = kTorsoRadius - r;
+                        const Vector3 dir = r > 1e-3f ? Vector3{ point.x / r, 0.0f, point.z / r } : Vector3{ -1.0f, 0.0f, 0.0f };
+                        push = dir * deepest;
+                    }
+                }
+                // 頭 (球) : 中心から外へ
+                const Vector3 fromHead = point - kHeadCenter;
+                const float d = Vector3::Length(fromHead);
+                if (d < kHeadRadius && kHeadRadius - d > deepest) {
+                    deepest = kHeadRadius - d;
+                    push = (d > 1e-3f ? fromHead * (1.0f / d) : Vector3{ 0.0f, 1.0f, 0.0f }) * deepest;
+                }
+            }
+            // 左手 : 胴体の中心から kLeftHandClear 以上離す (左腕が折りたたまれて胴体に入らないように)
+            {
+                const Vector3 hand = origin + axis * kGripBottom.y;
+                if (hand.y > kTorsoBottom && hand.y < kTorsoTop + 0.3f) {
+                    const float r = std::sqrt(hand.x * hand.x + hand.z * hand.z);
+                    if (r < kLeftHandClear && kLeftHandClear - r > deepest) {
+                        deepest = kLeftHandClear - r;
+                        const Vector3 dir = r > 1e-3f ? Vector3{ hand.x / r, 0.0f, hand.z / r } : Vector3{ 0.0f, 0.0f, -1.0f };
+                        push = dir * deepest;
+                    }
+                }
+            }
+            if (deepest <= 1e-3f) break;
+            hold = hold + push * 1.05f;
+        }
+        // 地面 : 切っ先・柄の端の低い方が、足元より少し上に来るまで手を持ち上げる
+        if (ground_.IsValid()) {
+            swordPivot_.SetPosition(hold);
+            const Matrix4x4 pivotWorld = swordPivot_.GetWorldMatrix();
+            const float lowest = (std::min)(Matrix4x4::Transform(Vector3{ 0.0f, kBladeTip, 0.0f }, pivotWorld).y,
+                                            Matrix4x4::Transform(Vector3{ 0.0f, kPommel, 0.0f }, pivotWorld).y);
+            const float worldPerUnit = Vector3::Length(Matrix4x4::TransformNormal(Vector3{ 0.0f, 1.0f, 0.0f }, torso_.GetWorldMatrix()));
+            const float floor = ground_.GetWorldPosition().y + 0.15f * worldPerUnit;
+            if (worldPerUnit > 1e-6f && lowest < floor) hold.y += (floor - lowest) / worldPerUnit;
+        }
+        return hold;
     }
 
     // 肩から手の中心までを、上腕・前腕の 2 本で届かせる。
