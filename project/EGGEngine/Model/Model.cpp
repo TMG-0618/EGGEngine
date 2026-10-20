@@ -910,6 +910,10 @@ namespace EGGEngine {
 		return found;
 	}
 
+	void Model::SetLightingEnabled(bool enabled) {
+		if (materialData_) materialData_->enableLighting = enabled ? 1 : 0;
+	}
+
 	void Model::SetColor(const Vector4& color) {
 		assert(materialData_); // CreateObject() 前に呼ぶと落ちる
 		materialData_->color = color;

@@ -200,6 +200,8 @@ namespace EGGEngine {
 		UINT GetVertexCount(size_t index) const { return UINT(modelData_.meshes[index].vertices.size()); }
 		D3D12_GPU_DESCRIPTOR_HANDLE GetTextureSrvHandle() const { return textureSrvHandleGPU_; }
 		void SetColor(const Vector4& color);
+		/// <summary>ライトの影響を受けるか (false でテクスチャ × 色のまま。エフェクト向け)</summary>
+		void SetLightingEnabled(bool enabled);
 		/// <summary>光沢度 (フォンの鏡面反射の鋭さ。大きいほど小さく鋭いハイライト)。0 = シーンのライトの標準の光沢度を使う</summary>
 		void SetShininess(float shininess);
 		/// <summary>鏡面反射色 (ハイライトの色)。既定は白</summary>

@@ -1694,7 +1694,19 @@ namespace EGGEngine {
             if (PrimitiveMesh::Parse(obj->modelPath, spec)) {
                 const PrimitiveMesh::TypeDef* def = PrimitiveMesh::FindType(spec.type);
                 if (ImGui::CollapsingHeader((std::string("Primitive : ") + (def ? def->label : spec.type.c_str())).c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
-                    if (PrimitiveWindow::DrawParameters(spec)) {
+                    bool primitiveChanged = PrimitiveWindow::DrawShapeParameters(spec);
+                    ImGui::SeparatorText("見た目 (テクスチャ・半透明)");
+                    primitiveChanged |= PrimitiveWindow::DrawMaterialParameters(spec);
+                    if (ImGui::TreeNode("UV Layout")) {
+                        // UV の並びと、貼っているテクスチャ (形の UV のどこに画像のどこが来るか)
+                        const float side = (std::min)(ImGui::GetContentRegionAvail().x, 260.0f);
+                        ImGui::Dummy(ImVec2(side, side));
+                        auto* window = PrimitiveWindow::GetInstance();
+                        PrimitiveWindow::DrawUVLayout(ImGui::GetWindowDrawList(), window->CachedPreview(spec), spec,
+                            ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+                        ImGui::TreePop();
+                    }
+                    if (primitiveChanged) {
                         obj->modelPath = PrimitiveMesh::ToPath(spec);
                         changed = true;
                     }

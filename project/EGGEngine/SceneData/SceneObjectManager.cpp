@@ -134,21 +134,30 @@ namespace EGGEngine {
             ApplyPointLights(light);
             ApplySpotLights(light);
         }
+        // 不透明な物はすぐ描く。半透明 (ブレンドあり) の物は、奥の物が全部描き終わってから、遠い順に描く
+        //   (半透明の物は奥行きを書かないので、先に描くと後から描いた奥の物で上書きされてしまう)
+        std::vector<std::pair<float, uint32_t>> transparent;
+        const Vector3 eye = camera.GetWorldPosition();
         for (auto& [id, inst] : instances_) {
             // 編集中は無効(active=false)のオブジェクトも見えるようにする。Play 中だけ隠す
             if (!inst->model || !(inst->active || !playing_)) continue;
-            int clip = -1;
-            float time = 0.0f;
-            if (GetAnimationPose(id, *inst, clip, time)) {
-                // ボーン付きモデルのアニメーション : オブジェクトごとの頂点バッファにポーズを書いてから描く
-                if (!inst->skin || inst->skin->GetModel() != inst->model) {
-                    inst->skin = std::make_unique<SkinnedModelInstance>(*inst->model);
-                }
-                inst->skin->Update(clip, time);
-                inst->model->DrawSkinned(*inst->wt, camera, light, *inst->skin);
-            } else {
-                inst->model->Draw(*inst->wt, camera, light);
+            if (inst->model->GetBlendMode() != Model::BlendMode::kNone) {
+                const Matrix4x4& m = inst->wt->matWorld_;
+                const float dx = m.m[3][0] - eye.x, dy = m.m[3][1] - eye.y, dz = m.m[3][2] - eye.z;
+                transparent.emplace_back(dx * dx + dy * dy + dz * dz, id);
+                continue;
             }
+            DrawInstance(id, *inst, camera, light);
+        }
+        if (!transparent.empty()) {
+            std::sort(transparent.begin(), transparent.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+            // シーンがこの後に描く物 (タイルマップ・プレイヤーなど) よりも後に描くため、UI と同じく予約して描く
+            UIPlatform::QueueDraw([this, transparent, &camera, &light]() {
+                for (const auto& [distance, id] : transparent) {
+                    auto it = instances_.find(id);
+                    if (it != instances_.end() && it->second && it->second->model) DrawInstance(id, *it->second, camera, light);
+                }
+            });
         }
 
         // パーティクル (半透明なので、モデルの後に描く)
@@ -166,6 +175,21 @@ namespace EGGEngine {
         // UI は、シーンがこの後に描く物(タイルマップ・プレイヤーなど)よりも手前に出したいので、
         // ここでは予約だけして、シーンの Draw が終わった後(EGGEngine::Run)に描く
         if (!uiElements_.empty()) UIPlatform::QueueDraw([this]() { DrawUI(); });
+    }
+
+    void SceneObjectManager::DrawInstance(uint32_t id, Instance& inst, const Camera& camera, const Light& light) {
+        int clip = -1;
+        float time = 0.0f;
+        if (GetAnimationPose(id, inst, clip, time)) {
+            // ボーン付きモデルのアニメーション : オブジェクトごとの頂点バッファにポーズを書いてから描く
+            if (!inst.skin || inst.skin->GetModel() != inst.model) {
+                inst.skin = std::make_unique<SkinnedModelInstance>(*inst.model);
+            }
+            inst.skin->Update(clip, time);
+            inst.model->DrawSkinned(*inst.wt, camera, light, *inst.skin);
+        } else {
+            inst.model->Draw(*inst.wt, camera, light);
+        }
     }
 
     bool SceneObjectManager::GetUIRect(uint32_t id, UIRect& out) const {
@@ -889,6 +913,16 @@ namespace EGGEngine {
                 return nullptr;
             }
             auto model = Model::CreateFromModelData(PrimitiveMesh::BuildModelData(spec), path);
+            // 見た目 : 色の重ね方 (半透明・加算など)・ライト・色・UV のくり返し / ずらし
+            const PrimitiveMesh::MaterialSpec& m = spec.material;
+            static const Model::BlendMode kBlend[] = { Model::BlendMode::kNone, Model::BlendMode::kNormal, Model::BlendMode::kAdd,
+                Model::BlendMode::kMultiply, Model::BlendMode::kScreen, Model::BlendMode::kSubtract };
+            const auto& names = PrimitiveMesh::BlendNames();
+            const size_t blend = static_cast<size_t>(std::find(names.begin(), names.end(), m.blend) - names.begin());
+            model->SetBlendMode(blend < names.size() ? kBlend[blend] : Model::BlendMode::kNone);
+            model->SetLightingEnabled(m.lighting);
+            model->SetColor(Vector4{ m.color[0], m.color[1], m.color[2], m.color[3] });
+            model->SetUVTransform(Vector2{ m.uvScale[0], m.uvScale[1] }, 0.0f, Vector2{ m.uvOffset[0], m.uvOffset[1] });
             Model* raw = model.get();
             models_[path] = std::move(model);
             return raw;

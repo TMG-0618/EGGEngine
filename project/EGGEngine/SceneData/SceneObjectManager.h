@@ -303,6 +303,8 @@ namespace EGGEngine {
         // 上下 (上面に乗る / 下面から押し返す) と横 (円の外へ) のうち、押し出す量が少ない方を選ぶ
         static bool SeparateFromCylinder(const WorldCollider& other, const WorldCollider& cylinder, Vector3& normal, float& depth);
 
+        // 1 つのオブジェクトのモデルを描く (アニメーションがあればそのポーズで)
+        void DrawInstance(uint32_t id, Instance& inst, const Camera& camera, const Light& light);
         // 編集中 : ModelAnimator の設定で、アニメーションのプレビューを進める
         void UpdateAnimationPreviews(float dt);
         // inst を描くときのアニメーション (clip 番号と時間)。アニメーションさせないなら false
