@@ -184,6 +184,61 @@ namespace EGGEngine {
             { "specularMode", lighting.specularMode },
             { "shininess", lighting.shininess }
         };
+        root["environment"] = {
+            { "source", environment.source },
+            { "hdri", environment.hdri },
+            { "skyZenith", V4(environment.skyZenith) },
+            { "skyHorizon", V4(environment.skyHorizon) },
+            { "ground", V4(environment.ground) },
+            { "sunInSky", environment.sunInSky },
+            { "sunSize", environment.sunSize },
+            { "sunIntensity", environment.sunIntensity },
+            { "diffuseIntensity", environment.diffuseIntensity },
+            { "specularIntensity", environment.specularIntensity },
+            { "rotation", environment.rotation },
+            { "background", environment.background },
+            { "skyboxIntensity", environment.skyboxIntensity },
+            { "skyboxBlur", environment.skyboxBlur },
+            { "exposure", environment.exposure },
+            { "tonemap", environment.tonemap }
+        };
+        root["shadows"] = {
+            { "enabled", shadows.enabled },
+            { "resolution", shadows.resolution },
+            { "distance", shadows.distance },
+            { "strength", shadows.strength },
+            { "softness", shadows.softness },
+            { "depthBias", shadows.depthBias },
+            { "normalBias", shadows.normalBias },
+            { "directional", shadows.directional },
+            { "spotResolution", shadows.spotResolution },
+            { "pointResolution", shadows.pointResolution },
+            { "localDepthBias", shadows.localDepthBias },
+            { "localNormalBias", shadows.localNormalBias }
+        };
+        {
+            const ScenePostProcessData& p = postProcess;
+            root["postProcess"] = {
+                { "enabled", p.enabled },
+                { "bloom", p.bloom },
+                { "bloomIntensity", p.bloomIntensity },
+                { "bloomThreshold", p.bloomThreshold },
+                { "bloomSoftKnee", p.bloomSoftKnee },
+                { "bloomScatter", p.bloomScatter },
+                { "bloomTint", V4(p.bloomTint) },
+                { "temperature", p.temperature },
+                { "tint", p.tint },
+                { "contrast", p.contrast },
+                { "saturation", p.saturation },
+                { "colorFilter", V4(p.colorFilter) },
+                { "lift", V3(p.lift) },
+                { "gamma", V3(p.gamma) },
+                { "gain", V3(p.gain) },
+                { "vignetteIntensity", p.vignetteIntensity },
+                { "vignetteSmoothness", p.vignetteSmoothness },
+                { "grain", p.grain }
+            };
+        }
         root["objects"] = json::array();
         for (const auto& o : objects) {
             json colliders = json::array();
@@ -213,7 +268,9 @@ namespace EGGEngine {
                 { "components", components },
                 { "parent", o.parentId },
                 { "tag", o.tag },
-                { "active", o.active } });
+                { "active", o.active },
+                { "castShadows", o.castShadows },
+                { "receiveShadows", o.receiveShadows } });
         }
 
         std::filesystem::path p(path);
@@ -232,6 +289,9 @@ namespace EGGEngine {
         nextId_ = 1;
         dirty = false;
         lighting = SceneLightingData{};
+        environment = SceneEnvironmentData{};
+        shadows = SceneShadowData{};
+        postProcess = ScenePostProcessData{};
 
         std::ifstream f(path);
         if (!f.is_open()) return false;
@@ -251,6 +311,70 @@ namespace EGGEngine {
             lighting.shininess = (std::max)(lj.value("shininess", lighting.shininess), 1.0f);
         }
 
+        if (root.contains("environment") && root["environment"].is_object()) {
+            const auto& ej = root["environment"];
+            SceneEnvironmentData& e = environment;
+            e.source = ej.value("source", e.source);
+            e.hdri = ej.value("hdri", e.hdri);
+            e.skyZenith = ReadV4(ej, "skyZenith", e.skyZenith);
+            e.skyHorizon = ReadV4(ej, "skyHorizon", e.skyHorizon);
+            e.ground = ReadV4(ej, "ground", e.ground);
+            e.sunInSky = ej.value("sunInSky", e.sunInSky);
+            e.sunSize = (std::clamp)(ej.value("sunSize", e.sunSize), 0.1f, 20.0f);
+            e.sunIntensity = (std::max)(ej.value("sunIntensity", e.sunIntensity), 0.0f);
+            e.diffuseIntensity = (std::max)(ej.value("diffuseIntensity", e.diffuseIntensity), 0.0f);
+            e.specularIntensity = (std::max)(ej.value("specularIntensity", e.specularIntensity), 0.0f);
+            e.rotation = ej.value("rotation", e.rotation);
+            e.background = ej.value("background", e.background);
+            e.skyboxIntensity = (std::max)(ej.value("skyboxIntensity", e.skyboxIntensity), 0.0f);
+            e.skyboxBlur = (std::clamp)(ej.value("skyboxBlur", e.skyboxBlur), 0.0f, 1.0f);
+            e.exposure = (std::clamp)(ej.value("exposure", e.exposure), -10.0f, 10.0f);
+            e.tonemap = ej.value("tonemap", e.tonemap);
+        }
+
+        if (root.contains("shadows") && root["shadows"].is_object()) {
+            const auto& sj = root["shadows"];
+            SceneShadowData& s = shadows;
+            s.enabled = sj.value("enabled", s.enabled);
+            s.resolution = sj.value("resolution", s.resolution);
+            s.resolution = s.resolution <= 1024 ? 1024 : (s.resolution <= 2048 ? 2048 : 4096);
+            s.distance = (std::clamp)(sj.value("distance", s.distance), 1.0f, 1000.0f);
+            s.strength = (std::clamp)(sj.value("strength", s.strength), 0.0f, 1.0f);
+            s.softness = (std::clamp)(sj.value("softness", s.softness), 0.0f, 8.0f);
+            s.depthBias = (std::clamp)(sj.value("depthBias", s.depthBias), 0.0f, 0.1f);
+            s.normalBias = (std::clamp)(sj.value("normalBias", s.normalBias), 0.0f, 10.0f);
+            s.directional = sj.value("directional", s.directional);
+            s.spotResolution = sj.value("spotResolution", s.spotResolution);
+            s.spotResolution = s.spotResolution <= 512 ? 512 : (s.spotResolution <= 1024 ? 1024 : 2048);
+            s.pointResolution = sj.value("pointResolution", s.pointResolution);
+            s.pointResolution = s.pointResolution <= 256 ? 256 : (s.pointResolution <= 512 ? 512 : 1024);
+            s.localDepthBias = (std::clamp)(sj.value("localDepthBias", s.localDepthBias), 0.0f, 0.05f);
+            s.localNormalBias = (std::clamp)(sj.value("localNormalBias", s.localNormalBias), 0.0f, 10.0f);
+        }
+
+        if (root.contains("postProcess") && root["postProcess"].is_object()) {
+            const auto& pj = root["postProcess"];
+            ScenePostProcessData& p = postProcess;
+            p.enabled = pj.value("enabled", p.enabled);
+            p.bloom = pj.value("bloom", p.bloom);
+            p.bloomIntensity = (std::clamp)(pj.value("bloomIntensity", p.bloomIntensity), 0.0f, 10.0f);
+            p.bloomThreshold = (std::clamp)(pj.value("bloomThreshold", p.bloomThreshold), 0.0f, 10.0f);
+            p.bloomSoftKnee = (std::clamp)(pj.value("bloomSoftKnee", p.bloomSoftKnee), 0.0f, 1.0f);
+            p.bloomScatter = (std::clamp)(pj.value("bloomScatter", p.bloomScatter), 0.0f, 1.0f);
+            p.bloomTint = ReadV4(pj, "bloomTint", p.bloomTint);
+            p.temperature = (std::clamp)(pj.value("temperature", p.temperature), -1.0f, 1.0f);
+            p.tint = (std::clamp)(pj.value("tint", p.tint), -1.0f, 1.0f);
+            p.contrast = (std::clamp)(pj.value("contrast", p.contrast), -1.0f, 1.0f);
+            p.saturation = (std::clamp)(pj.value("saturation", p.saturation), -1.0f, 1.0f);
+            p.colorFilter = ReadV4(pj, "colorFilter", p.colorFilter);
+            p.lift = ReadV3(pj, "lift", p.lift);
+            p.gamma = ReadV3(pj, "gamma", p.gamma);
+            p.gain = ReadV3(pj, "gain", p.gain);
+            p.vignetteIntensity = (std::clamp)(pj.value("vignetteIntensity", p.vignetteIntensity), 0.0f, 1.0f);
+            p.vignetteSmoothness = (std::clamp)(pj.value("vignetteSmoothness", p.vignetteSmoothness), 0.0f, 1.0f);
+            p.grain = (std::clamp)(pj.value("grain", p.grain), 0.0f, 1.0f);
+        }
+
         for (const auto& j : root["objects"]) {
             SceneObjectData o;
             o.id = j.value("id", nextId_);
@@ -262,6 +386,8 @@ namespace EGGEngine {
             o.parentId = j.value("parent", 0u);
             o.tag = j.value("tag", std::string());
             o.active = j.value("active", true);
+            o.castShadows = j.value("castShadows", true);
+            o.receiveShadows = j.value("receiveShadows", true);
             if (j.contains("colliders")) {
                 for (const auto& cj : j["colliders"]) {
                     ColliderData c;

@@ -118,6 +118,18 @@
     <Filter Include="EGGEngine\Renderer">
       <UniqueIdentifier>{4728b627-400a-4762-b7f2-e065681eae2f}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\Renderer\PBR">
+      <UniqueIdentifier>{77ce0e81-dbc4-41d0-8e4f-1c91826b6947}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Renderer\Shadow">
+      <UniqueIdentifier>{15f2c0a2-57d2-4791-ba3a-fd7a212dee77}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Renderer\Post">
+      <UniqueIdentifier>{57463777-b950-46e7-90b6-2305b152f226}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Renderer\Intro">
+      <UniqueIdentifier>{fe6935ca-2bc0-45eb-897d-5d991395f947}</UniqueIdentifier>
+    </Filter>
     <Filter Include="EGGEngine\FullScreenQuad">
       <UniqueIdentifier>{f78c9ae0-7dcf-43db-82d2-7c7459f90d68}</UniqueIdentifier>
     </Filter>
@@ -307,6 +319,15 @@
       <Filter>EGGEngine\Math\Vector\Vector4</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Core\EGGEngine.cpp">
+      <Filter>EGGEngine\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Core\BootSplash.cpp">
+      <Filter>EGGEngine\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Core\BootSplashLogo.cpp">
+      <Filter>EGGEngine\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Core\EggIntroAnimation.cpp">
       <Filter>EGGEngine\Core</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Scripting\ScriptHost.cpp">
@@ -499,6 +520,9 @@
     <ClCompile Include="EGGEngine\SceneManager\SceneTransition.cpp">
       <Filter>EGGEngine\SceneManager</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\SceneManager\EngineScreens.cpp">
+      <Filter>EGGEngine\SceneManager</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Editor\SceneTransitionEditorWindow.cpp">
       <Filter>EGGEngine\Editor</Filter>
     </ClCompile>
@@ -516,6 +540,27 @@
     </ClCompile>
     <ClCompile Include="EGGEngine\Component\LightComponents.cpp">
       <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Component\MaterialComponent.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Renderer\PBR\Environment.cpp">
+      <Filter>EGGEngine\Renderer\PBR</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Renderer\PBR\EnvironmentBaker.cpp">
+      <Filter>EGGEngine\Renderer\PBR</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Renderer\PBR\PBRPipeline.cpp">
+      <Filter>EGGEngine\Renderer\PBR</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Renderer\Shadow\ShadowMap.cpp">
+      <Filter>EGGEngine\Renderer\Shadow</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Renderer\Post\PostProcess.cpp">
+      <Filter>EGGEngine\Renderer\Post</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Renderer\Intro\LogoIntro3D.cpp">
+      <Filter>EGGEngine\Renderer\Intro</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Component\ModelAnimatorComponent.cpp">
       <Filter>EGGEngine\Component</Filter>
@@ -583,6 +628,57 @@
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
     <FxCompile Include="resources\Shader\VBlur.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\PBR.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\Skybox.VS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\Skybox.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\Object3dShadow.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\PostFullscreen.VS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\BloomPrefilter.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\BloomDownsample.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\BloomUpsample.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\PostResolve.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\LogoIntroFullscreen.VS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\LogoIntroBackground.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\LogoIntroFloor.VS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\LogoIntroFloor.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\LogoIntroMesh.VS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\LogoIntroMesh.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\LogoIntroParticle.VS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\LogoIntroParticle.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
     <FxCompile Include="resources\Shader\Blur.PS.hlsl">
@@ -681,6 +777,15 @@
       <Filter>EGGEngine\Math\Vector\Vector4</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Core\EGGEngine.h">
+      <Filter>EGGEngine\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Core\BootSplash.h">
+      <Filter>EGGEngine\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Core\BootSplashLogo.h">
+      <Filter>EGGEngine\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Core\EggIntroAnimation.h">
       <Filter>EGGEngine\Core</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Core\MyEnginetypes.h">
@@ -854,6 +959,9 @@
     <ClInclude Include="EGGEngine\SceneManager\SceneTransition.h">
       <Filter>EGGEngine\SceneManager</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\SceneManager\EngineScreens.h">
+      <Filter>EGGEngine\SceneManager</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Editor\SceneTransitionEditorWindow.h">
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
@@ -880,6 +988,30 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\LightComponents.h">
       <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\MaterialComponent.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Renderer\PBR\Environment.h">
+      <Filter>EGGEngine\Renderer\PBR</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Renderer\PBR\EnvironmentBaker.h">
+      <Filter>EGGEngine\Renderer\PBR</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Renderer\PBR\PBRPipeline.h">
+      <Filter>EGGEngine\Renderer\PBR</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Renderer\PBR\PBRTypes.h">
+      <Filter>EGGEngine\Renderer\PBR</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Renderer\Shadow\ShadowMap.h">
+      <Filter>EGGEngine\Renderer\Shadow</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Renderer\Post\PostProcess.h">
+      <Filter>EGGEngine\Renderer\Post</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Renderer\Intro\LogoIntro3D.h">
+      <Filter>EGGEngine\Renderer\Intro</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\ModelAnimatorComponent.h">
       <Filter>EGGEngine\Component</Filter>
@@ -1075,6 +1207,21 @@
       <Filter>EGGEngine\Shader</Filter>
     </None>
     <None Include="resources\Shader\Particle.hlsli">
+      <Filter>EGGEngine\Shader</Filter>
+    </None>
+    <None Include="resources\Shader\PBRCommon.hlsli">
+      <Filter>EGGEngine\Shader</Filter>
+    </None>
+    <None Include="resources\Shader\Skybox.hlsli">
+      <Filter>EGGEngine\Shader</Filter>
+    </None>
+    <None Include="resources\Shader\ShadowCommon.hlsli">
+      <Filter>EGGEngine\Shader</Filter>
+    </None>
+    <None Include="resources\Shader\PostProcess.hlsli">
+      <Filter>EGGEngine\Shader</Filter>
+    </None>
+    <None Include="resources\Shader\LogoIntro.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
   </ItemGroup>

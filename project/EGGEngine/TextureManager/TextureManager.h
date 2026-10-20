@@ -28,8 +28,8 @@ namespace EGGEngine {
 	class TextureManager {
 	public:
 		// 管理できるテクスチャの最大数
-		// DirectXCommon の srvDescriptorHeap_ (128スロット) と合わせること
-		static const size_t kNumDescriptors = 128;
+		// (SRV ヒープ自体は DescriptorManager::kSRVCount = 1024。PBR のマテリアルはマップを何枚も使うので多めに)
+		static const size_t kNumDescriptors = 512;
 
 		// -----------------------------------------------
 		// シングルトン
@@ -50,6 +50,12 @@ namespace EGGEngine {
 		/// 同じパスは再利用される。DirectXCommon::Initialize() の後ならいつでも呼べる。
 		/// </summary>
 		static uint32_t Load(const std::string& filePath);
+
+		/// <summary>
+		/// 色ではないデータの画像 (ノーマルマップ・メタリック / ラフネス・オクルージョン) を読む。
+		/// sRGB として扱わない (値をそのまま使う)。同じファイルを Load と LoadLinear の両方で読んだら、別のテクスチャになる
+		/// </summary>
+		static uint32_t LoadLinear(const std::string& filePath);
 
 		/// <summary>ハンドルで指定したテクスチャを解放する。</summary>
 		static bool Unload(uint32_t handle);
@@ -98,7 +104,7 @@ namespace EGGEngine {
 		// -----------------------------------------------
 		// 内部実装
 		// -----------------------------------------------
-		uint32_t LoadInternal(const std::string& filePath);
+		uint32_t LoadInternal(const std::string& filePath, bool srgb = true);
 		bool     UnloadInternal(uint32_t handle);
 
 		// -----------------------------------------------

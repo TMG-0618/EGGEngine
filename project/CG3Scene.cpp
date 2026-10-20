@@ -29,7 +29,7 @@ void CG3Scene::Initialize() {
 	light_->SetLightingMode(LightingMode::kHalfLambert);
 
 	particle_ = Particle::Create(100, "resources/circle.png");
-	particle_->SetInstanceCount(100);
+	//particle_->SetInstanceCount(100);
 
 	for (uint32_t i = 0; i < 10; ++i) {
 		auto& t = particle_->GetTransform(i);

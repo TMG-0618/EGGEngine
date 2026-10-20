@@ -32,6 +32,7 @@ namespace EGGEngine {
         float decay = 2.0f;                         // 減衰率 (Radius のとき)
         std::string attenuation = "Radius";         // Radius / InverseSquare
         bool enabled = true;
+        bool shadows = false;                       // 影を落とす (シーンの Shadows が有効なとき。radius までの範囲。重いので必要なライトだけ)
     };
 
     const std::vector<std::string>& PointLightAttenuations();
@@ -66,6 +67,7 @@ namespace EGGEngine {
         float angle = 30.0f;                        // 光が当たる角度 (度)
         float falloffStart = 20.0f;                 // Falloff の始まる角度 (度。angle より小さく)
         bool enabled = true;
+        bool shadows = false;                       // 影を落とす (シーンの Shadows が有効なとき。distance までの範囲)
     };
 
     void ReflectSpotLightSettings(PropertyVisitor& v, SpotLightSettings& s);

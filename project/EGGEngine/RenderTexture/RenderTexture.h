@@ -42,6 +42,12 @@ namespace EGGEngine {
 		/// </summary>
 		void EndRender();
 
+		/// <summary>
+		/// 描画先をこのテクスチャに戻す (クリアやバリアはしない)。
+		/// 途中で別の描画先 (影のシャドウマップなど) に描いた後、元に戻すのに使う
+		/// </summary>
+		void BindAsRenderTarget();
+
 		void Present();
 
 		/// <summary>ImGui::Image() に渡す GPU ハンドルを返す</summary>

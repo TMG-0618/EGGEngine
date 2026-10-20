@@ -6,6 +6,9 @@
 #include <filesystem>
 #include "DataScene.h"
 #include "SceneTransition.h"
+#include "EngineScreens.h"
+#include "EGGEngine/Core/BootSplash.h"
+#include "EGGEngine/WindowApp/WindowApp.h"
 #include "EGGEngine/Core/ProjectSettings.h"
 #include "EGGEngine/Core/GamePause.h"
 #include "EGGEngine/SceneData/SceneData.h"
@@ -83,6 +86,12 @@ void SceneManager::Initialize(SceneID initialScene, const std::string& dataScene
         [](SceneID id, const std::string& dataScenePath) { SceneManager::GetInstance()->RequestChange(id, dataScenePath); });
 #endif
 
+#ifndef EGG_EDITOR
+    // Release : 起動演出 (真っ暗な画面で卵が割れてロゴ)。終わると真っ暗なまま、最初のシーンを読む
+    EngineScreens::Get()->PlayBootIntro();
+#endif
+    // 起動画面 (別ウィンドウ) : 最初のシーンの読み込みもゲージに入れる
+    BootSplash::SetStage(BootSplash::Stage::Scene, "シーンを読み込み中…");
     currentDataPath_ = (initialScene == SceneID::Data) ? dataScenePath : std::string();
     currentScene_ = CreateScene(initialScene);
     currentId_ = initialScene;
@@ -92,6 +101,15 @@ void SceneManager::Initialize(SceneID initialScene, const std::string& dataScene
     SceneSwitcher::GetInstance()->SetCurrent(initialScene, currentDataPath_);
     Editor::GetInstance()->OnSceneChanged(initialScene);
 #endif
+    // 準備が全部終わった : 起動画面に「Complete!」を出して閉じ、ゲームのウィンドウを出す
+    BootSplash::Finish();
+    // Release : 暗転が明けてゲーム画面へ
+    EngineScreens::Get()->EndBootIntro();
+    // 念のため (起動演出の画像が無かったときなど)、ゲームのウィンドウが隠れたままにならないように
+    if (HWND hwnd = WindowApp::GetInstance()->GetHwnd(); hwnd && !IsWindowVisible(hwnd)) {
+        ShowWindow(hwnd, SW_SHOW);
+        SetForegroundWindow(hwnd);
+    }
 }
 
 void SceneManager::Update(float time) {
@@ -118,6 +136,8 @@ void SceneManager::Update(float time) {
 
     // ── フレーム先頭で切り替えチェック ──────────────────────
     if (nextScene_ != SceneID::None) {
+        // ローディング画面 : 読み込みに時間がかかったら出す (前のシーンの片付けから、新しいシーンの読み込みまで)
+        EngineScreens::Get()->BeginLoading(nextScene_ == SceneID::Data ? nextDataPath_ : "scene:" + std::to_string(static_cast<int>(nextScene_)));
         currentScene_->Finalize();
         currentScene_.reset();                  // 旧シーンを先に破棄(Player などが TileMap を参照しているため)
         TileMap::GetInstance()->Finalize();     // シーン固有の状態(登録・配置・モデル)を全部捨てる
@@ -126,6 +146,7 @@ void SceneManager::Update(float time) {
         currentScene_ = CreateScene(nextScene_);
         currentId_ = nextScene_;
         currentScene_->Initialize();
+        EngineScreens::Get()->EndLoading();
 #ifdef EGG_EDITOR
         SceneSwitcher::GetInstance()->SetCurrent(nextScene_, currentDataPath_);
         Editor::GetInstance()->OnSceneChanged(nextScene_);

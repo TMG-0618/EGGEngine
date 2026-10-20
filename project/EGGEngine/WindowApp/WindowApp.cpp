@@ -1,6 +1,7 @@
 #include "WindowApp.h"
 #include <cassert>
 #include <shellapi.h>
+#include "EGGEngine/Core/BootSplash.h"
 #pragma comment(lib, "shell32.lib")
 
 void WindowApp::Initialize(const wchar_t* title, int32_t width, int32_t height) {
@@ -10,6 +11,7 @@ void WindowApp::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 	wc_.lpszClassName = L"MyEngineWindowClass";
 	wc_.hInstance = GetModuleHandle(nullptr);
 	wc_.hCursor = LoadCursor(nullptr, IDC_ARROW);
+	wc_.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));     // 最初の絵が出るまでは真っ黒 (白く光らないように)
 	RegisterClass(&wc_);
 
 	RECT wrc = { 0, 0, width_, height_ };
@@ -27,7 +29,8 @@ void WindowApp::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 	assert(hwnd_ != nullptr);
 
 	DragAcceptFiles(hwnd_, TRUE);
-	ShowWindow(hwnd_, SW_SHOW);
+	// 起動画面 (BootSplash) が出ている間は隠しておく (準備が終わったら BootSplash::Finish が出す)
+	if (!EGGEngine::BootSplash::KeepMainWindowHidden()) ShowWindow(hwnd_, SW_SHOW);
 }
 
 bool WindowApp::ProcessMessage() {

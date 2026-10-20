@@ -3,6 +3,8 @@
 #include "EGGEngine/Scripting/ScriptEngine.h"
 #include "EGGEngine/LineRenderer/LineRenderer.h"
 #include "EGGEngine/SceneManager/SceneTransition.h"
+#include "EGGEngine/SceneManager/EngineScreens.h"
+#include "EGGEngine/Core/BootSplash.h"
 #include <Windows.h>
 #include <filesystem>
 #include <chrono>
@@ -50,10 +52,16 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 	SetUnhandledExceptionFilter(ExportDump);
 	std::filesystem::create_directory("logs");
 
+	// 起動画面 (ゲームのウィンドウとは別の小さいウィンドウ)。準備の進み具合をゲージで見せる。
+	// ゲームのウィンドウは、最初のシーンを読み終わるまで隠しておく (SceneManager::Initialize の最後で出る)
+	BootSplash::Begin();
+	BootSplash::SetStage(BootSplash::Stage::Startup, "起動中…");
+
 	// ウィンドウ
 	WindowApp::GetInstance()->Initialize(title, width, height);
 
-	// DirectX
+	// DirectX (ここでシェーダーをコンパイルする)
+	BootSplash::SetStage(BootSplash::Stage::Graphics, "シェーダーをコンパイル中…");
 	DirectXCommon::GetInstance()->Initialize(WindowApp::GetInstance());
 	
 	//Time
@@ -69,6 +77,11 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 	AxisIndicator::GetInstance()->Initialize();
 
 	// ImGui（DirectXCommon の後）
+#ifdef EGG_EDITOR
+	BootSplash::SetStage(BootSplash::Stage::Editor, "エディタを準備中…");
+#else
+	BootSplash::SetStage(BootSplash::Stage::Editor, "準備中…");
+#endif
 	ImGuiManager::GetInstance()->Initialize();
 
 	// Renderer
@@ -91,6 +104,7 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 	);
 
 	// C# スクリプト(ビルド済みがあれば読み込み、エディタでは変更を監視して自動コンパイル)
+	BootSplash::SetStage(BootSplash::Stage::Scripts, "スクリプトをコンパイル中…");
 	EGGEngine::ScriptEngine::GetInstance()->Initialize();
 }
 
@@ -142,6 +156,8 @@ void EGGEngine::Run()
 {
 	// シーン遷移(画面を隠し終わった瞬間に、シーンの切り替えを予約する)。実際の経過時間で進む
 	SceneTransition::Get()->Update(Time::GetInstance()->GetDeltaTime());
+	// 起動画面 / ローディング画面 (読み終わった後に消えていく所)。実際の経過時間で進む
+	EngineScreens::Get()->Update(Time::GetInstance()->GetDeltaTime());
 
 	SceneManager::GetInstance()->Update(Time::GetInstance()->GetGameDeltaTime());
 
@@ -157,6 +173,9 @@ void EGGEngine::Run()
 
 	// シーン遷移の幕は、UI よりもさらに手前
 	SceneTransition::Get()->Draw();
+
+	// 起動画面 / ローディング画面は、シーン遷移の幕よりもさらに手前
+	EngineScreens::Get()->Draw();
 
 	Renderer::GetInstance()->EndFrame();
 
@@ -184,6 +203,8 @@ void EGGEngine::Run()
 
 void EGGEngine::Finalize() {
 	SceneTransition::Get()->Finalize();
+	EngineScreens::Get()->Finalize();
+	BootSplash::Shutdown();
 	EGGEngine::ScriptEngine::GetInstance()->Finalize();
 	AxisIndicator::GetInstance()->Finalize();
 #ifdef EGG_EDITOR

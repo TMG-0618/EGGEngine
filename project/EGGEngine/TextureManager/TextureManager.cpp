@@ -1,6 +1,7 @@
 #include "TextureManager.h"
 #include "DirectXTex.h"
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
+#include "EGGEngine/SceneManager/EngineScreens.h"
 #include <cassert>
 
 namespace EGGEngine {
@@ -9,7 +10,15 @@ namespace EGGEngine {
 	// 静的ヘルパー
 	// ============================================================
 	uint32_t TextureManager::Load(const std::string& filePath) {
-		return GetInstance()->LoadInternal(filePath);
+		const uint32_t handle = GetInstance()->LoadInternal(filePath);
+		EngineScreens::Tick(filePath.c_str());     // 起動画面 / ローディング画面の読み込み中なら、画面を描き直す
+		return handle;
+	}
+
+	uint32_t TextureManager::LoadLinear(const std::string& filePath) {
+		const uint32_t handle = GetInstance()->LoadInternal(filePath, false);
+		EngineScreens::Tick(filePath.c_str());
+		return handle;
 	}
 
 	bool TextureManager::Unload(uint32_t handle) {
@@ -85,10 +94,11 @@ namespace EGGEngine {
 	// ============================================================
 	// LoadInternal
 	// ============================================================
-	uint32_t TextureManager::LoadInternal(const std::string& filePath) {
-		// --- 既に読み込み済みなら再利用 ---
+	uint32_t TextureManager::LoadInternal(const std::string& filePath, bool srgb) {
+		// --- 既に読み込み済みなら再利用 (リニアで読んだものは別扱い) ---
+		const std::string key = srgb ? filePath : filePath + "|linear";
 		for (uint32_t i = 0; i < kNumDescriptors; ++i) {
-			if (textures_[i].inUse && textures_[i].filePath == filePath) {
+			if (textures_[i].inUse && textures_[i].filePath == key) {
 				return i;
 			}
 		}
@@ -103,7 +113,7 @@ namespace EGGEngine {
 		auto* dx = DirectXCommon::GetInstance();
 
 		// テクスチャ読み込み & GPU リソース生成
-		DirectX::ScratchImage mipImages = dx->LoadTexture(filePath);
+		DirectX::ScratchImage mipImages = dx->LoadTexture(filePath, srgb);
 		const DirectX::TexMetadata& meta = mipImages.GetMetadata();
 		Microsoft::WRL::ComPtr<ID3D12Resource> resource = dx->CreateTextureResource(meta);
 
@@ -123,7 +133,7 @@ namespace EGGEngine {
 		Texture& tex = textures_[slot];
 		tex.resource = resource;
 		tex.gpuHandle = gpuHandle;
-		tex.filePath = filePath;
+		tex.filePath = key;
 		tex.inUse = true;
 
 		return slot;

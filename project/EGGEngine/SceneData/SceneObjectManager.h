@@ -14,6 +14,10 @@
 //     ・Sync で、画面に出す部品の位置・大きさ・画像を求める(編集中も Play 中も)
 //     ・Draw で描画を予約し、シーンの描画が全部終わった後に一番手前へ描かれる
 //     ・Play 中は、マウス / 矢印キーによるボタンの選択と決定を行う
+//
+//   PBR(MaterialComponent.h の Material):
+//     ・Material を付けた物は、Sync でマテリアルの定数とテクスチャを用意し、Draw で PBR で描く
+//     ・環境 (映り込み・環境光)・背景 (Skybox)・露出 / トーンマップは SceneData::environment (Environment が GPU 側)
 // ============================================================
 #include <algorithm>
 #include <cfloat>
@@ -38,6 +42,7 @@
 #include "EGGEngine/Component/CameraComponents.h"
 #include "EGGEngine/Particle/ParticleSystem.h"
 #include "EGGEngine/Component/RigidbodyComponent.h"
+#include "EGGEngine/Renderer/PBR/PBRTypes.h"
 #include "EGGEngine/Component/UIComponents.h"
 #include "EGGEngine/Collision/Collision.h"
 #include "EGGEngine/Input/Input.h"
@@ -232,6 +237,17 @@ namespace EGGEngine {
             const Model* previewModel = nullptr;          // preview を作ったときのモデル (差し替えたら作り直す)
             bool previewStarted = false;
             bool previewAuto = false;                     // previewInEditor の前回の値 (切り替えたときだけ再生 / 停止する)
+            // ---- PBR (Material コンポーネントを付けているときだけ) ----
+            struct PBRState {
+                Microsoft::WRL::ComPtr<ID3D12Resource> resource;    // PBR::MaterialConstants の定数バッファ
+                PBR::MaterialConstants* mapped = nullptr;
+                PBR::DrawParams params;
+                std::string loadedMaps[5] = { "\x01", "\x01", "\x01", "\x01", "\x01" };   // 読み込んだマップのパス (変わったら読み直す)
+            };
+            std::unique_ptr<PBRState> pbr;
+            // ---- 影 (SceneObjectData の castShadows / receiveShadows を Sync で写す) ----
+            bool castShadows = true;
+            bool receiveShadows = true;
         };
         struct Grave { int framesLeft; std::unique_ptr<Instance> inst; };
 
@@ -434,6 +450,23 @@ namespace EGGEngine {
         // SceneData から、画面に出す UI 部品の一覧(uiElements_)を作る。
         // 画像の読み込み・文字テクスチャの作成もここで行う(描画コマンドを積む前に済ませる必要があるため)
         void SyncUI(const SceneData& data);
+
+        // ---------------- PBR ----------------
+        // Material コンポーネントの値から、オブジェクトごとのマテリアル (定数・テクスチャ) を用意する。
+        // 使う物があれば環境 (Environment) も更新する。Sync の中 (描画コマンドを積む前) で呼ぶ
+        void SyncMaterials(const SceneData& data);
+
+        // ---------------- 影 ----------------
+        // アニメーション中なら、そのポーズに頂点を動かして返す (アニメーションしていなければ nullptr)
+        const SkinnedModelInstance* PrepareSkin(uint32_t id, Instance& inst);
+        // 影を落とす物を、光から見た奥行きとして描く (Draw の最初)
+        void DrawShadowCasters(const Camera& camera, const Vector3& lightDirection);
+        // 影を落とす物を、今の描画先 (シャドウマップの 1 面) に描く。lightPosition があれば、range より遠い物は描かない
+        void DrawCasterObjects(D3D12_GPU_VIRTUAL_ADDRESS viewProjection, const Vector3* lightPosition = nullptr, float range = 0.0f);
+        // 影を落とすポイントライト・スポットライトのシャドウマップを描く
+        void DrawLocalShadowCasters();
+        // 影を落とすスポットライト / ポイントライトがあるか (シャドウマップを用意するか)
+        void GetLocalShadowRequests(const SceneData& data, bool& spot, bool& point);
 
         static int CanvasOrder(const SceneObjectData& o);
 

@@ -114,6 +114,25 @@ namespace EGGEngine {
         cmd->RSSetScissorRects(1, &scissor);
     }
 
+    void RenderTexture::BindAsRenderTarget()
+    {
+        auto* dxc = DirectXCommon::GetInstance();
+        auto  cmd = dxc->GetCommandList();
+        auto dsvHandle = dxc->GetDSVHandle();
+        cmd->OMSetRenderTargets(1, &rtvHandle_, false, &dsvHandle);
+
+        D3D12_VIEWPORT vp{};
+        vp.Width = static_cast<float>(width_);
+        vp.Height = static_cast<float>(height_);
+        vp.MaxDepth = 1.0f;
+        cmd->RSSetViewports(1, &vp);
+
+        D3D12_RECT scissor{};
+        scissor.right = static_cast<LONG>(width_);
+        scissor.bottom = static_cast<LONG>(height_);
+        cmd->RSSetScissorRects(1, &scissor);
+    }
+
     void RenderTexture::EndRender()
     {
         auto* dxc = DirectXCommon::GetInstance();

@@ -1,4 +1,49 @@
 {
+    "bootScreen": {
+        "background": [
+            0.07000000029802322,
+            0.07000000029802322,
+            0.09000000357627869,
+            1.0
+        ],
+        "enabled": true,
+        "fadeIn": 0.5,
+        "fadeOut": 0.5,
+        "hold": 1.5,
+        "logo": "resources/engine/EGGEngineLogo.png",
+        "logoWidth": 0.6200000047683716,
+        "showInEditor": true,
+        "skippable": true
+    },
+    "loadingScreen": {
+        "accent": [
+            1.0,
+            0.6200000047683716,
+            0.20000000298023224,
+            1.0
+        ],
+        "background": [
+            0.03999999910593033,
+            0.03999999910593033,
+            0.05999999865889549,
+            1.0
+        ],
+        "enabled": true,
+        "fadeOut": 0.30000001192092896,
+        "image": "",
+        "showDelay": 0.20000000298023224,
+        "showInEditor": true,
+        "showProgress": true,
+        "showSpinner": true,
+        "text": "Now Loading",
+        "textColor": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "tips": []
+    },
     "startScene": "Title",
     "startScenePath": "resources/Title.scene.json",
     "useStartSceneInEditor": true

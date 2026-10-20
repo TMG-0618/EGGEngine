@@ -10,6 +10,7 @@
 #include "EGGEngine/Component/JointComponent.h"
 #include "EGGEngine/Component/IKComponent.h"
 #include "EGGEngine/Component/LightComponents.h"
+#include "EGGEngine/Component/MaterialComponent.h"
 #include "EGGEngine/UI/UIPlatform.h"
 #include "EGGEngine/SceneManager/SceneManager.h"
 #include "EGGEngine/Editor/SceneSwitcher.h"
@@ -17,6 +18,7 @@
 #include "EGGEngine/Core/GamePause.h"
 #include "EGGEngine/Editor/FileLauncher.h"
 #include "EGGEngine/Editor/PrimitiveWindow.h"
+#include "EGGEngine/Renderer/PBR/Environment.h"
 #include "EGGEngine/Editor/Windows/CharacterEditorWindow/EditorImageCache.h"
 
 #include <algorithm>
@@ -1472,6 +1474,29 @@ namespace EGGEngine {
             // 形を選ぶウィンドウ (プレビュー付き) を開く
             if (ImGui::MenuItem("Primitive...")) PrimitiveWindow::GetInstance()->Open();
             if (ImGui::MenuItem("Empty")) ed->AddPrimitive("Empty");
+            if (ImGui::BeginMenu("PBR Sphere")) {
+                // なめらかな球 + Material (PBR) のプリセット。質感の確認用
+                for (const std::string& preset : MaterialPresets()) {
+                    if (preset == "-") continue;
+                    if (!ImGui::MenuItem(preset.c_str())) continue;
+                    PrimitiveMesh::Spec spec = PrimitiveMesh::MakeDefault("Sphere");
+                    spec.values["segments"] = 64.0f;
+                    spec.values["rings"] = 32.0f;
+                    PrimitiveMesh::Validate(spec);
+                    const uint32_t id = ed->AddPrimitiveModel("PBR Sphere", PrimitiveMesh::ToPath(spec));
+                    if (SceneObjectData* o = ed->GetData() ? ed->GetData()->Find(id) : nullptr) {
+                        MaterialSettings settings;
+                        ApplyMaterialPreset(preset, settings);
+                        JsonWriteVisitor writer;
+                        ReflectMaterialSettings(writer, settings);
+                        ComponentData cd;
+                        cd.type = "Material";
+                        cd.params = writer.Result();
+                        o->components.push_back(cd);
+                    }
+                }
+                ImGui::EndMenu();
+            }
             ImGui::Separator();
             ImGui::TextDisabled("Light");
             if (ImGui::MenuItem("Point Light")) {
@@ -1670,6 +1695,160 @@ namespace EGGEngine {
                 ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.2f, 1.0f), "Direction cannot be zero; a default direction is used.");
             }
             if (lightingChanged) data->dirty = true;
+
+            // ---- 環境 (IBL)・背景・画作り : PBR (Material コンポーネント) の物とスカイボックスに効く ----
+            if (ImGui::CollapsingHeader("Environment / Post (PBR)")) {
+                SceneEnvironmentData& env = data->environment;
+                bool envChanged = false;
+                ImGui::TextDisabled("Affects objects with a Material component, and the Skybox.");
+
+                ImGui::SeparatorText("Environment (reflections / ambient)");
+                const char* sources[] = { "Procedural", "HDRI" };
+                int source = env.source == "HDRI" ? 1 : 0;
+                if (ImGui::Combo("Source", &source, sources, 2)) { env.source = sources[source]; envChanged = true; }
+                ImGui::SetItemTooltip("Procedural : 空の色から作る\nHDRI : パノラマ画像 (正距円筒図法、横 2 : 縦 1) から作る。.hdr がおすすめ (明るさの幅が広く、金属の映り込みがきれい)");
+                if (source == 1) {
+                    ImGuiPropertyVisitor picker;
+                    picker.Asset("HDRI", env.hdri, ".hdr;.dds;.png;.jpg;.jpeg");
+                    envChanged |= picker.Changed();
+                    if (env.hdri.empty()) ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.2f, 1.0f), "Choose a panorama (resources/...). Procedural sky is used until then.");
+                } else {
+                    envChanged |= ImGui::ColorEdit3("Sky (zenith)", &env.skyZenith.x);
+                    envChanged |= ImGui::ColorEdit3("Sky (horizon)", &env.skyHorizon.x);
+                    envChanged |= ImGui::ColorEdit3("Ground", &env.ground.x);
+                    envChanged |= ImGui::Checkbox("Sun in sky", &env.sunInSky);
+                    ImGui::SetItemTooltip("平行光源の向き・色で、空に太陽を描く (金属に太陽が映り込む)。平行光源がオフなら出ない");
+                    ImGui::BeginDisabled(!env.sunInSky);
+                    envChanged |= ImGui::SliderFloat("Sun size", &env.sunSize, 0.2f, 10.0f, "%.1f deg");
+                    envChanged |= ImGui::DragFloat("Sun intensity", &env.sunIntensity, 0.5f, 0.0f, 500.0f, "%.1f");
+                    ImGui::EndDisabled();
+                }
+                envChanged |= ImGui::SliderFloat("Ambient intensity", &env.diffuseIntensity, 0.0f, 4.0f, "%.2f");
+                ImGui::SetItemTooltip("環境光 (周りの景色から来る、柔らかい光) の強さ");
+                envChanged |= ImGui::SliderFloat("Reflection intensity", &env.specularIntensity, 0.0f, 4.0f, "%.2f");
+                ImGui::SetItemTooltip("環境の映り込みの強さ (金属・ツルツルの物ほどよく映る)");
+                envChanged |= ImGui::SliderFloat("Rotation", &env.rotation, -180.0f, 180.0f, "%.0f deg");
+                const Environment& environment = Environment::Get();
+                if (!environment.GetError().empty()) {
+                    ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.3f, 1.0f), "%s", environment.GetError().c_str());
+                } else if (environment.IsBaking()) {
+                    ImGui::TextDisabled("Baking environment...");
+                } else if (environment.GetLastBakeSeconds() > 0.0f) {
+                    ImGui::TextDisabled("Environment baked (%.2f s)", environment.GetLastBakeSeconds());
+                }
+
+                ImGui::SeparatorText("Background");
+                const char* backgrounds[] = { "Color", "Skybox" };
+                int background = env.background == "Skybox" ? 1 : 0;
+                if (ImGui::Combo("Background", &background, backgrounds, 2)) { env.background = backgrounds[background]; envChanged = true; }
+                ImGui::SetItemTooltip("Color : 今まで通り (画面のクリア色)\nSkybox : 環境 (空 / HDRI) をそのまま背景に描く");
+                ImGui::BeginDisabled(background != 1);
+                envChanged |= ImGui::SliderFloat("Skybox intensity", &env.skyboxIntensity, 0.0f, 4.0f, "%.2f");
+                envChanged |= ImGui::SliderFloat("Skybox blur", &env.skyboxBlur, 0.0f, 1.0f, "%.2f");
+                ImGui::EndDisabled();
+
+                ImGui::SeparatorText("Post (exposure / tonemap)");
+                envChanged |= ImGui::SliderFloat("Exposure (EV)", &env.exposure, -5.0f, 5.0f, "%.2f");
+                ImGui::SetItemTooltip("明るさ。+1 で 2 倍、-1 で半分。\nPost Processing が有効なら、シーンの 3D の物すべてに掛かる (無効なら PBR の物とスカイボックスだけ)");
+                const char* tonemaps[] = { "None", "ACES", "Neutral", "Reinhard" };
+                int tonemap = 0;
+                for (int i = 0; i < 4; ++i) if (env.tonemap == tonemaps[i]) tonemap = i;
+                if (ImGui::Combo("Tonemap", &tonemap, tonemaps, 4)) { env.tonemap = tonemaps[tonemap]; envChanged = true; }
+                ImGui::SetItemTooltip("明るすぎる所を白飛びさせずに収める方法\nACES : 映画のようなコントラスト (RE ENGINE などの実写寄りの画作り)\nNeutral : 色味をほとんど変えない (素材・製品の見た目)\nReinhard : 柔らかく、全体が少し眠くなる");
+                if (envChanged) data->dirty = true;
+            }
+
+            // ---- ポストプロセス (HDR + ブルーム + 色の調整) ----
+            if (ImGui::CollapsingHeader("Post Processing (HDR / Bloom / Color)")) {
+                ScenePostProcessData& pp = data->postProcess;
+                bool ppChanged = false;
+                ppChanged |= ImGui::Checkbox("Enable post processing", &pp.enabled);
+                ImGui::SetItemTooltip("シーンに置いた 3D の物を HDR (1 を超える明るさ) で描き、ブルーム・色の調整をしてから画面に出す。\n"
+                    "有効な間は、Environment の Exposure / Tonemap が PBR 以外の物にも掛かる。UI・パーティクル・半透明の物には掛からない");
+                ImGui::BeginDisabled(!pp.enabled);
+                ImGui::SeparatorText("Bloom");
+                ppChanged |= ImGui::Checkbox("Bloom", &pp.bloom);
+                ImGui::BeginDisabled(!pp.bloom);
+                ppChanged |= ImGui::SliderFloat("Intensity##bloom", &pp.bloomIntensity, 0.0f, 3.0f, "%.2f");
+                ppChanged |= ImGui::SliderFloat("Threshold", &pp.bloomThreshold, 0.0f, 4.0f, "%.2f");
+                ImGui::SetItemTooltip("この明るさより明るい所がにじむ。1 = 真っ白より明るい所だけ (光る物・太陽の映り込みなど)");
+                ppChanged |= ImGui::SliderFloat("Soft knee", &pp.bloomSoftKnee, 0.0f, 1.0f, "%.2f");
+                ppChanged |= ImGui::SliderFloat("Scatter", &pp.bloomScatter, 0.0f, 1.0f, "%.2f");
+                ImGui::SetItemTooltip("にじみの広がり。大きいほど遠くまでふわっと広がる");
+                ppChanged |= ImGui::ColorEdit3("Tint##bloom", &pp.bloomTint.x);
+                ImGui::EndDisabled();
+                ImGui::SeparatorText("Color grading");
+                ppChanged |= ImGui::SliderFloat("Temperature", &pp.temperature, -1.0f, 1.0f, "%.2f");
+                ImGui::SetItemTooltip("- : 青っぽく (冷たい) / + : 黄色っぽく (暖かい)");
+                ppChanged |= ImGui::SliderFloat("Tint##grading", &pp.tint, -1.0f, 1.0f, "%.2f");
+                ImGui::SetItemTooltip("- : 緑っぽく / + : マゼンタっぽく");
+                ppChanged |= ImGui::SliderFloat("Contrast", &pp.contrast, -1.0f, 1.0f, "%.2f");
+                ppChanged |= ImGui::SliderFloat("Saturation", &pp.saturation, -1.0f, 1.0f, "%.2f");
+                ppChanged |= ImGui::ColorEdit3("Color filter", &pp.colorFilter.x);
+                ppChanged |= ImGui::DragFloat3("Lift (shadows)", &pp.lift.x, 0.002f, -0.5f, 0.5f, "%.3f");
+                ImGui::SetItemTooltip("暗い所に足す色。例 : (0, 0.02, 0.04) で影が少し青緑に (映画っぽい色味)");
+                ppChanged |= ImGui::DragFloat3("Gamma (midtones)", &pp.gamma.x, 0.005f, 0.2f, 3.0f, "%.3f");
+                ImGui::SetItemTooltip("中間の明るさ。1 より大きいと明るく、小さいと暗く");
+                ppChanged |= ImGui::DragFloat3("Gain (highlights)", &pp.gain.x, 0.005f, 0.0f, 3.0f, "%.3f");
+                ImGui::SetItemTooltip("明るい所に掛ける色。例 : (1.05, 1.0, 0.95) で明るい所を少し暖かく");
+                ImGui::SeparatorText("Finish");
+                ppChanged |= ImGui::SliderFloat("Vignette", &pp.vignetteIntensity, 0.0f, 1.0f, "%.2f");
+                ppChanged |= ImGui::SliderFloat("Vignette smoothness", &pp.vignetteSmoothness, 0.0f, 1.0f, "%.2f");
+                ppChanged |= ImGui::SliderFloat("Film grain", &pp.grain, 0.0f, 1.0f, "%.2f");
+                if (ImGui::Button("Reset color grading")) {
+                    const ScenePostProcessData defaults;
+                    pp.temperature = defaults.temperature; pp.tint = defaults.tint;
+                    pp.contrast = defaults.contrast; pp.saturation = defaults.saturation;
+                    pp.colorFilter = defaults.colorFilter;
+                    pp.lift = defaults.lift; pp.gamma = defaults.gamma; pp.gain = defaults.gain;
+                    pp.vignetteIntensity = defaults.vignetteIntensity; pp.vignetteSmoothness = defaults.vignetteSmoothness;
+                    pp.grain = defaults.grain;
+                    ppChanged = true;
+                }
+                ImGui::EndDisabled();
+                if (ppChanged) data->dirty = true;
+            }
+
+            // ---- 平行光源の影 (シャドウマップ) ----
+            if (ImGui::CollapsingHeader("Shadows")) {
+                SceneShadowData& sh = data->shadows;
+                bool shadowChanged = false;
+                shadowChanged |= ImGui::Checkbox("Enable shadows", &sh.enabled);
+                ImGui::SetItemTooltip("影のマスタースイッチ。オブジェクトごとの Cast / Receive Shadows は Inspector の Active の下。\n"
+                    "ポイントライト・スポットライトの影は、ライトのコンポーネントの shadows をオンにする");
+                ImGui::BeginDisabled(!sh.enabled);
+                shadowChanged |= ImGui::SliderFloat("Strength", &sh.strength, 0.0f, 1.0f, "%.2f");
+                shadowChanged |= ImGui::SliderFloat("Softness", &sh.softness, 0.0f, 8.0f, "%.1f");
+                ImGui::SetItemTooltip("影のふちのぼかし (平行光源・ポイント・スポット共通。濃さも共通)");
+                ImGui::SeparatorText("Directional light");
+                shadowChanged |= ImGui::Checkbox("Directional shadows", &sh.directional);
+                ImGui::BeginDisabled(!sh.directional);
+                const char* resolutions[] = { "1024", "2048", "4096" };
+                int resolution = sh.resolution <= 1024 ? 0 : (sh.resolution <= 2048 ? 1 : 2);
+                if (ImGui::Combo("Resolution", &resolution, resolutions, 3)) { sh.resolution = 1024 << resolution; shadowChanged = true; }
+                ImGui::SetItemTooltip("シャドウマップの大きさ。大きいほど影がくっきりするが、重くなる");
+                shadowChanged |= ImGui::DragFloat("Distance", &sh.distance, 0.5f, 1.0f, 1000.0f, "%.1f");
+                ImGui::SetItemTooltip("カメラの前のどこまで影を出すか。狭いほど影がくっきりする (範囲の端では影が薄れて消える)");
+                shadowChanged |= ImGui::DragFloat("Depth bias", &sh.depthBias, 0.0001f, 0.0f, 0.05f, "%.4f");
+                ImGui::SetItemTooltip("面に縞模様 (シャドウアクネ) が出たら上げる。上げすぎると影が物から離れて浮く");
+                shadowChanged |= ImGui::DragFloat("Normal bias", &sh.normalBias, 0.05f, 0.0f, 10.0f, "%.2f");
+                ImGui::SetItemTooltip("斜めの面の縞模様を防ぐ (シャドウマップのピクセル数)");
+                ImGui::EndDisabled();
+                ImGui::SeparatorText("Point / Spot lights");
+                ImGui::TextDisabled("Turn on 'shadows' in a PointLight / SpotLight component (up to 4 each).");
+                const char* spotResolutions[] = { "512", "1024", "2048" };
+                int spotResolution = sh.spotResolution <= 512 ? 0 : (sh.spotResolution <= 1024 ? 1 : 2);
+                if (ImGui::Combo("Spot resolution", &spotResolution, spotResolutions, 3)) { sh.spotResolution = 512 << spotResolution; shadowChanged = true; }
+                const char* pointResolutions[] = { "256", "512", "1024" };
+                int pointResolution = sh.pointResolution <= 256 ? 0 : (sh.pointResolution <= 512 ? 1 : 2);
+                if (ImGui::Combo("Point resolution", &pointResolution, pointResolutions, 3)) { sh.pointResolution = 256 << pointResolution; shadowChanged = true; }
+                ImGui::SetItemTooltip("ポイントライトは 6 方向 (キューブ) に描くので、スポットライトより重い");
+                shadowChanged |= ImGui::DragFloat("Local depth bias", &sh.localDepthBias, 0.00005f, 0.0f, 0.05f, "%.5f");
+                ImGui::SetItemTooltip("ポイント / スポットの影で、面に縞模様が出たら上げる");
+                shadowChanged |= ImGui::DragFloat("Local normal bias", &sh.localNormalBias, 0.05f, 0.0f, 10.0f, "%.2f");
+                ImGui::EndDisabled();
+                if (shadowChanged) data->dirty = true;
+            }
             ImGui::Separator();
         }
         SceneObjectData* obj = data ? data->Find(ed->GetSelected()) : nullptr;
@@ -1688,6 +1867,12 @@ namespace EGGEngine {
         std::snprintf(tagBuf, sizeof(tagBuf), "%s", obj->tag.c_str());
         if (ImGui::InputText("Tag", tagBuf, sizeof(tagBuf))) { obj->tag = tagBuf; changed = true; }
         changed |= ImGui::Checkbox("Active", &obj->active);
+        if (!obj->modelPath.empty()) {
+            // 影 (シーンの Shadows が有効なとき)
+            changed |= ImGui::Checkbox("Cast Shadows", &obj->castShadows);
+            ImGui::SameLine();
+            changed |= ImGui::Checkbox("Receive Shadows", &obj->receiveShadows);
+        }
         if (PrimitiveMesh::IsPrimitivePath(obj->modelPath)) {
             // プリミティブ : 形の設定 (半径・大きさ・分割数など)。変えると modelPath が変わり、形を作り直す
             PrimitiveMesh::Spec spec;

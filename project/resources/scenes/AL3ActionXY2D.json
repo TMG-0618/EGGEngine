@@ -1,4 +1,37 @@
 {
+    "environment": {
+        "background": "Color",
+        "diffuseIntensity": 1.0,
+        "exposure": 0.0,
+        "ground": [
+            0.3799999952316284,
+            0.36000001430511475,
+            0.3400000035762787,
+            1.0
+        ],
+        "hdri": "",
+        "rotation": 0.0,
+        "skyHorizon": [
+            0.7799999713897705,
+            0.800000011920929,
+            0.8399999737739563,
+            1.0
+        ],
+        "skyZenith": [
+            0.36000001430511475,
+            0.5,
+            0.7200000286102295,
+            1.0
+        ],
+        "skyboxBlur": 0.0,
+        "skyboxIntensity": 1.0,
+        "source": "Procedural",
+        "specularIntensity": 1.0,
+        "sunInSky": true,
+        "sunIntensity": 20.0,
+        "sunSize": 1.5,
+        "tonemap": "None"
+    },
     "lighting": {
         "color": [
             1.0,
@@ -11,13 +44,17 @@
             -1.0,
             0.0
         ],
+        "enabled": true,
         "intensity": 1.0,
-        "minBrightness": 0.3,
-        "mode": 1
+        "minBrightness": 0.30000001192092896,
+        "mode": 1,
+        "shininess": 32.0,
+        "specularMode": 0
     },
     "objects": [
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -86,6 +123,7 @@
             "model": "",
             "name": "Player",
             "parent": 0,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -105,41 +143,45 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 440,
             "model": "",
             "name": "HunterRig",
             "parent": 1,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                -90,
-                0
+                0.0,
+                -90.0,
+                0.0
             ],
             "scale": [
-                0.2,
-                0.2,
-                0.2
+                0.20000000298023224,
+                0.20000000298023224,
+                0.20000000298023224
             ],
             "tag": "",
             "translate": [
-                0,
+                0.0,
                 -0.75,
-                0
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 441,
             "model": "",
             "name": "HunterRoll",
             "parent": 440,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -148,23 +190,25 @@
             ],
             "tag": "",
             "translate": [
-                0,
-                1.73,
-                -1.89
+                0.0,
+                1.7300000190734863,
+                -1.8899999856948853
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 442,
             "model": "",
             "name": "HunterGround",
             "parent": 441,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -173,23 +217,25 @@
             ],
             "tag": "",
             "translate": [
-                0,
-                -1.73,
-                1.89
+                0.0,
+                -1.7300000190734863,
+                1.8899999856948853
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 443,
             "model": "",
             "name": "HunterRoot",
             "parent": 442,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -198,13 +244,14 @@
             ],
             "tag": "",
             "translate": [
-                0,
-                2.95,
-                0
+                0.0,
+                2.950000047683716,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -245,10 +292,11 @@
             "model": "",
             "name": "Torso",
             "parent": 443,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -257,23 +305,25 @@
             ],
             "tag": "",
             "translate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 445,
             "model": "resources/MonkeyHunter/MonkeyHunterPlayer.obj",
             "name": "TorsoMesh",
             "parent": 444,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -282,13 +332,14 @@
             ],
             "tag": "",
             "translate": [
-                0,
-                1.35,
-                0
+                0.0,
+                1.350000023841858,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -329,10 +380,11 @@
             "model": "",
             "name": "Neck",
             "parent": 444,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -341,23 +393,25 @@
             ],
             "tag": "",
             "translate": [
-                0,
-                2.64,
-                0
+                0.0,
+                2.640000104904175,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 447,
             "model": "resources/MonkeyHunter/MonkeyHunterHead.obj",
             "name": "HeadMesh",
             "parent": 446,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -366,13 +420,14 @@
             ],
             "tag": "",
             "translate": [
-                0,
-                0.72,
-                0
+                0.0,
+                0.7200000286102295,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -413,10 +468,11 @@
             "model": "",
             "name": "L_Shoulder",
             "parent": 444,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -425,13 +481,14 @@
             ],
             "tag": "",
             "translate": [
-                -0.86,
-                2.2,
-                0
+                -0.8600000143051147,
+                2.200000047683716,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -472,10 +529,11 @@
             "model": "",
             "name": "L_ArmRoll",
             "parent": 450,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -484,38 +542,41 @@
             ],
             "tag": "",
             "translate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 452,
             "model": "resources/MonkeyHunter/MonkeyHunterArm.obj",
             "name": "L_UpperArmMesh",
             "parent": 451,
+            "receiveShadows": true,
             "rotate": [
-                90,
-                0,
-                0
+                90.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                0.7,
-                0.7,
-                0.7
+                0.699999988079071,
+                0.699999988079071,
+                0.699999988079071
             ],
             "tag": "",
             "translate": [
-                0,
-                -0.595,
-                0
+                0.0,
+                -0.5950000286102295,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -556,10 +617,11 @@
             "model": "",
             "name": "L_Elbow",
             "parent": 451,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -568,63 +630,68 @@
             ],
             "tag": "",
             "translate": [
-                0,
-                -1.12,
-                0
+                0.0,
+                -1.1200000047683716,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 454,
             "model": "resources/MonkeyHunter/MonkeyHunterArm.obj",
             "name": "L_ForearmMesh",
             "parent": 453,
+            "receiveShadows": true,
             "rotate": [
-                90,
-                0,
-                0
+                90.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                0.7,
-                0.7,
-                0.7
+                0.699999988079071,
+                0.699999988079071,
+                0.699999988079071
             ],
             "tag": "",
             "translate": [
-                0,
-                -0.595,
-                0
+                0.0,
+                -0.5950000286102295,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 455,
             "model": "resources/MonkeyHunter/MonkeyHunterHand.obj",
             "name": "L_HandMesh",
             "parent": 453,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                0.18,
-                0.18,
-                0.18
+                0.18000000715255737,
+                0.18000000715255737,
+                0.18000000715255737
             ],
             "tag": "",
             "translate": [
-                0,
-                -1.26,
-                0
+                0.0,
+                -1.2599999904632568,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -665,10 +732,11 @@
             "model": "",
             "name": "R_Shoulder",
             "parent": 444,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -677,13 +745,14 @@
             ],
             "tag": "",
             "translate": [
-                0.86,
-                2.2,
-                0
+                0.8600000143051147,
+                2.200000047683716,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -724,10 +793,11 @@
             "model": "",
             "name": "R_ArmRoll",
             "parent": 460,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -736,38 +806,41 @@
             ],
             "tag": "",
             "translate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 462,
             "model": "resources/MonkeyHunter/MonkeyHunterArm.obj",
             "name": "R_UpperArmMesh",
             "parent": 461,
+            "receiveShadows": true,
             "rotate": [
-                90,
-                0,
-                0
+                90.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                0.7,
-                0.7,
-                0.7
+                0.699999988079071,
+                0.699999988079071,
+                0.699999988079071
             ],
             "tag": "",
             "translate": [
-                0,
-                -0.595,
-                0
+                0.0,
+                -0.5950000286102295,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -808,10 +881,11 @@
             "model": "",
             "name": "R_Elbow",
             "parent": 461,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -820,63 +894,68 @@
             ],
             "tag": "",
             "translate": [
-                0,
-                -1.12,
-                0
+                0.0,
+                -1.1200000047683716,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 464,
             "model": "resources/MonkeyHunter/MonkeyHunterArm.obj",
             "name": "R_ForearmMesh",
             "parent": 463,
+            "receiveShadows": true,
             "rotate": [
-                90,
-                0,
-                0
+                90.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                0.7,
-                0.7,
-                0.7
+                0.699999988079071,
+                0.699999988079071,
+                0.699999988079071
             ],
             "tag": "",
             "translate": [
-                0,
-                -0.595,
-                0
+                0.0,
+                -0.5950000286102295,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 465,
             "model": "resources/MonkeyHunter/MonkeyHunterHand.obj",
             "name": "R_HandMesh",
             "parent": 463,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                0.18,
-                0.18,
-                0.18
+                0.18000000715255737,
+                0.18000000715255737,
+                0.18000000715255737
             ],
             "tag": "",
             "translate": [
-                0,
-                -1.26,
-                0
+                0.0,
+                -1.2599999904632568,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -917,10 +996,11 @@
             "model": "",
             "name": "L_Hip",
             "parent": 444,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -929,38 +1009,41 @@
             ],
             "tag": "",
             "translate": [
-                -0.36,
-                -0.1,
-                0
+                -0.36000001430511475,
+                -0.10000000149011612,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 471,
             "model": "resources/MonkeyHunter/MonkeyHunterLeg.obj",
             "name": "L_ThighMesh",
             "parent": 470,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                0.9,
-                0.9,
-                0.9
+                0.8999999761581421,
+                0.8999999761581421,
+                0.8999999761581421
             ],
             "tag": "",
             "translate": [
-                0,
-                -0.765,
-                0
+                0.0,
+                -0.7649999856948853,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -1001,10 +1084,11 @@
             "model": "",
             "name": "L_Knee",
             "parent": 470,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -1013,38 +1097,41 @@
             ],
             "tag": "",
             "translate": [
-                0,
-                -1.45,
-                0
+                0.0,
+                -1.4500000476837158,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 473,
             "model": "resources/MonkeyHunter/MonkeyHunterLeg.obj",
             "name": "L_ShinMesh",
             "parent": 472,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                0.9,
-                0.9,
-                0.9
+                0.8999999761581421,
+                0.8999999761581421,
+                0.8999999761581421
             ],
             "tag": "",
             "translate": [
-                0,
-                -0.765,
-                0
+                0.0,
+                -0.7649999856948853,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -1085,10 +1172,11 @@
             "model": "",
             "name": "L_Ankle",
             "parent": 472,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -1097,38 +1185,41 @@
             ],
             "tag": "",
             "translate": [
-                0,
-                -1.45,
-                0
+                0.0,
+                -1.4500000476837158,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 475,
             "model": "resources/MonkeyHunter/MonkeyHunterFoot.obj",
             "name": "L_FootMesh",
             "parent": 474,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                0.8,
-                0.8,
-                0.8
+                0.800000011920929,
+                0.800000011920929,
+                0.800000011920929
             ],
             "tag": "",
             "translate": [
-                0,
-                -0.08,
-                -0.12
+                0.0,
+                -0.07999999821186066,
+                -0.11999999731779099
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -1169,10 +1260,11 @@
             "model": "",
             "name": "R_Hip",
             "parent": 444,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -1181,38 +1273,41 @@
             ],
             "tag": "",
             "translate": [
-                0.36,
-                -0.1,
-                0
+                0.36000001430511475,
+                -0.10000000149011612,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 481,
             "model": "resources/MonkeyHunter/MonkeyHunterLeg.obj",
             "name": "R_ThighMesh",
             "parent": 480,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                0.9,
-                0.9,
-                0.9
+                0.8999999761581421,
+                0.8999999761581421,
+                0.8999999761581421
             ],
             "tag": "",
             "translate": [
-                0,
-                -0.765,
-                0
+                0.0,
+                -0.7649999856948853,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -1253,10 +1348,11 @@
             "model": "",
             "name": "R_Knee",
             "parent": 480,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -1265,38 +1361,41 @@
             ],
             "tag": "",
             "translate": [
-                0,
-                -1.45,
-                0
+                0.0,
+                -1.4500000476837158,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 483,
             "model": "resources/MonkeyHunter/MonkeyHunterLeg.obj",
             "name": "R_ShinMesh",
             "parent": 482,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                0.9,
-                0.9,
-                0.9
+                0.8999999761581421,
+                0.8999999761581421,
+                0.8999999761581421
             ],
             "tag": "",
             "translate": [
-                0,
-                -0.765,
-                0
+                0.0,
+                -0.7649999856948853,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -1337,10 +1436,11 @@
             "model": "",
             "name": "R_Ankle",
             "parent": 482,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -1349,48 +1449,52 @@
             ],
             "tag": "",
             "translate": [
-                0,
-                -1.45,
-                0
+                0.0,
+                -1.4500000476837158,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 485,
             "model": "resources/MonkeyHunter/MonkeyHunterFoot.obj",
             "name": "R_FootMesh",
             "parent": 484,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                0.8,
-                0.8,
-                0.8
+                0.800000011920929,
+                0.800000011920929,
+                0.800000011920929
             ],
             "tag": "",
             "translate": [
-                0,
-                -0.08,
-                -0.12
+                0.0,
+                -0.07999999821186066,
+                -0.11999999731779099
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 490,
             "model": "",
             "name": "SwordPivot",
             "parent": 444,
+            "receiveShadows": true,
             "rotate": [
-                -40,
-                0,
-                0
+                -40.0,
+                0.0,
+                0.0
             ],
             "scale": [
                 1.0,
@@ -1399,63 +1503,68 @@
             ],
             "tag": "",
             "translate": [
-                -0.15,
+                -0.15000000596046448,
                 1.25,
-                -0.95
+                -0.949999988079071
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 491,
             "model": "resources/MonkeyHunter/MonkeyHunterWeponLong.obj",
             "name": "SwordNormal",
             "parent": 490,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1.15,
-                1.15,
-                1.15
+                1.149999976158142,
+                1.149999976158142,
+                1.149999976158142
             ],
             "tag": "",
             "translate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ]
         },
         {
             "active": false,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 492,
             "model": "resources/hunter/MonkeyHunterWeponSpiritLong.obj",
             "name": "SwordSpirit",
             "parent": 490,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1.15,
-                1.15,
-                1.15
+                1.149999976158142,
+                1.149999976158142,
+                1.149999976158142
             ],
             "tag": "",
             "translate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -1487,6 +1596,7 @@
             "model": "",
             "name": "Player Follow Camera",
             "parent": 0,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -1500,12 +1610,13 @@
             "tag": "",
             "translate": [
                 6.0,
-                2.8588,
+                2.858799934387207,
                 -10.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [
                 {
                     "center": [
@@ -1568,6 +1679,7 @@
             "model": "",
             "name": "Boss (Monkey)",
             "parent": 0,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 -0.0,
@@ -1581,12 +1693,13 @@
             "tag": "Enemy",
             "translate": [
                 34.0,
-                0.2388,
+                0.23880000412464142,
                 2.0
             ]
         },
         {
             "active": false,
+            "castShadows": true,
             "colliders": [
                 {
                     "center": [
@@ -1618,6 +1731,7 @@
             "model": "resources/renga.obj",
             "name": "Boss Projectile",
             "parent": 0,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -1637,6 +1751,7 @@
         },
         {
             "active": false,
+            "castShadows": true,
             "colliders": [
                 {
                     "center": [
@@ -1670,6 +1785,7 @@
             "model": "",
             "name": "Boss Slam Area",
             "parent": 4,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -1689,6 +1805,7 @@
         },
         {
             "active": false,
+            "castShadows": true,
             "colliders": [
                 {
                     "center": [
@@ -1722,6 +1839,7 @@
             "model": "",
             "name": "Boss Body Attack Area",
             "parent": 4,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -1741,6 +1859,7 @@
         },
         {
             "active": false,
+            "castShadows": true,
             "colliders": [
                 {
                     "center": [
@@ -1774,6 +1893,7 @@
             "model": "",
             "name": "Boss Scratch Area",
             "parent": 4,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -1793,6 +1913,7 @@
         },
         {
             "active": false,
+            "castShadows": true,
             "colliders": [
                 {
                     "center": [
@@ -1826,6 +1947,7 @@
             "model": "",
             "name": "Boss Landing Shockwave",
             "parent": 4,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -1845,12 +1967,14 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 300,
             "model": "",
             "name": "MonkeyRig",
             "parent": 4,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 90.0,
@@ -1870,12 +1994,14 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [],
             "id": 301,
             "model": "",
             "name": "Monkey",
             "parent": 300,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -1895,6 +2021,7 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -1935,6 +2062,7 @@
             "model": "resources/monkey/MonkeyBody.obj",
             "name": "Body",
             "parent": 301,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -1954,6 +2082,7 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -1994,6 +2123,7 @@
             "model": "resources/monkey/MonkeyHead.obj",
             "name": "Head",
             "parent": 302,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -2013,6 +2143,7 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -2053,6 +2184,7 @@
             "model": "resources/monkey/MonkeyArm.obj",
             "name": "L_UpperArm",
             "parent": 302,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -2072,6 +2204,7 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -2112,6 +2245,7 @@
             "model": "resources/monkey/MonkeyArm.obj",
             "name": "L_Forearm",
             "parent": 310,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -2131,6 +2265,7 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -2171,6 +2306,7 @@
             "model": "resources/monkey/MonkeyHand.obj",
             "name": "L_Hand",
             "parent": 311,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -2190,6 +2326,7 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -2230,6 +2367,7 @@
             "model": "resources/monkey/MonkeyLeg.obj",
             "name": "L_Thigh",
             "parent": 302,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -2249,6 +2387,7 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -2289,6 +2428,7 @@
             "model": "resources/monkey/MonkeyLeg.obj",
             "name": "L_Shin",
             "parent": 313,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -2308,6 +2448,7 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -2348,6 +2489,7 @@
             "model": "resources/monkey/MonkeyFoot.obj",
             "name": "L_Foot",
             "parent": 314,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -2367,6 +2509,7 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -2407,6 +2550,7 @@
             "model": "resources/monkey/MonkeyArm.obj",
             "name": "R_UpperArm",
             "parent": 302,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -2426,6 +2570,7 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -2466,6 +2611,7 @@
             "model": "resources/monkey/MonkeyArm.obj",
             "name": "R_Forearm",
             "parent": 320,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -2485,6 +2631,7 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -2525,6 +2672,7 @@
             "model": "resources/monkey/MonkeyHand.obj",
             "name": "R_Hand",
             "parent": 321,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -2544,6 +2692,7 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -2584,6 +2733,7 @@
             "model": "resources/monkey/MonkeyLeg.obj",
             "name": "R_Thigh",
             "parent": 302,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -2603,6 +2753,7 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -2643,6 +2794,7 @@
             "model": "resources/monkey/MonkeyLeg.obj",
             "name": "R_Shin",
             "parent": 323,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -2662,6 +2814,7 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -2702,6 +2855,7 @@
             "model": "resources/monkey/MonkeyFoot.obj",
             "name": "R_Foot",
             "parent": 324,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -2721,6 +2875,7 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [
                 {
                     "center": [
@@ -2731,7 +2886,7 @@
                     "direction": 1,
                     "height": 2.0,
                     "isTrigger": false,
-                    "radius": 18.123726,
+                    "radius": 18.12372589111328,
                     "size": [
                         1.0,
                         1.0,
@@ -2745,6 +2900,7 @@
             "model": "resources/JungleField/JungleBase.obj",
             "name": "JungleBase",
             "parent": 0,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 -0.0,
@@ -2764,21 +2920,22 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [
                 {
                     "center": [
-                        0,
-                        0,
-                        0
+                        0.0,
+                        0.0,
+                        0.0
                     ],
                     "direction": 1,
                     "height": 2.0,
                     "isTrigger": true,
                     "radius": 0.5,
                     "size": [
-                        0.7,
-                        1.45,
-                        0.6
+                        0.699999988079071,
+                        1.4500000476837158,
+                        0.6000000238418579
                     ],
                     "type": "AABB"
                 }
@@ -2788,40 +2945,42 @@
             "model": "",
             "name": "HunterHurtbox",
             "parent": 1,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "Player",
             "translate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ]
         },
         {
             "active": false,
+            "castShadows": true,
             "colliders": [
                 {
                     "center": [
-                        0,
-                        -0.27,
-                        0
+                        0.0,
+                        -0.27000001072883606,
+                        0.0
                     ],
                     "direction": 1,
                     "height": 2.0,
                     "isTrigger": true,
                     "radius": 0.5,
                     "size": [
-                        0.8,
-                        0.95,
-                        0.6
+                        0.800000011920929,
+                        0.949999988079071,
+                        0.6000000238418579
                     ],
                     "type": "AABB"
                 }
@@ -2831,39 +2990,41 @@
             "model": "",
             "name": "HunterHurtboxCrouch",
             "parent": 1,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "Player",
             "translate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ]
         },
         {
             "active": false,
+            "castShadows": true,
             "colliders": [
                 {
                     "center": [
-                        0,
-                        0,
-                        0
+                        0.0,
+                        0.0,
+                        0.0
                     ],
                     "direction": 1,
                     "height": 2.0,
                     "isTrigger": true,
                     "radius": 0.5,
                     "size": [
-                        1.7,
-                        1.8,
+                        1.7000000476837158,
+                        1.7999999523162842,
                         1.0
                     ],
                     "type": "AABB"
@@ -2879,31 +3040,33 @@
             "model": "",
             "name": "HunterHit Front",
             "parent": 1,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "PlayerAttack",
             "translate": [
                 1.0,
-                0.1,
-                0
+                0.10000000149011612,
+                0.0
             ]
         },
         {
             "active": false,
+            "castShadows": true,
             "colliders": [
                 {
                     "center": [
-                        0,
-                        0,
-                        0
+                        0.0,
+                        0.0,
+                        0.0
                     ],
                     "direction": 1,
                     "height": 2.0,
@@ -2911,7 +3074,7 @@
                     "radius": 0.5,
                     "size": [
                         2.0,
-                        0.6,
+                        0.6000000238418579,
                         1.0
                     ],
                     "type": "AABB"
@@ -2927,39 +3090,41 @@
             "model": "",
             "name": "HunterHit Thrust",
             "parent": 1,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "PlayerAttack",
             "translate": [
-                1.4,
-                0.15,
-                0
+                1.399999976158142,
+                0.15000000596046448,
+                0.0
             ]
         },
         {
             "active": false,
+            "castShadows": true,
             "colliders": [
                 {
                     "center": [
-                        0,
-                        0,
-                        0
+                        0.0,
+                        0.0,
+                        0.0
                     ],
                     "direction": 1,
                     "height": 2.0,
                     "isTrigger": true,
                     "radius": 0.5,
                     "size": [
-                        3.4,
-                        1.6,
+                        3.4000000953674316,
+                        1.600000023841858,
                         1.0
                     ],
                     "type": "AABB"
@@ -2975,38 +3140,40 @@
             "model": "",
             "name": "HunterHit Wide",
             "parent": 1,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "PlayerAttack",
             "translate": [
-                0,
-                0.1,
-                0
+                0.0,
+                0.10000000149011612,
+                0.0
             ]
         },
         {
             "active": false,
+            "castShadows": true,
             "colliders": [
                 {
                     "center": [
-                        0,
-                        0,
-                        0
+                        0.0,
+                        0.0,
+                        0.0
                     ],
                     "direction": 1,
                     "height": 2.0,
                     "isTrigger": true,
                     "radius": 0.5,
                     "size": [
-                        1.6,
+                        1.600000023841858,
                         2.0,
                         1.0
                     ],
@@ -3023,39 +3190,41 @@
             "model": "",
             "name": "HunterHit Helm",
             "parent": 1,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "PlayerAttack",
             "translate": [
-                0.8,
-                -0.2,
-                0
+                0.800000011920929,
+                -0.20000000298023224,
+                0.0
             ]
         },
         {
             "active": false,
+            "castShadows": true,
             "colliders": [
                 {
                     "center": [
-                        0,
-                        0,
-                        0
+                        0.0,
+                        0.0,
+                        0.0
                     ],
                     "direction": 1,
                     "height": 2.0,
                     "isTrigger": true,
                     "radius": 0.5,
                     "size": [
-                        2.3,
-                        1.1,
+                        2.299999952316284,
+                        1.100000023841858,
                         1.0
                     ],
                     "type": "AABB"
@@ -3071,25 +3240,27 @@
             "model": "",
             "name": "HunterHit Sweep",
             "parent": 1,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "PlayerAttack",
             "translate": [
-                1.1,
-                0.1,
-                0
+                1.100000023841858,
+                0.10000000149011612,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3101,25 +3272,27 @@
             "model": "",
             "name": "HUD",
             "parent": 0,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3142,25 +3315,27 @@
             "model": "",
             "name": "SpiritLabel",
             "parent": 400,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                40,
-                86,
-                0
+                40.0,
+                86.0,
+                0.0
             ]
         },
         {
             "active": false,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3180,25 +3355,27 @@
             "model": "",
             "name": "SpiritEnhancedFrame",
             "parent": 400,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                230,
-                86,
-                0
+                230.0,
+                86.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3218,25 +3395,27 @@
             "model": "",
             "name": "SpiritGaugeBack",
             "parent": 400,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                230,
-                86,
-                0
+                230.0,
+                86.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3256,25 +3435,27 @@
             "model": "",
             "name": "SpiritGaugeFill",
             "parent": 400,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                230,
-                86,
-                0
+                230.0,
+                86.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3294,25 +3475,27 @@
             "model": "",
             "name": "SpiritGaugeTick",
             "parent": 400,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                280,
-                86,
-                0
+                280.0,
+                86.0,
+                0.0
             ]
         },
         {
             "active": false,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3332,25 +3515,27 @@
             "model": "",
             "name": "EnhancedTimeFill",
             "parent": 400,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                230,
-                104,
-                0
+                230.0,
+                104.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3373,25 +3558,27 @@
             "model": "",
             "name": "StaminaLabel",
             "parent": 400,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                40,
-                56,
-                0
+                40.0,
+                56.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3411,25 +3598,27 @@
             "model": "",
             "name": "StaminaBack",
             "parent": 400,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                230,
-                56,
-                0
+                230.0,
+                56.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3449,25 +3638,27 @@
             "model": "",
             "name": "StaminaFill",
             "parent": 400,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                230,
-                56,
-                0
+                230.0,
+                56.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3490,25 +3681,27 @@
             "model": "",
             "name": "BossName",
             "parent": 400,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                640,
-                16,
-                0
+                640.0,
+                16.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3528,25 +3721,27 @@
             "model": "",
             "name": "BossHpBack",
             "parent": 400,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                640,
-                40,
-                0
+                640.0,
+                40.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3566,25 +3761,27 @@
             "model": "",
             "name": "BossHpFill",
             "parent": 400,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                640,
-                40,
-                0
+                640.0,
+                40.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3607,25 +3804,27 @@
             "model": "",
             "name": "PlayerHpLabel",
             "parent": 400,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                40,
-                30,
-                0
+                40.0,
+                30.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3645,25 +3844,27 @@
             "model": "",
             "name": "PlayerHpBack",
             "parent": 400,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                230,
-                30,
-                0
+                230.0,
+                30.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3691,25 +3892,27 @@
             "model": "",
             "name": "PlayerHpFill",
             "parent": 400,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                230,
-                30,
-                0
+                230.0,
+                30.0,
+                0.0
             ]
         },
         {
             "active": false,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3722,25 +3925,27 @@
             "model": "",
             "name": "HitEffect",
             "parent": 400,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                640,
-                360,
-                0
+                640.0,
+                360.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3776,25 +3981,27 @@
             "model": "",
             "name": "Halo",
             "parent": 621,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3830,25 +4037,27 @@
             "model": "",
             "name": "StreakGlow",
             "parent": 621,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3884,25 +4093,27 @@
             "model": "",
             "name": "StreakBlue",
             "parent": 621,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3938,25 +4149,27 @@
             "model": "",
             "name": "StreakBlue2",
             "parent": 621,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -3992,25 +4205,27 @@
             "model": "",
             "name": "StreakWhite",
             "parent": 621,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                -14
+                0.0,
+                0.0,
+                -14.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -4046,25 +4261,27 @@
             "model": "",
             "name": "Core",
             "parent": 621,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ]
         },
         {
             "active": false,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -4111,25 +4328,27 @@
             "model": "",
             "name": "DamageNumber",
             "parent": 400,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                640,
-                360,
-                0
+                640.0,
+                360.0,
+                0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -4189,23 +4408,80 @@
             "model": "",
             "name": "HitSpark",
             "parent": 0,
+            "receiveShadows": true,
             "rotate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ],
             "scale": [
-                1,
-                1,
-                1
+                1.0,
+                1.0,
+                1.0
             ],
             "tag": "",
             "translate": [
-                0,
-                0,
-                0
+                0.0,
+                0.0,
+                0.0
             ]
         }
     ],
+    "postProcess": {
+        "bloom": true,
+        "bloomIntensity": 0.5,
+        "bloomScatter": 0.699999988079071,
+        "bloomSoftKnee": 0.5,
+        "bloomThreshold": 1.0,
+        "bloomTint": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "colorFilter": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "contrast": 0.0,
+        "enabled": true,
+        "gain": [
+            1.0,
+            1.0,
+            1.0
+        ],
+        "gamma": [
+            1.0,
+            1.0,
+            1.0
+        ],
+        "grain": 0.0,
+        "lift": [
+            0.0,
+            0.0,
+            0.0
+        ],
+        "saturation": 0.0,
+        "temperature": 0.0,
+        "tint": 0.0,
+        "vignetteIntensity": 0.0,
+        "vignetteSmoothness": 0.5
+    },
+    "shadows": {
+        "depthBias": 0.001500000013038516,
+        "directional": true,
+        "distance": 30.0,
+        "enabled": true,
+        "localDepthBias": 0.0005000000237487257,
+        "localNormalBias": 1.5,
+        "normalBias": 1.5,
+        "pointResolution": 512,
+        "resolution": 2048,
+        "softness": 1.5,
+        "spotResolution": 1024,
+        "strength": 1.0
+    },
     "version": 1
 }

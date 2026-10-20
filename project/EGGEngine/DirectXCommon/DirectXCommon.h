@@ -79,7 +79,7 @@ public:
 		D3D12_DESCRIPTOR_HEAP_TYPE heapType, UINT numDescriptors, bool shaderVisible);
 
 	/// <summary>テクスチャファイルを読み込む</summary>
-	DirectX::ScratchImage LoadTexture(const std::string& filePath);
+	DirectX::ScratchImage LoadTexture(const std::string& filePath, bool srgb = true);
 
 	/// <summary>テクスチャリソースを作成する</summary>
 	Microsoft::WRL::ComPtr<ID3D12Resource> CreateTextureResource(const DirectX::TexMetadata& metadata);

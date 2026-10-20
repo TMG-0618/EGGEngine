@@ -113,3 +113,5 @@ namespace EGGEngine {
     };
 
 } // namespace EGGEngine
+
+//SceneManager::RequestSceneChange() で、シーン名から SceneID を探すときの優先順位は以下の通りです。

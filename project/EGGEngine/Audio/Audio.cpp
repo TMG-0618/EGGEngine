@@ -1,4 +1,5 @@
 #include "Audio.h"
+#include "EGGEngine/SceneManager/EngineScreens.h"
 
 #include <algorithm>
 #include <cstring>
@@ -76,6 +77,7 @@ namespace EGGEngine {
 	// 読み込み
 	// ============================================================
 	bool Audio::SoundLoad(const char* filename, const std::string& name) {
+		EngineScreens::Tick(filename);     // 起動画面 / ローディング画面の読み込み中なら、画面を描き直す
 		const std::wstring path = ToWide(filename);
 		SoundData data;
 		bool ok = false;

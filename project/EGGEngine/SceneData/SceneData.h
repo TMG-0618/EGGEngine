@@ -52,6 +52,76 @@ namespace EGGEngine {
         float shininess = 32.0f;
     };
 
+    // 環境 (IBL)・背景・画作り。PBR マテリアル (Material コンポーネント) を付けた物の見た目に使う。
+    //   Material の無い物は、今まで通り SceneLightingData だけで照らす (ここの設定の影響を受けない)
+    struct SceneEnvironmentData {
+        // ---- 環境 (環境光と映り込みの元になる、周りの景色) ----
+        std::string source = "Procedural";      // "Procedural" : 空の色から作る / "HDRI" : パノラマ画像 (hdri) から作る
+        std::string hdri;                       // 正距円筒図法 (横 2 : 縦 1) のパノラマ。.hdr (推奨) / .dds / .png / .jpg
+        // 手続き生成の空の色 (sRGB。エディタの色そのまま)
+        Vector4 skyZenith{ 0.36f, 0.50f, 0.72f, 1.0f };     // 真上
+        Vector4 skyHorizon{ 0.78f, 0.80f, 0.84f, 1.0f };    // 地平線
+        Vector4 ground{ 0.38f, 0.36f, 0.34f, 1.0f };        // 地面
+        bool sunInSky = true;                   // 平行光源の向きに太陽を描く (金属に太陽が映る)
+        float sunSize = 1.5f;                   // 太陽の見かけの半径 (度)
+        float sunIntensity = 20.0f;             // 太陽の円盤の明るさ (平行光源の強さが掛かる)
+        float diffuseIntensity = 1.0f;          // 環境光の強さ
+        float specularIntensity = 1.0f;         // 映り込みの強さ
+        float rotation = 0.0f;                  // 環境の Y 軸まわりの回転 (度)
+        // ---- 背景 ----
+        std::string background = "Color";       // "Color" : 今まで通り (画面のクリア色) / "Skybox" : 環境をそのまま背景に描く
+        float skyboxIntensity = 1.0f;
+        float skyboxBlur = 0.0f;                // 0 = くっきり、1 = 一番ぼかす
+        // ---- 画作り (PBR の物とスカイボックスに掛かる) ----
+        float exposure = 0.0f;                  // 露出 (EV)。+1 で 2 倍の明るさ
+        std::string tonemap = "None";           // "None" / "ACES" / "Neutral" / "Reinhard"
+    };
+
+    // ポストプロセス (HDR の描画先 + ブルーム + 色の調整)。シーンに置いた 3D の物 (SceneObjectManager が描く物) に掛かる。
+    //   有効にすると 3D の物を明るさの幅の広い (HDR) 画像に描き、光をにじませてから、露出・トーンマップ・色の調整をして画面に出す。
+    //   露出とトーンマップは environment の exposure / tonemap を使う (有効なときは PBR 以外の物にも掛かる)
+    //   UI・パーティクル・半透明の物は今まで通り (HDR の後に描く)
+    struct ScenePostProcessData {
+        bool enabled = false;                   // 今までのシーンの見た目を変えないよう、初めはオフ
+        // ---- ブルーム (明るい所の光のにじみ) ----
+        bool bloom = true;
+        float bloomIntensity = 0.5f;            // にじみの強さ
+        float bloomThreshold = 1.0f;            // この明るさより上がにじむ (1 = 真っ白より明るい所だけ)
+        float bloomSoftKnee = 0.5f;             // しきい値の前後をなめらかにする幅 (0〜1)
+        float bloomScatter = 0.7f;              // にじみの広がり (0〜1。大きいほど遠くまで)
+        Vector4 bloomTint{ 1.0f, 1.0f, 1.0f, 1.0f };
+        // ---- 色の調整 (カラーグレーディング) ----
+        float temperature = 0.0f;               // 色温度 (-1 = 青っぽく / +1 = 黄色っぽく)
+        float tint = 0.0f;                      // 色かぶり (-1 = 緑 / +1 = マゼンタ)
+        float contrast = 0.0f;                  // コントラスト (-1〜1)
+        float saturation = 0.0f;                // 彩度 (-1 = 白黒〜1)
+        Vector4 colorFilter{ 1.0f, 1.0f, 1.0f, 1.0f };   // 全体に掛ける色 (sRGB)
+        Vector3 lift{ 0.0f, 0.0f, 0.0f };       // 暗い所の色 (足す。-0.2〜0.2 くらい)
+        Vector3 gamma{ 1.0f, 1.0f, 1.0f };      // 中間の明るさ (1 = そのまま)
+        Vector3 gain{ 1.0f, 1.0f, 1.0f };       // 明るい所の色 (掛ける)
+        // ---- 仕上げ ----
+        float vignetteIntensity = 0.0f;         // 画面の四隅を暗くする強さ
+        float vignetteSmoothness = 0.5f;        // 暗くなり方のなめらかさ
+        float grain = 0.0f;                     // フィルムの粒子
+    };
+
+    // 平行光源の影 (シャドウマップ)。カメラの前の distance までの範囲に影を出す
+    struct SceneShadowData {
+        bool enabled = false;                   // 今までのシーンの見た目を変えないよう、初めはオフ
+        int resolution = 2048;                  // シャドウマップの 1 辺 (1024 / 2048 / 4096)。大きいほど影がくっきり
+        float distance = 30.0f;                 // カメラからどこまで影を出すか (広いほど 1 ピクセルが大きく、ぼやける)
+        float strength = 1.0f;                  // 影の濃さ (0 = 影なし、1 = 光が全く届かない)
+        float softness = 1.5f;                  // 影のふちのぼかし (シャドウマップのピクセル数)
+        float depthBias = 0.0015f;              // 自分の面に影が出る (縞模様) のを防ぐずらし。大きすぎると影が物から離れる
+        float normalBias = 1.5f;                // 面の向きへのずらし (シャドウマップのピクセル数)
+        bool directional = true;                // 平行光源の影 (enabled がマスター。ポイント / スポットの影はライトごとの shadows)
+        // ---- ポイントライト・スポットライトの影 (ライトの shadows をオンにした物だけ。それぞれ最大 4 つ) ----
+        int spotResolution = 1024;              // スポットライトのシャドウマップ (512 / 1024 / 2048)
+        int pointResolution = 512;              // ポイントライトのキューブの 1 面 (256 / 512 / 1024)。6 面描くので重い
+        float localDepthBias = 0.0005f;         // 奥行きのずらし (ポイント・スポット共通)
+        float localNormalBias = 1.5f;           // 面の向きへのずらし (シャドウマップのピクセル数)
+    };
+
     struct SceneObjectData {
         uint32_t id = 0;
         std::string name = "Object";
@@ -63,6 +133,8 @@ namespace EGGEngine {
         std::vector<ComponentData> components;
         std::string tag;                        // "Player" など。トリガーの反応相手の判定に使う
         bool active = true;                     // false: 非表示・コンポーネント停止・トリガー判定なし
+        bool castShadows = true;                // 影を落とす (シーンの影が有効なとき)
+        bool receiveShadows = true;             // 影を受ける
         uint32_t parentId = 0;                  // 0 = 親なし。親がいる場合 translate/rotate/scale は親からの相対(ローカル)
 
         // 関節 (Joint コンポーネント) の今の姿勢。保存はせず、毎フレーム書き直す計算結果
@@ -81,6 +153,9 @@ namespace EGGEngine {
     public:
         std::vector<SceneObjectData> objects;
         SceneLightingData lighting;
+        SceneEnvironmentData environment;
+        SceneShadowData shadows;
+        ScenePostProcessData postProcess;
         bool dirty = false;                     // 未保存の変更あり
 
         // 名前はモデルのファイル名から付ける。同じ名前が既にあれば末尾に 001, 002 … が付く

@@ -15,6 +15,7 @@ namespace EGGEngine {
         v.Choice("attenuation", s.attenuation, PointLightAttenuations());
         v.Float("radius", s.radius, 0.05f);
         v.Float("decay", s.decay, 0.05f);
+        v.Bool("shadows", s.shadows);
         if (s.intensity < 0.0f) s.intensity = 0.0f;
         if (s.radius < 0.01f) s.radius = 0.01f;
         if (s.decay < 0.0f) s.decay = 0.0f;
@@ -29,6 +30,7 @@ namespace EGGEngine {
         v.Float("decay", s.decay, 0.05f);
         v.Float("angle", s.angle, 0.2f);
         v.Float("falloffStart", s.falloffStart, 0.2f);
+        v.Bool("shadows", s.shadows);
         // 設定側での検証 (シェーダでは例外的な処理をしない)
         if (s.intensity < 0.0f) s.intensity = 0.0f;
         if (s.distance < 0.01f) s.distance = 0.01f;

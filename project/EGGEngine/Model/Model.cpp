@@ -1,8 +1,13 @@
 #include "Model.h"
 #include "EGGEngine/Model/AssimpLoader.h"
+#include "EGGEngine/SceneManager/EngineScreens.h"
 #include "d3dx12.h"   // UpdateSubresources など(DirectXCommon.h からは外したので直接インクルード)
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include "EGGEngine/TextureManager/TextureManager.h"
+#include "EGGEngine/Renderer/PBR/Environment.h"
+#include "EGGEngine/Renderer/PBR/PBRPipeline.h"
+#include "EGGEngine/Renderer/Shadow/ShadowMap.h"
+#include "EGGEngine/Renderer/Post/PostProcess.h"
 #include"EGGEngine/Camera/Camera.h"
 #include"EGGEngine/WorldTransform/WorldTransform.h"
 #include <cassert>
@@ -22,8 +27,97 @@ namespace EGGEngine {
 
 	bool Model::blendPipelinesInitialized_ = false;
 	std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, static_cast<size_t>(Model::BlendMode::kCount)> Model::blendPipelineStates_;
+	bool Model::pbrPipelinesInitialized_ = false;
+	Model::PipelineArray Model::pbrPipelineStates_[2];
+	bool Model::shadowReceiverPipelinesInitialized_ = false;
+	Model::PipelineArray Model::shadowReceiverPipelineStates_[2];
+	bool Model::hdrBlendPipelinesInitialized_ = false;
+	Model::PipelineArray Model::hdrBlendPipelineStates_;
 
 	namespace {
+		// ブレンドモードごとの BlendState と、奥行きを書くか (半透明は書かない)。通常の PSO と PBR の PSO で共通
+		void ApplyBlendMode(Model::BlendMode mode, D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc) {
+			auto& rt = desc.BlendState.RenderTarget[0];
+			rt.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
+
+			switch (mode) {
+
+			case Model::BlendMode::kNone:
+
+				rt.BlendEnable = FALSE;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+				break;
+
+
+			case Model::BlendMode::kNormal:
+
+				rt.BlendEnable = TRUE;
+				rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
+				rt.DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
+				rt.BlendOp = D3D12_BLEND_OP_ADD;
+				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
+				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
+				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+				break;
+
+
+			case Model::BlendMode::kAdd:
+
+				rt.BlendEnable = TRUE;
+				rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
+				rt.DestBlend = D3D12_BLEND_ONE;
+				rt.BlendOp = D3D12_BLEND_OP_ADD;
+				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
+				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
+				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+				break;
+
+
+			case Model::BlendMode::kSubtract:
+
+				rt.BlendEnable = TRUE;
+				rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
+				rt.DestBlend = D3D12_BLEND_ONE;
+				rt.BlendOp = D3D12_BLEND_OP_REV_SUBTRACT;
+				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
+				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
+				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+				break;
+
+
+			case Model::BlendMode::kMultiply:
+
+				rt.BlendEnable = TRUE;
+				rt.SrcBlend = D3D12_BLEND_ZERO;
+				rt.DestBlend = D3D12_BLEND_SRC_COLOR;
+				rt.BlendOp = D3D12_BLEND_OP_ADD;
+				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
+				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
+				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+				break;
+
+
+			case Model::BlendMode::kScreen:
+
+				rt.BlendEnable = TRUE;
+				rt.SrcBlend = D3D12_BLEND_INV_DEST_COLOR;
+				rt.DestBlend = D3D12_BLEND_ONE;
+				rt.BlendOp = D3D12_BLEND_OP_ADD;
+				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
+				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
+				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+				break;
+
+			default:
+				break;
+			}
+		}
+
 		// 読み込んだファイルのパス → Model (FindBySource 用)。大文字小文字・区切り文字の違いは同じパスとみなす
 		std::unordered_map<std::string, Model*>& SourceRegistry() {
 			static std::unordered_map<std::string, Model*> registry;
@@ -118,6 +212,22 @@ namespace EGGEngine {
 			pso.Reset();
 		}
 		blendPipelinesInitialized_ = false;
+
+		// PBR (PSO・ルートシグネチャ・環境のキューブマップ)
+		for (auto& set : pbrPipelineStates_) for (auto& pso : set) pso.Reset();
+		pbrPipelinesInitialized_ = false;
+		Environment::Get().Finalize();
+		PBRPipeline::Finalize();
+
+		// 影
+		for (auto& set : shadowReceiverPipelineStates_) for (auto& pso : set) pso.Reset();
+		shadowReceiverPipelinesInitialized_ = false;
+		ShadowMap::Get().Finalize();
+
+		// ポストプロセス (HDR の描画先)
+		for (auto& pso : hdrBlendPipelineStates_) pso.Reset();
+		hdrBlendPipelinesInitialized_ = false;
+		PostProcess::Get().Finalize();
 	}
 
 	// ============================================================
@@ -135,6 +245,7 @@ namespace EGGEngine {
 	// ============================================================
 	void Model::CreateObject(const std::string& filename, const std::string& directoryPath, float fbxScale)
 	{
+		EngineScreens::Tick(filename.c_str());     // 起動画面 / ローディング画面の読み込み中なら、画面を描き直す
 		sourcePath_ = directoryPath.empty() ? filename : directoryPath + "/" + filename;
 		SourceRegistry()[NormalizeSourcePath(sourcePath_)] = this;
 
@@ -306,85 +417,7 @@ namespace EGGEngine {
 
 			D3D12_GRAPHICS_PIPELINE_STATE_DESC desc = baseDesc;
 
-			auto& rt = desc.BlendState.RenderTarget[0];
-			rt.RenderTargetWriteMask = D3D12_COLOR_WRITE_ENABLE_ALL;
-
-			switch (static_cast<BlendMode>(i)) {
-
-			case BlendMode::kNone:
-
-				rt.BlendEnable = FALSE;
-				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
-				break;
-
-
-			case BlendMode::kNormal:
-
-				rt.BlendEnable = TRUE;
-				rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
-				rt.DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
-				rt.BlendOp = D3D12_BLEND_OP_ADD;
-				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
-				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
-				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
-				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
-				break;
-
-
-			case BlendMode::kAdd:
-
-				rt.BlendEnable = TRUE;
-				rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
-				rt.DestBlend = D3D12_BLEND_ONE;
-				rt.BlendOp = D3D12_BLEND_OP_ADD;
-				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
-				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
-				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
-				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
-				break;
-
-
-			case BlendMode::kSubtract:
-
-				rt.BlendEnable = TRUE;
-				rt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
-				rt.DestBlend = D3D12_BLEND_ONE;
-				rt.BlendOp = D3D12_BLEND_OP_REV_SUBTRACT;
-				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
-				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
-				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
-				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
-				break;
-
-
-			case BlendMode::kMultiply:
-
-				rt.BlendEnable = TRUE;
-				rt.SrcBlend = D3D12_BLEND_ZERO;
-				rt.DestBlend = D3D12_BLEND_SRC_COLOR;
-				rt.BlendOp = D3D12_BLEND_OP_ADD;
-				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
-				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
-				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
-				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
-				break;
-
-
-			case BlendMode::kScreen:
-
-				rt.BlendEnable = TRUE;
-				rt.SrcBlend = D3D12_BLEND_INV_DEST_COLOR;
-				rt.DestBlend = D3D12_BLEND_ONE;
-				rt.BlendOp = D3D12_BLEND_OP_ADD;
-				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
-				rt.DestBlendAlpha = D3D12_BLEND_ZERO;
-				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
-				desc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
-				break;
-
-			default:
-				break;
-			}
+			ApplyBlendMode(static_cast<BlendMode>(i), desc);
 
 			HRESULT hr = device->CreateGraphicsPipelineState(
 				&desc,
@@ -393,6 +426,88 @@ namespace EGGEngine {
 
 			assert(SUCCEEDED(hr));
 		}
+	}
+
+	// ============================================================
+	// InitializePBRPipelines
+	// PBR のシェーダ (Object3D.VS + PBR.PS) とルートシグネチャで、ブレンドモード別の PSO を作る
+	// ============================================================
+	namespace {
+		// Object3D.VS + 指定のピクセルシェーダ・ルートシグネチャ・描画先の形式で、ブレンドモード別の PSO を作る
+		//   (PBR・影を受ける版・HDR の描画先 (ポストプロセス) 用。ラスタライザ・奥行きの設定は通常の PSO と同じ)
+		void CreateModelPipelineSet(ID3D12RootSignature* rootSignature, const wchar_t* pixelShader, DXGI_FORMAT rtvFormat,
+			std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, static_cast<size_t>(Model::BlendMode::kCount)>& out)
+		{
+			auto* dx = DirectXCommon::GetInstance();
+			auto  device = dx->GetDevice();
+
+			D3D12_INPUT_ELEMENT_DESC inputElements[3]{};
+			inputElements[0] = { "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
+			inputElements[1] = { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
+			inputElements[2] = { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
+			D3D12_INPUT_LAYOUT_DESC inputLayout{ inputElements, _countof(inputElements) };
+
+			auto vs = dx->CompileShader(L"resources/Shader/Object3D.VS.hlsl", L"vs_6_0");
+			auto ps = dx->CompileShader(pixelShader, L"ps_6_0");
+
+			D3D12_RASTERIZER_DESC rasterDesc{};
+			rasterDesc.CullMode = D3D12_CULL_MODE_BACK;
+			rasterDesc.FillMode = D3D12_FILL_MODE_SOLID;
+
+			D3D12_DEPTH_STENCIL_DESC dsDesc{};
+			dsDesc.DepthEnable = true;
+			dsDesc.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+			dsDesc.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
+
+			D3D12_GRAPHICS_PIPELINE_STATE_DESC baseDesc{};
+			baseDesc.pRootSignature = rootSignature;
+			baseDesc.InputLayout = inputLayout;
+			baseDesc.VS = { vs->GetBufferPointer(), vs->GetBufferSize() };
+			baseDesc.PS = { ps->GetBufferPointer(), ps->GetBufferSize() };
+			baseDesc.RasterizerState = rasterDesc;
+			baseDesc.NumRenderTargets = 1;
+			baseDesc.RTVFormats[0] = rtvFormat;
+			baseDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+			baseDesc.SampleDesc.Count = 1;
+			baseDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
+			baseDesc.DepthStencilState = dsDesc;
+			baseDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
+
+			for (size_t i = 0; i < static_cast<size_t>(Model::BlendMode::kCount); ++i) {
+				D3D12_GRAPHICS_PIPELINE_STATE_DESC desc = baseDesc;
+				ApplyBlendMode(static_cast<Model::BlendMode>(i), desc);
+				HRESULT hr = device->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&out[i]));
+				assert(SUCCEEDED(hr));
+				(void)hr;
+			}
+		}
+	} // namespace
+
+	// ============================================================
+	// PBR / 影を受ける版 / HDR (ポストプロセス) 用の PSO
+	//   [0] = シーンの画面 (sRGB)、[1] = HDR の描画先
+	// ============================================================
+	void Model::InitializeShadowReceiverPipelines()
+	{
+		CreateModelPipelineSet(ShadowMap::Get().GetReceiverRootSignature(), L"resources/Shader/Object3dShadow.PS.hlsl",
+			DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, shadowReceiverPipelineStates_[0]);
+		CreateModelPipelineSet(ShadowMap::Get().GetReceiverRootSignature(), L"resources/Shader/Object3dShadow.PS.hlsl",
+			PostProcess::kHDRFormat, shadowReceiverPipelineStates_[1]);
+	}
+
+	void Model::InitializePBRPipelines()
+	{
+		CreateModelPipelineSet(PBRPipeline::GetRootSignature(), L"resources/Shader/PBR.PS.hlsl",
+			DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, pbrPipelineStates_[0]);
+		CreateModelPipelineSet(PBRPipeline::GetRootSignature(), L"resources/Shader/PBR.PS.hlsl",
+			PostProcess::kHDRFormat, pbrPipelineStates_[1]);
+	}
+
+	void Model::InitializeHDRBlendPipelines()
+	{
+		// 今まで通りの描き方 (Object3D) を、HDR の描画先に描く版
+		CreateModelPipelineSet(DirectXCommon::GetInstance()->GetObject3DPipeline().rootSignature.Get(),
+			L"resources/Shader/Object3D.PS.hlsl", PostProcess::kHDRFormat, hdrBlendPipelineStates_);
 	}
 
 	// ============================================================
@@ -550,6 +665,48 @@ namespace EGGEngine {
 		DrawMeshesInternal(worldTransform, camera, light, handle, materialAddress);
 	}
 
+	void Model::DrawPBR(const WorldTransform& worldTransform, const Camera& camera,
+		const Light& light, const PBR::DrawParams& params, const SkinnedModelInstance* skinned)
+	{
+		assert(materialResource_ && "CreateFromOBJ / CreateFromFBX で作ったモデルで呼ぶこと");
+		assert(params.material != 0 && "PBR::MaterialConstants の定数バッファを渡すこと");
+		assert((!skinned || skinned->GetModel() == this) && "この Model から作った SkinnedModelInstance を渡すこと");
+		if (!Environment::Get().IsReady() || !ShadowMap::Get().IsReady()) {
+			// 環境 (映り込み) がまだ無い : 今まで通りの描き方 (環境は更新中に作る。描画中には作れない)
+			DrawMeshesInternal(worldTransform, camera, light, textureSrvHandleGPU_, materialResource_->GetGPUVirtualAddress(), skinned);
+			return;
+		}
+		DrawMeshesInternal(worldTransform, camera, light, textureSrvHandleGPU_, params.material, skinned, &params);
+	}
+
+	void Model::DrawWithShadows(const WorldTransform& worldTransform, const Camera& camera,
+		const Light& light, const SkinnedModelInstance* skinned)
+	{
+		assert(materialResource_ && "CreateFromOBJ / CreateFromFBX で作ったモデルで呼ぶこと");
+		assert((!skinned || skinned->GetModel() == this) && "この Model から作った SkinnedModelInstance を渡すこと");
+		DrawMeshesInternal(worldTransform, camera, light, textureSrvHandleGPU_, materialResource_->GetGPUVirtualAddress(),
+			skinned, nullptr, ShadowMap::Get().IsEnabled());
+	}
+
+	void Model::DrawShadowCaster(const WorldTransform& worldTransform, D3D12_GPU_VIRTUAL_ADDRESS lightViewProjection,
+		const SkinnedModelInstance* skinned)
+	{
+		assert((!skinned || skinned->GetModel() == this) && "この Model から作った SkinnedModelInstance を渡すこと");
+		auto* dx = DirectXCommon::GetInstance();
+		auto  cmd = dx->GetCommandList();
+		ShadowMap& shadowMap = ShadowMap::Get();
+		cmd->SetGraphicsRootSignature(shadowMap.GetCasterRootSignature());
+		cmd->SetPipelineState(shadowMap.GetCasterPipelineState());
+		cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		cmd->SetGraphicsRootConstantBufferView(0, PrepareWorldBuffer(worldTransform));
+		cmd->SetGraphicsRootConstantBufferView(1, lightViewProjection);
+		for (size_t i = 0; i < modelData_.meshes.size(); ++i) {
+			const D3D12_VERTEX_BUFFER_VIEW* view = skinned ? skinned->GetView(i) : nullptr;
+			cmd->IASetVertexBuffers(0, 1, view ? view : &vertexBufferViews_[i]);
+			cmd->DrawInstanced(UINT(modelData_.meshes[i].vertices.size()), 1, 0, 0);
+		}
+	}
+
 	void Model::DrawSkinned(const WorldTransform& worldTransform, const Camera& camera,
 		const Light& light, const SkinnedModelInstance& instance)
 	{
@@ -560,7 +717,7 @@ namespace EGGEngine {
 
 	void Model::DrawMeshesInternal(const WorldTransform& worldTransform, const Camera& camera,
 		const Light& light, D3D12_GPU_DESCRIPTOR_HANDLE srvHandle, D3D12_GPU_VIRTUAL_ADDRESS materialAddress,
-		const SkinnedModelInstance* skinned)
+		const SkinnedModelInstance* skinned, const PBR::DrawParams* pbr, bool receiveShadows)
 	{
 		if (!blendPipelinesInitialized_) {
 			InitializeBlendPipelines();
@@ -569,14 +726,60 @@ namespace EGGEngine {
 
 		auto* dx = DirectXCommon::GetInstance();
 		auto  cmd = dx->GetCommandList();
+		// ポストプロセスの HDR の描画先に描いている途中なら、HDR 用の PSO (描画先の形式が違う)
+		const bool hdr = PostProcess::IsHDRPass();
+		const size_t blend = static_cast<size_t>(blendMode_);
 
-		cmd->SetGraphicsRootSignature(dx->GetObject3DPipeline().rootSignature.Get());
-		cmd->SetPipelineState(blendPipelineStates_[static_cast<size_t>(blendMode_)].Get());
+		if (pbr) {
+			// ---- PBR : 専用のルートシグネチャ・シェーダ。0〜5 番は通常と同じ並び ----
+			if (!pbrPipelinesInitialized_) {
+				InitializePBRPipelines();
+				pbrPipelinesInitialized_ = true;
+			}
+			Environment& environment = Environment::Get();
+			const D3D12_GPU_DESCRIPTOR_HANDLE white = environment.GetWhiteTexture();
+			auto orWhite = [&](D3D12_GPU_DESCRIPTOR_HANDLE handle) { return handle.ptr != 0 ? handle : white; };
+			cmd->SetGraphicsRootSignature(PBRPipeline::GetRootSignature());
+			cmd->SetPipelineState(pbrPipelineStates_[hdr ? 1 : 0][blend].Get());
+			cmd->SetGraphicsRootDescriptorTable(PBR::kRootBaseMap, pbr->baseMap.ptr != 0 ? pbr->baseMap : srvHandle);
+			cmd->SetGraphicsRootDescriptorTable(PBR::kRootNormalMap, orWhite(pbr->normalMap));
+			cmd->SetGraphicsRootDescriptorTable(PBR::kRootMetallicRoughnessMap, orWhite(pbr->metallicRoughnessMap));
+			cmd->SetGraphicsRootDescriptorTable(PBR::kRootOcclusionMap, orWhite(pbr->occlusionMap));
+			cmd->SetGraphicsRootDescriptorTable(PBR::kRootEmissionMap, orWhite(pbr->emissionMap));
+			cmd->SetGraphicsRootDescriptorTable(PBR::kRootEnvironmentMap, environment.GetEnvironmentMap());
+			cmd->SetGraphicsRootConstantBufferView(PBR::kRootEnvironment, environment.GetConstantsAddress());
+			cmd->SetGraphicsRootDescriptorTable(PBR::kRootShadowMap, ShadowMap::Get().GetShadowMapSRV());
+			cmd->SetGraphicsRootConstantBufferView(PBR::kRootShadow, ShadowMap::Get().GetConstantsAddress());
+			cmd->SetGraphicsRootDescriptorTable(PBR::kRootSpotShadowMaps, ShadowMap::Get().GetSpotShadowSRV());
+			cmd->SetGraphicsRootDescriptorTable(PBR::kRootPointShadowMaps, ShadowMap::Get().GetPointShadowSRV());
+			cmd->SetGraphicsRootConstantBufferView(PBR::kRootLocalShadow, ShadowMap::Get().GetLocalConstantsAddress());
+		} else if (receiveShadows) {
+			// ---- 今まで通りの描き方 + 影 (Object3D と同じ並び + 6 : シャドウマップ、7 : 影の設定) ----
+			if (!shadowReceiverPipelinesInitialized_) {
+				InitializeShadowReceiverPipelines();
+				shadowReceiverPipelinesInitialized_ = true;
+			}
+			cmd->SetGraphicsRootSignature(ShadowMap::Get().GetReceiverRootSignature());
+			cmd->SetPipelineState(shadowReceiverPipelineStates_[hdr ? 1 : 0][blend].Get());
+			cmd->SetGraphicsRootDescriptorTable(2, srvHandle);
+			cmd->SetGraphicsRootDescriptorTable(6, ShadowMap::Get().GetShadowMapSRV());
+			cmd->SetGraphicsRootConstantBufferView(7, ShadowMap::Get().GetConstantsAddress());
+			cmd->SetGraphicsRootDescriptorTable(8, ShadowMap::Get().GetSpotShadowSRV());
+			cmd->SetGraphicsRootDescriptorTable(9, ShadowMap::Get().GetPointShadowSRV());
+			cmd->SetGraphicsRootConstantBufferView(10, ShadowMap::Get().GetLocalConstantsAddress());
+		} else {
+			if (hdr && !hdrBlendPipelinesInitialized_) {
+				InitializeHDRBlendPipelines();
+				hdrBlendPipelinesInitialized_ = true;
+			}
+			cmd->SetGraphicsRootSignature(dx->GetObject3DPipeline().rootSignature.Get());
+			cmd->SetPipelineState(hdr ? hdrBlendPipelineStates_[blend].Get() : blendPipelineStates_[blend].Get());
+			cmd->SetGraphicsRootDescriptorTable(2, srvHandle);   // ← ここだけ差し替え
+		}
 
-		cmd->SetGraphicsRootConstantBufferView(0, materialAddress);   // 色・UV 変換 (モデルのもの or オブジェクトのもの)
+		cmd->SetGraphicsRootConstantBufferView(0, materialAddress);   // 色・UV 変換 (モデルのもの or オブジェクトのもの。PBR は PBR::MaterialConstants)
 		// ワールド行列 (Root ノードの行列があれば rootMatrix × ワールド行列)
 		cmd->SetGraphicsRootConstantBufferView(1, PrepareWorldBuffer(worldTransform));
-		cmd->SetGraphicsRootDescriptorTable(2, srvHandle);   // ← ここだけ差し替え
 		cmd->SetGraphicsRootConstantBufferView(3, light.GetConstBuffer()->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootConstantBufferView(4, camera.GetConstBuffer()->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootConstantBufferView(5, camera.GetConstBuffer()->GetGPUVirtualAddress());   // PS b2: Camera (鏡面反射用のカメラ位置)
@@ -588,6 +791,8 @@ namespace EGGEngine {
 			cmd->DrawInstanced(UINT(modelData_.meshes[i].vertices.size()), 1, 0, 0);
 		}
 
+		// 元に戻す (PBR のときはルートシグネチャも。この後の描画には Object3D の設定を前提にしているものがある)
+		if (pbr || receiveShadows) cmd->SetGraphicsRootSignature(dx->GetObject3DPipeline().rootSignature.Get());
 		cmd->SetPipelineState(dx->GetObject3DPipeline().pipelineState.Get());
 	}
 

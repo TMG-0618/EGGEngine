@@ -3,7 +3,13 @@
 #include "EGGEngine/Component/JointComponent.h"
 #include "EGGEngine/Component/LightComponents.h"
 #include "EGGEngine/Component/ModelAnimatorComponent.h"
+#include "EGGEngine/Component/MaterialComponent.h"
 #include "EGGEngine/Model/PrimitiveMesh.h"
+#include "EGGEngine/Renderer/PBR/Environment.h"
+#include "EGGEngine/Renderer/Shadow/ShadowMap.h"
+#include "EGGEngine/Renderer/Post/PostProcess.h"
+#include "EGGEngine/TextureManager/TextureManager.h"
+#include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include <chrono>
 
 namespace EGGEngine {
@@ -59,6 +65,8 @@ namespace EGGEngine {
                 inst->loadedPath = o.modelPath;
                 inst->applied = false;
             }
+            inst->castShadows = o.castShadows;
+            inst->receiveShadows = o.receiveShadows;
         }
 
         RetireUnusedPrimitiveModels();
@@ -115,10 +123,13 @@ namespace EGGEngine {
             inst.active = data.IsActiveInHierarchy(o);   // 親が無効なら子も無効
         }
 
+        SyncMaterials(data);
         SyncUI(data);
     }
 
     void SceneObjectManager::Draw(const Camera& camera, Light& light) {
+        // ポストプロセス : 不透明な 3D の物 (とスカイボックス) を HDR に描き、ブルーム・色の調整をしてから画面に出す
+        const bool postProcess = syncedData_ && syncedData_->postProcess.enabled;
         if (syncedData_) {
             Vector3 direction = syncedData_->lighting.direction;
             if (Vector3::Length(direction) <= 0.001f) direction = { 0.0f, -1.0f, 0.0f };
@@ -133,6 +144,13 @@ namespace EGGEngine {
             light.SetShininess(syncedData_->lighting.shininess);
             ApplyPointLights(light);
             ApplySpotLights(light);
+            // 影 : まず、影を落とす物を光から見た奥行きとして描く (この後の描画で、それを見て暗くする)
+            if (syncedData_->shadows.enabled && syncedData_->shadows.directional && ShadowMap::Get().IsDirectionalEnabled()) DrawShadowCasters(camera, direction);
+            // ポイントライト・スポットライトの影 (ライトの shadows がオンの物)
+            if (syncedData_->shadows.enabled && ShadowMap::Get().IsEnabled()) DrawLocalShadowCasters();
+            if (postProcess) PostProcess::Get().BeginScene(syncedData_->postProcess, syncedData_->environment);
+            // 背景 : 環境をそのまま描く (画面の一番奥。この後に描く物で隠れる)
+            if (syncedData_->environment.background == "Skybox") Environment::Get().DrawSkybox(camera);
         }
         // 不透明な物はすぐ描く。半透明 (ブレンドあり) の物は、奥の物が全部描き終わってから、遠い順に描く
         //   (半透明の物は奥行きを書かないので、先に描くと後から描いた奥の物で上書きされてしまう)
@@ -149,6 +167,8 @@ namespace EGGEngine {
             }
             DrawInstance(id, *inst, camera, light);
         }
+        // HDR → ブルーム・色の調整 → シーンの画面。この後 (半透明の物・パーティクル・UI) は今まで通りシーンの画面に描く
+        if (postProcess) PostProcess::Get().EndScene();
         if (!transparent.empty()) {
             std::sort(transparent.begin(), transparent.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
             // シーンがこの後に描く物 (タイルマップ・プレイヤーなど) よりも後に描くため、UI と同じく予約して描く
@@ -178,17 +198,155 @@ namespace EGGEngine {
     }
 
     void SceneObjectManager::DrawInstance(uint32_t id, Instance& inst, const Camera& camera, const Light& light) {
-        int clip = -1;
-        float time = 0.0f;
-        if (GetAnimationPose(id, inst, clip, time)) {
-            // ボーン付きモデルのアニメーション : オブジェクトごとの頂点バッファにポーズを書いてから描く
-            if (!inst.skin || inst.skin->GetModel() != inst.model) {
-                inst.skin = std::make_unique<SkinnedModelInstance>(*inst.model);
-            }
-            inst.skin->Update(clip, time);
-            inst.model->DrawSkinned(*inst.wt, camera, light, *inst.skin);
+        // ボーン付きモデルのアニメーション : オブジェクトごとの頂点バッファにポーズを書いてから描く
+        const SkinnedModelInstance* skin = PrepareSkin(id, inst);
+        const bool shadows = inst.receiveShadows && syncedData_ && syncedData_->shadows.enabled && ShadowMap::Get().IsEnabled();
+        if (inst.pbr) {
+            inst.model->DrawPBR(*inst.wt, camera, light, inst.pbr->params, skin);   // 影はマテリアルの receiveShadows
+        } else if (shadows) {
+            inst.model->DrawWithShadows(*inst.wt, camera, light, skin);
+        } else if (skin) {
+            inst.model->DrawSkinned(*inst.wt, camera, light, *skin);
         } else {
             inst.model->Draw(*inst.wt, camera, light);
+        }
+    }
+
+    const SkinnedModelInstance* SceneObjectManager::PrepareSkin(uint32_t id, Instance& inst) {
+        int clip = -1;
+        float time = 0.0f;
+        if (!GetAnimationPose(id, inst, clip, time)) return nullptr;
+        if (!inst.skin || inst.skin->GetModel() != inst.model) {
+            inst.skin = std::make_unique<SkinnedModelInstance>(*inst.model);
+        }
+        inst.skin->Update(clip, time);      // 同じポーズなら何もしない (影と本体で 2 回呼んでも 1 回分)
+        return inst.skin.get();
+    }
+
+    // ============================================================
+    // 影を落とす物
+    // ============================================================
+    void SceneObjectManager::DrawShadowCasters(const Camera& camera, const Vector3& lightDirection) {
+        ShadowMap& shadowMap = ShadowMap::Get();
+        if (!shadowMap.BeginCasterPass(camera, lightDirection)) return;
+        DrawCasterObjects(shadowMap.GetLightViewProjectionAddress());
+        shadowMap.EndCasterPass();
+    }
+
+    void SceneObjectManager::DrawCasterObjects(D3D12_GPU_VIRTUAL_ADDRESS viewProjection, const Vector3* lightPosition, float range) {
+        for (auto& [id, inst] : instances_) {
+            // 見えている物 (編集中は無効の物も見えている) のうち、不透明で「影を落とす」物
+            if (!inst->model || !(inst->active || !playing_) || !inst->castShadows) continue;
+            if (inst->model->GetBlendMode() != Model::BlendMode::kNone) continue;
+            if (lightPosition) {
+                // ライトの届く範囲の外の物は描かない (モデルを囲む球で大まかに)
+                const Matrix4x4& m = inst->wt->matWorld_;
+                const Vector3& lo = inst->model->GetBoundsMin();
+                const Vector3& hi = inst->model->GetBoundsMax();
+                const Vector3 center = Matrix4x4::Transform(Vector3{ (lo.x + hi.x) * 0.5f, (lo.y + hi.y) * 0.5f, (lo.z + hi.z) * 0.5f }, m);
+                float scale = 0.0f;
+                for (int r = 0; r < 3; ++r) scale = (std::max)(scale, std::sqrt(m.m[r][0] * m.m[r][0] + m.m[r][1] * m.m[r][1] + m.m[r][2] * m.m[r][2]));
+                const float radius = Vector3::Length(Vector3{ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z }) * 0.5f * scale;
+                const Vector3 d{ center.x - lightPosition->x, center.y - lightPosition->y, center.z - lightPosition->z };
+                if (Vector3::Length(d) - radius > range) continue;
+            }
+            inst->model->DrawShadowCaster(*inst->wt, viewProjection, PrepareSkin(id, *inst));
+        }
+    }
+
+    // ============================================================
+    // PBR のマテリアル
+    // ============================================================
+    void SceneObjectManager::SyncMaterials(const SceneData& data) {
+        bool usesPBR = false;
+        for (const auto& o : data.objects) {
+            auto it = instances_.find(o.id);
+            if (it == instances_.end() || !it->second) continue;
+            Instance& inst = *it->second;
+            const ComponentData* materialData = nullptr;
+            for (const ComponentData& cd : o.components) {
+                if (cd.type == "Material") { materialData = &cd; break; }
+            }
+            if (!materialData || !inst.model) {
+                // 外した / モデルが無い : 今まで通りの描き方に戻す
+                // (定数バッファを使った描画は前のフレームのもので、GPU はもう使い終わっている)
+                inst.pbr.reset();
+                continue;
+            }
+            usesPBR = true;
+            // Play 中は実行中のコンポーネントの値 (コードから変えられる)、編集中はシーンデータの値
+            const MaterialComponent* live = playing_ ? GetComponent<MaterialComponent>(o.id) : nullptr;
+            const MaterialSettings s = live ? live->Settings() : ReadMaterialSettings(materialData->params);
+
+            if (!inst.pbr) {
+                inst.pbr = std::make_unique<Instance::PBRState>();
+                inst.pbr->resource = DirectXCommon::GetInstance()->CreateBufferResource((sizeof(PBR::MaterialConstants) + 255) & ~size_t(255));
+                inst.pbr->resource->SetName(L"PBRMaterialConstBuffer");
+                inst.pbr->resource->Map(0, nullptr, reinterpret_cast<void**>(&inst.pbr->mapped));
+                inst.pbr->params.material = inst.pbr->resource->GetGPUVirtualAddress();
+            }
+            Instance::PBRState& pbr = *inst.pbr;
+
+            // ---- テクスチャ (パスが変わったときだけ読み込む。色以外のデータはリニアで読む) ----
+            auto loadMap = [](std::string& loaded, const std::string& path, bool linear, D3D12_GPU_DESCRIPTOR_HANDLE& handle) {
+                if (loaded == path) return;
+                loaded = path;
+                handle = {};
+                if (path.empty()) return;
+                std::error_code ec;
+                if (!std::filesystem::is_regular_file(path, ec)) {      // 無いファイルを渡すと TextureManager が assert で止まる
+                    std::printf("[Material] texture not found: %s\n", path.c_str());
+                    return;
+                }
+                const uint32_t texture = linear ? TextureManager::LoadLinear(path) : TextureManager::Load(path);
+                handle = TextureManager::GetInstance()->GetGPUSRVHandle(texture);
+            };
+            loadMap(pbr.loadedMaps[0], s.baseMap, false, pbr.params.baseMap);
+            loadMap(pbr.loadedMaps[1], s.normalMap, true, pbr.params.normalMap);
+            loadMap(pbr.loadedMaps[2], s.metallicRoughnessMap, true, pbr.params.metallicRoughnessMap);
+            loadMap(pbr.loadedMaps[3], s.occlusionMap, true, pbr.params.occlusionMap);
+            loadMap(pbr.loadedMaps[4], s.emissionMap, false, pbr.params.emissionMap);
+
+            // ---- 定数 ----
+            PBR::MaterialConstants c;
+            // モデル自身の色 (OBJ の Kd・プリミティブの色) と UV の変換 (プリミティブの UV のくり返し) も生かす
+            const Material* modelMaterial = inst.model->GetMaterial();
+            const Vector4 modelColor = modelMaterial ? modelMaterial->color : Vector4{ 1.0f, 1.0f, 1.0f, 1.0f };
+            c.baseColor = {
+                PBR::SrgbToLinear(s.baseColor.x) * modelColor.x,
+                PBR::SrgbToLinear(s.baseColor.y) * modelColor.y,
+                PBR::SrgbToLinear(s.baseColor.z) * modelColor.z,
+                s.baseColor.w * modelColor.w };
+            const Matrix4x4 tiling = Matrix4x4::MakeAffinMatrix({ s.tilingX, s.tilingY, 1.0f }, { 0.0f, 0.0f, 0.0f }, { s.offsetX, s.offsetY, 0.0f });
+            c.uvTransform = modelMaterial ? Matrix4x4::Multiply(modelMaterial->uvTransform, tiling) : tiling;
+            c.emissive = {
+                PBR::SrgbToLinear(s.emissionColor.x) * s.emissionIntensity,
+                PBR::SrgbToLinear(s.emissionColor.y) * s.emissionIntensity,
+                PBR::SrgbToLinear(s.emissionColor.z) * s.emissionIntensity };
+            c.metallic = s.metallic;
+            c.roughness = s.roughness;
+            c.normalStrength = s.normalStrength;
+            c.occlusionStrength = s.occlusionStrength;
+            c.specular = s.specular;
+            c.environmentReflections = s.environmentReflections;
+            c.receiveShadows = o.receiveShadows ? 1.0f : 0.0f;
+            c.mapFlags = 0;
+            if (pbr.params.normalMap.ptr) c.mapFlags |= PBR::kMapNormal | (s.normalMapFormat == "DirectX" ? PBR::kMapNormalDirectX : 0);
+            if (pbr.params.metallicRoughnessMap.ptr) c.mapFlags |= PBR::kMapMetallicRoughness;
+            if (pbr.params.occlusionMap.ptr) c.mapFlags |= PBR::kMapOcclusion;
+            if (pbr.params.emissionMap.ptr) c.mapFlags |= PBR::kMapEmission;
+            *pbr.mapped = c;
+        }
+
+        // 環境 (映り込み・環境光・スカイボックス) は、使う物があるときだけ作る (2D のゲームなどでは何もしない)
+        if (usesPBR || data.environment.background == "Skybox") {
+            Environment::Get().Update(data.environment, data.lighting);
+        }
+        // 影 : 有効なとき、または PBR の物がある (シェーダがシャドウマップを読む) とき
+        if (usesPBR || data.shadows.enabled) {
+            bool spotShadows = false, pointShadows = false;
+            if (data.shadows.enabled) GetLocalShadowRequests(data, spotShadows, pointShadows);
+            ShadowMap::Get().Update(data.shadows, spotShadows, pointShadows);
         }
     }
 
@@ -1527,6 +1685,49 @@ namespace EGGEngine {
             light.SetSpotLight(count++, spot);
         });
         light.SetSpotLightCount(count);
+    }
+
+    // ============================================================
+    // ポイントライト・スポットライトの影
+    //   ライトの番号は ApplyPointLights / ApplySpotLights と同じ数え方 (有効なライトを上から順に)
+    // ============================================================
+    void SceneObjectManager::GetLocalShadowRequests(const SceneData& data, bool& spot, bool& point) {
+        spot = point = false;
+        int pointCount = 0, spotCount = 0;
+        ForEachPointLight(data, playing_, this, [&](const SceneObjectData&, const PointLightSettings& s, const Vector3&) {
+            if (pointCount++ < ShadowMap::kMaxLocalShadows && s.shadows) point = true;
+        });
+        ForEachSpotLight(data, playing_, this, [&](const SceneObjectData&, const SpotLightSettings& s, const Vector3&, const Vector3&) {
+            if (spotCount++ < ShadowMap::kMaxLocalShadows && s.shadows) spot = true;
+        });
+    }
+
+    void SceneObjectManager::DrawLocalShadowCasters() {
+        const SceneData* data = (playing_ && playData_) ? playData_ : syncedData_;
+        if (!data) return;
+        ShadowMap& shadowMap = ShadowMap::Get();
+        bool begun = false;
+        auto begin = [&]() { if (!begun) { shadowMap.BeginLocalPasses(); begun = true; } };
+
+        int pointCount = 0;
+        ForEachPointLight(*data, playing_, this, [&](const SceneObjectData&, const PointLightSettings& s, const Vector3& position) {
+            const int index = pointCount++;
+            if (index >= ShadowMap::kMaxLocalShadows || index >= Light::kMaxPointLights || !s.shadows) return;
+            begin();
+            for (int face = 0; face < 6; ++face) {
+                const D3D12_GPU_VIRTUAL_ADDRESS viewProjection = shadowMap.BeginPointFacePass(index, face, position, s.radius);
+                if (viewProjection != 0) DrawCasterObjects(viewProjection, &position, s.radius);
+            }
+        });
+        int spotCount = 0;
+        ForEachSpotLight(*data, playing_, this, [&](const SceneObjectData&, const SpotLightSettings& s, const Vector3& position, const Vector3& direction) {
+            const int index = spotCount++;
+            if (index >= ShadowMap::kMaxLocalShadows || index >= Light::kMaxSpotLights || !s.shadows) return;
+            begin();
+            const D3D12_GPU_VIRTUAL_ADDRESS viewProjection = shadowMap.BeginSpotPass(index, position, direction, s.angle, s.distance);
+            if (viewProjection != 0) DrawCasterObjects(viewProjection, &position, s.distance);
+        });
+        if (begun) shadowMap.EndLocalPasses();
     }
 
     void SceneObjectManager::DrawSpotLightGizmos() {

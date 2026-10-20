@@ -1,5 +1,6 @@
 #include "ScriptEngine.h"
 #include "EGGEngine/DebugLog/DebugLog.h"
+#include "EGGEngine/Core/BootSplash.h"
 
 #include <algorithm>
 #include <chrono>
@@ -430,6 +431,7 @@ namespace EGGEngine {
             // エンジン側の C# API(ScriptCore)が古いまま読み込むと、C++ と食い違って起動できないので、
             // 先にその場でコンパイルしてから読み込む(エンジンを更新した直後の1回だけ数秒かかる)
             AddLog(0, "[Script] エンジン側の C# API が更新されたので、コンパイルしてから読み込みます...");
+            BootSplash::Tick("dotnet build (EGGEngine.ScriptCore)");
             lastBuiltSignature_ = ScanSignature(anyScript);
             const BuildResult result = RunBuild();
             {
@@ -449,7 +451,17 @@ namespace EGGEngine {
 
 #ifdef EGG_EDITOR
         // 前回の起動から .cs が変わっているかもしれないので、裏でコンパイルしておく(変わっていなければすぐ終わる)
-        if (anyScript && !dotnetRoot_.empty() && !builtNow) StartBuild();
+        if (anyScript && !dotnetRoot_.empty() && !builtNow) {
+            StartBuild();
+            // 起動画面が出ている間は、コンパイルが終わるのを待ってから進む (最新のスクリプトで最初のシーンを始める)。
+            // 長くかかりすぎるときは (2 分)、待たずに進む (終わったら今まで通り読み直す)
+            if (BootSplash::IsActive()) {
+                BootSplash::Tick("dotnet build (Assets/Scripts)");
+                const double start = NowSeconds();
+                while (compiling_.load() && !buildFinished_.load() && NowSeconds() - start < 120.0) Sleep(30);
+                if (buildFinished_.load()) FinishBuild();
+            }
+        }
 #endif
     }
 

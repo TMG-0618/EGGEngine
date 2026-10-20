@@ -2,6 +2,7 @@
 #include "DirectXTex.h"
 #include "d3dx12.h"
 #include "EGGEngine/WindowApp/WindowApp.h"
+#include "EGGEngine/Core/BootSplash.h"
 #include <cassert>
 #include <format>
 
@@ -265,10 +266,16 @@ Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> DirectXCommon::CreateDescriptorHeap
 	return heap;
 }
 
-DirectX::ScratchImage DirectXCommon::LoadTexture(const std::string& filePath) {
+DirectX::ScratchImage DirectXCommon::LoadTexture(const std::string& filePath, bool srgb) {
 	DirectX::ScratchImage image{};
 	std::wstring filePathW = ConvertString(filePath);
-	HRESULT hr = DirectX::LoadFromWICFile(filePathW.c_str(), DirectX::WIC_FLAGS_FORCE_SRGB, nullptr, image);
+	// 色の画像は sRGB として読む。
+	// (WIC_FLAGS_FORCE_SRGB は「保存」用のフラグで、読み込みでは効かない。読み込みで sRGB になるのは、
+	//  PNG に sRGB / gAMA の情報が入っているときだけ。情報が無い PNG は WIC_FLAGS_DEFAULT_SRGB で sRGB 扱いにする。
+	//  これが無いと、ガンマが二重に掛かって色が白っぽく明るくなる)
+	// srgb = false : ノーマルマップなど色ではないデータ。sRGB の情報があっても無視して、値をそのまま使う
+	HRESULT hr = DirectX::LoadFromWICFile(filePathW.c_str(),
+		srgb ? DirectX::WIC_FLAGS_DEFAULT_SRGB : DirectX::WIC_FLAGS_IGNORE_SRGB, nullptr, image);
 	assert(SUCCEEDED(hr));
 
 	// ミップマップを作る。ただし 1x1 の画像はこれ以上小さくできないので GenerateMipMaps が失敗する
@@ -276,7 +283,8 @@ DirectX::ScratchImage DirectXCommon::LoadTexture(const std::string& filePath) {
 	const DirectX::TexMetadata& metadata = image.GetMetadata();
 	if (metadata.width > 1 || metadata.height > 1) {
 		DirectX::ScratchImage mipImages{};
-		hr = DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), metadata, DirectX::TEX_FILTER_SRGB, 0, mipImages);
+		hr = DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), metadata,
+			srgb ? DirectX::TEX_FILTER_SRGB : DirectX::TEX_FILTER_DEFAULT, 0, mipImages);
 		if (SUCCEEDED(hr)) {
 			return mipImages;
 		}
@@ -394,6 +402,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShader(
 	const std::wstring& filePath, const wchar_t* profile)
 {
 	Log(ConvertString(std::format(L"Begin CompileShader, path:{}, profile:{}\n", filePath, profile)));
+	EGGEngine::BootSplash::Tick(ConvertString(filePath));     // 起動画面のゲージを進める (読んでいるシェーダーを出す)
 
 	Microsoft::WRL::ComPtr<IDxcBlobEncoding> shaderSource;
 	HRESULT hr = dxcUtils_->LoadFile(filePath.c_str(), nullptr, &shaderSource);

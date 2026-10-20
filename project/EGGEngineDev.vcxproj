@@ -176,6 +176,10 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Model\PrimitiveMesh.cpp" />
     <ClCompile Include="EGGEngine\Model\AssimpLoader.cpp" />
     <ClCompile Include="EGGEngine\SceneManager\SceneTransition.cpp" />
+    <ClCompile Include="EGGEngine\SceneManager\EngineScreens.cpp" />
+    <ClCompile Include="EGGEngine\Core\BootSplash.cpp" />
+    <ClCompile Include="EGGEngine\Core\BootSplashLogo.cpp" />
+    <ClCompile Include="EGGEngine\Core\EggIntroAnimation.cpp" />
     <ClCompile Include="EGGEngine\Editor\SceneTransitionEditorWindow.cpp" />
     <ClCompile Include="externals\ufbx\ufbx.c">
       <WarningLevel>TurnOffAllWarnings</WarningLevel>
@@ -186,6 +190,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Particle\ParticleSystem.cpp" />
     <ClCompile Include="EGGEngine\Component\ParticleComponents.cpp" />
     <ClCompile Include="EGGEngine\Component\LightComponents.cpp" />
+    <ClCompile Include="EGGEngine\Component\MaterialComponent.cpp" />
     <ClCompile Include="EGGEngine\Component\ModelAnimatorComponent.cpp" />
     <ClCompile Include="EGGEngine\Editor\ParticleEditorWindow.cpp" />
     <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp" />
@@ -206,6 +211,12 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\GraphicsPipeline\GraphicsPipeline.cpp" />
     <ClCompile Include="EGGEngine\ImGuiManager\ImGuiManager.cpp" />
     <ClCompile Include="EGGEngine\Renderer\Renderer.cpp" />
+    <ClCompile Include="EGGEngine\Renderer\PBR\Environment.cpp" />
+    <ClCompile Include="EGGEngine\Renderer\PBR\EnvironmentBaker.cpp" />
+    <ClCompile Include="EGGEngine\Renderer\PBR\PBRPipeline.cpp" />
+    <ClCompile Include="EGGEngine\Renderer\Shadow\ShadowMap.cpp" />
+    <ClCompile Include="EGGEngine\Renderer\Post\PostProcess.cpp" />
+    <ClCompile Include="EGGEngine\Renderer\Intro\LogoIntro3D.cpp" />
     <ClCompile Include="EGGEngine\RenderTexture\RenderTexture.cpp" />
     <ClCompile Include="EGGEngine\SceneManager\SceneManager.cpp" />
     <ClCompile Include="externals\ImGuizmo\ImCurveEdit.cpp">
@@ -345,6 +356,91 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </FxCompile>
+    <FxCompile Include="resources\Shader\PBR.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\Skybox.VS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\Skybox.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\Object3dShadow.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\PostFullscreen.VS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\BloomPrefilter.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\BloomDownsample.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\BloomUpsample.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\PostResolve.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\LogoIntroFullscreen.VS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\LogoIntroBackground.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\LogoIntroFloor.VS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\LogoIntroFloor.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\LogoIntroMesh.VS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\LogoIntroMesh.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\LogoIntroParticle.VS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\LogoIntroParticle.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="AL3ActionXY2D.h" />
@@ -413,6 +509,10 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Model\PrimitiveMesh.h" />
     <ClInclude Include="EGGEngine\Model\AssimpLoader.h" />
     <ClInclude Include="EGGEngine\SceneManager\SceneTransition.h" />
+    <ClInclude Include="EGGEngine\SceneManager\EngineScreens.h" />
+    <ClInclude Include="EGGEngine\Core\BootSplash.h" />
+    <ClInclude Include="EGGEngine\Core\BootSplashLogo.h" />
+    <ClInclude Include="EGGEngine\Core\EggIntroAnimation.h" />
     <ClInclude Include="EGGEngine\Editor\SceneTransitionEditorWindow.h" />
     <ClInclude Include="EGGEngine\UI\UIGauge.h" />
     <ClInclude Include="EGGEngine\Core\PlayMode.h" />
@@ -421,6 +521,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Particle\ParticleSystem.h" />
     <ClInclude Include="EGGEngine\Component\ParticleComponents.h" />
     <ClInclude Include="EGGEngine\Component\LightComponents.h" />
+    <ClInclude Include="EGGEngine\Component\MaterialComponent.h" />
     <ClInclude Include="EGGEngine\Component\ModelAnimatorComponent.h" />
     <ClInclude Include="EGGEngine\Editor\ParticleEditorWindow.h" />
     <ClInclude Include="EGGEngine\PostEffect\PostEffect.h" />
@@ -450,6 +551,13 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\GraphicsPipeline\GraphicsPipeline.h" />
     <ClInclude Include="EGGEngine\ImGuiManager\ImGuiManager.h" />
     <ClInclude Include="EGGEngine\Renderer\Renderer.h" />
+    <ClInclude Include="EGGEngine\Renderer\PBR\Environment.h" />
+    <ClInclude Include="EGGEngine\Renderer\PBR\EnvironmentBaker.h" />
+    <ClInclude Include="EGGEngine\Renderer\PBR\PBRPipeline.h" />
+    <ClInclude Include="EGGEngine\Renderer\PBR\PBRTypes.h" />
+    <ClInclude Include="EGGEngine\Renderer\Shadow\ShadowMap.h" />
+    <ClInclude Include="EGGEngine\Renderer\Post\PostProcess.h" />
+    <ClInclude Include="EGGEngine\Renderer\Intro\LogoIntro3D.h" />
     <ClInclude Include="EGGEngine\RenderTexture\RenderTexture.h" />
     <ClInclude Include="EGGEngine\SceneManager\IScene.h" />
     <ClInclude Include="EGGEngine\SceneManager\SceneManager.h" />
@@ -519,6 +627,11 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <None Include="EGGEngine\Shader\Particle.hlsli" />
     <None Include="resources\Shader\Object3d.hlsli" />
     <None Include="resources\Shader\Particle.hlsli" />
+    <None Include="resources\Shader\PBRCommon.hlsli" />
+    <None Include="resources\Shader\Skybox.hlsli" />
+    <None Include="resources\Shader\ShadowCommon.hlsli" />
+    <None Include="resources\Shader\PostProcess.hlsli" />
+    <None Include="resources\Shader\LogoIntro.hlsli" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

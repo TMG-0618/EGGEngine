@@ -10,6 +10,7 @@
 #include"EGGEngine/Math/Vector/Vector4/Vector4.h"
 #include "EGGEngine/Light/Light.h"
 #include "EGGEngine/Model/FbxLoader.h"
+#include "EGGEngine/Renderer/PBR/PBRTypes.h"
 
 /// <summary>
 /// 3Dモデル (OBJ) の読み込み・GPU リソース管理・描画クラス
@@ -195,6 +196,34 @@ namespace EGGEngine {
 			D3D12_GPU_VIRTUAL_ADDRESS materialAddress,
 			uint32_t textureHandle);
 
+		/// <summary>
+		/// PBR (物理ベース) のマテリアルで描画する (メタリック / ラフネス、ノーマルマップ、環境の映り込み)。
+		/// 環境 (映り込み・環境光) は Environment (シーンの environment の設定) のものを使う。
+		/// params.baseMap が空ならモデル自身のテクスチャ。skinned を渡すとアニメーションしたポーズで描く
+		/// (シーンでは Material コンポーネントを付けるだけで、SceneObjectManager がこれで描く)
+		/// </summary>
+		void DrawPBR(const WorldTransform& worldTransform,
+			const Camera& camera,
+			const Light& light,
+			const PBR::DrawParams& params,
+			const SkinnedModelInstance* skinned = nullptr);
+
+		/// <summary>
+		/// 今まで通りの描き方に、平行光源の影 (ShadowMap) を受けて描く。影が無効なら Draw / DrawSkinned と同じ。
+		/// (PBR の物は、マテリアルの receiveShadows で影を受ける)
+		/// </summary>
+		void DrawWithShadows(const WorldTransform& worldTransform,
+			const Camera& camera,
+			const Light& light,
+			const SkinnedModelInstance* skinned = nullptr);
+
+		/// <summary>
+		/// 影を落とす物として、光から見た奥行きだけを描く (ShadowMap::BeginCasterPass 〜 EndCasterPass の間に呼ぶ)
+		/// </summary>
+		void DrawShadowCaster(const WorldTransform& worldTransform,
+			D3D12_GPU_VIRTUAL_ADDRESS lightViewProjection,
+			const SkinnedModelInstance* skinned = nullptr);
+
 		//ゲッター/セッター
 		const D3D12_VERTEX_BUFFER_VIEW& GetVertexBufferView(size_t index) const { return vertexBufferViews_[index]; }
 		UINT GetVertexCount(size_t index) const { return UINT(modelData_.meshes[index].vertices.size()); }
@@ -248,7 +277,9 @@ namespace EGGEngine {
 			const Light& light,
 			D3D12_GPU_DESCRIPTOR_HANDLE srvHandle,
 			D3D12_GPU_VIRTUAL_ADDRESS materialAddress,
-			const SkinnedModelInstance* skinned = nullptr);
+			const SkinnedModelInstance* skinned = nullptr,
+			const PBR::DrawParams* pbr = nullptr,
+			bool receiveShadows = false);
 
 		/// <summary>読み込んだ modelData_ から、頂点バッファ・マテリアル・テクスチャを作る</summary>
 		void CreateResources();
@@ -262,6 +293,12 @@ namespace EGGEngine {
 
 		/// <summary>BlendMode::kCount 種類のPSOを初回だけまとめて生成する</summary>
 		static void InitializeBlendPipelines();
+		/// <summary>PBR 用 (シェーダとルートシグネチャが PBR のもの) のPSOを、ブレンドモードの数だけ生成する</summary>
+		static void InitializePBRPipelines();
+		/// <summary>影を受ける今まで通りの描き方 (Object3dShadow.PS) のPSOを、ブレンドモードの数だけ生成する</summary>
+		static void InitializeShadowReceiverPipelines();
+		/// <summary>今まで通りの描き方を、ポストプロセスの HDR の描画先に描く PSO を生成する</summary>
+		static void InitializeHDRBlendPipelines();
 
 		ModelData modelData_;
 
@@ -290,6 +327,14 @@ namespace EGGEngine {
 		// ブレンドモード別PSO (全Modelインスタンスで共有、初回Draw()時に生成)
 		static bool blendPipelinesInitialized_;
 		static std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, static_cast<size_t>(BlendMode::kCount)> blendPipelineStates_;
+		using PipelineArray = std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, static_cast<size_t>(BlendMode::kCount)>;
+		// [0] = シーンの画面 (sRGB) に描くとき、[1] = ポストプロセスの HDR の描画先に描くとき
+		static bool pbrPipelinesInitialized_;
+		static PipelineArray pbrPipelineStates_[2];
+		static bool shadowReceiverPipelinesInitialized_;
+		static PipelineArray shadowReceiverPipelineStates_[2];
+		static bool hdrBlendPipelinesInitialized_;
+		static PipelineArray hdrBlendPipelineStates_;
 
 		BlendMode blendMode_ = BlendMode::kNone;
 

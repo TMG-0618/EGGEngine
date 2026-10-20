@@ -1,0 +1,3 @@
+newmtl EGGLogo_Wordmark
+Kd 1.0 1.0 1.0
+map_Kd EGGLogo_Wordmark_BaseColor.png
