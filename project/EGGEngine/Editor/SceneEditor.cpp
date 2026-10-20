@@ -15,10 +15,13 @@
 #include "EGGEngine/Editor/SceneSwitcher.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
 #include "EGGEngine/Core/GamePause.h"
+#include "EGGEngine/Editor/FileLauncher.h"
+#include "EGGEngine/Editor/Windows/CharacterEditorWindow/EditorImageCache.h"
 
 #include <algorithm>
 #include <cctype>
 #include <functional>
+#include <map>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -1904,15 +1907,53 @@ namespace EGGEngine {
     // ============================================================
     // Project ウィンドウ(旧 Asset Browser)
     // ============================================================
+    namespace {
+        // ---- Project ウィンドウのアイコン (resources/EditorResources) ----
+        constexpr const char* kEditorIconDirectory = "resources/EditorResources/";
+
+        // ファイルの種類に合うアイコンの画像
+        const char* ProjectIconFile(const fs::path& path, bool isDir) {
+            if (isDir) return "directory.png";
+            const std::string e = Lower(path.extension().string());
+            if (e == ".png") return "pngImage.png";
+            if (e == ".jpg" || e == ".jpeg" || e == ".bmp" || e == ".gif" || e == ".tga" || e == ".dds" || e == ".tif" || e == ".tiff") return "ImageFileImage.png";
+            if (e == ".wav" || e == ".mp3" || e == ".m4a" || e == ".aac" || e == ".wma" || e == ".ogg") return "SoundFileImage.png";
+            if (e == ".cs") return "csFileImage.png";
+            if (e == ".json") return "jsonFileImage.png";
+            return "anyFileImage.png";
+        }
+
+        ImTextureID ProjectIcon(const fs::path& path, bool isDir) {
+            const std::string file = std::string(kEditorIconDirectory) + ProjectIconFile(path, isDir);
+            std::error_code ec;
+            static std::map<std::string, bool> exists;      // 毎フレーム探さないように覚えておく
+            auto it = exists.find(file);
+            if (it == exists.end()) it = exists.emplace(file, fs::exists(file, ec)).first;
+            return it->second ? EditorImageCache::GetOrLoad(file) : ImTextureID{};
+        }
+
+        // 見せないフォルダ (ビルドの出力・隠しフォルダ)
+        bool HiddenInProject(const fs::path& path, bool isDir) {
+            const std::string name = path.filename().string();
+            if (!name.empty() && name[0] == '.') return true;
+            if (isDir && (name == "x64" || name == "Debug" || name == "Release")) return true;
+            return false;
+        }
+    }
+
     void ProjectWindow::Refresh() {
         entries_.clear();
         std::error_code ec;
         for (fs::directory_iterator it(current_, ec), end; !ec && it != end; it.increment(ec)) {
-            entries_.push_back({ it->path(), it->is_directory(ec) });
+            const bool isDir = it->is_directory(ec);
+            // "./resources" → "resources" (ほかの所と同じ、プロジェクトのフォルダからの相対パスにする)
+            const fs::path path = it->path().lexically_normal();
+            if (HiddenInProject(path, isDir)) continue;
+            entries_.push_back({ path, isDir });
         }
         std::sort(entries_.begin(), entries_.end(), [](const Entry& a, const Entry& b) {
             if (a.isDir != b.isDir) return a.isDir;
-            return a.path.filename().string() < b.path.filename().string();
+            return Lower(a.path.filename().string()) < Lower(b.path.filename().string());
             });
         needRefresh_ = false;
     }
@@ -1926,7 +1967,11 @@ namespace EGGEngine {
             importSerial_ = ed->GetImportSerial();
             needRefresh_ = true;
         }
-        ed->SetImportDirectory(current_);
+        // Explorer からのドロップ / 新しいシーンは、resources の中だけに作る (resources の外を見ているときは resources 直下)
+        const std::string currentGeneric = current_.lexically_normal().generic_string();
+        const bool inResources = currentGeneric == "resources" || currentGeneric.rfind("resources/", 0) == 0;
+        const fs::path importDirectory = inResources ? current_ : fs::path("resources");
+        ed->SetImportDirectory(importDirectory);
         if (needRefresh_) Refresh();
 
         // 「+」: 今見ているフォルダに新しく作る物のメニュー(今はシーンだけ)
@@ -1943,13 +1988,13 @@ namespace EGGEngine {
             openNewScenePopup_ = false;
         }
         if (ImGui::BeginPopupModal("New Scene", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-            ImGui::Text("作成先: %s", current_.generic_string().c_str());
+            ImGui::Text("作成先: %s", importDirectory.generic_string().c_str());
             if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
             const bool entered = ImGui::InputText("Name", newSceneName_, sizeof(newSceneName_), ImGuiInputTextFlags_EnterReturnsTrue);
             ImGui::TextDisabled("カメラを1つ置いた空のシーンが作られます。同じ名前があれば末尾に 001 が付きます。");
             if (!newSceneMessage_.empty()) ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.3f, 1.0f), "%s", newSceneMessage_.c_str());
             if (ImGui::Button("Create") || entered) {
-                const std::string created = SceneManager::CreateDataScene(current_.generic_string(), newSceneName_);
+                const std::string created = SceneManager::CreateDataScene(importDirectory.generic_string(), newSceneName_);
                 if (created.empty()) {
                     newSceneMessage_ = "作成できませんでした";
                 } else {
@@ -1963,60 +2008,166 @@ namespace EGGEngine {
         }
         ImGui::SameLine();
 
-        ImGui::BeginDisabled(current_ == root_);
-        if (ImGui::Button("..")) { current_ = current_.parent_path(); needRefresh_ = true; }
+        const bool atRoot = current_.lexically_normal() == root_.lexically_normal();
+        ImGui::BeginDisabled(atRoot);
+        if (ImGui::Button("..")) {
+            const fs::path parent = current_.lexically_normal().parent_path();
+            current_ = parent.empty() ? root_ : parent;
+            needRefresh_ = true;
+        }
         ImGui::EndDisabled();
         ImGui::SameLine();
         if (ImGui::Button("Refresh")) needRefresh_ = true;
         ImGui::SameLine();
-        ImGui::TextUnformatted(current_.generic_string().c_str());
-        ImGui::TextDisabled("Explorer から .obj/.mtl/.gltf/.glb/画像をドロップで、このフォルダに取り込み");
-        ImGui::TextDisabled(".obj / .fbx / .gltf / .glb は Game View へドラッグで配置 / 画像は Game View か Hierarchy へドラッグで UI に");
-        ImGui::TextDisabled("フォント (.ttf / .otf) は Text の Inspector の fontFile へドラッグ");
-        ImGui::TextDisabled("[+] → Scene でシーンを作成 / [Scene] はダブルクリックで開く");
-        ImGui::Separator();
-
-        for (const auto& e : entries_) {
-            const std::string name = e.path.filename().string();
-            if (e.isDir) {
-                std::string label = "[D] " + name;
-                if (ImGui::Selectable(label.c_str(), false, ImGuiSelectableFlags_AllowDoubleClick)
-                    && ImGui::IsMouseDoubleClicked(0)) {
-                    current_ = e.path;
-                    needRefresh_ = true;
-                    break;   // entries_ を作り直すのでループを抜ける
-                }
-            } else if (SceneManager::IsDataSceneFile(name)) {
-                // データシーン: ダブルクリックで開く(Scene メニューと同じく、未保存の変更があれば確認が出る)
-                const std::string path = e.path.generic_string();
-                const std::string label = "[Scene] " + SceneManager::DataSceneName(name) + "##" + name;
-                const bool isCurrent = SceneSwitcher::GetInstance()->GetCurrentDataScenePath() == path;
-                if (ImGui::Selectable(label.c_str(), isCurrent, ImGuiSelectableFlags_AllowDoubleClick)
-                    && ImGui::IsMouseDoubleClicked(0) && !isCurrent) {
-                    SceneSwitcher::GetInstance()->RequestDataScene(path);
-                }
-            } else {
-                // ドラッグして使えるのは、モデル(.obj → 3D オブジェクト)・画像(→ UI の画像)・フォント(→ UIText の fontFile)
-                const std::string extension = Lower(e.path.extension().string());
-                const bool isObj = extension == ".obj" || extension == ".fbx" || extension == ".gltf" || extension == ".glb";     // モデル(OBJ / FBX / glTF)
-                const bool isImage = ImGuiPropertyVisitor::MatchesExtension(e.path.generic_string(), UIPlatform::kImageExtensions);
-                const bool isFont = ImGuiPropertyVisitor::MatchesExtension(e.path.generic_string(), UIPlatform::kFontExtensions);
-                const bool usable = isObj || isImage || isFont;
-                if (!usable) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-                ImGui::Selectable(name.c_str());
-                if (!usable) ImGui::PopStyleColor();
-
-                if (usable && ImGui::BeginDragDropSource()) {
-                    std::string s = e.path.generic_string();
-                    const char* payloadType = isObj ? "ASSET_MODEL"
-                        : (isImage ? ImGuiPropertyVisitor::kTexturePayload : ImGuiPropertyVisitor::kAssetPayload);
-                    ImGui::SetDragDropPayload(payloadType, s.c_str(), s.size() + 1);
-                    ImGui::Text("%s", name.c_str());
-                    ImGui::EndDragDropSource();
-                }
+        ImGui::SetNextItemWidth(110.0f);
+        ImGui::SliderFloat("##IconSize", &iconSize_, 16.0f, 96.0f, "Icon %.0f");
+        ImGui::SetItemTooltip("アイコンの大きさ (40 以上で並べて表示)");
+        ImGui::SameLine();
+        // 今いる場所 (パンくず) : 押すとそのフォルダへ
+        if (ImGui::SmallButton("Project")) { current_ = root_; needRefresh_ = true; }
+        if (!atRoot) {
+            fs::path walked;
+            for (const auto& part : current_.lexically_normal()) {
+                walked /= part;
+                ImGui::SameLine(0.0f, 2.0f);
+                ImGui::TextUnformatted("/");
+                ImGui::SameLine(0.0f, 2.0f);
+                const std::string label = part.string() + "##crumb" + walked.generic_string();
+                if (ImGui::SmallButton(label.c_str())) { current_ = walked; needRefresh_ = true; }
             }
         }
+        if (ImGui::CollapsingHeader("使い方", ImGuiTreeNodeFlags_None)) {
+            ImGui::TextDisabled("Explorer から .obj/.mtl/.gltf/.glb/画像をドロップで取り込み (resources の外を見ているときは resources へ)");
+            ImGui::TextDisabled(".obj / .fbx / .gltf / .glb は Game View へドラッグで配置 / 画像は Game View か Hierarchy へドラッグで UI に");
+            ImGui::TextDisabled("フォント (.ttf / .otf) は Text の Inspector の fontFile へドラッグ");
+            ImGui::TextDisabled("ダブルクリック : フォルダに入る / [Scene] を開く / json・スクリプトは VSCode、画像はフォト、ほかは既定のアプリで開く");
+            ImGui::TextDisabled("右クリック : 開き方を選ぶ / エクスプローラーで表示 / パスをコピー");
+            ImGui::TextDisabled("[+] → Scene でシーンを作成");
+        }
+        ImGui::Separator();
+
+        ImGui::BeginChild("##ProjectEntries");
+        const bool grid = iconSize_ >= 40.0f;
+        if (grid) {
+            const float cell = iconSize_ + 24.0f;
+            const int columns = (std::max)(1, static_cast<int>((ImGui::GetContentRegionAvail().x + ImGui::GetStyle().ItemSpacing.x) / (cell + ImGui::GetStyle().ItemSpacing.x)));
+            int column = 0;
+            for (const auto& e : entries_) {
+                if (column > 0) ImGui::SameLine();
+                if (DrawEntry(e, true)) break;     // entries_ を作り直すのでループを抜ける
+                column = (column + 1) % columns;
+            }
+        } else {
+            for (const auto& e : entries_) {
+                if (DrawEntry(e, false)) break;
+            }
+        }
+        ImGui::EndChild();
         ImGui::End();
+    }
+
+    bool ProjectWindow::DrawEntry(const Entry& e, bool grid) {
+        const std::string name = e.path.filename().string();
+        const std::string path = e.path.generic_string();
+        const std::string extension = Lower(e.path.extension().string());
+        const bool isScene = !e.isDir && SceneManager::IsDataSceneFile(name);
+        // ドラッグして使えるのは、モデル(→ 3D オブジェクト)・画像(→ UI の画像)・フォント(→ UIText の fontFile)
+        const bool isModel = extension == ".obj" || extension == ".fbx" || extension == ".gltf" || extension == ".glb";
+        const bool isImage = !e.isDir && ImGuiPropertyVisitor::MatchesExtension(path, UIPlatform::kImageExtensions);
+        const bool isFont = !e.isDir && ImGuiPropertyVisitor::MatchesExtension(path, UIPlatform::kFontExtensions);
+        const bool isCurrentScene = isScene && SceneSwitcher::GetInstance()->GetCurrentDataScenePath() == path;
+        const std::string label = isScene ? "[Scene] " + SceneManager::DataSceneName(name) : name;
+
+        ImGui::PushID(path.c_str());
+        const ImTextureID icon = ProjectIcon(e.path, e.isDir);
+        const ImGuiStyle& style = ImGui::GetStyle();
+        const float icon_ = iconSize_;
+        ImVec2 size;
+        if (grid) size = ImVec2(icon_ + 24.0f, icon_ + ImGui::GetTextLineHeight() * 2.0f + 8.0f);
+        else size = ImVec2(0.0f, (std::max)(icon_, ImGui::GetTextLineHeight()));
+        const bool selected = selected_ == path || isCurrentScene;
+        const bool clicked = ImGui::Selectable("##entry", selected, ImGuiSelectableFlags_AllowDoubleClick, size);
+        const ImVec2 itemMin = ImGui::GetItemRectMin(), itemMax = ImGui::GetItemRectMax();
+        const bool hovered = ImGui::IsItemHovered();
+        if (clicked) selected_ = path;
+        const bool doubleClicked = hovered && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+
+        // ---- 見た目 (アイコンと名前) ----
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const ImU32 textColor = ImGui::GetColorU32(ImGuiCol_Text);
+        if (grid) {
+            const ImVec2 iconMin(itemMin.x + (itemMax.x - itemMin.x - icon_) * 0.5f, itemMin.y + 4.0f);
+            if (icon) dl->AddImage(icon, iconMin, ImVec2(iconMin.x + icon_, iconMin.y + icon_));
+            // 名前 : セルの幅で折り返して 2 行まで (はみ出す分は「…」)
+            const float width = itemMax.x - itemMin.x - 4.0f;
+            std::string shown = label;
+            const float textY = iconMin.y + icon_ + 2.0f;
+            ImGui::PushClipRect(ImVec2(itemMin.x, textY), ImVec2(itemMax.x, itemMax.y), true);
+            const ImVec2 textSize = ImGui::CalcTextSize(shown.c_str(), nullptr, false, width);
+            const float textX = itemMin.x + 2.0f + (textSize.x < width ? (width - textSize.x) * 0.5f : 0.0f);
+            dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(textX, textY), textColor, shown.c_str(), nullptr, width);
+            ImGui::PopClipRect();
+        } else {
+            const float h = itemMax.y - itemMin.y;
+            const ImVec2 iconMin(itemMin.x, itemMin.y + (h - icon_) * 0.5f);
+            if (icon) dl->AddImage(icon, iconMin, ImVec2(iconMin.x + icon_, iconMin.y + icon_));
+            dl->AddText(ImVec2(itemMin.x + icon_ + style.ItemInnerSpacing.x, itemMin.y + (h - ImGui::GetTextLineHeight()) * 0.5f), textColor, label.c_str());
+        }
+        if (grid && hovered) ImGui::SetTooltip("%s", path.c_str());
+
+        // ---- ドラッグ (モデル・画像・フォント) ----
+        if ((isModel || isImage || isFont) && ImGui::BeginDragDropSource()) {
+            const char* payloadType = isModel ? "ASSET_MODEL"
+                : (isImage ? ImGuiPropertyVisitor::kTexturePayload : ImGuiPropertyVisitor::kAssetPayload);
+            ImGui::SetDragDropPayload(payloadType, path.c_str(), path.size() + 1);
+            ImGui::Text("%s", name.c_str());
+            ImGui::EndDragDropSource();
+        }
+
+        // ---- 右クリック ----
+        if (ImGui::BeginPopupContextItem("##entryMenu")) {
+            selected_ = path;
+            DrawEntryMenu(e);
+            ImGui::EndPopup();
+        }
+        ImGui::PopID();
+
+        // ---- ダブルクリック ----
+        if (doubleClicked) {
+            if (e.isDir) {
+                current_ = e.path;
+                needRefresh_ = true;
+                return true;
+            }
+            if (isScene) {
+                // データシーン: 開く(Scene メニューと同じく、未保存の変更があれば確認が出る)
+                if (!isCurrentScene) SceneSwitcher::GetInstance()->RequestDataScene(path);
+            } else {
+                FileLauncher::Open(e.path);
+            }
+        }
+        return false;
+    }
+
+    void ProjectWindow::DrawEntryMenu(const Entry& e) {
+        const std::string path = e.path.generic_string();
+        ImGui::TextDisabled("%s", path.c_str());
+        ImGui::Separator();
+        if (e.isDir) {
+            if (ImGui::MenuItem("Open Folder")) { current_ = e.path; needRefresh_ = true; }
+            if (ImGui::MenuItem("Open in VSCode")) FileLauncher::OpenInVSCode(e.path);
+        } else {
+            if (SceneManager::IsDataSceneFile(e.path.filename().string()) && ImGui::MenuItem("Open Scene")) {
+                SceneSwitcher::GetInstance()->RequestDataScene(path);
+            }
+            if (ImGui::MenuItem("Open")) FileLauncher::Open(e.path);
+            if (ImGui::MenuItem("Open in VSCode")) FileLauncher::OpenInVSCode(e.path);
+            if (FileLauncher::IsPhotoFile(e.path) && ImGui::MenuItem("Open in Photos")) FileLauncher::OpenInPhotos(e.path);
+            if (ImGui::MenuItem("Open with Default App")) FileLauncher::OpenWithDefaultApp(e.path);
+        }
+        ImGui::Separator();
+        if (ImGui::MenuItem("Show in Explorer")) FileLauncher::ShowInExplorer(e.path);
+        if (ImGui::MenuItem("Copy Path")) ImGui::SetClipboardText(path.c_str());
     }
 
     // ============================================================

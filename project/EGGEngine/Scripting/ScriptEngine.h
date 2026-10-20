@@ -83,6 +83,8 @@ namespace EGGEngine {
         // VSCode で開く(見つからなければ既定のアプリで開く)
         void OpenScript(const std::string& className);
         void OpenScriptsFolder();
+        // file を VSCode で開く (workspace をフォルダとして開いて、file を表示する)。VSCode が無ければ既定のアプリで開く
+        static void OpenFileInVSCode(const std::filesystem::path& workspace, const std::filesystem::path& file);
 
         // ---- ログ(Debug.Log とコンパイル結果) ----
         struct LogEntry { int level = 0; std::string text; };   // level 0:Log 1:Warning 2:Error

@@ -161,6 +161,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\UI\UIPlatform.cpp" />
     <ClCompile Include="EGGEngine\SceneManager\DataScene.cpp" />
     <ClCompile Include="EGGEngine\Editor\SceneEditor.cpp" />
+    <ClCompile Include="EGGEngine\Editor\FileLauncher.cpp" />
     <ClCompile Include="EGGEngine\Editor\TileMapEditorWindow.cpp" />
     <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.cpp" />
     <ClCompile Include="EGGEngine\FieldManager\FieldManager.cpp" />
@@ -386,6 +387,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Core\ProjectSettings.h" />
     <ClInclude Include="EGGEngine\Editor\ProjectSettingsWindow.h" />
     <ClInclude Include="EGGEngine\Editor\SceneEditor.h" />
+    <ClInclude Include="EGGEngine\Editor\FileLauncher.h" />
     <ClInclude Include="EGGEngine\Editor\SceneSwitcher.h" />
     <ClInclude Include="EGGEngine\Editor\EditorPreferences.h" />
     <ClInclude Include="EGGEngine\Editor\EditorTheme.h" />

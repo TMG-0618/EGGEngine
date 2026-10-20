@@ -816,6 +816,10 @@ namespace EGGEngine {
         OpenInVSCode(Project::kScriptsDir, path);
     }
 
+    void ScriptEngine::OpenFileInVSCode(const fs::path& workspace, const fs::path& file) {
+        OpenInVSCode(workspace, file);
+    }
+
     void ScriptEngine::OpenScriptsFolder() {
         std::error_code ec;
         fs::create_directories(Project::kScriptsDir, ec);

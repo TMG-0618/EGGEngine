@@ -532,6 +532,9 @@
     <ClCompile Include="EGGEngine\Editor\SceneEditor.cpp">
       <Filter>EGGEngine\Editor</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\FileLauncher.cpp">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Collision\Collision.cpp">
       <Filter>EGGEngine\Collision</Filter>
     </ClCompile>
@@ -891,6 +894,9 @@
       <Filter>EGGEngine\SceneData</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Editor\SceneEditor.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\FileLauncher.h">
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\Component.h">

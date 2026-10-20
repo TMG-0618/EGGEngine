@@ -198,10 +198,18 @@ public:
 private:
     struct Entry { std::filesystem::path path; bool isDir; };
     void Refresh();
+    // 1 つの項目 (フォルダ / ファイル) を描く。フォルダに入ったなど、一覧を作り直すときは true
+    bool DrawEntry(const Entry& e, bool grid);
+    // 項目の右クリックメニュー
+    void DrawEntryMenu(const Entry& e);
 
-    std::filesystem::path root_{ "resources" };
-    std::filesystem::path current_{ "resources" };
+    // プロジェクトのフォルダ全体 (resources・Assets・ソースコードなど) を見せる。
+    // ビルドの出力 (x64) と隠しフォルダ (.vs など) は出さない
+    std::filesystem::path root_{ "." };
+    std::filesystem::path current_{ "." };
     std::vector<Entry> entries_;
+    std::string selected_;              // 選んでいる項目 (パス)
+    float iconSize_ = 20.0f;            // アイコンの大きさ。大きくすると (40 以上) 並べて表示する
     bool needRefresh_ = true;
     uint32_t importSerial_ = 0;
 
