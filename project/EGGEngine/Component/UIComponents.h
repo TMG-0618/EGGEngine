@@ -324,8 +324,18 @@ namespace EGGEngine {
     //
     //   選び方
     //     マウス       : 上に乗せると選択、左クリックで決定           (useMouse)
-    //     キー / パッド : 矢印キー・十字キーで選択を移動、Enter・A で決定 (useKeys)
-    //                     その方向にある一番近いボタンへ移る
+    //     キー / パッド : 矢印キー・十字キー・WASD・左スティックで選択を移動、Enter・A で決定 (useKeys)
+    //                     押し続けると、少し待ってから連続で移る
+    //       useWASD  : WASD でも動かす(ゲーム中に重ねて出す UI で、移動キーとぶつかるならオフ)
+    //       useStick : パッドの左スティックでも動かす
+    //   決定(キー / パッド)
+    //     submitKey / submitKey2 : 決定するキー(初期値 RETURN / None)。None = 使わない
+    //     submitPad              : 決定するパッドのボタン(初期値 A。None = パッドでは決定しない)
+    //     ※今選ばれているボタンの設定で決まる。マウスの左クリックは useMouse のとき常に決定
+    //   移る先(navUp / navDown / navLeft / navRight)
+    //     空(自動) : 押した方向にある一番近いボタン(真っすぐ先にあるものを優先)。上下左右どれでも、配置で決まる
+    //     指定     : そのボタンへ移る(自動では行けない所へつなぐ、端から反対の端へ回り込む など)
+    //     ※エディタでボタンを選ぶと、Game View に移る先が矢印で出る(水色 = 自動 / 黄色 = 指定)
     //   selectedOnStart : 開始時(または、このボタンを含む画面が開いたとき)に最初から選ばれている
     //
     //   選ばれている間の見た目
@@ -347,6 +357,7 @@ namespace EGGEngine {
     // ============================================================
     class UIButtonComponent final : public Component {
     public:
+        UIButtonComponent();
         void Start() override;
 
         void Update(float dt) override;
@@ -357,6 +368,22 @@ namespace EGGEngine {
 
         bool UsesMouse() const { return useMouse_; }
         bool UsesKeys() const { return useKeys_; }
+        bool UsesWASD() const { return useWASD_; }
+        bool UsesStick() const { return useStick_; }
+        // このボタンの決定キー / 決定ボタンが、このフレームに押されたか
+        bool IsSubmitTriggered() const;
+        // 初期設定の決定(Enter / パッドの A)。ボタンが選ばれていないときに使う
+        static bool IsDefaultSubmitTriggered();
+        // 指定された移る先(0 = 上 / 1 = 下 / 2 = 左 / 3 = 右)。0 なら自動
+        uint32_t GetNavigation(int direction) const {
+            switch (direction) {
+            case 0: return navUp_;
+            case 1: return navDown_;
+            case 2: return navLeft_;
+            case 3: return navRight_;
+            default: return 0;
+            }
+        }
         bool IsSelectedOnStart() const { return selectedOnStart_; }
         bool IsHighlighted() const { return highlighted_; }
         // 選ばれているか(SceneObjectManager が毎フレーム設定する)
@@ -367,11 +394,21 @@ namespace EGGEngine {
 
     private:
         static const std::vector<std::string>& Actions();
+        static const std::vector<std::string>& PadButtons();
 
         void Show(GameObject target);
 
         bool useMouse_ = true;
         bool useKeys_ = true;
+        bool useWASD_ = true;
+        bool useStick_ = true;
+        uint8_t submitKey_ = 0;         // コンストラクタで DIK_RETURN
+        uint8_t submitKey2_ = 0;        // None
+        std::string submitPad_ = "A";
+        uint32_t navUp_ = 0;
+        uint32_t navDown_ = 0;
+        uint32_t navLeft_ = 0;
+        uint32_t navRight_ = 0;
         bool selectedOnStart_ = false;
         float highlightScale_ = 1.15f;
         float scaleSpeed_ = 14.0f;

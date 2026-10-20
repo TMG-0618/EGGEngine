@@ -68,6 +68,11 @@ namespace EGGEngine {
         // id のオブジェクトの表示範囲(UIImage があればその範囲、無ければ UIText の範囲)。表示されていなければ false
         bool GetUIRect(uint32_t id, UIRect& out) const;
 
+        // UIButton の移る先: fromId のボタンから (moveX, moveY) の方向(上 = (0,-1)、右 = (1,0) …)へ移るボタン。無ければ 0。
+        //   outExplicit : navUp などで指定された先なら true(自動で選んだなら false)
+        //   Play 中でなくても使える(エディタの矢印表示用)。同じ画面(UIScreen)の中のボタンから探す
+        uint32_t FindUINavigation(uint32_t fromId, int moveX, int moveY, bool* outExplicit = nullptr);
+
         // point(基準解像度のピクセル)にある、一番手前の UI 部品の id(無ければ 0)
         uint32_t PickUI(const Vector2& point) const;
 
@@ -473,6 +478,19 @@ namespace EGGEngine {
 
         void UpdateUIInput();
 
+        // ---------------- ボタンの移動先 ----------------
+        struct UINavCandidate {
+            uint32_t id = 0;
+            Vector2 center{ 0.0f, 0.0f };
+            bool usesKeys = true;
+            uint32_t nav[4] = { 0, 0, 0, 0 };   // 指定された移る先(上 / 下 / 左 / 右。0 = 自動)
+        };
+        // (moveX, moveY) → 0 = 上 / 1 = 下 / 2 = 左 / 3 = 右(どれでもなければ -1)
+        static int UINavDirection(int moveX, int moveY);
+        static uint32_t NavigateUI(const std::vector<UINavCandidate>& candidates, uint32_t fromId, int moveX, int moveY, bool* outExplicit);
+        // id を含む画面(UIScreen を持つ一番近い親)。無ければ 0
+        uint32_t UIScreenRootOf(const SceneData& data, uint32_t id) const;
+
         static constexpr float kDefaultUISize = 100.0f;     // 画像の無い UIImage の大きさ(width / height が 0 のとき)
 
         std::vector<UIElement> uiElements_;
@@ -493,6 +511,11 @@ namespace EGGEngine {
         uint32_t uiSelected_ = 0;
         bool uiKeyMode_ = false;
         bool uiInputStarted_ = false;
+        // 押し続けたときの連続移動(方向 0〜3、-1 = 押していない)
+        int uiHeldDirection_ = -1;
+        double uiHoldStart_ = 0.0;
+        double uiNextRepeat_ = 0.0;
+        int uiStickDirection_ = -1;     // 前のフレームのスティックの向き(倒した瞬間を見るため)
         bool uiHadPointer_ = false;
         Vector2 uiLastPointer_{ 0.0f, 0.0f };
 

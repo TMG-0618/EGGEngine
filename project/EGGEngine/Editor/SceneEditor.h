@@ -10,6 +10,7 @@
 #include "externals/imgui/imgui.h"
 #include "externals/ImGuizmo/ImGuizmo.h"
 #include "EGGEngine/SceneData/SceneData.h"
+#include "EGGEngine/Math/Vector/Vector2/Vector2.h"
 
 namespace EGGEngine {
 
@@ -117,6 +118,9 @@ private:
     // Game View 上の UI 編集(白い枠・選択中の部品の枠・ドラッグでの移動 / 大きさ変更)。
     // マウスが UI の操作に使われている間は true(3D 側の選択やカメラ操作を止めるため)
     bool DrawUIOverlay(GameViewWindow& view);
+    // ボタンのつながり(ピン・ワイヤ)を描いて、ワイヤを引く / 右クリックの操作をする。マウスを使ったら true
+    bool DrawButtonWires(GameViewWindow& view, ImDrawList* dl, float kx, float ky, const ImVec2& imgMin,
+        const ImVec2& mouse, const Vector2& mouseUI);
 
     // 選択中のオブジェクトの Joint のアンカー (黄色の丸) と IK のエフェクタ (水色の丸) を表示し、
     // ドラッグでモデルの面の上を動かす。丸にマウスが乗っている / ドラッグ中なら true (ギズモや選択のクリックを止めるため)

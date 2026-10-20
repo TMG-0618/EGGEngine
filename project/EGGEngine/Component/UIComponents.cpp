@@ -104,6 +104,17 @@ namespace EGGEngine {
     void UIButtonComponent::Reflect(PropertyVisitor& v) {
         v.Bool("useMouse", useMouse_);
         v.Bool("useKeys", useKeys_);
+        v.Bool("useWASD", useWASD_);
+        v.Bool("useStick", useStick_);
+        // 決定するキー / パッドのボタン(None = 使わない)
+        v.Key("submitKey", submitKey_);
+        v.Key("submitKey2", submitKey2_);
+        v.Choice("submitPad", submitPad_, PadButtons());
+        // 上下左右を押したときに移る先(空 = 自動: その方向にある一番近いボタン)
+        v.ObjectRef("navUp", navUp_);
+        v.ObjectRef("navDown", navDown_);
+        v.ObjectRef("navLeft", navLeft_);
+        v.ObjectRef("navRight", navRight_);
         v.Bool("selectedOnStart", selectedOnStart_);
         v.Float("highlightScale", highlightScale_, 0.01f);
         v.Float("scaleSpeed", scaleSpeed_, 0.1f);
@@ -114,6 +125,35 @@ namespace EGGEngine {
         v.Choice("transition", transition_, UIPlatform::GetTransitionNames());
         v.ObjectRef("target", targetObjectId_);
         v.String("clickEvent", clickEvent_);
+    }
+
+    UIButtonComponent::UIButtonComponent() : submitKey_(DIK_RETURN) {}
+
+    const std::vector<std::string>& UIButtonComponent::PadButtons() {
+        static const std::vector<std::string> b = { "None", "A", "B", "X", "Y", "Start", "Back", "LB", "RB", "LeftThumb", "RightThumb" };
+        return b;
+    }
+
+    bool UIButtonComponent::IsSubmitTriggered() const {
+        Input* input = Input::GetInstance();
+        if (submitKey_ != 0 && input->IsKeyTriggered(submitKey_)) return true;
+        if (submitKey2_ != 0 && input->IsKeyTriggered(submitKey2_)) return true;
+        static const struct { const char* name; Input::GamePadButton button; } kPad[] = {
+            { "A", Input::GamePadButton::A }, { "B", Input::GamePadButton::B },
+            { "X", Input::GamePadButton::X }, { "Y", Input::GamePadButton::Y },
+            { "Start", Input::GamePadButton::Start }, { "Back", Input::GamePadButton::Back },
+            { "LB", Input::GamePadButton::LeftShoulder }, { "RB", Input::GamePadButton::RightShoulder },
+            { "LeftThumb", Input::GamePadButton::LeftThumb }, { "RightThumb", Input::GamePadButton::RightThumb },
+        };
+        for (const auto& p : kPad) {
+            if (submitPad_ == p.name) return input->IsGamePadButtonTriggered(p.button);
+        }
+        return false;
+    }
+
+    bool UIButtonComponent::IsDefaultSubmitTriggered() {
+        Input* input = Input::GetInstance();
+        return input->IsKeyTriggered(DIK_RETURN) || input->IsGamePadButtonTriggered(Input::GamePadButton::A);
     }
 
     void UIButtonComponent::Click() {

@@ -2125,6 +2125,83 @@ namespace EGGEngine {
         return best ? best->element->id : 0;
     }
 
+    int SceneObjectManager::UINavDirection(int moveX, int moveY) {
+        if (moveY < 0) return 0;
+        if (moveY > 0) return 1;
+        if (moveX < 0) return 2;
+        if (moveX > 0) return 3;
+        return -1;
+    }
+
+    uint32_t SceneObjectManager::NavigateUI(const std::vector<UINavCandidate>& candidates, uint32_t fromId, int moveX, int moveY, bool* outExplicit) {
+        if (outExplicit) *outExplicit = false;
+        const int direction = UINavDirection(moveX, moveY);
+        const UINavCandidate* current = nullptr;
+        for (const auto& c : candidates) if (c.id == fromId) { current = &c; break; }
+        if (!current || direction < 0) return 0;
+
+        // 指定された移る先(今操作できるボタンの中にあれば)
+        const uint32_t forced = current->nav[direction];
+        if (forced != 0 && forced != fromId) {
+            for (const auto& c : candidates) {
+                if (c.id == forced && c.usesKeys) {
+                    if (outExplicit) *outExplicit = true;
+                    return forced;
+                }
+            }
+        }
+
+        // 自動: 押した方向にある、一番近いボタンへ(真っすぐ先にあるものを優先)
+        const UINavCandidate* best = nullptr;
+        float bestScore = FLT_MAX;
+        for (const auto& c : candidates) {
+            if (&c == current || !c.usesKeys) continue;
+            const float dx = c.center.x - current->center.x;
+            const float dy = c.center.y - current->center.y;
+            const float along = dx * static_cast<float>(moveX) + dy * static_cast<float>(moveY);
+            if (along <= 1.0f) continue;
+            const float across = std::fabs(dx * static_cast<float>(moveY) - dy * static_cast<float>(moveX));
+            const float score = along + across * 2.0f;
+            if (score < bestScore) { bestScore = score; best = &c; }
+        }
+        return best ? best->id : 0;
+    }
+
+    uint32_t SceneObjectManager::UIScreenRootOf(const SceneData& data, uint32_t id) const {
+        for (int guard = 0; guard < 64 && id != 0; ++guard) {
+            const SceneObjectData* o = data.Find(id);
+            if (!o) return 0;
+            for (const auto& c : o->components) if (c.type == "UIScreen") return id;
+            id = o->parentId;
+        }
+        return 0;
+    }
+
+    uint32_t SceneObjectManager::FindUINavigation(uint32_t fromId, int moveX, int moveY, bool* outExplicit) {
+        if (outExplicit) *outExplicit = false;
+        const SceneData* data = playing_ && playData_ ? playData_ : syncedData_;
+        if (!data) return 0;
+        // 同じ画面(UIScreen)の中の、表示されているボタン
+        const uint32_t screen = UIScreenRootOf(*data, fromId);
+        std::vector<UINavCandidate> candidates;
+        for (const UIElement& e : uiElements_) {
+            bool known = false;
+            for (const auto& c : candidates) if (c.id == e.id) { known = true; break; }
+            if (known) continue;
+            const SceneObjectData* o = data->Find(e.id);
+            if (!o || UIScreenRootOf(*data, e.id) != screen) continue;
+            UIButtonComponent button;
+            if (!ReadUIComponent(*o, "UIButton", button)) continue;
+            UINavCandidate c;
+            c.id = e.id;
+            c.center = e.center;
+            c.usesKeys = button.UsesKeys();
+            for (int d = 0; d < 4; ++d) c.nav[d] = button.GetNavigation(d);
+            candidates.push_back(c);
+        }
+        return NavigateUI(candidates, fromId, moveX, moveY, outExplicit);
+    }
+
     void SceneObjectManager::UpdateUIInput() {
         if (!playData_) return;
 
@@ -2181,12 +2258,63 @@ namespace EGGEngine {
         }
 
         // ---- キー / パッド ----
-        int moveX = 0, moveY = 0;
-        if (input->IsKeyTriggered(DIK_LEFT) || input->IsGamePadButtonTriggered(Input::GamePadButton::DPadLeft)) moveX = -1;
-        else if (input->IsKeyTriggered(DIK_RIGHT) || input->IsGamePadButtonTriggered(Input::GamePadButton::DPadRight)) moveX = 1;
-        else if (input->IsKeyTriggered(DIK_UP) || input->IsGamePadButtonTriggered(Input::GamePadButton::DPadUp)) moveY = -1;
-        else if (input->IsKeyTriggered(DIK_DOWN) || input->IsGamePadButtonTriggered(Input::GamePadButton::DPadDown)) moveY = 1;
-        const bool submit = input->IsKeyTriggered(DIK_RETURN) || input->IsGamePadButtonTriggered(Input::GamePadButton::A);
+        //   矢印キー・十字キー・WASD(useWASD)・左スティック(useStick)。WASD / スティックを使うかは、今選んでいるボタンの設定で決める
+        const UIButtonEntry* selectedEntry = FindButtonEntry(buttons, uiSelected_);
+        const bool allowWASD = !selectedEntry || selectedEntry->button->UsesWASD();
+        const bool allowStick = !selectedEntry || selectedEntry->button->UsesStick();
+        // 方向ごとの「押された瞬間」と「押されている」(0 = 上 / 1 = 下 / 2 = 左 / 3 = 右)
+        static const uint8_t kArrowKeys[4] = { DIK_UP, DIK_DOWN, DIK_LEFT, DIK_RIGHT };
+        static const uint8_t kWASDKeys[4] = { DIK_W, DIK_S, DIK_A, DIK_D };
+        static const Input::GamePadButton kDPad[4] = {
+            Input::GamePadButton::DPadUp, Input::GamePadButton::DPadDown, Input::GamePadButton::DPadLeft, Input::GamePadButton::DPadRight };
+        // スティック: 0.5 以上倒した向き(上下と左右の大きい方)。倒した瞬間だけ「押された」にする
+        int stickDirection = -1;
+        if (allowStick && input->IsGamePadConnected()) {
+            const float sx = input->GetLeftStickX(), sy = input->GetLeftStickY();     // sy は上が +
+            constexpr float kStickThreshold = 0.5f;
+            if (std::fabs(sx) >= kStickThreshold || std::fabs(sy) >= kStickThreshold) {
+                stickDirection = std::fabs(sy) >= std::fabs(sx) ? (sy > 0.0f ? 0 : 1) : (sx < 0.0f ? 2 : 3);
+            }
+        }
+        int triggeredDirection = -1, heldDirection = -1;
+        for (int d = 0; d < 4 && triggeredDirection < 0; ++d) {
+            if (input->IsKeyTriggered(kArrowKeys[d]) || input->IsGamePadButtonTriggered(kDPad[d]) ||
+                (allowWASD && input->IsKeyTriggered(kWASDKeys[d])) || (stickDirection == d && uiStickDirection_ != d)) {
+                triggeredDirection = d;
+            }
+        }
+        for (int d = 0; d < 4 && heldDirection < 0; ++d) {
+            if (input->IsKeyDown(kArrowKeys[d]) || input->IsGamePadButtonDown(kDPad[d]) ||
+                (allowWASD && input->IsKeyDown(kWASDKeys[d])) || stickDirection == d) {
+                heldDirection = d;
+            }
+        }
+        uiStickDirection_ = stickDirection;
+
+        // 押し続けたら、少し待ってから連続で移る
+        constexpr double kRepeatDelay = 0.4;
+        constexpr double kRepeatInterval = 0.12;
+        const double now = UITime();
+        int moveDirection = triggeredDirection;
+        if (triggeredDirection >= 0) {
+            uiHeldDirection_ = triggeredDirection;
+            uiHoldStart_ = now;
+            uiNextRepeat_ = now + kRepeatDelay;
+        } else if (heldDirection >= 0 && heldDirection == uiHeldDirection_) {
+            if (now >= uiNextRepeat_) {
+                moveDirection = heldDirection;
+                uiNextRepeat_ = now + kRepeatInterval;
+            }
+        } else {
+            uiHeldDirection_ = heldDirection;   // 離した / 別の向きに変わった
+            uiNextRepeat_ = now + kRepeatDelay;
+        }
+        static const int kMoveX[4] = { 0, 0, -1, 1 };
+        static const int kMoveY[4] = { -1, 1, 0, 0 };
+        const int moveX = moveDirection >= 0 ? kMoveX[moveDirection] : 0;
+        const int moveY = moveDirection >= 0 ? kMoveY[moveDirection] : 0;
+        // 決定: 今選んでいるボタンの submitKey / submitKey2 / submitPad(選ばれていなければ Enter / A)
+        const bool submit = selectedEntry ? selectedEntry->button->IsSubmitTriggered() : UIButtonComponent::IsDefaultSubmitTriggered();
 
         // 開始時: selectedOnStart のボタンがあれば、最初から選ばれた状態(キー操作)で始める
         if (!uiInputStarted_ && !buttons.empty()) {
@@ -2219,20 +2347,18 @@ namespace EGGEngine {
             } else if (submit) {
                 pressed = current;
             } else {
-                // 押した方向にある、一番近いボタンへ(真っすぐ先にあるものを優先)
-                const UIButtonEntry* best = nullptr;
-                float bestScore = FLT_MAX;
+                // 指定された移る先(navUp など)か、押した方向にある一番近いボタンへ
+                std::vector<UINavCandidate> candidates;
                 for (const auto& entry : buttons) {
-                    if (&entry == current || !entry.button->UsesKeys()) continue;
-                    const float dx = entry.element->center.x - current->element->center.x;
-                    const float dy = entry.element->center.y - current->element->center.y;
-                    const float along = dx * static_cast<float>(moveX) + dy * static_cast<float>(moveY);
-                    if (along <= 1.0f) continue;
-                    const float across = std::fabs(dx * static_cast<float>(moveY) - dy * static_cast<float>(moveX));
-                    const float score = along + across * 2.0f;
-                    if (score < bestScore) { bestScore = score; best = &entry; }
+                    UINavCandidate c;
+                    c.id = entry.element->id;
+                    c.center = entry.element->center;
+                    c.usesKeys = entry.button->UsesKeys();
+                    for (int d = 0; d < 4; ++d) c.nav[d] = entry.button->GetNavigation(d);
+                    candidates.push_back(c);
                 }
-                if (best) uiSelected_ = best->element->id;
+                const uint32_t next = NavigateUI(candidates, current->element->id, moveX, moveY, nullptr);
+                if (next != 0) uiSelected_ = next;
             }
         } else if (uiKeyMode_ && !FindButtonEntry(buttons, uiSelected_) && !buttons.empty()) {
             // 選択中のボタンが消えた / 別の画面が開いた: 今の画面の最初のボタンを選ぶ

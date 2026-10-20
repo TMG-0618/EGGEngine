@@ -174,6 +174,20 @@ namespace EGGEngine {
         };
         UIDragState uiDrag;
 
+        // Game View 上で、ボタンのピンからワイヤを引いている状態 / 右クリックしたワイヤ
+        struct UIWireState {
+            bool dragging = false;
+            uint32_t from = 0;          // ワイヤを引き出したボタン
+            int pin = -1;               // 引き出したピン(0 = 上 / 1 = 下 / 2 = 左 / 3 = 右)
+            uint32_t menuFrom = 0;      // 右クリックしたワイヤ(元 → 先)
+            uint32_t menuTo = 0;
+        };
+        UIWireState uiWire;
+
+        constexpr const char* kNavKeys[4] = { "navUp", "navDown", "navLeft", "navRight" };
+        constexpr const char* kNavNames[4] = { "Up", "Down", "Left", "Right" };
+        constexpr int kOppositeDirection[4] = { 1, 0, 3, 2 };
+
         // y = 0 の平面との交点。外れたらカメラ前方 10 の位置
         Vector3 HitGround(const Vector3& o, const Vector3& d) {
             if (std::fabs(d.y) > 1e-5f) {
@@ -940,6 +954,15 @@ namespace EGGEngine {
             }
         }
 
+        // ---------------- ボタンのつながり(ワイヤ) ----------------
+        //   ボタンを選ぶと、同じ画面(UIScreen)のボタンの枠に、上下左右のピン(各辺の中点)が出る。
+        //   ピンから別のボタンへドラッグ = 「その方向を押したら、そのボタンへ移る」(navUp など)。
+        //   ワイヤを右クリック = どの方向の入力で移るかを選ぶ / 逆向きも作る / 消す
+        if (DrawButtonWires(view, dl, kx, ky, imgMin, mouse, mouseUI)) {
+            gizmoActiveFrame_ = ImGui::GetFrameCount();
+            return true;
+        }
+
         // ---------------- マウス操作 ----------------
         const bool overImage = view.IsMouseOverGameImage();
 
@@ -1025,6 +1048,294 @@ namespace EGGEngine {
             else if (insideSelected || uiDrag.mode == 1) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
         }
         return hot;
+    }
+
+    // ---------------- ボタンのつながり(ワイヤ) ----------------
+    bool SceneEditor::DrawButtonWires(GameViewWindow& view, ImDrawList* dl, float kx, float ky, const ImVec2& imgMin,
+        const ImVec2& mouse, const Vector2& mouseUI) {
+        auto toScreen = [&](const Vector2& p) { return ImVec2(imgMin.x + p.x * kx, imgMin.y + p.y * ky); };
+        auto buttonOf = [&](uint32_t id) -> uint32_t {     // id か、その親の中で UIButton を持つもの
+            for (int guard = 0; guard < 64 && id != 0; ++guard) {
+                const SceneObjectData* o = data_->Find(id);
+                if (!o) return 0;
+                if (HasComponentData(*o, "UIButton")) return id;
+                id = o->parentId;
+            }
+            return 0;
+        };
+        auto screenOf = [&](uint32_t id) -> uint32_t {     // id を含む画面(UIScreen)
+            for (int guard = 0; guard < 64 && id != 0; ++guard) {
+                const SceneObjectData* o = data_->Find(id);
+                if (!o) return 0;
+                if (HasComponentData(*o, "UIScreen")) return id;
+                id = o->parentId;
+            }
+            return 0;
+        };
+        auto navOf = [&](uint32_t id, int d) -> uint32_t {
+            SceneObjectData* o = data_->Find(id);
+            ComponentData* c = o ? FindComponentData(*o, "UIButton") : nullptr;
+            if (!c) return 0;
+            const auto it = c->params.find(kNavKeys[d]);
+            return (it != c->params.end() && it->is_number()) ? it->get<uint32_t>() : 0u;
+        };
+        auto setNav = [&](uint32_t id, int d, uint32_t target) {
+            SceneObjectData* o = data_->Find(id);
+            ComponentData* c = o ? FindComponentData(*o, "UIButton") : nullptr;
+            if (!c) return;
+            c->params[kNavKeys[d]] = target;
+            data_->dirty = true;
+        };
+        auto nameOf = [&](uint32_t id) -> std::string {
+            const SceneObjectData* o = data_->Find(id);
+            return o ? o->name : std::string("?");
+        };
+
+        // ---- 対象: 選んでいるボタン(か、その子)と同じ画面のボタン ----
+        const uint32_t selectedButton = buttonOf(selected_);
+        const uint32_t anchor = uiWire.dragging ? uiWire.from : selectedButton;
+        const bool menuOpen = ImGui::IsPopupOpen("##ButtonWire");
+        if (anchor == 0 && !menuOpen) return false;
+        const uint32_t screen = screenOf(anchor);
+
+        struct Box { uint32_t id; SceneObjectManager::UIRect rect; Vector2 pin[4]; Vector2 normal[4]; };
+        std::vector<Box> boxes;
+        for (const auto& o : data_->objects) {
+            if (!HasComponentData(o, "UIButton") || screenOf(o.id) != screen) continue;
+            Box box{ o.id, {}, {}, {} };
+            if (!manager_->GetUIRect(o.id, box.rect)) continue;
+            static const Vector2 kDir[4] = { { 0.0f, -1.0f }, { 0.0f, 1.0f }, { -1.0f, 0.0f }, { 1.0f, 0.0f } };
+            for (int d = 0; d < 4; ++d) {
+                const Vector2 local{ kDir[d].x * box.rect.halfSize.x, kDir[d].y * box.rect.halfSize.y };
+                const Vector2 offset = Rotate2D(local, box.rect.rotation);
+                box.pin[d] = Vector2{ box.rect.center.x + offset.x, box.rect.center.y + offset.y };
+                box.normal[d] = Rotate2D(kDir[d], box.rect.rotation);
+            }
+            boxes.push_back(box);
+        }
+        auto findBox = [&](uint32_t id) -> const Box* {
+            for (const auto& b : boxes) if (b.id == id) return &b;
+            return nullptr;
+        };
+
+        // ベジェ曲線(ピンから外向きに出て、相手のピンへ入る)。当たり判定用に点列も返す
+        auto bezier = [&](const ImVec2& p0, const ImVec2& n0, const ImVec2& p3, const ImVec2& n3, std::vector<ImVec2>* points) {
+            const float dx = p3.x - p0.x, dy = p3.y - p0.y;
+            const float reach = (std::clamp)(std::sqrt(dx * dx + dy * dy) * 0.4f, 30.0f, 160.0f);
+            const ImVec2 p1(p0.x + n0.x * reach, p0.y + n0.y * reach);
+            const ImVec2 p2(p3.x + n3.x * reach, p3.y + n3.y * reach);
+            if (points) {
+                points->clear();
+                for (int i = 0; i <= 24; ++i) {
+                    const float t = static_cast<float>(i) / 24.0f, u = 1.0f - t;
+                    points->push_back(ImVec2(u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x,
+                                             u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y));
+                }
+            }
+            return std::make_pair(p1, p2);
+        };
+        auto arrowHead = [&](const ImVec2& tip, const ImVec2& from, ImU32 color) {
+            const float lx = tip.x - from.x, ly = tip.y - from.y;
+            const float len = std::sqrt(lx * lx + ly * ly);
+            if (len < 0.5f) return;
+            const float ux = lx / len, uy = ly / len;
+            dl->AddTriangleFilled(tip, ImVec2(tip.x - ux * 11.0f - uy * 5.5f, tip.y - uy * 11.0f + ux * 5.5f),
+                ImVec2(tip.x - ux * 11.0f + uy * 5.5f, tip.y - uy * 11.0f - ux * 5.5f), color);
+        };
+
+        // ---- ワイヤ(指定されたつながり)を描く。右クリックの当たり判定用に、点列を覚えておく ----
+        struct Wire { uint32_t from, to; std::vector<ImVec2> points; };
+        std::vector<Wire> wires;
+        for (const Box& box : boxes) {
+            // 同じ相手へのつながりは 1 本のワイヤにまとめる(乗っている方向を全部ラベルに出す)
+            uint32_t targets[4];
+            for (int d = 0; d < 4; ++d) targets[d] = navOf(box.id, d);
+            for (int d = 0; d < 4; ++d) {
+                const uint32_t to = targets[d];
+                if (to == 0 || to == box.id) continue;
+                bool first = true;
+                for (int e = 0; e < d; ++e) if (targets[e] == to) first = false;
+                if (!first) continue;
+                const Box* target = findBox(to);
+                if (!target) continue;
+                // 出るピン: 乗っている方向のピンのうち相手に一番近いもの / 入るピン: 出るピンに一番近い相手のピン
+                int outPin = d;
+                float bestDistance = FLT_MAX;
+                std::string label;
+                for (int e = 0; e < 4; ++e) {
+                    if (targets[e] != to) continue;
+                    label += (label.empty() ? "" : " / ") + std::string(kNavNames[e]);
+                    const float ddx = box.pin[e].x - target->rect.center.x, ddy = box.pin[e].y - target->rect.center.y;
+                    const float distance = ddx * ddx + ddy * ddy;
+                    if (distance < bestDistance) { bestDistance = distance; outPin = e; }
+                }
+                int inPin = 0;
+                bestDistance = FLT_MAX;
+                for (int e = 0; e < 4; ++e) {
+                    const float ddx = target->pin[e].x - box.pin[outPin].x, ddy = target->pin[e].y - box.pin[outPin].y;
+                    const float distance = ddx * ddx + ddy * ddy;
+                    if (distance < bestDistance) { bestDistance = distance; inPin = e; }
+                }
+                Wire wire{ box.id, to, {} };
+                const ImVec2 p0 = toScreen(box.pin[outPin]), p3 = toScreen(target->pin[inPin]);
+                const auto controls = bezier(p0, ImVec2(box.normal[outPin].x, box.normal[outPin].y),
+                    p3, ImVec2(target->normal[inPin].x, target->normal[inPin].y), &wire.points);
+                const bool strong = box.id == selectedButton || (menuOpen && uiWire.menuFrom == box.id && uiWire.menuTo == to);
+                const ImU32 color = strong ? IM_COL32(255, 210, 60, 255) : IM_COL32(255, 210, 60, 110);
+                dl->AddBezierCubic(p0, controls.first, controls.second, p3, color, strong ? 2.5f : 1.5f);
+                arrowHead(p3, controls.second, color);
+                if (strong || boxes.size() <= 6) {
+                    const ImVec2& mid = wire.points[wire.points.size() / 2];
+                    const ImVec2 size = ImGui::CalcTextSize(label.c_str());
+                    dl->AddRectFilled(ImVec2(mid.x - 3.0f, mid.y - 2.0f), ImVec2(mid.x + size.x + 3.0f, mid.y + size.y + 2.0f), IM_COL32(20, 20, 20, 190), 3.0f);
+                    dl->AddText(mid, color, label.c_str());
+                }
+                wires.push_back(std::move(wire));
+            }
+        }
+
+        // ---- 選んでいるボタンの、指定していない方向は「自動で移る先」を細い水色の線で見せる ----
+        if (const Box* self = findBox(selectedButton)) {
+            static const int kDX[4] = { 0, 0, -1, 1 };
+            static const int kDY[4] = { -1, 1, 0, 0 };
+            for (int d = 0; d < 4; ++d) {
+                if (navOf(self->id, d) != 0) continue;
+                const uint32_t target = manager_->FindUINavigation(self->id, kDX[d], kDY[d]);
+                const Box* to = findBox(target);
+                if (!to) continue;
+                const ImVec2 from = toScreen(self->pin[d]), end = toScreen(to->rect.center);
+                const ImU32 color = IM_COL32(90, 210, 255, 170);
+                dl->AddLine(from, end, color, 1.0f);
+                arrowHead(end, from, color);
+                dl->AddText(ImVec2((from.x + end.x) * 0.5f + 4.0f, (from.y + end.y) * 0.5f - 14.0f), color, (std::string(kNavNames[d]) + " (auto)").c_str());
+            }
+        }
+
+        // ---- ピン ----
+        constexpr float kPinRadius = 5.0f;
+        int hoveredPin = -1;
+        uint32_t hoveredPinButton = 0;
+        for (const Box& box : boxes) {
+            for (int d = 0; d < 4; ++d) {
+                const ImVec2 p = toScreen(box.pin[d]);
+                const float ddx = mouse.x - p.x, ddy = mouse.y - p.y;
+                const bool hover = !uiWire.dragging && ddx * ddx + ddy * ddy <= (kPinRadius + 4.0f) * (kPinRadius + 4.0f);
+                if (hover) { hoveredPin = d; hoveredPinButton = box.id; }
+                const bool active = uiWire.dragging && uiWire.from == box.id && uiWire.pin == d;
+                const bool connected = navOf(box.id, d) != 0;
+                const ImU32 fill = (hover || active) ? IM_COL32(255, 255, 255, 255)
+                    : (connected ? IM_COL32(255, 210, 60, 255) : IM_COL32(70, 70, 80, 230));
+                dl->AddCircleFilled(p, (hover || active) ? kPinRadius + 2.0f : kPinRadius, fill);
+                dl->AddCircle(p, (hover || active) ? kPinRadius + 2.0f : kPinRadius, IM_COL32(255, 255, 255, 220), 0, 1.5f);
+            }
+        }
+        if (hoveredPin >= 0) {
+            ImGui::SetTooltip("%s: drag to another button = \"%s\" moves there", nameOf(hoveredPinButton).c_str(), kNavNames[hoveredPin]);
+        }
+
+        bool used = false;
+        const bool overImage = view.IsMouseOverGameImage();
+
+        // ---- ワイヤを引く ----
+        if (!uiWire.dragging && hoveredPin >= 0 && overImage && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+            uiWire.dragging = true;
+            uiWire.from = hoveredPinButton;
+            uiWire.pin = hoveredPin;
+        }
+        if (uiWire.dragging) {
+            used = true;
+            const Box* from = findBox(uiWire.from);
+            // 離した所のボタン(文字などの子を掴んでも、そのボタン)
+            uint32_t target = buttonOf(manager_->PickUI(mouseUI));
+            if (target == uiWire.from || !findBox(target)) target = 0;
+            if (from) {
+                const ImVec2 p0 = toScreen(from->pin[uiWire.pin]);
+                ImVec2 p3 = mouse, n3(0.0f, 0.0f);
+                if (const Box* to = findBox(target)) {
+                    // 相手の枠を光らせて、一番近いピンへ吸い付ける
+                    int inPin = 0;
+                    float best = FLT_MAX;
+                    for (int e = 0; e < 4; ++e) {
+                        const float ddx = to->pin[e].x - from->pin[uiWire.pin].x, ddy = to->pin[e].y - from->pin[uiWire.pin].y;
+                        if (ddx * ddx + ddy * ddy < best) { best = ddx * ddx + ddy * ddy; inPin = e; }
+                    }
+                    p3 = toScreen(to->pin[inPin]);
+                    n3 = ImVec2(to->normal[inPin].x, to->normal[inPin].y);
+                    const Vector2 h = to->rect.halfSize;
+                    ImVec2 c[4];
+                    static const float sx[4] = { -1, 1, 1, -1 }, sy[4] = { -1, -1, 1, 1 };
+                    for (int i = 0; i < 4; ++i) {
+                        const Vector2 o = Rotate2D(Vector2{ sx[i] * h.x, sy[i] * h.y }, to->rect.rotation);
+                        c[i] = toScreen(Vector2{ to->rect.center.x + o.x, to->rect.center.y + o.y });
+                    }
+                    dl->AddQuad(c[0], c[1], c[2], c[3], IM_COL32(255, 210, 60, 255), 3.0f);
+                }
+                const auto controls = bezier(p0, ImVec2(from->normal[uiWire.pin].x, from->normal[uiWire.pin].y), p3, n3, nullptr);
+                dl->AddBezierCubic(p0, controls.first, controls.second, p3, IM_COL32(255, 255, 255, 230), 2.5f);
+                arrowHead(p3, controls.second, IM_COL32(255, 255, 255, 230));
+                const std::string hint = std::string(kNavNames[uiWire.pin]) + (target ? " -> " + nameOf(target) : std::string("  (drop on a button)"));
+                dl->AddText(ImVec2(mouse.x + 14.0f, mouse.y + 4.0f), IM_COL32(255, 255, 255, 255), hint.c_str());
+            }
+            if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+                if (target != 0 && from) setNav(uiWire.from, uiWire.pin, target);
+                uiWire.dragging = false;
+            } else if (ImGui::IsMouseClicked(ImGuiMouseButton_Right) || ImGui::IsKeyPressed(ImGuiKey_Escape) || !from) {
+                uiWire.dragging = false;    // やめる
+            }
+        }
+
+        // ---- ワイヤを右クリック ----
+        if (!uiWire.dragging && overImage && ImGui::IsMouseClicked(ImGuiMouseButton_Right)) {
+            const Wire* hit = nullptr;
+            float best = 7.0f * 7.0f;
+            for (const Wire& wire : wires) {
+                for (size_t i = 0; i + 1 < wire.points.size(); ++i) {
+                    const ImVec2 a = wire.points[i], b = wire.points[i + 1];
+                    const float vx = b.x - a.x, vy = b.y - a.y;
+                    const float t = (std::clamp)(((mouse.x - a.x) * vx + (mouse.y - a.y) * vy) / (std::max)(vx * vx + vy * vy, 1e-4f), 0.0f, 1.0f);
+                    const float px = a.x + vx * t - mouse.x, py = a.y + vy * t - mouse.y;
+                    if (px * px + py * py < best) { best = px * px + py * py; hit = &wire; }
+                }
+            }
+            if (hit) {
+                uiWire.menuFrom = hit->from;
+                uiWire.menuTo = hit->to;
+                ImGui::OpenPopup("##ButtonWire");
+                used = true;
+            }
+        }
+        if (ImGui::BeginPopup("##ButtonWire")) {
+            used = true;
+            const uint32_t from = uiWire.menuFrom, to = uiWire.menuTo;
+            ImGui::Text("%s  ->  %s", nameOf(from).c_str(), nameOf(to).c_str());
+            ImGui::TextDisabled("Which input moves the selection here");
+            ImGui::Separator();
+            static const char* kInputs[4] = {
+                "Up     (Up arrow / W / D-pad up / stick up)",
+                "Down   (Down arrow / S / D-pad down / stick down)",
+                "Left   (Left arrow / A / D-pad left / stick left)",
+                "Right  (Right arrow / D / D-pad right / stick right)" };
+            for (int d = 0; d < 4; ++d) {
+                const uint32_t current = navOf(from, d);
+                bool on = current == to;
+                if (ImGui::Checkbox(kInputs[d], &on)) setNav(from, d, on ? to : 0u);
+                // 別のボタンへ行っていた方向を付け替えるときは、どこから外れるかを見せる
+                if (!on && current != 0 && ImGui::IsItemHovered()) ImGui::SetTooltip("Now goes to \"%s\" (will be replaced)", nameOf(current).c_str());
+            }
+            ImGui::Separator();
+            if (ImGui::MenuItem("Make it two-way (add the opposite wire)")) {
+                // 逆向き: こちらのワイヤの方向の反対(右 → 左 など)で、相手からこちらへ
+                for (int d = 0; d < 4; ++d) if (navOf(from, d) == to) setNav(to, kOppositeDirection[d], from);
+            }
+            if (ImGui::MenuItem("Delete wire")) {
+                for (int d = 0; d < 4; ++d) if (navOf(from, d) == to) setNav(from, d, 0u);
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+
+        if (hoveredPin >= 0) used = true;   // ピンの上では、部品の選択・移動をしない
+        return used;
     }
 
     // ---------------- Explorer からの取り込み ----------------
