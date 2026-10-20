@@ -524,6 +524,11 @@ namespace EGGEngine {
         ParticleSystem particles_;     // パーティクルの動き・描画
         std::unordered_map<std::string, std::unique_ptr<Model>> models_;   // パス単位で共有
         std::vector<Grave> graveyard_;
+        // 使われなくなったプリミティブ (primitive:...) のモデル。設定を変えるたびに新しく作るので、古いものは少し待ってから消す
+        struct ModelGrave { int framesLeft; std::unique_ptr<Model> model; };
+        std::vector<ModelGrave> modelGraveyard_;
+        // どのオブジェクトも使っていないプリミティブのモデルを、modelGraveyard_ へ移す
+        void RetireUnusedPrimitiveModels();
 
         // ---- Play 中だけ存在する状態 ----
         std::vector<std::unique_ptr<Component>> runtime_;

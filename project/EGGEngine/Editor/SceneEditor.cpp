@@ -16,6 +16,7 @@
 #include "EGGEngine/Scripting/ScriptEngine.h"
 #include "EGGEngine/Core/GamePause.h"
 #include "EGGEngine/Editor/FileLauncher.h"
+#include "EGGEngine/Editor/PrimitiveWindow.h"
 #include "EGGEngine/Editor/Windows/CharacterEditorWindow/EditorImageCache.h"
 
 #include <algorithm>
@@ -587,6 +588,14 @@ namespace EGGEngine {
         uint32_t id = 0;
         if (kind == "Empty") id = data_->AddNamed("Empty", "", Vector3{ 0.0f, 0.0f, 0.0f });
         else id = data_->Add(std::string(kPrimitiveDirectory) + kind + ".obj", Vector3{ 0.0f, 0.0f, 0.0f });
+        selected_ = id;
+        return id;
+    }
+
+    uint32_t SceneEditor::AddPrimitiveModel(const std::string& name, const std::string& modelPath) {
+        if (!data_ || playing_) return 0;
+        const uint32_t id = data_->AddNamed(name, modelPath, Vector3{ 0.0f, 0.0f, 0.0f });
+        data_->dirty = true;
         selected_ = id;
         return id;
     }
@@ -1460,8 +1469,8 @@ namespace EGGEngine {
             if (ImGui::MenuItem("Screen")) ed->AddScreen(false);
             ImGui::Separator();
             ImGui::TextDisabled("3D");
-            if (ImGui::MenuItem("Cube")) ed->AddPrimitive("Cube");
-            if (ImGui::MenuItem("Sphere")) ed->AddPrimitive("Sphere");
+            // 形を選ぶウィンドウ (プレビュー付き) を開く
+            if (ImGui::MenuItem("Primitive...")) PrimitiveWindow::GetInstance()->Open();
             if (ImGui::MenuItem("Empty")) ed->AddPrimitive("Empty");
             ImGui::Separator();
             ImGui::TextDisabled("Light");
@@ -1679,7 +1688,23 @@ namespace EGGEngine {
         std::snprintf(tagBuf, sizeof(tagBuf), "%s", obj->tag.c_str());
         if (ImGui::InputText("Tag", tagBuf, sizeof(tagBuf))) { obj->tag = tagBuf; changed = true; }
         changed |= ImGui::Checkbox("Active", &obj->active);
-        ImGui::TextDisabled("%s", obj->modelPath.c_str());
+        if (PrimitiveMesh::IsPrimitivePath(obj->modelPath)) {
+            // プリミティブ : 形の設定 (半径・大きさ・分割数など)。変えると modelPath が変わり、形を作り直す
+            PrimitiveMesh::Spec spec;
+            if (PrimitiveMesh::Parse(obj->modelPath, spec)) {
+                const PrimitiveMesh::TypeDef* def = PrimitiveMesh::FindType(spec.type);
+                if (ImGui::CollapsingHeader((std::string("Primitive : ") + (def ? def->label : spec.type.c_str())).c_str(), ImGuiTreeNodeFlags_DefaultOpen)) {
+                    if (PrimitiveWindow::DrawParameters(spec)) {
+                        obj->modelPath = PrimitiveMesh::ToPath(spec);
+                        changed = true;
+                    }
+                }
+            } else {
+                ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.3f, 1.0f), "知らないプリミティブ: %s", obj->modelPath.c_str());
+            }
+        } else {
+            ImGui::TextDisabled("%s", obj->modelPath.c_str());
+        }
 
         // UI の描画順。並べ替えると obj が別のオブジェクトを指してしまうので、Inspector の最後に反映する
         DrawOrder orderRequest = DrawOrder::None;

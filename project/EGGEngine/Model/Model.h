@@ -80,6 +80,12 @@ namespace EGGEngine {
 		/// <param name="scale">大きさの倍率(1 = FBX の単位をメートルに直した大きさ)</param>
 		static std::unique_ptr<Model> CreateFromFBX(const std::string& filename, const std::string& directoryPath = "resources", float scale = 1.0f);
 
+		/// <summary>
+		/// 頂点などのデータ (ModelData) からモデルを作る (プログラムで作った形。プリミティブなど)。
+		/// sourcePath は FindBySource / GetSourcePath で使う名前 (ファイルでなくてよい)
+		/// </summary>
+		static std::unique_ptr<Model> CreateFromModelData(const ModelData& data, const std::string& sourcePath = "");
+
 		/// <summary>FBX から読んだときの中身の概要(ボーン数・アニメーション名など。OBJ なら空)</summary>
 		const FbxModelInfo& GetFbxInfo() const { return fbxInfo_; }
 
@@ -241,6 +247,9 @@ namespace EGGEngine {
 			D3D12_GPU_DESCRIPTOR_HANDLE srvHandle,
 			D3D12_GPU_VIRTUAL_ADDRESS materialAddress,
 			const SkinnedModelInstance* skinned = nullptr);
+
+		/// <summary>読み込んだ modelData_ から、頂点バッファ・マテリアル・テクスチャを作る</summary>
+		void CreateResources();
 
 		// OBJ / MTLパーサ
 		static ModelData         LoadObjFile(const std::string& directoryPath, const std::string& filename);

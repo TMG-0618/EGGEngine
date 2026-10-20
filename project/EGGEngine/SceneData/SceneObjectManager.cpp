@@ -3,6 +3,7 @@
 #include "EGGEngine/Component/JointComponent.h"
 #include "EGGEngine/Component/LightComponents.h"
 #include "EGGEngine/Component/ModelAnimatorComponent.h"
+#include "EGGEngine/Model/PrimitiveMesh.h"
 #include <chrono>
 
 namespace EGGEngine {
@@ -59,6 +60,8 @@ namespace EGGEngine {
                 inst->applied = false;
             }
         }
+
+        RetireUnusedPrimitiveModels();
 
         // 関節の姿勢 (行列の計算に使うので、トランスフォームを反映する前に作っておく)
         RefreshJointStates(data);
@@ -500,6 +503,7 @@ namespace EGGEngine {
         particles_.Clear();
         instances_.clear();
         graveyard_.clear();
+        modelGraveyard_.clear();
         models_.clear();
         syncedData_ = nullptr;
 
@@ -851,10 +855,44 @@ namespace EGGEngine {
         inst.preview.playing = play;
     }
 
+    void SceneObjectManager::RetireUnusedPrimitiveModels() {
+        for (auto& g : modelGraveyard_) --g.framesLeft;
+        modelGraveyard_.erase(std::remove_if(modelGraveyard_.begin(), modelGraveyard_.end(),
+            [](const ModelGrave& g) { return g.framesLeft <= 0; }), modelGraveyard_.end());
+
+        bool hasPrimitive = false;
+        for (const auto& [path, model] : models_) if (PrimitiveMesh::IsPrimitivePath(path)) { hasPrimitive = true; break; }
+        if (!hasPrimitive) return;
+        std::set<const Model*> used;
+        for (const auto& [id, inst] : instances_) if (inst && inst->model) used.insert(inst->model);
+        for (const auto& g : graveyard_) if (g.inst && g.inst->model) used.insert(g.inst->model);
+        for (auto it = models_.begin(); it != models_.end();) {
+            if (PrimitiveMesh::IsPrimitivePath(it->first) && !used.count(it->second.get())) {
+                modelGraveyard_.push_back({ kGraveFrames, std::move(it->second) });
+                it = models_.erase(it);
+            } else {
+                ++it;
+            }
+        }
+    }
+
     Model* SceneObjectManager::GetOrLoadModel(const std::string& path) {
         if (path.empty()) return nullptr;      // モデル無し(カメラや判定だけのオブジェクト)
         auto it = models_.find(path);
         if (it != models_.end()) return it->second.get();
+
+        // プリミティブ (primitive:<形>?<設定>) : ファイルの代わりに、設定から形を作る
+        if (PrimitiveMesh::IsPrimitivePath(path)) {
+            PrimitiveMesh::Spec spec;
+            if (!PrimitiveMesh::Parse(path, spec)) {
+                std::printf("[SceneObjectManager] unknown primitive: %s\n", path.c_str());
+                return nullptr;
+            }
+            auto model = Model::CreateFromModelData(PrimitiveMesh::BuildModelData(spec), path);
+            Model* raw = model.get();
+            models_[path] = std::move(model);
+            return raw;
+        }
 
         std::filesystem::path p(path);
         std::error_code ec;

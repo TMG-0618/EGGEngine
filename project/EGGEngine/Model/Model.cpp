@@ -179,6 +179,22 @@ namespace EGGEngine {
 			if (modelData_.meshes.empty()) modelData_.meshes.push_back(MeshData{});
 		}
 
+		CreateResources();
+	}
+
+	std::unique_ptr<Model> Model::CreateFromModelData(const ModelData& data, const std::string& sourcePath) {
+		std::unique_ptr<Model> model = std::unique_ptr<Model>(new Model());
+		model->sourcePath_ = sourcePath;
+		if (!sourcePath.empty()) SourceRegistry()[NormalizeSourcePath(sourcePath)] = model.get();
+		model->modelData_ = data;
+		if (model->modelData_.meshes.empty()) model->modelData_.meshes.push_back(MeshData{});
+		model->CreateResources();
+		return model;
+	}
+
+	// 読み込んだ modelData_ から、頂点バッファ・マテリアル・テクスチャを作る
+	void Model::CreateResources()
+	{
 		// Root ノードの行列 (glTF など)。描画するときにワールド行列の前に掛ける
 		SetRootMatrix(modelData_.rootNode.localMatrix);
 

@@ -490,6 +490,9 @@
     <ClCompile Include="EGGEngine\Model\SkeletalAnimation.cpp">
       <Filter>EGGEngine\Model</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Model\PrimitiveMesh.cpp">
+      <Filter>EGGEngine\Model</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Model\AssimpLoader.cpp">
       <Filter>EGGEngine\Model</Filter>
     </ClCompile>
@@ -533,6 +536,9 @@
       <Filter>EGGEngine\Editor</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Editor\FileLauncher.cpp">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\PrimitiveWindow.cpp">
       <Filter>EGGEngine\Editor</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Collision\Collision.cpp">
@@ -839,6 +845,9 @@
     <ClInclude Include="EGGEngine\Model\SkeletalAnimation.h">
       <Filter>EGGEngine\Model</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\Model\PrimitiveMesh.h">
+      <Filter>EGGEngine\Model</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Model\AssimpLoader.h">
       <Filter>EGGEngine\Model</Filter>
     </ClInclude>
@@ -897,6 +906,9 @@
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Editor\FileLauncher.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\PrimitiveWindow.h">
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\Component.h">

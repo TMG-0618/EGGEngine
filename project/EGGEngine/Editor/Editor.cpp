@@ -14,6 +14,7 @@
 #include"EGGEngine/WindowApp/WindowApp.h"
 #include "SceneSwitcher.h"
 #include "ProjectSettingsWindow.h"
+#include "PrimitiveWindow.h"
 #include "EditorSettingsWindow.h"
 #include "EditorPreferences.h"
 #include"BehaviorTreeEditorWindow.h"
@@ -148,6 +149,7 @@ namespace EGGEngine
 
         SceneSwitcher::GetInstance()->DrawPopup();
         ProjectSettingsWindow::GetInstance()->Draw();
+        PrimitiveWindow::GetInstance()->Draw();
         EditorSettingsWindow::GetInstance()->Draw();
 #endif
     }
