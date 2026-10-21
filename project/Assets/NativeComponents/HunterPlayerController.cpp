@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 #include "EGGEngine/Component/JointComponent.h"
 #include "EGGEngine/Component/ParticleComponents.h"
@@ -118,6 +119,27 @@ namespace EGGEngine {
         const Vector4 kStaminaColor{ 0.95f, 0.85f, 0.25f, 1.0f };
         const Vector4 kStaminaLowColor{ 0.95f, 0.35f, 0.20f, 1.0f };    // ローリング 1 回分に足りない
 
+        const Vector4 kSpiritGaugeColor{ 0.62f, 0.62f, 0.66f, 1.0f };     // 画像のゲージ : 2/3 に届くまでは少し暗く
+        const Vector4 kSpiritGaugeReadyColor{ 1.0f, 1.0f, 1.0f, 1.0f };   // 強化できる : 画像の色そのまま (赤く光る)
+        // 0〜1 の割合を、画像の中でゲージが描かれている範囲 [start, end] に直す (0 のときは何も出さない)
+        float ToImageRange(float ratio, float start, float end) {
+            ratio = (std::clamp)(ratio, 0.0f, 1.0f);
+            return ratio <= 0.0f ? 0.0f : start + (end - start) * ratio;
+        }
+        const Vector4 kStaminaGaugeColor{ 1.0f, 1.0f, 1.0f, 1.0f };       // 画像のゲージ (UIGauge) のとき : 画像の色そのまま
+        const Vector4 kStaminaGaugeLowColor{ 1.0f, 0.45f, 0.35f, 1.0f };
+
+        // ---- 回復薬を飲む動き (drinkDuration が 2 秒のときの秒数。drinkDuration で伸び縮み) ----
+        constexpr float kDrinkBase = 2.0f;
+        constexpr float kDrinkGrab = 0.28f;         // 腰の袋に手が届いて、瓶を取り出す
+        constexpr float kDrinkLift = 0.70f;         // 口元に着く
+        constexpr float kDrinkGulp = 0.95f;         // 飲み込む (ここで回復する)
+        constexpr float kDrinkFinish = 1.45f;       // 飲み終わって、口から離す
+        constexpr float kDrinkStow = 1.66f;         // 袋にしまう (瓶が消える)
+        constexpr float kDrinkRelease = 1.70f;      // 手を刀へ戻し始める
+        const Vector3 kPouch{ 1.0f, 0.25f, 0.3f };              // 腰の袋 (胴体の空間。キャラの左の腰の少し後ろ)
+        const Vector3 kMouthOnHead{ 0.0f, -0.22f, -0.82f };     // 口 (HeadMesh の空間)
+
         // 丸まった体
         constexpr Pose kTuck{ 1.25f, -80.0f, -55.0f, -0.7f, 1.1f, 0.0f, -0.2f, 1.0f, 0.0f, -10.0f, 0.0f, -0.3f };
 
@@ -170,6 +192,22 @@ namespace EGGEngine {
         combiner_.Clear();
         combiner_.window = simultaneousWindow_;
         pose_ = StancePose(-6.0f, 0.0f, 0.0f);
+        drinking_ = false;
+        drinkTime_ = 0.0f;
+        drinkGulped_ = false;
+        pendingUseItem_ = false;
+        drinkHandWeight_ = 0.0f;
+        lockTargetId_ = 0;
+        lockTime_ = 0.0f;
+        staminaMaxSource_ = std::make_unique<UIGauge::Max>("Hunter Stamina", maxStamina_);
+        staminaSource_ = std::make_unique<UIGauge::Data>("Hunter Stamina", stamina_);
+        spiritMaxSource_ = std::make_unique<UIGauge::Max>("Hunter Spirit", 1.0f);
+        spiritSource_ = std::make_unique<UIGauge::Data>("Hunter Spirit", [this] { return ToImageRange(gauge_, spiritFillStart_, spiritFillEnd_); });
+        enhancedMaxSource_ = std::make_unique<UIGauge::Max>("Hunter Enhanced", 1.0f);
+        enhancedSource_ = std::make_unique<UIGauge::Data>("Hunter Enhanced", [this] {
+            const float left = enhanced_ && enhancedDuration_ > 0.0f ? enhancedTime_ / enhancedDuration_ : 0.0f;
+            return ToImageRange(left, enhancedFillStart_, enhancedFillEnd_);
+        });
         ready_ = false;
         rigReady_ = false;
     }
@@ -181,9 +219,19 @@ namespace EGGEngine {
             homes_.push_back({ id, owner.WithId(id).GetPosition() });
             owner.WithId(id).SetActive(false);
         }
-        gaugeBar_.Init(events, owner.WithId(gaugeFillId_));
-        enhancedBar_.Init(events, owner.WithId(enhancedTimeFillId_));
-        staminaBar_.Init(events, owner.WithId(staminaFillId_));
+        // 鬼刃ゲージ / 強化の残り時間 : UIGauge が付いていれば画像を切り取るゲージ (太刀の形)。無ければ幅を縮めるバー
+        spiritFillObject_ = owner.WithId(gaugeFillId_);
+        spiritGaugeMode_ = gaugeFillId_ != 0 && spiritFillObject_.IsValid() && FindComponent<UIGaugeComponent>(spiritFillObject_) != nullptr;
+        enhancedGaugeMode_ = enhancedTimeFillId_ != 0 && owner.WithId(enhancedTimeFillId_).IsValid()
+            && FindComponent<UIGaugeComponent>(owner.WithId(enhancedTimeFillId_)) != nullptr;
+        if (!spiritGaugeMode_) gaugeBar_.Init(events, spiritFillObject_);
+        if (!enhancedGaugeMode_) enhancedBar_.Init(events, owner.WithId(enhancedTimeFillId_));
+        // スタミナ : UIGauge が付いていれば画像を切り取るゲージ (色だけ変える)。無ければ幅を縮めるバー
+        staminaFillObject_ = owner.WithId(staminaFillId_);
+        staminaGaugeMode_ = staminaFillId_ != 0 && staminaFillObject_.IsValid() && FindComponent<UIGaugeComponent>(staminaFillObject_) != nullptr;
+        if (!staminaGaugeMode_) staminaBar_.Init(events, staminaFillObject_);
+        if (heldPotionId_ != 0) owner.WithId(heldPotionId_).SetActive(false);
+        if (lockMarkerId_ != 0) owner.WithId(lockMarkerId_).SetActive(false);
         rigReady_ = InitRig();
         return true;
     }
@@ -208,6 +256,7 @@ namespace EGGEngine {
         swordPivot_ = owner.FindInChildren("SwordPivot");
         swordNormal_ = owner.FindInChildren("SwordNormal");
         swordSpirit_ = owner.FindInChildren("SwordSpirit");
+        headMesh_ = owner.FindInChildren("HeadMesh");
         torsoJoint_ = FindJoint("Torso", &torso_);
         neckJoint_ = FindJoint("Neck");
         const char* sides[2] = { "L_", "R_" };
@@ -245,6 +294,12 @@ namespace EGGEngine {
         ReadInput(moveX, rollPressed, rollHeld);
         inputX_ = moveX;
 
+        // スクリプトから回復薬を使うように頼まれた : 飲めるなら飲み始めて、結果を知らせる
+        if (pendingUseItem_) {
+            pendingUseItem_ = false;
+            Raise(StartDrink() ? "Hunter.ItemStart" : "Hunter.ItemBusy");
+        }
+
         if (enhanced_) {
             enhancedTime_ -= dt;
             if (enhancedTime_ <= 0.0f) { enhanced_ = false; enhancedTime_ = 0.0f; }
@@ -257,6 +312,7 @@ namespace EGGEngine {
             hitStop_ = (std::max)(0.0f, hitStop_ - dt);
         } else {
             TryConsumeBuffer(moveX);
+            if (drinking_) UpdateDrink(dt);
             switch (state_) {
             case State::Attack: UpdateAttack(dt); break;
             case State::Roll:   UpdateRoll(dt); break;
@@ -275,6 +331,7 @@ namespace EGGEngine {
         UpdateHitbox(frozen ? 0.0f : dt);
         UpdateHurtboxes();
         if (rigReady_) UpdateBody(frozen ? 0.0f : dt, walked);
+        UpdateLockOn(dt);
         if (swordNormal_.IsValid() && swordNormal_.IsActive() == enhanced_) swordNormal_.SetActive(!enhanced_);
         if (swordSpirit_.IsValid() && swordSpirit_.IsActive() != enhanced_) swordSpirit_.SetActive(enhanced_);
         UpdateUI();
@@ -316,6 +373,7 @@ namespace EGGEngine {
     }
 
     bool HunterPlayerController::CanAct() const {
+        if (drinking_) return false;        // 回復薬を飲んでいる間は、技を出さない
         switch (state_) {
         case State::Ground:
         case State::Crouch: return true;
@@ -328,6 +386,7 @@ namespace EGGEngine {
 
     // ローリングを出せるか : 後隙が終わる (攻撃できるようになる) evadeLead 秒前から。攻撃判定が出ている間はだめ
     bool HunterPlayerController::CanEvade() const {
+        if (drinking_) return false;        // 飲んでいる間はローリングもしない
         switch (state_) {
         case State::Ground:
         case State::Crouch:
@@ -359,6 +418,8 @@ namespace EGGEngine {
         if (buffered_ == Command::None) return;
         // 吹き飛んでいる間の入力は捨てる
         if (state_ == State::Knocked) { buffered_ = Command::None; return; }
+        // 回復薬を飲んでいる間の入力も捨てる (飲み終わった瞬間に技が暴発しないように)
+        if (drinking_) { buffered_ = Command::None; return; }
         // 突進突きから飛び上がった後 : 攻撃ボタンで兜割り。何も押さなければそのまま着地する (ローリングはしない)
         if (state_ == State::Attack && move_ == Move::HelmLeap) {
             const Command command = buffered_;
@@ -389,6 +450,11 @@ namespace EGGEngine {
     void HunterPlayerController::StartMove(Move move, float moveX, bool allowTurn) {
         SetHitbox(activeHitbox_, false);
         if (allowTurn && std::fabs(moveX) > 0.2f) facing_ = moveX < 0.0f ? -1.0f : 1.0f;   // 技の出だしで向きを変えられる
+        else if (allowTurn) {
+            // ロックオン中、方向を入れていなければ相手の方を向いて出す
+            float targetX = 0.0f;
+            if (LockTargetX(targetX) && std::fabs(targetX - owner.GetWorldPosition().x) > 0.3f) facing_ = targetX < owner.GetWorldPosition().x ? -1.0f : 1.0f;
+        }
         state_ = State::Attack;
         move_ = move;
         moveTime_ = 0.0f;
@@ -530,6 +596,7 @@ namespace EGGEngine {
     // ============================================================
     void HunterPlayerController::TakeHit(float attackerX) {
         if (!owner.IsValid() || state_ == State::Knocked) return;
+        CancelDrink();      // 飲んでいる途中なら中断 (回復はしない)
         // 兜割りの途中で被弾しても、強化状態は終わる
         if (state_ == State::Attack && move_ == Move::HelmLand && enhanced_) {
             enhanced_ = false;
@@ -576,13 +643,19 @@ namespace EGGEngine {
             if (!rollHeld) state_ = State::Ground;
             return;     // しゃがみ中は動かない
         }
-        if (rollPressed && std::fabs(moveX) <= 0.2f && grounded_) {
+        if (rollPressed && std::fabs(moveX) <= 0.2f && grounded_ && !drinking_) {
             state_ = State::Crouch;
             return;
         }
         if (std::fabs(moveX) > 0.2f) {
             facing_ = moveX < 0.0f ? -1.0f : 1.0f;
-            MoveX(moveX * moveSpeed_ * dt);
+            // 回復薬を飲んでいる間は、ゆっくり歩く
+            MoveX(moveX * moveSpeed_ * (drinking_ ? drinkMoveScale_ : 1.0f) * dt);
+        } else {
+            // ロックオン中は、止まっていれば相手の方を向く
+            float targetX = 0.0f;
+            const float x = owner.GetWorldPosition().x;
+            if (LockTargetX(targetX) && std::fabs(targetX - x) > 0.3f) facing_ = targetX < x ? -1.0f : 1.0f;
         }
     }
 
@@ -869,6 +942,12 @@ namespace EGGEngine {
             air.backZ = 0.5f;   air.backLift = 0.6f;  air.backPitch = -20.0f;
             shown = Lerp(shown, air, airAmount_);
         }
+        // 回復薬 : 飲むときは顔を上げて、少しのけぞる
+        if (drinking_) {
+            const DrinkFrame f = SampleDrink(drinkTime_, Vector3{ 0.0f, 3.1f, -0.8f });
+            shown.head += (f.head - shown.head) * f.headWeight;
+            shown.lean += (f.lean - shown.lean) * f.headWeight;
+        }
         ApplyPose(shown, rollAngle, rollWeight, spin, dt);
     }
 
@@ -915,8 +994,38 @@ namespace EGGEngine {
         const Vector3 top = Matrix4x4::Transform(kGripTop, pivotWorld);
         const Vector3 bottom = Matrix4x4::Transform(kGripBottom, pivotWorld);
         // arms_[0] (モデルの -X 側) がキャラの右腕 : つば側を持つ。arms_[1] が左腕 : 柄の端側
+        Vector3 leftHand = bottom;
+        bool showPotion = false;
+        Vector3 potionPosition{ 0.0f, 0.0f, 0.0f };
+        float potionTilt = 0.0f;
+        if (drinking_) {
+            // 回復薬 : 左手を刀から離して、腰の袋 → 口元へ (右手だけで刀を持つ)
+            Vector3 mouth{ 0.0f, 3.1f, -0.8f };
+            if (headMesh_.IsValid()) mouth = Matrix4x4::Transform(Matrix4x4::Transform(kMouthOnHead, headMesh_.GetWorldMatrix()), worldToTorso);
+            const DrinkFrame f = SampleDrink(drinkTime_, mouth);
+            if (f.weight > 0.0f) {
+                const Vector3 handWorld = Matrix4x4::Transform(f.hand, torso_.GetWorldMatrix());
+                leftHand = bottom + (handWorld - bottom) * f.weight;
+            }
+            showPotion = f.potion;
+            potionPosition = f.hand;
+            potionTilt = f.tilt;
+        }
         SolveArm(0, top, worldToTorso);
-        SolveArm(1, bottom, worldToTorso);
+        SolveArm(1, leftHand, worldToTorso);
+
+        // 手に持つ瓶 (Torso の子) : 手の位置に置いて、瓶の口が口元を向くように傾ける
+        if (heldPotionId_ != 0) {
+            GameObject potion = owner.WithId(heldPotionId_);
+            if (potion.IsValid()) {
+                if (potion.IsActive() != showPotion) potion.SetActive(showPotion);
+                if (showPotion) {
+                    potion.SetPosition(potionPosition);
+                    potion.SetRotation(Vector3{ potionTilt, 0.0f, 0.0f });
+                    potion.SetScale(Vector3{ potionScale_, potionScale_, potionScale_ });
+                }
+            }
+        }
     }
 
     // 腰から足首までを、太もも・すねの 2 本で届かせる (横から見た平面の中で。膝は前に出る)
@@ -1034,15 +1143,167 @@ namespace EGGEngine {
     }
 
     void HunterPlayerController::UpdateUI() {
-        gaugeBar_.Set(gauge_);
-        gaugeBar_.SetColor(gauge_ >= Hunter::kSpiritCost - 1e-4f ? kGaugeReadyColor : kGaugeColor);
-        enhancedBar_.Set(enhanced_ && enhancedDuration_ > 0.0f ? enhancedTime_ / enhancedDuration_ : 0.0f);
-        staminaBar_.Set(maxStamina_ > 0.0f ? stamina_ / maxStamina_ : 0.0f);
-        staminaBar_.SetColor(stamina_ >= rollStaminaCost_ ? kStaminaColor : kStaminaLowColor);
+        const bool spiritReady = gauge_ >= Hunter::kSpiritCost - 1e-4f;
+        if (spiritGaugeMode_) {
+            // 太刀の形のゲージ : 割合は UIGauge ("Hunter Spirit") が見る。2/3 に届いたら明るくする
+            if (auto* image = FindComponent<UIImageComponent>(spiritFillObject_)) image->SetColor(spiritReady ? kSpiritGaugeReadyColor : kSpiritGaugeColor);
+        } else {
+            gaugeBar_.Set(gauge_);
+            gaugeBar_.SetColor(spiritReady ? kGaugeReadyColor : kGaugeColor);
+        }
+        if (!enhancedGaugeMode_) enhancedBar_.Set(enhanced_ && enhancedDuration_ > 0.0f ? enhancedTime_ / enhancedDuration_ : 0.0f);
+        if (staminaGaugeMode_) {
+            // 画像のゲージ : 割合は UIGauge ("Hunter Stamina") が見る。ローリング 1 回分に足りないときだけ赤っぽくする
+            if (auto* image = FindComponent<UIImageComponent>(staminaFillObject_)) image->SetColor(stamina_ >= rollStaminaCost_ ? kStaminaGaugeColor : kStaminaGaugeLowColor);
+        } else {
+            staminaBar_.Set(maxStamina_ > 0.0f ? stamina_ / maxStamina_ : 0.0f);
+            staminaBar_.SetColor(stamina_ >= rollStaminaCost_ ? kStaminaColor : kStaminaLowColor);
+        }
         if (enhancedFrameId_ != 0) {
             GameObject frame = owner.WithId(enhancedFrameId_);
             if (frame.IsActive() != enhanced_) frame.SetActive(enhanced_);
         }
+    }
+
+    // ============================================================
+    // 回復薬 (持っている数・回復量はスクリプトが決める)
+    // ============================================================
+    void HunterPlayerController::OnEvent(const std::string& name, GameObject) {
+        // 回復薬を使う : 次の Update で、飲めるか確かめて答える (イベントを受けている途中では動かさない)
+        if (name == "Hunter.UseItem" || name.rfind("Hunter.UseItem:", 0) == 0) {
+            pendingUseItem_ = true;
+            return;
+        }
+        // ロックオン : "Hunter.LockOn:<相手のオブジェクトの番号>"。0 なら解除
+        static const std::string kLockOn = "Hunter.LockOn:";
+        if (name.rfind(kLockOn, 0) == 0) {
+            const uint32_t id = static_cast<uint32_t>(std::strtoul(name.c_str() + kLockOn.size(), nullptr, 10));
+            if (id != lockTargetId_) lockTime_ = 0.0f;
+            lockTargetId_ = id;
+        }
+    }
+
+    bool HunterPlayerController::StartDrink() {
+        if (!ready_ || !rigReady_ || drinking_) return false;
+        // 地面で、何もしていないとき (歩いている・しゃがんでいるのはよい) だけ
+        if ((state_ != State::Ground && state_ != State::Crouch) || !grounded_) return false;
+        state_ = State::Ground;
+        drinking_ = true;
+        drinkTime_ = 0.0f;
+        drinkGulped_ = false;
+        buffered_ = Command::None;
+        combiner_.Clear();
+        return true;
+    }
+
+    void HunterPlayerController::UpdateDrink(float dt) {
+        drinkTime_ += dt;
+        const float scale = (std::max)(drinkDuration_ / kDrinkBase, 0.05f);
+        if (!drinkGulped_ && drinkTime_ >= kDrinkGulp * scale) {
+            drinkGulped_ = true;
+            Raise("Hunter.ItemDrink");          // スクリプトがここで回復させる
+        }
+        if (drinkTime_ >= drinkDuration_) {
+            drinking_ = false;
+            drinkTime_ = 0.0f;
+            if (heldPotionId_ != 0) owner.WithId(heldPotionId_).SetActive(false);
+            Raise("Hunter.ItemEnd");
+        }
+    }
+
+    void HunterPlayerController::CancelDrink() {
+        if (!drinking_) return;
+        drinking_ = false;
+        drinkTime_ = 0.0f;
+        if (heldPotionId_ != 0) owner.WithId(heldPotionId_).SetActive(false);
+        Raise("Hunter.ItemCancel");
+    }
+
+    // 飲む動きの t 秒の姿 (mouth : 口の位置。胴体の空間)
+    //   刀の持ち手から左手を離す → 腰の袋 (瓶を取り出す) → 前を通って口元へ → 瓶を傾けながら飲む → 袋へしまう → 刀を持ち直す
+    HunterPlayerController::DrinkFrame HunterPlayerController::SampleDrink(float t, const Vector3& mouth) const {
+        DrinkFrame f;
+        const float scale = (std::max)(drinkDuration_ / kDrinkBase, 0.05f);
+        const float u = t / scale;
+        // 口元のどこに手を置くか : 口から見て、下に angle 度・前へ distance (瓶の口が唇に付くくらい)
+        auto nearMouth = [&mouth](float angle, float distance) {
+            const float r = angle * (kPi / 180.0f);
+            return Vector3{ mouth.x + 0.12f, mouth.y - std::sin(r) * distance, mouth.z - std::cos(r) * distance };
+        };
+        const Vector3 sip = nearMouth(55.0f, 0.48f);       // 口に着いたところ (瓶はまだ少し立っている)
+        const Vector3 gulp = nearMouth(18.0f, 0.36f);      // 飲み終わり (瓶を大きく傾けている)
+        auto lerp = [](const Vector3& a, const Vector3& b, float s) { return a + (b - a) * s; };
+        // 手を刀から離している割合
+        if (u < kDrinkGrab) f.weight = Smooth01(u / kDrinkGrab);
+        else if (u < kDrinkRelease) f.weight = 1.0f;
+        else f.weight = 1.0f - Smooth01((u - kDrinkRelease) / (kDrinkBase - kDrinkRelease));
+        // 左手の位置と、瓶を口へ向ける割合
+        float aim = 0.0f;
+        if (u < kDrinkGrab) {
+            f.hand = kPouch;
+        } else if (u < kDrinkLift) {
+            const float s = Smooth01((u - kDrinkGrab) / (kDrinkLift - kDrinkGrab));
+            f.hand = lerp(kPouch, sip, s) + Vector3{ 0.0f, 0.0f, -0.35f * std::sin(kPi * s) };     // 体の前を通って持ち上げる
+            aim = s;
+        } else if (u < kDrinkFinish) {
+            const float s = Smooth01((u - kDrinkLift) / (kDrinkFinish - kDrinkLift));
+            f.hand = lerp(sip, gulp, s);
+            aim = 1.0f;
+        } else if (u < kDrinkRelease) {
+            const float s = Smooth01((u - kDrinkFinish) / (kDrinkRelease - kDrinkFinish));
+            f.hand = lerp(gulp, kPouch, s) + Vector3{ 0.0f, 0.0f, -0.25f * std::sin(kPi * s) };
+            aim = 1.0f - s;
+        } else {
+            f.hand = kPouch;
+        }
+        // 瓶の傾き : 瓶の上 (+Y) が手から口へ向くように X で回す (0 = まっすぐ立てる)
+        const Vector3 toMouth = mouth - f.hand;
+        const float pointAtMouth = std::atan2(toMouth.z, toMouth.y) * kRadToDeg;
+        f.tilt = pointAtMouth * aim;
+        f.potion = u >= kDrinkGrab && u < kDrinkStow;
+        // 顔を上げてのけぞる (口元に着く少し前から、飲み終わるまで)
+        f.headWeight = Smooth01((u - (kDrinkLift - 0.2f)) / 0.3f) * (1.0f - Smooth01((u - kDrinkFinish) / 0.25f));
+        f.head = 24.0f;
+        f.lean = 2.0f;
+        return f;
+    }
+
+    // ============================================================
+    // ロックオン
+    // ============================================================
+    bool HunterPlayerController::LockTargetX(float& outX) const {
+        if (lockTargetId_ == 0) return false;
+        const GameObject target = owner.WithId(lockTargetId_);
+        if (!target.IsValid() || !target.IsActiveInHierarchy()) return false;
+        outX = target.GetWorldPosition().x;
+        return true;
+    }
+
+    void HunterPlayerController::UpdateLockOn(float dt) {
+        GameObject marker = lockMarkerId_ != 0 ? owner.WithId(lockMarkerId_) : GameObject{};
+        auto hideMarker = [&marker]() { if (marker.IsValid() && marker.IsActive()) marker.SetActive(false); };
+        if (lockTargetId_ == 0) { hideMarker(); return; }
+        const GameObject target = owner.WithId(lockTargetId_);
+        if (!target.IsValid() || !target.IsActiveInHierarchy()) {
+            // 相手が倒れた / 消えた : 解除してスクリプトに知らせる
+            lockTargetId_ = 0;
+            hideMarker();
+            Raise("Hunter.LockLost");
+            return;
+        }
+        lockTime_ += dt;
+        if (!marker.IsValid()) return;
+        // 照準 : 相手の体の真ん中に重ねる。出た瞬間は大きく、くるくる回りながら少し脈打つ
+        GameObject cameraObject = owner.WithId(cameraId_);
+        Vector2 screen{};
+        const Vector3 world = target.GetWorldPosition() + Vector3{ 0.0f, 0.2f, -0.6f };
+        if (!WorldToUI(cameraObject, FindComponent<CameraComponent>(cameraObject), world, screen)) { hideMarker(); return; }
+        if (!marker.IsActive()) marker.SetActive(true);
+        marker.SetWorldPosition(Vector3{ screen.x, screen.y, 0.0f });
+        const float intro = 1.0f + 0.8f * (1.0f - Smooth01(lockTime_ / 0.18f));
+        const float pulse = 1.0f + 0.06f * std::sin(lockTime_ * 5.0f);
+        marker.SetScale(Vector3{ intro * pulse, intro * pulse, 1.0f });
+        marker.SetRotation(Vector3{ 0.0f, 0.0f, lockTime_ * 40.0f });
     }
 
     // ============================================================
@@ -1099,6 +1360,8 @@ namespace EGGEngine {
         v.ObjectRef("hitEffect", hitEffectId_);
         v.ObjectRef("damageText", damageTextId_);
         v.ObjectRef("camera", cameraId_);
+        v.ObjectRef("heldPotion", heldPotionId_);
+        v.ObjectRef("lockMarker", lockMarkerId_);
         v.Key("leftKey", leftKey_);
         v.Key("rightKey", rightKey_);
         v.Key("rollKey", rollKey_);
@@ -1133,6 +1396,9 @@ namespace EGGEngine {
         v.Float("startGauge", startGauge_, 0.01f);
         v.Float("verticalStepForward", verticalStepForward_, 0.05f);
         v.Float("verticalStepNeutral", verticalStepNeutral_, 0.01f);
+        v.Float("drinkDuration", drinkDuration_, 0.05f);
+        v.Float("drinkMoveScale", drinkMoveScale_, 0.01f);
+        v.Float("potionScale", potionScale_, 0.01f);
     }
 
     // ============================================================

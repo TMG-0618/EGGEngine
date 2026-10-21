@@ -19,10 +19,25 @@
 //   ■スタミナ
 //     ローリングで rollStaminaCost 使う。足りないとローリングできない (止まってスペースのしゃがみは使わない)。
 //     ローリングが終わって staminaRegenDelay 秒たつと、staminaRegen / 秒 で回復する。staminaFill に UIImage を指定するとバーになる
+//     (staminaFill に UIGauge も付けて max / data を "Hunter Stamina" にすると、画像を切り取るゲージになる。色だけここで変える)
 //
 //   ■鬼刃ゲージ
 //     攻撃1・攻撃2 が当たると溜まる。2/3 以上で攻撃3 を出すと大きな横なぎをして強化状態に入る (2/3 使う。残りは残る)。
 //     強化状態 : 攻撃力が上がる (enhancedDamageScale 倍)、刀が赤くなる、3+1 で突進突きが出せる。enhancedDuration 秒続く
+//
+//   ■回復薬 (アイテム)
+//     持っている数・ボタン・回復量は C# のスクリプト (Assets/Scripts/HunterItemPouch.cs) が決める。
+//     スクリプトから "Hunter.UseItem" のイベントが届くと、飲めるなら飲み始める (腰の袋から取り出す → 口元へ → 飲む → しまう)。
+//       飲み始めた : "Hunter.ItemStart"  / 今は飲めない : "Hunter.ItemBusy"
+//       飲み込んだ瞬間 : "Hunter.ItemDrink" (スクリプトがここで "Player.Heal:<割合>" を出して回復する)
+//       飲み終わった : "Hunter.ItemEnd"  / 被弾して中断 : "Hunter.ItemCancel"
+//     飲んでいる間も歩ける (drinkMoveScale 倍の速さ)。攻撃・ローリング・しゃがみはできない。
+//     heldPotion : 手に持つ回復薬のモデル (Torso の子。非表示にしておく。位置・向きは毎フレームここで決める)
+//
+//   ■ロックオン
+//     スクリプト (Assets/Scripts/HunterLockOn.cs) から "Hunter.LockOn:<オブジェクトの番号>" が届くとロックオンする (0 で解除)。
+//     ロックオン中は、止まっているときと技の出だし (方向を入れていないとき) に相手の方を向く。
+//     lockMarker : 相手に重ねて出す UI (照準)。相手が消えたら解除して "Hunter.LockLost" を出す
 //
 //   ■被弾 (TakeHit。BossFightPlayerHealth から呼ばれる)
 //     攻撃してきた相手と反対へ吹き飛ぶ → 倒れる → 起き上がる。その間は操作できず、やられ判定も消える
@@ -47,12 +62,18 @@
 //     hurtbox / hurtboxCrouch : やられ判定 (タグ Player のトリガー)。ローリングの無敵中は消える
 //     hitFront / hitThrust / hitWide / hitHelm / hitSweep : 攻撃判定 (HunterBlade 付きのトリガー)。配置データの X は右向きのときの値
 //     gaugeFill / enhancedFrame / enhancedTimeFill : 鬼刃ゲージの UI (UIImage)
+//       gaugeFill / enhancedTimeFill に UIGauge も付けると、画像を切り取るゲージになる (太刀の形のゲージ : WeponGauge / WeponBuffGauge)。
+//         gaugeFill        : max / data = "Hunter Spirit"   (鬼刃ゲージ)
+//         enhancedTimeFill : max / data = "Hunter Enhanced" (強化状態の残り時間。強化中だけ見える)
+//       画像の中でゲージが描かれている横の範囲 (spiritFillRange / enhancedFillRange。画像の幅に対する割合) に合わせて値を直して渡す
 // ============================================================
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "EGGEngine/Component/Component.h"
 #include "EGGEngine/Input/Input.h"
+#include "EGGEngine/UI/UIGauge.h"
 #include "Assets/NativeComponents/HunterCombo.h"
 #include "Assets/NativeComponents/MonsterHealth.h"
 
@@ -76,12 +97,16 @@ namespace EGGEngine {
         void Start() override;
         void Update(float dt) override;
         void Reflect(PropertyVisitor& v) override;
+        // スクリプトからの指示 (回復薬・ロックオン)
+        void OnEvent(const std::string& name, GameObject sender) override;
 
         // HunterBlade (攻撃判定) から呼ばれる : 攻撃が target に当たった
         void OnBladeHit(GameObject blade, GameObject target);
         // 敵の攻撃を受けた : attackerX と反対の向きへ吹き飛ぶ
         void TakeHit(float attackerX);
         bool IsKnocked() const { return state_ == State::Knocked; }
+        bool IsDrinking() const { return drinking_; }
+        bool IsLockedOn() const { return lockTargetId_ != 0; }
 
         float GetGauge() const { return gauge_; }
         float GetStamina() const { return stamina_; }
@@ -112,6 +137,16 @@ namespace EGGEngine {
         void UpdateHitbox(float dt);
         void UpdateHurtboxes();
         void UpdateUI();
+        // ---- 回復薬 ----
+        bool StartDrink();
+        void UpdateDrink(float dt);
+        void CancelDrink();
+        // 飲む動きの t 秒の、左手の位置 (胴体の空間)・瓶の傾き (度)・手を刀から離す割合・顔の上下・体の傾き
+        struct DrinkFrame { Vector3 hand; float tilt = 0.0f; float weight = 0.0f; float head = 0.0f; float lean = 0.0f; float headWeight = 0.0f; bool potion = false; };
+        DrinkFrame SampleDrink(float t, const Vector3& mouth) const;
+        // ---- ロックオン ----
+        void UpdateLockOn(float dt);
+        bool LockTargetX(float& outX) const;
         void SetHitbox(Hunter::Hitbox hitbox, bool active);
         uint32_t HitboxId(Hunter::Hitbox hitbox) const;
 
@@ -139,6 +174,7 @@ namespace EGGEngine {
         uint32_t staminaFillId_ = 0;
         uint32_t hitSweepId_ = 0;
         uint32_t hitSparkId_ = 0, hitFlashId_ = 0, hitEffectId_ = 0, damageTextId_ = 0, cameraId_ = 0;
+        uint32_t heldPotionId_ = 0, lockMarkerId_ = 0;
         // ---- 設定 : 入力 ----
         uint8_t leftKey_ = DIK_A;
         uint8_t rightKey_ = DIK_D;
@@ -179,6 +215,13 @@ namespace EGGEngine {
         // 縦斬りの踏み込み : 振りかぶる瞬間に前 (向いている方) を押していれば forward、押していなければ neutral だけ進む
         float verticalStepForward_ = 1.4f;  // 2 歩ぶん
         float verticalStepNeutral_ = 0.1f;  // ほぼその場
+        // ---- 設定 : 回復薬 ----
+        float drinkDuration_ = 2.0f;        // 取り出してから刀を持ち直すまで (秒)
+        float drinkMoveScale_ = 0.45f;      // 飲んでいる間の歩く速さ (moveSpeed に掛ける)
+        float potionScale_ = 0.3f;          // 手に持つ瓶の大きさ
+        // ---- 設定 : 太刀の形のゲージ (画像の中でゲージが描かれている横の範囲。画像の幅に対する割合) ----
+        float spiritFillStart_ = 47.0f / 256.0f, spiritFillEnd_ = 231.0f / 256.0f;      // WeponGauge.png
+        float enhancedFillStart_ = 46.0f / 256.0f, enhancedFillEnd_ = 251.0f / 256.0f;  // WeponBuffGauge.png
 
         // ---- 実行時の状態 ----
         State state_ = State::Ground;
@@ -219,6 +262,26 @@ namespace EGGEngine {
         Pose actionStartPose_{};            // 技 / ローリングを始めたときの姿勢 (ここから滑らかにつなぐ)
         float rigYaw_ = -90.0f;
 
+        // 回復薬
+        bool drinking_ = false;
+        float drinkTime_ = 0.0f;
+        bool drinkGulped_ = false;          // 飲み込んだ ("Hunter.ItemDrink" を出した)
+        bool pendingUseItem_ = false;       // スクリプトから頼まれた (次の Update で答える)
+        float drinkHandWeight_ = 0.0f;      // 今のフレームの、左手を刀から離している割合 (UpdateBody → ApplyPose)
+        // ロックオン
+        uint32_t lockTargetId_ = 0;
+        float lockTime_ = 0.0f;
+        // スタミナのゲージ (UIGauge 用)
+        std::unique_ptr<UIGauge::Max> staminaMaxSource_;
+        std::unique_ptr<UIGauge::Data> staminaSource_;
+        bool staminaGaugeMode_ = false;     // staminaFill が UIGauge (切り取るゲージ) のとき
+        // 鬼刃ゲージ / 強化の残り時間 (UIGauge 用)
+        std::unique_ptr<UIGauge::Max> spiritMaxSource_, enhancedMaxSource_;
+        std::unique_ptr<UIGauge::Data> spiritSource_, enhancedSource_;
+        bool spiritGaugeMode_ = false, enhancedGaugeMode_ = false;
+        GameObject spiritFillObject_;
+        GameObject staminaFillObject_;
+
         bool ready_ = false;
         bool rigReady_ = false;
         struct Home { uint32_t id; Vector3 position; };
@@ -227,7 +290,7 @@ namespace EGGEngine {
         UIFillBar gaugeBar_, enhancedBar_, staminaBar_;
 
         // ---- 体の部品 ----
-        GameObject rig_, roll_, ground_, root_, torso_, swordPivot_, swordNormal_, swordSpirit_;
+        GameObject rig_, roll_, ground_, root_, torso_, swordPivot_, swordNormal_, swordSpirit_, headMesh_;
         JointComponent* torsoJoint_ = nullptr;
         JointComponent* neckJoint_ = nullptr;
         struct Arm { GameObject shoulder; JointComponent* pitch = nullptr; JointComponent* roll = nullptr; JointComponent* elbow = nullptr; };

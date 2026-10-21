@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <memory>
 #include <string>
 
@@ -224,6 +225,16 @@ namespace EGGEngine {
         void Update(float dt) override { invulnerabilityLeft_ = (std::max)(0.0f, invulnerabilityLeft_ - dt); }
 
         void OnEvent(const std::string& event, GameObject sender) override {
+            // 回復 : "Player.Heal:<最大体力に対する割合>" (回復薬のスクリプトが出す。例 "Player.Heal:0.333")
+            static const std::string kHeal = "Player.Heal:";
+            if (event.rfind(kHeal, 0) == 0) {
+                if (current_ <= 0.0f) return;
+                const float ratio = std::strtof(event.c_str() + kHeal.size(), nullptr);
+                if (!(ratio > 0.0f)) return;
+                current_ = (std::min)(health_, current_ + health_ * ratio);
+                Raise("Player.Healed");
+                return;
+            }
             if (event != "Boss.ProjectileHit" && event != "Boss.MeleeHit" && event != "Boss.ChargeHit") return;
             if (invulnerabilityLeft_ > 0.0f || current_ <= 0.0f) return;
             HunterPlayerController* hunter = nullptr;
