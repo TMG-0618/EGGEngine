@@ -1,4 +1,37 @@
 {
+    "environment": {
+        "background": "Color",
+        "diffuseIntensity": 1.0,
+        "exposure": 0.0,
+        "ground": [
+            0.3799999952316284,
+            0.36000001430511475,
+            0.3400000035762787,
+            1.0
+        ],
+        "hdri": "",
+        "rotation": 0.0,
+        "skyHorizon": [
+            0.7799999713897705,
+            0.800000011920929,
+            0.8399999737739563,
+            1.0
+        ],
+        "skyZenith": [
+            0.36000001430511475,
+            0.5,
+            0.7200000286102295,
+            1.0
+        ],
+        "skyboxBlur": 0.0,
+        "skyboxIntensity": 1.0,
+        "source": "Procedural",
+        "specularIntensity": 1.0,
+        "sunInSky": true,
+        "sunIntensity": 20.0,
+        "sunSize": 1.5,
+        "tonemap": "None"
+    },
     "lighting": {
         "color": [
             1.0,
@@ -21,6 +54,7 @@
     "objects": [
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -33,6 +67,7 @@
             "model": "",
             "name": "Camera",
             "parent": 0,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -52,6 +87,7 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -63,6 +99,7 @@
             "model": "",
             "name": "UI",
             "parent": 0,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -82,19 +119,20 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
                     "color": [
-                        1.0,
-                        1.0,
-                        1.0,
+                        0.20000000298023224,
+                        0.44999998807907104,
+                        0.8999999761581421,
                         1.0
                     ],
-                    "height": 148.0696563720703,
-                    "texture": "resources/DashCountText.png",
+                    "height": 128.0,
+                    "texture": "resources/AL3_1/MonkeyHunterUI/UIBG_Rectangle.png",
                     "type": "UIImage",
-                    "width": 307.2892761230469
+                    "width": 512.0
                 },
                 {
                     "clickEvent": "",
@@ -104,85 +142,35 @@
                         1.0,
                         1.0
                     ],
-                    "highlightScale": 1.2000000476837158,
-                    "navDown": 6,
-                    "navUp": 0,
-                    "onClick": "ChangeScene",
-                    "scaleSpeed": 14.0,
-                    "scene": "Action2DXY",
-                    "selectedOnStart": true,
-                    "target": 0,
-                    "type": "UIButton",
-                    "useKeys": true,
-                    "useMouse": true
-                }
-            ],
-            "id": 4,
-            "model": "",
-            "name": "DashCountText",
-            "parent": 2,
-            "rotate": [
-                0.0,
-                0.0,
-                0.0
-            ],
-            "scale": [
-                1.0,
-                1.0,
-                1.0
-            ],
-            "tag": "",
-            "translate": [
-                640.0,
-                354.42498779296875,
-                0.0
-            ]
-        },
-        {
-            "active": true,
-            "colliders": [],
-            "components": [
-                {
-                    "color": [
-                        0.2,
-                        0.45,
-                        0.9,
-                        1.0
-                    ],
-                    "height": 64,
-                    "texture": "",
-                    "type": "UIImage",
-                    "width": 300
-                },
-                {
-                    "clickEvent": "",
-                    "highlightColor": [
-                        1,
-                        1,
-                        1,
-                        1
-                    ],
-                    "highlightScale": 1.12,
-                    "navDown": 5,
-                    "navUp": 4,
+                    "highlightScale": 1.1200000047683716,
+                    "navDown": 11,
+                    "navLeft": 0,
+                    "navRight": 0,
+                    "navUp": 9,
                     "onClick": "ChangeScene",
                     "scaleSpeed": 14.0,
                     "scene": "Training",
                     "selectedOnStart": false,
+                    "submitKey": "RETURN",
+                    "submitKey2": "SPACE",
+                    "submitPad": "A",
                     "target": 0,
                     "transition": "None",
                     "type": "UIButton",
                     "useKeys": true,
-                    "useMouse": true
+                    "useMouse": true,
+                    "useStick": true,
+                    "useWASD": true
                 }
             ],
             "id": 6,
             "model": "",
-            "name": "TrainingButton",
-            "parent": 2,
+            "name": "GoTraining",
+            "parent": 0,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
-                0.0,
+                -0.0,
                 0.0
             ],
             "scale": [
@@ -193,26 +181,51 @@
             "tag": "",
             "translate": [
                 640.0,
-                488.27801513671875,
+                528.0,
                 0.0
             ]
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
                     "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
                     "bold": false,
                     "color": [
-                        1,
-                        1,
-                        1,
-                        1
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
                     ],
                     "font": "Yu Gothic UI",
                     "fontFile": "",
-                    "fontSize": 28,
+                    "fontSize": 32.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
                     "text": "訓練場へ",
                     "type": "UIText"
                 }
@@ -221,6 +234,7 @@
             "model": "",
             "name": "Text",
             "parent": 6,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -240,6 +254,7 @@
         },
         {
             "active": true,
+            "castShadows": true,
             "colliders": [],
             "components": [
                 {
@@ -250,9 +265,9 @@
                         1.0
                     ],
                     "height": 128.0,
-                    "texture": "resources/DashCount.png",
+                    "texture": "resources/AL3_1/MonkeyHunterUI/UIBG_Rectangle.png",
                     "type": "UIImage",
-                    "width": 128.0
+                    "width": 512.0
                 },
                 {
                     "clickEvent": "",
@@ -263,21 +278,31 @@
                         1.0
                     ],
                     "highlightScale": 1.149999976158142,
-                    "navUp": 6,
-                    "onClick": "Quit",
+                    "navDown": 0,
+                    "navLeft": 0,
+                    "navRight": 0,
+                    "navUp": 0,
+                    "onClick": "ChangeScene",
                     "scaleSpeed": 14.0,
-                    "scene": "Title",
-                    "selectedOnStart": false,
+                    "scene": "Action2DXY",
+                    "selectedOnStart": true,
+                    "submitKey": "RETURN",
+                    "submitKey2": "SPACE",
+                    "submitPad": "A",
                     "target": 0,
+                    "transition": "None",
                     "type": "UIButton",
                     "useKeys": true,
-                    "useMouse": true
+                    "useMouse": true,
+                    "useStick": true,
+                    "useWASD": true
                 }
             ],
-            "id": 5,
+            "id": 9,
             "model": "",
-            "name": "DashCount",
+            "name": "GoHunt",
             "parent": 2,
+            "receiveShadows": true,
             "rotate": [
                 0.0,
                 0.0,
@@ -291,10 +316,335 @@
             "tag": "",
             "translate": [
                 640.0,
-                625.0,
+                400.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": false,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 32.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "狩りに向かう",
+                    "type": "UIText"
+                }
+            ],
+            "id": 10,
+            "model": "",
+            "name": "Text001",
+            "parent": 9,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 128.0,
+                    "texture": "resources/AL3_1/MonkeyHunterUI/UIBG_Rectangle.png",
+                    "type": "UIImage",
+                    "width": 512.0
+                },
+                {
+                    "clickEvent": "",
+                    "highlightColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "highlightScale": 1.149999976158142,
+                    "navDown": 0,
+                    "navLeft": 0,
+                    "navRight": 0,
+                    "navUp": 0,
+                    "onClick": "Quit",
+                    "scaleSpeed": 14.0,
+                    "scene": "",
+                    "selectedOnStart": false,
+                    "submitKey": "RETURN",
+                    "submitKey2": "SPACE",
+                    "submitPad": "A",
+                    "target": 0,
+                    "transition": "None",
+                    "type": "UIButton",
+                    "useKeys": true,
+                    "useMouse": true,
+                    "useStick": true,
+                    "useWASD": true
+                }
+            ],
+            "id": 11,
+            "model": "",
+            "name": "quit",
+            "parent": 0,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                -0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                640.0,
+                656.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": false,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 36.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "やめる",
+                    "type": "UIText"
+                }
+            ],
+            "id": 12,
+            "model": "",
+            "name": "Text002",
+            "parent": 11,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "FadeIn",
+                    "appearInterval": 0.10000000149011612,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": false,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 128.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 4.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": true,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "MONKEY HUNTER",
+                    "type": "UIText"
+                }
+            ],
+            "id": 13,
+            "model": "",
+            "name": "Text003",
+            "parent": 2,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                610.3828735351563,
+                160.85107421875,
                 0.0
             ]
         }
     ],
+    "postProcess": {
+        "bloom": true,
+        "bloomIntensity": 0.5,
+        "bloomScatter": 0.699999988079071,
+        "bloomSoftKnee": 0.5,
+        "bloomThreshold": 1.0,
+        "bloomTint": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "colorFilter": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "contrast": 0.0,
+        "enabled": false,
+        "gain": [
+            1.0,
+            1.0,
+            1.0
+        ],
+        "gamma": [
+            1.0,
+            1.0,
+            1.0
+        ],
+        "grain": 0.0,
+        "lift": [
+            0.0,
+            0.0,
+            0.0
+        ],
+        "saturation": 0.0,
+        "temperature": 0.0,
+        "tint": 0.0,
+        "vignetteIntensity": 0.0,
+        "vignetteSmoothness": 0.5
+    },
+    "shadows": {
+        "depthBias": 0.001500000013038516,
+        "directional": true,
+        "distance": 30.0,
+        "enabled": false,
+        "localDepthBias": 0.0005000000237487257,
+        "localNormalBias": 1.5,
+        "normalBias": 1.5,
+        "pointResolution": 512,
+        "resolution": 2048,
+        "softness": 1.5,
+        "spotResolution": 1024,
+        "strength": 1.0
+    },
     "version": 1
 }
