@@ -97,6 +97,9 @@ namespace EGGEngine {
     //   smoothSpeed : 表示が今の値に追いつく速さ(1 秒あたりの割合。0 = すぐ変わる)。
     //                 Play していないシーン(コードで動かしているシーン)でも効く(描く側の SceneObjectManager が動かす)
     //   preview     : 値が見つからないとき(コード側がまだ無いとき)に表示する割合。エディタでの見た目確認用
+    //   fillStart / fillEnd : 画像の中で、ゲージが描かれている範囲(減っていく向きに沿った、画像の大きさに対する割合)。
+    //                 画像の端に飾りや余白があるとき用。0 のときは何も出さず、それ以外は fillStart〜fillEnd の間で伸び縮みする
+    //                 (例 : 幅 640 の画像の 1〜608 ピクセルにバーが描かれているなら 0.0016 / 0.95)。初期値 0 / 1 = 画像全体
     // ============================================================
     class UIGaugeComponent final : public Component {
     public:
@@ -110,7 +113,11 @@ namespace EGGEngine {
             v.Choice("direction", direction_, Directions());
             v.Float("smoothSpeed", smoothSpeed_, 0.001f);   // 小さい値(0.01〜0.05)も合わせやすいよう、ドラッグは細かく
             v.Float("preview", preview_, 0.01f);
+            v.Float("fillStart", fillStart_, 0.001f);
+            v.Float("fillEnd", fillEnd_, 0.001f);
             preview_ = (std::clamp)(preview_, 0.0f, 1.0f);
+            fillStart_ = (std::clamp)(fillStart_, 0.0f, 1.0f);
+            fillEnd_ = (std::clamp)(fillEnd_, fillStart_, 1.0f);
             smoothSpeed_ = (std::max)(smoothSpeed_, 0.0f);
         }
 
@@ -143,12 +150,14 @@ namespace EGGEngine {
 
         float ComputeFill() const {
             float maxValue = 0.0f, dataValue = 0.0f;
-            if (!UIGauge::TryGetValue(UIGauge::Kind::Max, maxName_, maxValue) ||
-                !UIGauge::TryGetValue(UIGauge::Kind::Data, dataName_, dataValue)) {
-                return preview_;
+            float ratio = preview_;
+            if (UIGauge::TryGetValue(UIGauge::Kind::Max, maxName_, maxValue) &&
+                UIGauge::TryGetValue(UIGauge::Kind::Data, dataName_, dataValue)) {
+                ratio = maxValue > 0.0f ? (std::clamp)(dataValue / maxValue, 0.0f, 1.0f) : 0.0f;
             }
-            if (!(maxValue > 0.0f)) return 0.0f;
-            return (std::clamp)(dataValue / maxValue, 0.0f, 1.0f);
+            // 画像の中でゲージが描かれている範囲に直す (0 は 0 のまま = 何も出さない)
+            if (ratio <= 0.0f) return 0.0f;
+            return fillStart_ + (fillEnd_ - fillStart_) * ratio;
         }
 
         std::string maxName_;
@@ -156,6 +165,8 @@ namespace EGGEngine {
         std::string direction_ = "Left";
         float smoothSpeed_ = 0.0f;
         float preview_ = 1.0f;
+        float fillStart_ = 0.0f;
+        float fillEnd_ = 1.0f;
     };
 
     // ============================================================

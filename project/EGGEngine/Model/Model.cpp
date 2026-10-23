@@ -167,7 +167,7 @@ namespace EGGEngine {
 	// 静的ファクトリメソッド
 	// ============================================================
 	std::unique_ptr<Model> Model::Create() {
-		std::unique_ptr<Model> model = std::unique_ptr<Model>(new Model());
+		std::unique_ptr<Model> model = std::make_unique<Model>();
 		// 定数バッファだけ事前に確保しておく (Draw 内の遅延生成でも動くが明示的に用意)
 		auto* dx = DirectXCommon::GetInstance();
 
@@ -184,13 +184,13 @@ namespace EGGEngine {
 	}
 
 	std::unique_ptr<Model> Model::CreateFromOBJ(const std::string& filename, const std::string& directoryPath) {
-		std::unique_ptr<Model> model = std::unique_ptr<Model>(new Model());
+		std::unique_ptr<Model> model = std::make_unique<Model>();
 		model->CreateObject(filename, directoryPath);
 		return model;
 	}
 
 	std::unique_ptr<Model> Model::CreateFromFBX(const std::string& filename, const std::string& directoryPath, float scale) {
-		std::unique_ptr<Model> model = std::unique_ptr<Model>(new Model());
+		std::unique_ptr<Model> model = std::make_unique<Model>();
 		model->CreateObject(filename, directoryPath, scale);
 		return model;
 	}
@@ -294,7 +294,7 @@ namespace EGGEngine {
 	}
 
 	std::unique_ptr<Model> Model::CreateFromModelData(const ModelData& data, const std::string& sourcePath) {
-		std::unique_ptr<Model> model = std::unique_ptr<Model>(new Model());
+		std::unique_ptr<Model> model = std::make_unique<Model>();
 		model->sourcePath_ = sourcePath;
 		if (!sourcePath.empty()) SourceRegistry()[NormalizeSourcePath(sourcePath)] = model.get();
 		model->modelData_ = data;

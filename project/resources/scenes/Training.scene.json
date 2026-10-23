@@ -3092,6 +3092,8 @@
                 {
                     "data": "Hunter Enhanced",
                     "direction": "Left",
+                    "fillEnd": 0.98046875,
+                    "fillStart": 0.1796875,
                     "max": "Hunter Enhanced",
                     "preview": 1.0,
                     "smoothSpeed": 0.0,
@@ -3115,8 +3117,8 @@
             ],
             "tag": "",
             "translate": [
-                196.0,
-                110.0,
+                260.0,
+                108.0,
                 0.0
             ]
         },
@@ -3155,8 +3157,8 @@
             ],
             "tag": "",
             "translate": [
-                196.0,
-                110.0,
+                260.0,
+                108.0,
                 0.0
             ]
         },
@@ -3195,8 +3197,8 @@
             ],
             "tag": "",
             "translate": [
-                196.0,
-                110.0,
+                260.0,
+                108.0,
                 0.0
             ]
         },
@@ -3220,6 +3222,8 @@
                 {
                     "data": "Hunter Spirit",
                     "direction": "Left",
+                    "fillEnd": 0.90234375,
+                    "fillStart": 0.18359375,
                     "max": "Hunter Spirit",
                     "preview": 1.0,
                     "smoothSpeed": 0.0,
@@ -3243,8 +3247,8 @@
             ],
             "tag": "",
             "translate": [
-                196.0,
-                110.0,
+                260.0,
+                108.0,
                 0.0
             ]
         },
@@ -3283,8 +3287,8 @@
             ],
             "tag": "",
             "translate": [
-                248.1,
-                110.0,
+                312.1,
+                108.0,
                 0.0
             ]
         },
@@ -3366,7 +3370,7 @@
             ],
             "tag": "",
             "translate": [
-                246.0,
+                310.0,
                 59.0,
                 0.0
             ]
@@ -3391,6 +3395,8 @@
                 {
                     "data": "Hunter Stamina",
                     "direction": "Left",
+                    "fillEnd": 0.95,
+                    "fillStart": 0.0015625,
                     "max": "Hunter Stamina",
                     "preview": 1.0,
                     "smoothSpeed": 0.0,
@@ -3414,7 +3420,7 @@
             ],
             "tag": "",
             "translate": [
-                246.0,
+                310.0,
                 59.0,
                 0.0
             ]
@@ -3497,7 +3503,7 @@
             ],
             "tag": "",
             "translate": [
-                296.0,
+                360.0,
                 34.0,
                 0.0
             ]
@@ -3522,6 +3528,8 @@
                 {
                     "data": "Player HP",
                     "direction": "Left",
+                    "fillEnd": 0.95,
+                    "fillStart": 0.0015625,
                     "max": "Player HP",
                     "preview": 1.0,
                     "smoothSpeed": 2.0,
@@ -3545,7 +3553,7 @@
             ],
             "tag": "",
             "translate": [
-                296.0,
+                360.0,
                 34.0,
                 0.0
             ]
@@ -4344,6 +4352,204 @@
             ]
         },
         {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "clockMinutes": 60.0,
+                    "failScene": "",
+                    "hand": 834,
+                    "limitMarker": 833,
+                    "remainEvent": "",
+                    "timeLimitMinutes": 30.0,
+                    "timeUpEvent": "Quest.TimeUp",
+                    "type": "QuestTimer"
+                }
+            ],
+            "id": 830,
+            "model": "",
+            "name": "Timer",
+            "parent": 400,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                60.0,
+                50.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 96.0,
+                    "texture": "resources/AL3_1/MonkeyHunterUI/TimerBG.png",
+                    "type": "UIImage",
+                    "width": 96.0
+                }
+            ],
+            "id": 831,
+            "model": "",
+            "name": "TimerBG",
+            "parent": 830,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -11.62,
+                0.38,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 96.0,
+                    "texture": "resources/AL3_1/MonkeyHunterUI/TimerFrame.png",
+                    "type": "UIImage",
+                    "width": 96.0
+                }
+            ],
+            "id": 832,
+            "model": "",
+            "name": "TimerFrame",
+            "parent": 830,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -11.62,
+                0.38,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 96.0,
+                    "texture": "resources/AL3_1/MonkeyHunterUI/TimerLimit.png",
+                    "type": "UIImage",
+                    "width": 96.0
+                }
+            ],
+            "id": 833,
+            "model": "",
+            "name": "TimerLimit",
+            "parent": 830,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                180.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 96.0,
+                    "texture": "resources/AL3_1/MonkeyHunterUI/TimerHands.png",
+                    "type": "UIImage",
+                    "width": 96.0
+                }
+            ],
+            "id": 834,
+            "model": "",
+            "name": "TimerHand",
+            "parent": 830,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
             "active": false,
             "castShadows": true,
             "colliders": [],
@@ -4904,8 +5110,8 @@
             ],
             "tag": "",
             "translate": [
-                640.0,
-                26.0,
+                720.0,
+                28.0,
                 0.0
             ]
         },

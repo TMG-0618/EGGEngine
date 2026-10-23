@@ -145,7 +145,14 @@ namespace EGGEngine {
 			const Vector3& scaleMin = {1.0f,1.0f,1.0f}, const Vector3& scaleMax = {1.0f,1.0f,1.0f});
 
 	private:
-		Particle() = default;
+		// Create() の中でだけ作れる鍵 (private なので、外からは作れない)
+		struct PassKey { explicit PassKey() = default; };
+
+	public:
+		// std::make_unique で作れるように public にしてあるが、PassKey が要るので Create() 以外からは作れない
+		explicit Particle(PassKey) {}
+
+	private:
 
 		void CreateVertexBuffer();
 		void CreateStructuredBuffers();

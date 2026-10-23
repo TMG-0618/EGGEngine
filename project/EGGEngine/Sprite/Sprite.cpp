@@ -18,7 +18,7 @@ namespace EGGEngine {
         const Vector4& color,
         const Vector2& anchorPoint)
     {
-        std::unique_ptr<Sprite> sprite = std::unique_ptr<Sprite>(new Sprite());
+        std::unique_ptr<Sprite> sprite = std::make_unique<Sprite>();
         sprite->Initialize();
         sprite->SetTextureHandle(textureHandle);
 

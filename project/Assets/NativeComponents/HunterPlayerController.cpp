@@ -121,11 +121,6 @@ namespace EGGEngine {
 
         const Vector4 kSpiritGaugeColor{ 0.62f, 0.62f, 0.66f, 1.0f };     // 画像のゲージ : 2/3 に届くまでは少し暗く
         const Vector4 kSpiritGaugeReadyColor{ 1.0f, 1.0f, 1.0f, 1.0f };   // 強化できる : 画像の色そのまま (赤く光る)
-        // 0〜1 の割合を、画像の中でゲージが描かれている範囲 [start, end] に直す (0 のときは何も出さない)
-        float ToImageRange(float ratio, float start, float end) {
-            ratio = (std::clamp)(ratio, 0.0f, 1.0f);
-            return ratio <= 0.0f ? 0.0f : start + (end - start) * ratio;
-        }
         const Vector4 kStaminaGaugeColor{ 1.0f, 1.0f, 1.0f, 1.0f };       // 画像のゲージ (UIGauge) のとき : 画像の色そのまま
         const Vector4 kStaminaGaugeLowColor{ 1.0f, 0.45f, 0.35f, 1.0f };
 
@@ -202,11 +197,10 @@ namespace EGGEngine {
         staminaMaxSource_ = std::make_unique<UIGauge::Max>("Hunter Stamina", maxStamina_);
         staminaSource_ = std::make_unique<UIGauge::Data>("Hunter Stamina", stamina_);
         spiritMaxSource_ = std::make_unique<UIGauge::Max>("Hunter Spirit", 1.0f);
-        spiritSource_ = std::make_unique<UIGauge::Data>("Hunter Spirit", [this] { return ToImageRange(gauge_, spiritFillStart_, spiritFillEnd_); });
+        spiritSource_ = std::make_unique<UIGauge::Data>("Hunter Spirit", gauge_);
         enhancedMaxSource_ = std::make_unique<UIGauge::Max>("Hunter Enhanced", 1.0f);
         enhancedSource_ = std::make_unique<UIGauge::Data>("Hunter Enhanced", [this] {
-            const float left = enhanced_ && enhancedDuration_ > 0.0f ? enhancedTime_ / enhancedDuration_ : 0.0f;
-            return ToImageRange(left, enhancedFillStart_, enhancedFillEnd_);
+            return enhanced_ && enhancedDuration_ > 0.0f ? enhancedTime_ / enhancedDuration_ : 0.0f;
         });
         ready_ = false;
         rigReady_ = false;

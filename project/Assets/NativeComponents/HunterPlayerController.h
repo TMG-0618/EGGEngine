@@ -65,7 +65,7 @@
 //       gaugeFill / enhancedTimeFill に UIGauge も付けると、画像を切り取るゲージになる (太刀の形のゲージ : WeponGauge / WeponBuffGauge)。
 //         gaugeFill        : max / data = "Hunter Spirit"   (鬼刃ゲージ)
 //         enhancedTimeFill : max / data = "Hunter Enhanced" (強化状態の残り時間。強化中だけ見える)
-//       画像の中でゲージが描かれている横の範囲 (spiritFillRange / enhancedFillRange。画像の幅に対する割合) に合わせて値を直して渡す
+//       画像の中でゲージが描かれている横の範囲は、UIGauge の fillStart / fillEnd で合わせる
 // ============================================================
 #include <memory>
 #include <string>
@@ -219,9 +219,6 @@ namespace EGGEngine {
         float drinkDuration_ = 2.0f;        // 取り出してから刀を持ち直すまで (秒)
         float drinkMoveScale_ = 0.45f;      // 飲んでいる間の歩く速さ (moveSpeed に掛ける)
         float potionScale_ = 0.3f;          // 手に持つ瓶の大きさ
-        // ---- 設定 : 太刀の形のゲージ (画像の中でゲージが描かれている横の範囲。画像の幅に対する割合) ----
-        float spiritFillStart_ = 47.0f / 256.0f, spiritFillEnd_ = 231.0f / 256.0f;      // WeponGauge.png
-        float enhancedFillStart_ = 46.0f / 256.0f, enhancedFillEnd_ = 251.0f / 256.0f;  // WeponBuffGauge.png
 
         // ---- 実行時の状態 ----
         State state_ = State::Ground;

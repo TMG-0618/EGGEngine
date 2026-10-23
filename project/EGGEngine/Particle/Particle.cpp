@@ -27,7 +27,7 @@ namespace EGGEngine {
 	{
 		assert(maxInstance > 0);
 
-		std::unique_ptr<Particle> particle = std::unique_ptr<Particle>(new Particle());
+		std::unique_ptr<Particle> particle = std::make_unique<Particle>(PassKey{});
 		particle->maxInstance_ = maxInstance;
 		particle->transforms_.resize(maxInstance);
 		particle->velocities_.resize(maxInstance, Vector3{ 0.0f, 0.0f, 0.0f });

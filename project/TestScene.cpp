@@ -107,6 +107,7 @@ void TestScene::Update(float time) {
 		camera_->TransferMatrix();
 	}
 #endif
+
 	// コンポーネントを動かす(Play 中のみ。編集中は何もしない)
 	sceneObjects_.UpdateComponents(time);
 
