@@ -373,7 +373,8 @@ UserSettings/
 *.dmp
 Dumps/
 
-!resources/**/*.obj
+# resources内のモデルデータは追跡する（Visual Studioの中間 *.obj は引き続き除外）
+!project/resources/**/*.obj
 # ---- C# スクリプト (EGGEngine が自動生成) ----
 Library/
 **/Assets/Scripts/GameScripts.csproj
