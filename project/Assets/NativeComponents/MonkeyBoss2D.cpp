@@ -172,6 +172,14 @@ namespace EGGEngine {
             owner.SetWorldPosition(here);
             return;
         }
+        if (event == "Quest.End") {
+            if (mode_ != Mode::Defeated) {
+                cinematicHold_ = true;
+                DisableAllHitboxes();
+            }
+            return;
+        }
+        if (cinematicHold_) return;
         if (mode_ == Mode::Defeated) return;
         if (event.rfind("AI.", 0) != 0) return;
         if (IsAttacking() || modeTime_ > 0.0f) return;      // 行動中は次の指示を受けない
@@ -220,6 +228,7 @@ namespace EGGEngine {
     // 毎フレーム
     // ============================================================
     void MonkeyBoss2D::Update(float dt) {
+        if (cinematicHold_) return;
         time_ += dt;
         if (!rigReady_) rigReady_ = InitRig();
         if (!groundChecked_) {

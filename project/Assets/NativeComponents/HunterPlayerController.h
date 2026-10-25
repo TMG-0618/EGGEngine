@@ -114,7 +114,7 @@ namespace EGGEngine {
         Hunter::Move GetMove() const { return state_ == State::Attack ? move_ : Hunter::Move::None; }
 
     private:
-        enum class State { Ground, Crouch, Roll, Attack, Knocked };
+        enum class State { Ground, Crouch, Roll, Attack, Knocked, Defeated };
 
         bool Init();
         bool InitRig();
@@ -250,6 +250,8 @@ namespace EGGEngine {
         float knockDirection_ = 1.0f;
         bool knockLanded_ = false;
         float knockLandTime_ = 0.0f;
+        float defeatTime_ = 0.0f;
+        bool questEnding_ = false;
         float walkPhase_ = 0.0f;
         float walkAmount_ = 0.0f;           // 歩きの姿勢の混ざり具合
         float airAmount_ = 0.0f;            // 空中の姿勢の混ざり具合

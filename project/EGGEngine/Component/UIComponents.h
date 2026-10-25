@@ -263,6 +263,13 @@ namespace EGGEngine {
 
         const std::string& GetContent() const { return text_; }
         void SetContent(const std::string& text) { text_ = text; }
+        // text内の書式指定を、dataNames_で選んだコード登録値に置き換えた表示文字列
+        std::string GetDisplayText() const;
+        const std::vector<std::string>& GetDataNames() const { return dataNames_; }
+        void SetDataName(size_t index, const std::string& name) {
+            if (dataNames_.size() <= index) dataNames_.resize(index + 1);
+            dataNames_[index] = name;
+        }
         const std::string& GetFont() const { return font_; }
         const std::string& GetFontFile() const { return fontFile_; }
         void SetFontFile(const std::string& path) { fontFile_ = path; }
@@ -327,6 +334,7 @@ namespace EGGEngine {
         float motionStrength_ = 8.0f;
         std::string bindEvent_;
         std::string bindFormat_;
+        std::vector<std::string> dataNames_;
     };
 
     // ============================================================

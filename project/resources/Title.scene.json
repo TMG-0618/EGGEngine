@@ -46,7 +46,7 @@
         ],
         "enabled": true,
         "intensity": 1.0,
-        "minBrightness": 0.0,
+        "minBrightness": 0.30000001192092896,
         "mode": 1,
         "shininess": 32.0,
         "specularMode": 0
@@ -588,6 +588,1026 @@
                 160.85107421875,
                 0.0
             ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "applyPreset": "-",
+                    "baseColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "baseMap": "",
+                    "emissionColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "emissionIntensity": 1.0,
+                    "emissionMap": "resources/AL3_1/SkySphere/sky_sphere.png",
+                    "environmentReflections": 0.0,
+                    "metallic": 0.0,
+                    "metallicRoughnessMap": "",
+                    "normalMap": "",
+                    "normalMapFormat": "OpenGL",
+                    "normalStrength": 1.0,
+                    "occlusionMap": "",
+                    "occlusionStrength": 1.0,
+                    "offsetX": 0.0,
+                    "offsetY": 0.0,
+                    "roughness": 1.0,
+                    "specular": 0.0,
+                    "tilingX": 1.0,
+                    "tilingY": 1.0,
+                    "type": "Material"
+                }
+            ],
+            "id": 100,
+            "model": "resources/AL3_1/SkySphere/skydome.obj",
+            "name": "SkyDome",
+            "parent": 0,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                0.5,
+                0.5,
+                0.5
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [
+                {
+                    "center": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "direction": 1,
+                    "height": 2.0,
+                    "isTrigger": false,
+                    "radius": 18.12372589111328,
+                    "size": [
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "type": "Cylinder"
+                }
+            ],
+            "components": [],
+            "id": 101,
+            "model": "resources/JungleField/JungleBase.obj",
+            "name": "JungleBase",
+            "parent": 0,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                -0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -1.7612171173095703,
+                8.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "mode": "Taunt",
+                    "speed": 1.0,
+                    "type": "ScenePuppet"
+                }
+            ],
+            "id": 110,
+            "model": "",
+            "name": "TitleMonkey",
+            "parent": 0,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                22.0,
+                0.0
+            ],
+            "scale": [
+                0.55,
+                0.55,
+                0.55
+            ],
+            "tag": "",
+            "translate": [
+                1.9,
+                -0.4236744738578341,
+                -3.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [],
+            "id": 111,
+            "model": "",
+            "name": "Monkey",
+            "parent": 110,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                1.073699951171875,
+                1.340000033378601
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0.0,
+                        -1.05,
+                        0.0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        -1,
+                        0
+                    ],
+                    "angle": [
+                        -57.0,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 112,
+            "model": "resources/monkey/MonkeyBody.obj",
+            "name": "Body",
+            "parent": 111,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                1.0499999523162842,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0.0,
+                        -0.2,
+                        0.0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        -1,
+                        0
+                    ],
+                    "angle": [
+                        57.0,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Ball",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 113,
+            "model": "resources/monkey/MonkeyHead.obj",
+            "name": "Head",
+            "parent": 112,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                0.44999998807907104,
+                0.44999998807907104,
+                0.44999998807907104
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                1.090000033378601,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0.0,
+                        0.85,
+                        0.0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        59.728,
+                        0.0,
+                        4.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Ball",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 114,
+            "model": "resources/monkey/MonkeyArm.obj",
+            "name": "L_UpperArm",
+            "parent": 112,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                0.5299999713897705,
+                0.5299999713897705,
+                0.5299999713897705
+            ],
+            "tag": "",
+            "translate": [
+                -1.2589999437332153,
+                0.34950000047683716,
+                -0.05000000074505806
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0.0,
+                        0.85,
+                        0.0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        20.0,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 115,
+            "model": "resources/monkey/MonkeyArm.obj",
+            "name": "L_Forearm",
+            "parent": 114,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -1.7000000476837158,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0.0,
+                        0.42,
+                        0.45
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        -22.728,
+                        0.0,
+                        -4.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Ball",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 116,
+            "model": "resources/monkey/MonkeyHand.obj",
+            "name": "L_Hand",
+            "parent": 115,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                0.6037999987602234,
+                0.6037999987602234,
+                0.6037999987602234
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -1.1335999965667725,
+                -0.271699994802475
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0.0,
+                        0.6,
+                        0.0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        130.0,
+                        0.0,
+                        8.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Ball",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 117,
+            "model": "resources/monkey/MonkeyLeg.obj",
+            "name": "L_Thigh",
+            "parent": 112,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.149999976158142,
+                1.149999976158142,
+                1.149999976158142
+            ],
+            "tag": "",
+            "translate": [
+                -0.550000011920929,
+                -1.590000033378601,
+                0.05000000074505806
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0.0,
+                        0.6,
+                        0.0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        -141.0,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 118,
+            "model": "resources/monkey/MonkeyLeg.obj",
+            "name": "L_Shin",
+            "parent": 117,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -1.2000000476837158,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0.0,
+                        0.26,
+                        0.55
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        68.0,
+                        0.0,
+                        -8.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Ball",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 119,
+            "model": "resources/monkey/MonkeyFoot.obj",
+            "name": "L_Foot",
+            "parent": 118,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                0.43479999899864197,
+                0.43479999899864197,
+                0.43479999899864197
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -0.7129999995231628,
+                -0.23909999430179596
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0.0,
+                        0.85,
+                        0.0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        59.728,
+                        0.0,
+                        -4.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Ball",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 120,
+            "model": "resources/monkey/MonkeyArm.obj",
+            "name": "R_UpperArm",
+            "parent": 112,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                0.5299999713897705,
+                0.5299999713897705,
+                0.5299999713897705
+            ],
+            "tag": "",
+            "translate": [
+                1.2589999437332153,
+                0.34950000047683716,
+                -0.05000000074505806
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0.0,
+                        0.85,
+                        0.0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        20.0,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 121,
+            "model": "resources/monkey/MonkeyArm.obj",
+            "name": "R_Forearm",
+            "parent": 120,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -1.7000000476837158,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0.0,
+                        0.42,
+                        0.45
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        -22.728,
+                        0.0,
+                        4.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Ball",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 122,
+            "model": "resources/monkey/MonkeyHand.obj",
+            "name": "R_Hand",
+            "parent": 121,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                0.6037999987602234,
+                0.6037999987602234,
+                0.6037999987602234
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -1.1335999965667725,
+                -0.271699994802475
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0.0,
+                        0.6,
+                        0.0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        130.0,
+                        0.0,
+                        -8.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Ball",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 123,
+            "model": "resources/monkey/MonkeyLeg.obj",
+            "name": "R_Thigh",
+            "parent": 112,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.149999976158142,
+                1.149999976158142,
+                1.149999976158142
+            ],
+            "tag": "",
+            "translate": [
+                0.550000011920929,
+                -1.590000033378601,
+                0.05000000074505806
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0.0,
+                        0.6,
+                        0.0
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        -141.0,
+                        0.0,
+                        0.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Hinge",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 124,
+            "model": "resources/monkey/MonkeyLeg.obj",
+            "name": "R_Shin",
+            "parent": 123,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -1.2000000476837158,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": [
+                        0.0,
+                        0.26,
+                        0.55
+                    ],
+                    "anchorNormal": [
+                        0,
+                        1,
+                        0
+                    ],
+                    "angle": [
+                        68.0,
+                        0.0,
+                        8.0
+                    ],
+                    "axisSpace": "Parent",
+                    "followSpeed": 0.0,
+                    "hingeAxis": "X",
+                    "jointType": "Ball",
+                    "maxAngle": [
+                        180,
+                        180,
+                        180
+                    ],
+                    "minAngle": [
+                        -180,
+                        -180,
+                        -180
+                    ],
+                    "type": "Joint",
+                    "useLimits": false
+                }
+            ],
+            "id": 125,
+            "model": "resources/monkey/MonkeyFoot.obj",
+            "name": "R_Foot",
+            "parent": 124,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                0.43479999899864197,
+                0.43479999899864197,
+                0.43479999899864197
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -0.7129999995231628,
+                -0.23909999430179596
+            ]
         }
     ],
     "postProcess": {
@@ -609,7 +1629,7 @@
             1.0
         ],
         "contrast": 0.0,
-        "enabled": false,
+        "enabled": true,
         "gain": [
             1.0,
             1.0,
@@ -636,7 +1656,7 @@
         "depthBias": 0.001500000013038516,
         "directional": true,
         "distance": 30.0,
-        "enabled": false,
+        "enabled": true,
         "localDepthBias": 0.0005000000237487257,
         "localNormalBias": 1.5,
         "normalBias": 1.5,

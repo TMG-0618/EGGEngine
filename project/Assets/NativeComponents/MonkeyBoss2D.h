@@ -124,6 +124,7 @@ namespace EGGEngine {
         Pose startPose_{};                  // 攻撃を始めたときの姿勢 (ここから補間する)
 
         bool rigReady_ = false;
+        bool cinematicHold_ = false;
         GameObject rig_;                    // MonkeyRig : 向き (Y 回転) と大きさ
         GameObject root_;                   // Monkey    : 腰の位置 (足を地面に付けるために動かす)
         GameObject footL_, footR_;

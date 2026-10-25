@@ -1157,6 +1157,12 @@
     <ClInclude Include="Assets\NativeComponents\TrainingDummy.h">
       <Filter>Assets\NativeComponents</Filter>
     </ClInclude>
+    <ClInclude Include="Assets\NativeComponents\ScenePuppet.h">
+      <Filter>Assets\NativeComponents</Filter>
+    </ClInclude>
+    <ClInclude Include="Assets\NativeComponents\QuestEndDirector.h">
+      <Filter>Assets\NativeComponents</Filter>
+    </ClInclude>
     <ClInclude Include="Assets\NativeComponents\HitEffect.h">
       <Filter>Assets\NativeComponents</Filter>
     </ClInclude>

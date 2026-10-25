@@ -14,6 +14,8 @@
 #include "Assets/NativeComponents/DamagePopup.h"
 #include "Assets/NativeComponents/TrainingDummy.h"
 #include "Assets/NativeComponents/HitEffect.h"
+#include "Assets/NativeComponents/QuestEndDirector.h"
+#include "Assets/NativeComponents/ScenePuppet.h"
 
 namespace {
 
@@ -32,6 +34,8 @@ namespace {
         r.Register<EGGEngine::TrainingDummy>("TrainingDummy");
         r.Register<EGGEngine::HitEffect>("HitEffect");
         r.Register<EGGEngine::HitFlashPart>("HitFlashPart");
+        r.Register<EGGEngine::QuestEndDirector>("QuestEndDirector");
+        r.Register<EGGEngine::ScenePuppet>("ScenePuppet");
     }
 
     // プログラム起動時(main より前)に1回だけ登録する

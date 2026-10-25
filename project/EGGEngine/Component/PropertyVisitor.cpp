@@ -98,6 +98,10 @@ namespace EGGEngine {
         if (ImGui::InputTextMultiline(n, buf, sizeof(buf), size)) { v = buf; changed_ = true; }
     }
 
+    void ImGuiPropertyVisitor::Label(const char* text) {
+        ImGui::TextDisabled("%s", text ? text : "");
+    }
+
     void ImGuiPropertyVisitor::Asset(const char* n, std::string& path, const char* extensions) {
         const std::string preview = path.empty() ? std::string("(none)") : std::filesystem::path(path).filename().string();
         if (ImGui::BeginCombo(n, preview.c_str())) {

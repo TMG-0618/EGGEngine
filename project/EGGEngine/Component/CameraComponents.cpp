@@ -14,7 +14,7 @@ namespace EGGEngine {
     }
 
     void FollowCamera::LateUpdate(float dt) {
-        if (targetId_ == 0) return;
+        if (!enabled_ || targetId_ == 0) return;
         const GameObject target = owner.WithId(targetId_);
         if (!target.IsValid()) return;
 

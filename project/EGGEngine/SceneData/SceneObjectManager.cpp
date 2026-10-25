@@ -2323,19 +2323,20 @@ namespace EGGEngine {
             alive.insert(UIKey{ o.id, 4 });     // 影
             if (!hidden) {
                 UITextTexture& cache = uiTexts_[key];
+                const std::string displayText = text.GetDisplayText();
                 const int pixelSize = static_cast<int>(std::lround(text.GetFontSize()));
                 // フォントファイルが指定されていれば、それを登録したフォント名で描く (読めなければ font の名前)
                 std::string fontName = UIPlatform::LoadFontFile(text.GetFontFile());
                 if (fontName.empty()) fontName = text.GetFont();
                 const bool perGlyph = text.HasEffect();
-                if (!cache.attempted || cache.text != text.GetContent() || cache.font != fontName ||
+                if (!cache.attempted || cache.text != displayText || cache.font != fontName ||
                     cache.pixelSize != pixelSize || cache.bold != text.IsBold() || cache.align != text.GetAlignIndex() ||
                     cache.perGlyph != perGlyph || cache.outline != text.GetOutlinePixels()) {
                     RetireUI(nullptr, cache.handle);    // 古い方は、GPU が使い終わってから解放する
                     RetireUI(nullptr, cache.outlineHandle);
                     cache = UITextTexture{};
                     cache.attempted = true;
-                    cache.text = text.GetContent();
+                    cache.text = displayText;
                     cache.font = fontName;
                     cache.pixelSize = pixelSize;
                     cache.bold = text.IsBold();

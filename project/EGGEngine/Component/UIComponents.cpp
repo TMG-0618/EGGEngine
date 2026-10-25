@@ -1,5 +1,7 @@
 #include "EGGEngine/Component/UIComponents.h"
 #include "EGGEngine/Input/Input.h"
+#include "EGGEngine/UI/UIValue.h"
+#include <cstdio>
 
 namespace EGGEngine {
 
@@ -12,6 +14,21 @@ namespace EGGEngine {
 
     void UITextComponent::Reflect(PropertyVisitor& v) {
         v.Text("text", text_);
+        const std::vector<UIValue::FormatSpec> specs = UIValue::ParseFormat(text_);
+        if (!specs.empty()) {
+            if (dataNames_.size() < specs.size()) dataNames_.resize(specs.size());
+            const std::vector<std::string> names = UIValue::Names();
+            if (names.empty()) v.Label("(no values yet: register EGGEngine::UIValue::Data in code)");
+            for (size_t i = 0; i < specs.size(); ++i) {
+                char key[16];
+                std::snprintf(key, sizeof(key), "data%d", static_cast<int>(i + 1));
+                const std::string label = std::string(key) + " : " + specs[i].spec;
+                v.Label(label.c_str());
+                v.Choice(key, dataNames_[i], names);
+            }
+            const std::string preview = "-> " + GetDisplayText();
+            v.Label(preview.c_str());
+        }
         v.Asset("fontFile", fontFile_, UIPlatform::kFontExtensions);
         v.String("font", font_);
         v.Float("fontSize", fontSize_, 0.5f);
@@ -34,6 +51,10 @@ namespace EGGEngine {
         v.Float("motionStrength", motionStrength_, 0.1f);
         v.String("bindEvent", bindEvent_);
         v.String("bindFormat", bindFormat_);
+    }
+
+    std::string UITextComponent::GetDisplayText() const {
+        return UIValue::Format(text_, dataNames_);
     }
 
     void UITextComponent::OnEvent(const std::string& name, GameObject /*sender*/) {

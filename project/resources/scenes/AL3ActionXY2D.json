@@ -1622,6 +1622,14 @@
                     ],
                     "target": 1,
                     "type": "FollowCamera"
+                },
+                {
+                    "boss": 4,
+                    "failedText": 835,
+                    "orbitHeight": 7.0,
+                    "orbitRadius": 5.5,
+                    "player": 1,
+                    "type": "QuestEndDirector"
                 }
             ],
             "id": 3,
@@ -5486,6 +5494,92 @@
                 0.0,
                 0.0,
                 0.0
+            ]
+        },
+        {
+            "active": false,
+            "castShadows": false,
+            "colliders": [],
+            "components": [{
+                "align": "Center",
+                "bold": true,
+                "color": [1.0, 0.25, 0.12, 1.0],
+                "font": "Yu Gothic UI",
+                "fontSize": 78.0,
+                "outline": 4.0,
+                "outlineColor": [0.05, 0.02, 0.01, 1.0],
+                "text": "QUEST FAILED",
+                "type": "UIText"
+            }],
+            "id": 835,
+            "model": "",
+            "name": "QuestFailed",
+            "parent": 400,
+            "receiveShadows": false,
+            "rotate": [0.0, 0.0, 0.0],
+            "scale": [1.0, 1.0, 1.0],
+            "tag": "",
+            "translate": [640.0, 300.0, 0.0]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "applyPreset": "-",
+                    "baseColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "baseMap": "",
+                    "emissionColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "emissionIntensity": 1.0,
+                    "emissionMap": "resources/AL3_1/SkySphere/sky_sphere.png",
+                    "environmentReflections": 0.0,
+                    "metallic": 0.0,
+                    "metallicRoughnessMap": "",
+                    "normalMap": "",
+                    "normalMapFormat": "OpenGL",
+                    "normalStrength": 1.0,
+                    "occlusionMap": "",
+                    "occlusionStrength": 1.0,
+                    "offsetX": 0.0,
+                    "offsetY": 0.0,
+                    "roughness": 1.0,
+                    "specular": 0.0,
+                    "tilingX": 1.0,
+                    "tilingY": 1.0,
+                    "type": "Material"
+                }
+            ],
+            "id": 836,
+            "model": "resources/AL3_1/SkySphere/skydome.obj",
+            "name": "SkyDome",
+            "parent": 0,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                0.5,
+                0.5,
+                0.5
+            ],
+            "tag": "",
+            "translate": [
+                22.616840362548828,
+                0.0,
+                0.5165495872497559
             ]
         }
     ],

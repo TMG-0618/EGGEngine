@@ -169,6 +169,12 @@ namespace EGGEngine {
     class BossProjectile : public Component {
     public:
         void OnEvent(const std::string& event, GameObject sender) override {
+            if (event == "Quest.End") {
+                ending_ = true;
+                owner.SetActive(false);
+                return;
+            }
+            if (ending_) return;
             if (event != "BossProjectile.Launch") return;
             const Vector3 origin = sender.GetWorldPosition();
             const Vector3 target = owner.WithId(targetId_).GetWorldPosition();
@@ -206,6 +212,7 @@ namespace EGGEngine {
         float lifetime_ = 3.0f;
         float lifeLeft_ = 0.0f;
         Vector3 velocity_{};
+        bool ending_ = false;
     };
 
     // ボスの弾・近接・突進イベントを受け取るプレイヤー側の HP。
@@ -245,7 +252,6 @@ namespace EGGEngine {
             Raise("Player.Damaged");
             if (current_ <= 0.0f) {
                 Raise("Player.Defeated");
-                owner.SetActive(false);
                 return;
             }
             if (hunter && sender.IsValid()) hunter->TakeHit(sender.GetWorldPosition().x);

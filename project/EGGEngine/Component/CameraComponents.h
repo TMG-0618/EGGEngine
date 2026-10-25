@@ -55,6 +55,8 @@ namespace EGGEngine {
     public:
         void Start() override { snap_ = true; }
 
+        void SetEnabled(bool enabled) { enabled_ = enabled; }
+
         void LateUpdate(float dt) override;
 
         void Reflect(PropertyVisitor& v) override;
@@ -70,6 +72,7 @@ namespace EGGEngine {
         Vector3 lookAtOffset_{ 0.0f, 0.0f, 0.0f };
 
         bool snap_ = true;              // 実行時の状態
+        bool enabled_ = true;
     };
 
     // ------------------------------------------------------------

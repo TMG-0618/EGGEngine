@@ -283,6 +283,40 @@ namespace EGGEngine {
         if (!ready_) ready_ = Init();
         time_ += dt;
 
+        if (state_ == State::Defeated) {
+            defeatTime_ += dt;
+            Pose fall = actionStartPose_;
+            fall.rootY = 1.65f;
+            fall.lean = -58.0f;
+            fall.head = -22.0f;
+            fall.frontZ = -0.85f;
+            fall.frontLift = 0.12f;
+            fall.backZ = 0.8f;
+            fall.backLift = 0.0f;
+            fall.swordAngle += 42.0f;
+            fall.swordSweep = 32.0f;
+            fall.swordReach = 0.35f;
+            Pose down = fall;
+            down.rootY = 1.15f;
+            down.lean = -88.0f;
+            down.head = -32.0f;
+            down.frontZ = -1.0f;
+            down.frontLift = 0.0f;
+            down.frontPitch = -12.0f;
+            down.backZ = 0.95f;
+            down.backLift = 0.0f;
+            down.backPitch = 8.0f;
+            down.swordAngle += 28.0f;
+            down.swordSweep = 48.0f;
+            down.swordReach = 0.6f;
+            const float fallT = Smooth01((std::min)(defeatTime_ / 0.42f, 1.0f));
+            const float settleT = Smooth01((std::max)(0.0f, (defeatTime_ - 0.42f) / 0.5f));
+            pose_ = Lerp(Lerp(actionStartPose_, fall, fallT), down, settleT);
+            if (rigReady_) ApplyPose(pose_, 0.0f, 0.0f, 0.0f, dt);
+            return;
+        }
+        if (questEnding_) return;
+
         float moveX = 0.0f;
         bool rollPressed = false, rollHeld = false;
         ReadInput(moveX, rollPressed, rollHeld);
@@ -373,7 +407,8 @@ namespace EGGEngine {
         case State::Crouch: return true;
         case State::Roll:   return moveTime_ >= kRollCancel * (rollDuration_ / kRollBase);
         case State::Attack: return moveTime_ >= Hunter::GetMove(move_).cancelTime;
-        case State::Knocked: return false;
+        case State::Knocked:
+        case State::Defeated: return false;
         }
         return false;
     }
@@ -403,6 +438,7 @@ namespace EGGEngine {
             return moveTime_ >= evadeTime;
         }
         case State::Knocked:
+        case State::Defeated:
             return false;
         }
         return false;
@@ -1163,6 +1199,30 @@ namespace EGGEngine {
     // 回復薬 (持っている数・回復量はスクリプトが決める)
     // ============================================================
     void HunterPlayerController::OnEvent(const std::string& name, GameObject) {
+        if (name == "Player.Defeated") {
+            if (state_ == State::Defeated) return;
+            actionStartPose_ = pose_;
+            defeatTime_ = 0.0f;
+            state_ = State::Defeated;
+            drinking_ = false;
+            pendingUseItem_ = false;
+            buffered_ = Command::None;
+            combiner_.Clear();
+            for (uint32_t id : { hitFrontId_, hitThrustId_, hitWideId_, hitHelmId_, hitSweepId_, hurtboxId_, hurtboxCrouchId_ }) {
+                if (id != 0) owner.WithId(id).SetActive(false);
+            }
+            if (heldPotionId_ != 0) owner.WithId(heldPotionId_).SetActive(false);
+            return;
+        }
+        if (name == "Quest.End") {
+            questEnding_ = true;
+            buffered_ = Command::None;
+            combiner_.Clear();
+            for (uint32_t id : { hitFrontId_, hitThrustId_, hitWideId_, hitHelmId_, hitSweepId_ }) {
+                if (id != 0) owner.WithId(id).SetActive(false);
+            }
+            return;
+        }
         // 回復薬を使う : 次の Update で、飲めるか確かめて答える (イベントを受けている途中では動かさない)
         if (name == "Hunter.UseItem" || name.rfind("Hunter.UseItem:", 0) == 0) {
             pendingUseItem_ = true;

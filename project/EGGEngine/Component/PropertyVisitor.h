@@ -60,6 +60,8 @@ namespace EGGEngine {
         virtual void Color(const char* name, Vector4& value) = 0;
         // 複数行になりうる文章(UI に表示する文字など)。保存は String と同じ。Inspector では複数行の入力欄になる
         virtual void Text(const char* name, std::string& value) { String(name, value); }
+        // Inspector に説明やプレビューを表示する(データ保存には含めない)
+        virtual void Label(const char* /*text*/) {}
         // resources 以下のファイルへのパス。extensions は ".png;.jpg" のように ; 区切り(小文字)。
         // 保存は String と同じ。Inspector では該当ファイルの一覧から選ぶ(Project ウィンドウからのドロップも可)
         virtual void Asset(const char* name, std::string& path, const char* /*extensions*/) { String(name, path); }
@@ -147,6 +149,7 @@ namespace EGGEngine {
         void Color(const char* n, Vector4& v) override;
 
         void Text(const char* n, std::string& v) override;
+        void Label(const char* text) override;
 
         // Project ウィンドウからドラッグするときの種類名(画像)
         static constexpr const char* kTexturePayload = "ASSET_TEXTURE";
