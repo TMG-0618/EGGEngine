@@ -55,6 +55,18 @@ namespace EGGEngine
         public bool PlayAnimation(string label = "TransformAnimation") => ExecuteAction(label, 1.0f);
         public bool StopAnimation(string label = "TransformAnimation") => ExecuteAction(label, -1.0f);
 
+        // サウンドのコンポーネント (PlaySound / StopSound / SoundVolume) を 1 回動かす (Inspector の when に関係なく。delay は効く)。
+        // 同じものが 2 つ以上あるときは "PlaySound#2" のように番号を付ける。毎フレーム呼んでも毎回動く
+        public bool PlaySound(string label = "PlaySound") => TriggerSound(label);
+        public bool StopSound(string label = "StopSound") => TriggerSound(label);
+        public bool SetSoundVolume(string label = "SoundVolume") => TriggerSound(label);
+        private bool TriggerSound(string label)
+        {
+            bool found = ExecuteAction(label, 1.0f);
+            if (found) ExecuteAction(label, 0.0f);      // すぐ離す (次に呼んだときもまた動くように)
+            return found;
+        }
+
         // 名前 / タグでシーンからオブジェクトを探す(見つからなければ null)
         public static unsafe GameObject Find(string name) => FromId(Native.FindBy(Native.Api.FindByName, name));
         public static unsafe GameObject FindWithTag(string tag) => FromId(Native.FindBy(Native.Api.FindWithTag, tag));

@@ -3,6 +3,12 @@
 // EngineScreens : ローディング画面と、Release (exe) の起動演出
 //   (エディタの起動画面は、ゲームのウィンドウとは別のウィンドウで出す : BootSplash.h)
 //
+//   ■エンブレムの前の画面 (Release / exe のみ。起動演出の前。最大 3 つ)
+//     Project Settings の Boot Screen の preScreens。1 つずつ フェードイン → 見せる → フェードアウト (秒数は画面ごと)。
+//     背景 (色 / 画像) の上に 3D モデルを置き、その上に文字を出す。フェードは、起動演出の背景の色から / へ
+//     skippable の画面は、キー / クリック / パッドのボタンでフェードアウトまで飛ばせる
+//     エディタ : 「エンブレム前の演出」ウィンドウで作り、Game View でプレビューする (PreviewPreScreen / HoldPreScreen)
+//
 //   ■起動演出 (Release / exe のみ)
 //     3D ロゴ (LogoIntro3D) : 暗い部屋に黒いロゴの形だけが置いてあり、細かい粒子が集まってクロームのロゴになる。
 //       データ (resources/engine/logo3d/) が無いときは、下の卵の演出 (2D) を使う
@@ -34,6 +40,10 @@ namespace EGGEngine {
 
     class Sprite;
     class LogoIntro3D;
+    class Model;
+    class WorldTransform;
+    class Camera;
+    class Light;
 
     class EngineScreens {
     public:
@@ -67,11 +77,16 @@ namespace EGGEngine {
         // ---- エディタのプレビュー (シーンは読み込まない。Game View に出る) ----
         void PreviewLoading(float seconds = 2.5f);
         void PreviewBootIntro();
+        // エンブレムの前の画面を流す (index = -1 なら、有効な画面を全部順に)
+        void PreviewPreScreen(int index);
+        // エンブレムの前の画面を、フェードしきった状態で出し続ける (毎フレーム呼ぶ。呼ばれなくなったら消える。編集中に見ながら直す用)
+        void HoldPreScreen(int index);
+        bool IsPreviewingPreScreen() const { return mode_ == Mode::PreScreen; }
 
     private:
         EngineScreens() = default;
 
-        enum class Mode { None, Loading, Intro };
+        enum class Mode { None, Loading, Intro, PreScreen };
         // Sync : 読み込み中 / 演出中 (その場で描く)。Black : 真っ暗なまま待つ (起動演出の後、シーンを読む間)。Overlay : 毎フレームの上に重ねる
         enum class Stage { None, Sync, Black, Overlay };
 
@@ -90,6 +105,20 @@ namespace EGGEngine {
         float IntroHold() const;
         float IntroEnd() const;
         static bool AnySkipPressed();
+        // ---- エンブレムの前の画面 ----
+        // 最初のシーンを読む前 : 有効な画面を順に流す (その場で描く)
+        void PlayPreScreens();
+        // index の画面の文字・モデルを用意する (中身が変わっていたら作り直す。描画の途中では呼ばない)
+        bool PreparePreScreen(int index);
+        void ReleasePreScreen();
+        // 今の画面の t 秒の絵
+        void RenderPreScreen(float t);
+        // 今の画面の、見えている度合い (0 〜 1。フェードイン・フェードアウト)
+        float PreScreenVisibility(float t) const;
+        // 次に流す有効な画面 (from 以降。無ければ -1)
+        static int NextEnabledPreScreen(int from);
+        // ゲームのウィンドウを見せる (最初の絵を出してから 1 回だけ)
+        void ShowGameWindowOnce();
         void DrawQuad(size_t& index, uint32_t texture, float cx, float cy, float w, float h, const float color[4], float alpha,
             float rotation = 0.0f);
         double Now() const;
@@ -130,6 +159,23 @@ namespace EGGEngine {
         // 3D ロゴの起動演出 (データがあれば使う)
         std::unique_ptr<LogoIntro3D> logo3D_;
         bool use3D_ = false;
+        bool windowShown_ = false;
+
+        // エンブレムの前の画面
+        int preIndex_ = -1;                 // 今の画面 (ProjectSettings の preScreens の番号)
+        double preTime_ = 0.0;              // 今の画面になってからの秒数
+        bool preAll_ = false;               // プレビュー : 全部順に流す
+        int pendingPrePreview_ = -2;        // プレビューを始める (-2 = なし)
+        int holdRequest_ = -1;              // HoldPreScreen で頼まれた画面 (このフレーム)
+        bool holding_ = false;              // HoldPreScreen で出し続けている
+        struct PreScreenText { uint32_t texture = 0xFFFFFFFFu; float size[2] = { 0.0f, 0.0f }; };
+        std::vector<PreScreenText> preTexts_;
+        std::vector<std::unique_ptr<Model>> preModels_;
+        std::vector<std::unique_ptr<WorldTransform>> preTransforms_;
+        uint32_t preImage_ = 0xFFFFFFFFu;
+        std::string preSignature_;          // 用意した画面の中身 (変わったら作り直す)
+        std::unique_ptr<Camera> preCamera_;
+        std::unique_ptr<Light> preLight_;
     };
 
 } // namespace EGGEngine

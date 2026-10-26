@@ -244,6 +244,7 @@
                     "selectedOnStart": true,
                     "submitKey": "RETURN",
                     "submitPad": "A",
+                    "transition": "Blinds",
                     "type": "UIButton",
                     "useKeys": true,
                     "useMouse": true
@@ -2730,6 +2731,61 @@
             "translate": [
                 0.0,
                 0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "bindEvent": "Result.ClearTime",
+                    "bindFormat": "CLEAR TIME  {0}",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        0.86,
+                        0.35,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontSize": 40.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "text": "CLEAR TIME  --'--\"--",
+                    "type": "UIText"
+                },
+                {
+                    "timeEvent": "Result.ClearTime",
+                    "type": "ResultClearTime"
+                }
+            ],
+            "id": 7,
+            "model": "",
+            "name": "ClearTime",
+            "parent": 2,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                640.0,
+                340.0,
                 0.0
             ]
         }

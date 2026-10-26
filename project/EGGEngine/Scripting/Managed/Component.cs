@@ -44,6 +44,10 @@ namespace EGGEngine
         public bool ExecuteAction(string label, float value = 1.0f) => gameObject.ExecuteAction(label, value);
         public bool PlayAnimation(string label = "TransformAnimation") => gameObject.PlayAnimation(label);
         public bool StopAnimation(string label = "TransformAnimation") => gameObject.StopAnimation(label);
+        // 同じオブジェクトのサウンドのコンポーネントを 1 回動かす。音を直接鳴らすときは Audio.Play
+        public bool PlaySound(string label = "PlaySound") => gameObject.PlaySound(label);
+        public bool StopSound(string label = "StopSound") => gameObject.StopSound(label);
+        public bool SetSoundVolume(string label = "SoundVolume") => gameObject.SetSoundVolume(label);
 
         // 名前つきのイベントを送る(全コンポーネントの OnEvent と、エンジン側の TriggerEvent などに届く)
         public unsafe void RaiseEvent(string eventName)

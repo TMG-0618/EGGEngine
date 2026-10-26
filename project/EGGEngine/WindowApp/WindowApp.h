@@ -57,6 +57,8 @@ public:
 
 	using DropFilesCallback = std::function<void(const std::vector<std::filesystem::path>&)>;
 	void SetDropFilesCallback(DropFilesCallback cb) { onDropFiles_ = std::move(cb); }
+	// 最後にファイルが落とされた位置 (ウィンドウの中の座標。コールバックの中で、どこに落とされたかを見る用)
+	POINT GetLastDropPoint() const { return lastDropPoint_; }
 
 
 private:
@@ -70,4 +72,5 @@ private:
 	bool resized_ = false;
 
 	DropFilesCallback onDropFiles_;
+	POINT lastDropPoint_{ 0, 0 };
 };

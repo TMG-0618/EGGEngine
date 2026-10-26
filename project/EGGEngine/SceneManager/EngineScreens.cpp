@@ -23,6 +23,11 @@
 #include "EGGEngine/Renderer/Intro/LogoIntro3D.h"
 #include "EGGEngine/Input/Input.h"
 #include "EGGEngine/WindowApp/WindowApp.h"
+#include "EGGEngine/Camera/Camera.h"
+#include "EGGEngine/Light/Light.h"
+#include "EGGEngine/Model/Model.h"
+#include "EGGEngine/WorldTransform/WorldTransform.h"
+#include "EGGEngine/DirectXCommon/DirectXCommon.h"
 
 namespace EGGEngine {
 
@@ -137,6 +142,9 @@ namespace EGGEngine {
         if (logo3D_) logo3D_->Finalize();
         logo3D_.reset();
         use3D_ = false;
+        ReleasePreScreen();
+        preCamera_.reset();
+        preLight_.reset();
     }
 
     // ============================================================
@@ -209,6 +217,205 @@ namespace EGGEngine {
     // ============================================================
     void EngineScreens::PreviewLoading(float seconds) { pendingPreview_ = true; previewLength_ = (std::max)(seconds, 0.1f); }
     void EngineScreens::PreviewBootIntro() { pendingIntroPreview_ = true; }
+    void EngineScreens::PreviewPreScreen(int index) { pendingPrePreview_ = index < 0 ? -1 : index; }
+    void EngineScreens::HoldPreScreen(int index) { holdRequest_ = index; }
+
+    // ============================================================
+    // エンブレムの前の画面
+    // ============================================================
+    int EngineScreens::NextEnabledPreScreen(int from) {
+        const auto& screens = ProjectSettings::Get().bootScreen.preScreens;
+        const int count = (std::min)(static_cast<int>(screens.size()), BootScreenSettings::kMaxPreScreens);
+        for (int i = (std::max)(from, 0); i < count; ++i) if (screens[i].enabled) return i;
+        return -1;
+    }
+
+    float EngineScreens::PreScreenVisibility(float t) const {
+        const auto& screens = ProjectSettings::Get().bootScreen.preScreens;
+        if (preIndex_ < 0 || preIndex_ >= static_cast<int>(screens.size())) return 0.0f;
+        const BootPreScreen& s = screens[preIndex_];
+        const float fadeIn = (std::max)(s.fadeIn, 0.0f), hold = (std::max)(s.hold, 0.0f), fadeOut = (std::max)(s.fadeOut, 0.0f);
+        if (t < fadeIn) return Smooth(t / (std::max)(fadeIn, 0.001f));
+        if (t < fadeIn + hold) return 1.0f;
+        return 1.0f - Smooth((t - fadeIn - hold) / (std::max)(fadeOut, 0.001f));
+    }
+
+    void EngineScreens::ReleasePreScreen() {
+        for (PreScreenText& text : preTexts_) UIPlatform::ReleaseTexture(text.texture);
+        preTexts_.clear();
+        preModels_.clear();
+        preTransforms_.clear();
+        preImage_ = UIPlatform::kInvalidTexture;     // 読み込んだ画像は共有なので解放しない
+        preSignature_.clear();
+    }
+
+    bool EngineScreens::PreparePreScreen(int index) {
+        const auto& screens = ProjectSettings::Get().bootScreen.preScreens;
+        if (index < 0 || index >= static_cast<int>(screens.size())) return false;
+        const BootPreScreen& s = screens[index];
+        // 中身が同じなら、作り直さない (編集しながらのプレビューで、変えたときだけ作り直す)
+        const std::string signature = std::to_string(index) + ProjectSettingsJson::WritePreScreen(s).dump();
+        if (signature == preSignature_ && preIndex_ == index) return true;
+
+        EnsureResources();
+        const bool wasRendering = rendering_;
+        rendering_ = true;      // ここで読んでも Tick が描かないように
+        ReleasePreScreen();
+        preSignature_ = signature;
+        preIndex_ = index;
+        if (!preCamera_) { preCamera_ = std::make_unique<Camera>(); preCamera_->Initialize(); }
+        if (!preLight_) { preLight_ = std::make_unique<Light>(); preLight_->Initialize(); }
+        // 背景の画像
+        if (!s.image.empty()) {
+            float w = 0.0f, h = 0.0f;
+            if (!UIPlatform::LoadTexture(s.image, preImage_, w, h)) preImage_ = UIPlatform::kInvalidTexture;
+        }
+        // 文字 (白い文字のテクスチャ。色は描くときに掛ける)
+        for (const BootPreScreenText& t : s.texts) {
+            PreScreenText text;
+            std::string font = t.font.empty() ? std::string(kFont) : t.font;
+            if (!t.fontFile.empty()) {
+                const std::string loaded = UIPlatform::LoadFontFile(t.fontFile);
+                if (!loaded.empty()) font = loaded;
+            }
+            const int pixelSize = (std::max)(1, static_cast<int>(std::lround(t.size)));
+            if (!t.text.empty()) {
+                text.texture = UIPlatform::CreateTextTexture(t.text, font, pixelSize, t.bold, (std::clamp)(t.align, 0, 2), text.size[0], text.size[1]);
+            }
+            preTexts_.push_back(text);
+        }
+        // モデル
+        for (const BootPreScreenModel& m : s.models) {
+            std::unique_ptr<Model> model;
+            if (!m.model.empty()) {
+                const std::filesystem::path path(m.model);
+                std::error_code ec;
+                if (std::filesystem::exists(path, ec)) {
+                    model = Model::CreateFromOBJ(path.filename().string(), path.parent_path().generic_string());
+                }
+            }
+            if (model) model->SetColor(Vector4{ m.color[0], m.color[1], m.color[2], m.color[3] });
+            auto transform = std::make_unique<WorldTransform>();
+            transform->Initialize();
+            preModels_.push_back(std::move(model));
+            preTransforms_.push_back(std::move(transform));
+        }
+        rendering_ = wasRendering;
+        return true;
+    }
+
+    void EngineScreens::ShowGameWindowOnce() {
+        if (windowShown_) return;
+        // 最初の絵を出してから、ウィンドウを見せる (白いウィンドウが一瞬見えないように)
+        if (HWND hwnd = WindowApp::GetInstance()->GetHwnd()) {
+            ShowWindow(hwnd, SW_SHOW);
+            SetForegroundWindow(hwnd);
+        }
+        windowShown_ = true;
+    }
+
+    void EngineScreens::PlayPreScreens() {
+        EnsureResources();
+        for (int index = NextEnabledPreScreen(0); index >= 0 && !quitRequested_; index = NextEnabledPreScreen(index + 1)) {
+            if (!PreparePreScreen(index)) continue;
+            const BootPreScreen s = ProjectSettings::Get().bootScreen.preScreens[index];
+            const double length = s.Length();
+            mode_ = Mode::PreScreen;
+            stage_ = Stage::Sync;
+            preview_ = false;
+            const double start = Now();
+            double offset = 0.0;        // 飛ばしたとき、時間を進める分
+            while (!quitRequested_) {
+                const double t = Now() - start + offset;
+                if (t >= length) break;
+                Input::GetInstance()->Update();
+                // 飛ばす : フェードアウトの始まりへ
+                const double fadeOutStart = static_cast<double>(s.fadeIn) + s.hold;
+                if (s.skippable && t > 0.3 && t < fadeOutStart && AnySkipPressed()) offset += fadeOutStart - t;
+                preTime_ = Now() - start + offset;
+                PresentFrame();
+                ShowGameWindowOnce();
+            }
+        }
+        ReleasePreScreen();
+        preIndex_ = -1;
+        mode_ = Mode::None;
+        stage_ = Stage::None;
+    }
+
+    // 今の画面の t 秒の絵 : 背景 → 3D モデル → 文字 → フェード (起動演出の背景の色を重ねる)
+    void EngineScreens::RenderPreScreen(float t) {
+        const auto& screens = ProjectSettings::Get().bootScreen.preScreens;
+        if (preIndex_ < 0 || preIndex_ >= static_cast<int>(screens.size())) return;
+        const BootPreScreen& s = screens[preIndex_];
+        const float visibility = PreScreenVisibility(t);
+        size_t index = 0;
+
+        // ---- 背景 ----
+        UIPlatform::BeginDraw();
+        if (preImage_ != UIPlatform::kInvalidTexture) {
+            DrawQuad(index, preImage_, kWidth * 0.5f, kHeight * 0.5f, kWidth, kHeight, s.background, 1.0f);
+        } else {
+            const float color[4] = { s.background[0], s.background[1], s.background[2], 1.0f };
+            DrawQuad(index, white_, kWidth * 0.5f, kHeight * 0.5f, kWidth, kHeight, color, 1.0f);
+        }
+        UIPlatform::EndDraw();
+
+        // ---- 3D モデル (奥行きは消してから。後ろのシーンに隠れないように) ----
+        bool anyModel = false;
+        for (const auto& model : preModels_) anyModel |= (model != nullptr);
+        if (anyModel && preCamera_ && preLight_) {
+            DirectXCommon* dx = DirectXCommon::GetInstance();
+            dx->GetCommandList()->ClearDepthStencilView(dx->GetDSVHandle(), D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
+            Camera& camera = *preCamera_;
+            const Vector3 eye{ s.cameraPosition[0], s.cameraPosition[1], s.cameraPosition[2] };
+            const float dx3 = s.cameraTarget[0] - eye.x, dy3 = s.cameraTarget[1] - eye.y, dz3 = s.cameraTarget[2] - eye.z;
+            const float horizontal = std::sqrt(dx3 * dx3 + dz3 * dz3);
+            camera.translate = eye;
+            camera.rotate = Vector3{ -std::atan2(dy3, horizontal), std::atan2(dx3, dz3), 0.0f };
+            camera.fovY = (std::clamp)(s.cameraFov, 0.05f, 3.0f);
+            camera.aspectRatio = kWidth / kHeight;
+            camera.screenCenter = { 0.5f, 0.5f };
+            camera.UpdateMatrix();
+            camera.TransferMatrix();
+            Light& light = *preLight_;
+            light.SetColor(Vector4{ 1.0f, 1.0f, 1.0f, 1.0f });
+            Vector3 direction{ s.lightDirection[0], s.lightDirection[1], s.lightDirection[2] };
+            const float length = std::sqrt(direction.x * direction.x + direction.y * direction.y + direction.z * direction.z);
+            direction = length > 1e-4f ? Vector3{ direction.x / length, direction.y / length, direction.z / length } : Vector3{ 0.0f, -1.0f, 0.0f };
+            light.SetDirection(direction);
+            light.SetIntensity((std::max)(s.lightIntensity, 0.0f));
+            light.SetLightingMode(LightingMode::kHalfLambert);
+            light.SetMinBrightness(s.lightAmbient);
+            light.SetPointLightCount(0);
+            light.SetSpotLightCount(0);
+            constexpr float kDegToRad = kPi / 180.0f;
+            for (size_t i = 0; i < preModels_.size() && i < s.models.size(); ++i) {
+                if (!preModels_[i]) continue;
+                const BootPreScreenModel& m = s.models[i];
+                WorldTransform& transform = *preTransforms_[i];
+                transform.translate_ = Vector3{ m.position[0], m.position[1], m.position[2] };
+                transform.rotate_ = Vector3{ m.rotation[0] * kDegToRad, (m.rotation[1] + m.spin * t) * kDegToRad, m.rotation[2] * kDegToRad };
+                transform.scale_ = Vector3{ m.scale, m.scale, m.scale };
+                transform.TransferMatrix();
+                preModels_[i]->Draw(transform, camera, light);
+            }
+        }
+
+        // ---- 文字・フェード ----
+        UIPlatform::BeginDraw();
+        for (size_t i = 0; i < preTexts_.size() && i < s.texts.size(); ++i) {
+            const PreScreenText& text = preTexts_[i];
+            if (text.texture == UIPlatform::kInvalidTexture) continue;
+            const BootPreScreenText& data = s.texts[i];
+            DrawQuad(index, text.texture, data.position[0], data.position[1], text.size[0], text.size[1], data.color, 1.0f);
+        }
+        // フェード : 起動演出の背景の色 (エンブレムの前後とつながるように) を、見えていない分だけ重ねる
+        const float* boot = ProjectSettings::Get().bootScreen.background;
+        const float cover[4] = { boot[0], boot[1], boot[2], 1.0f };
+        DrawQuad(index, white_, kWidth * 0.5f, kHeight * 0.5f, kWidth, kHeight, cover, 1.0f - visibility);
+        UIPlatform::EndDraw();
+    }
 
     // ============================================================
     // 起動演出 (Release)
@@ -256,6 +463,9 @@ namespace EGGEngine {
 
     void EngineScreens::PlayBootIntro() {
         if (!ProjectSettings::Get().bootScreen.enabled) return;
+        // エンブレムの前の画面 (あれば)
+        PlayPreScreens();
+        if (quitRequested_) return;
         if (!EnsureIntroResources()) return;        // 画像 / 3D のデータが無ければ演出しない
         const float introHold = IntroHold(), introEnd = IntroEnd();
         mode_ = Mode::Intro;
@@ -263,7 +473,6 @@ namespace EGGEngine {
         preview_ = false;
         startTime_ = Now();
         double offset = 0.0;        // 飛ばしたとき、時間を進める分
-        bool shown = false;
         while (!quitRequested_) {
             const double t = Now() - startTime_ + offset;
             if (t >= introEnd) break;
@@ -271,14 +480,7 @@ namespace EGGEngine {
             if (t > 0.3 && t < introHold && AnySkipPressed()) offset += introHold - t;
             introTime_ = Now() - startTime_ + offset;
             PresentFrame();
-            if (!shown) {
-                // 最初の真っ暗な絵を出してから、ウィンドウを見せる (白いウィンドウが一瞬見えないように)
-                if (HWND hwnd = WindowApp::GetInstance()->GetHwnd()) {
-                    ShowWindow(hwnd, SW_SHOW);
-                    SetForegroundWindow(hwnd);
-                }
-                shown = true;
-            }
+            ShowGameWindowOnce();       // 最初の真っ暗な絵を出してから、ウィンドウを見せる
         }
         // 最後は真っ暗な絵にしておく (この後シーンを読む間、これが出ている)
         introTime_ = introEnd;
@@ -322,6 +524,60 @@ namespace EGGEngine {
     // ============================================================
     void EngineScreens::Update(float realDeltaTime) {
         const float dt = (std::clamp)(realDeltaTime, 0.0f, 1.0f / 30.0f);     // 読み込み直後の長いフレームで、一気に消えないように
+
+        // ---- エンブレムの前の画面のプレビュー (エディタ) ----
+        if (pendingPrePreview_ != -2) {
+            const int request = pendingPrePreview_;
+            pendingPrePreview_ = -2;
+            preAll_ = request < 0;
+            const int index = preAll_ ? NextEnabledPreScreen(0) : request;
+            if (PreparePreScreen(index)) {
+                mode_ = Mode::PreScreen;
+                stage_ = Stage::Overlay;
+                preview_ = true;
+                holding_ = false;
+                preTime_ = 0.0;
+            }
+        }
+        {
+            const int hold = holdRequest_;
+            holdRequest_ = -1;
+            if (hold >= 0 && (mode_ == Mode::None || mode_ == Mode::PreScreen) && PreparePreScreen(hold)) {
+                // 出し続ける (フェードしきった状態)
+                mode_ = Mode::PreScreen;
+                stage_ = Stage::Overlay;
+                preview_ = true;
+                holding_ = true;
+                const auto& screens = ProjectSettings::Get().bootScreen.preScreens;
+                preTime_ = (std::max)(screens[hold].fadeIn, 0.0f);
+            } else if (holding_) {
+                // 頼まれなくなったら消す
+                holding_ = false;
+                if (mode_ == Mode::PreScreen) { mode_ = Mode::None; stage_ = Stage::None; preview_ = false; }
+            }
+        }
+        if (mode_ == Mode::PreScreen && stage_ == Stage::Overlay && !holding_) {
+            PreparePreScreen(preIndex_);    // 編集したら、すぐ反映する
+            const auto& screens = ProjectSettings::Get().bootScreen.preScreens;
+            const bool valid = preIndex_ >= 0 && preIndex_ < static_cast<int>(screens.size());
+            if (valid && screens[preIndex_].skippable && preTime_ > 0.3 &&
+                preTime_ < screens[preIndex_].fadeIn + screens[preIndex_].hold && AnySkipPressed()) {
+                preTime_ = screens[preIndex_].fadeIn + screens[preIndex_].hold;
+            }
+            preTime_ += dt;
+            if (!valid || preTime_ >= screens[preIndex_].Length()) {
+                const int next = preAll_ && valid ? NextEnabledPreScreen(preIndex_ + 1) : -1;
+                if (next >= 0 && PreparePreScreen(next)) {
+                    preTime_ = 0.0;
+                } else {
+                    mode_ = Mode::None;
+                    stage_ = Stage::None;
+                    preview_ = false;
+                }
+            }
+            return;
+        }
+        if (mode_ == Mode::PreScreen) return;
         if (pendingIntroPreview_) {
             pendingIntroPreview_ = false;
             if (EnsureIntroResources()) {
@@ -395,6 +651,10 @@ namespace EGGEngine {
     // 絵
     // ============================================================
     void EngineScreens::Render() {
+        if (mode_ == Mode::PreScreen) {
+            RenderPreScreen(static_cast<float>(preTime_));
+            return;
+        }
         // 3D ロゴは UI (スプライト) より先に描く (画面全体を覆う)
         if (mode_ == Mode::Intro && use3D_ && logo3D_ && introTime_ < IntroEnd()) logo3D_->Render(static_cast<float>(introTime_));
         UIPlatform::BeginDraw();

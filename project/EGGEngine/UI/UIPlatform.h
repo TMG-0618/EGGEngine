@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "EGGEngine/Math/Vector/Vector2/Vector2.h"
+#include "EGGEngine/Math/Vector/Vector4/Vector4.h"
 
 namespace EGGEngine {
     namespace UIPlatform {
@@ -33,6 +34,7 @@ namespace EGGEngine {
             Vector2 cellPos{ 0.0f, 0.0f };      // テクスチャ上の左上
             Vector2 cellSize{ 0.0f, 0.0f };     // テクスチャ上の大きさ (文字の周りに余白を含む)
             Vector2 blockPos{ 0.0f, 0.0f };     // 文字列全体の枠 (左上が 0, 0) の中で、この文字の cell の左上が来る位置
+            Vector4 color{ 1.0f, 1.0f, 1.0f, 1.0f }; // rich color tag (white = UIText の色をそのまま使う)
             int index = 0;                      // 何文字目か (改行は数えない。空白は数えるが cell は作らない)
         };
 
@@ -61,7 +63,7 @@ namespace EGGEngine {
             bool bold, int align, float& outWidth, float& outHeight, int outlinePx, uint32_t& outOutlineHandle);
         uint32_t CreateTextAtlas(const std::string& utf8Text, const std::string& fontName, int pixelSize,
             bool bold, int align, std::vector<TextGlyph>& outGlyphs, float& outBlockWidth, float& outBlockHeight,
-            int outlinePx, uint32_t& outOutlineHandle);
+            int outlinePx, uint32_t& outOutlineHandle, float letterSpacing = 0.0f, float lineSpacing = 0.0f);
         // CreateTextTexture / CreateTextAtlas / CreateTextureRGBA で作ったテクスチャを解放する
         void ReleaseTexture(uint32_t handle);
         // RGBA (1 ピクセル 4 バイト、上の行から) のデータからテクスチャを作る (シーン遷移の形など、コードで作る画像用)

@@ -1,5 +1,6 @@
 #include "Audio.h"
 #include "EGGEngine/SceneManager/EngineScreens.h"
+#include "EGGEngine/Core/GamePause.h"
 
 #include <algorithm>
 #include <cstring>
@@ -51,6 +52,7 @@ namespace EGGEngine {
 	}
 
 	void Audio::Update() {
+		UpdateSounds();
 		// 鳴り終わった効果音のボイスを解放する (コールバックの中では DestroyVoice できないので、ここで見る)
 		for (auto it = seVoices_.begin(); it != seVoices_.end();) {
 			XAUDIO2_VOICE_STATE state{};
@@ -67,6 +69,8 @@ namespace EGGEngine {
 	void Audio::Finalize() {
 		StopBGM();
 		StopAllSE();
+		for (Sound& sound : sounds_) DestroySound(sound);
+		sounds_.clear();
 		soundMap_.clear();
 		if (masterVoice_) { masterVoice_->DestroyVoice(); masterVoice_ = nullptr; }
 		xAudio2_.Reset();
@@ -190,7 +194,7 @@ namespace EGGEngine {
 		if (!xAudio2_ || !masterVoice_ || !data.IsValid()) return nullptr;
 
 		IXAudio2SourceVoice* voice = nullptr;
-		if (FAILED(xAudio2_->CreateSourceVoice(&voice, data.Format()))) {
+		if (FAILED(xAudio2_->CreateSourceVoice(&voice, data.Format(), 0, 4.0f))) {   // 4.0 = pitch を 4 倍まで上げられる
 			LogAudio("CreateSourceVoice に失敗");
 			return nullptr;
 		}
@@ -249,6 +253,10 @@ namespace EGGEngine {
 
 	void Audio::DestroyVoicesUsing(const SoundData& data) {
 		if (bgmData_ == &data) StopBGM();
+		for (auto it = sounds_.begin(); it != sounds_.end();) {
+			if (it->data == &data) { DestroySound(*it); it = sounds_.erase(it); }
+			else ++it;
+		}
 		for (auto it = seVoices_.begin(); it != seVoices_.end();) {
 			if (it->data == &data) {
 				it->voice->Stop();
@@ -280,6 +288,206 @@ namespace EGGEngine {
 	void Audio::SetSEVolume(float volume) {
 		seVolume_ = (std::clamp)(volume, 0.0f, 1.0f);
 		for (PlayingSE& se : seVoices_) se.voice->SetVolume(seVolume_);
+	}
+
+	// ============================================================
+	// タグ付きの再生
+	// ============================================================
+	void Audio::Fade::Start(float target, float seconds) {
+		from = value;
+		to = target;
+		time = 0.0f;
+		duration = (std::max)(0.0f, seconds);
+		if (duration <= 0.0f) value = to;
+	}
+
+	void Audio::Fade::Tick(float dt) {
+		if (duration <= 0.0f || time >= duration) { value = to; return; }
+		time += dt;
+		const float t = (std::min)(time / duration, 1.0f);
+		value = from + (to - from) * t;
+	}
+
+	bool Audio::Preload(const std::string& clip) {
+		if (clip.empty()) return false;
+		if (IsLoaded(clip)) return true;
+		std::error_code ec;
+		if (!std::filesystem::is_regular_file(std::filesystem::path(reinterpret_cast<const char8_t*>(clip.c_str())), ec)) {
+			LogAudio("ファイルが見つからない : " + clip);
+			return false;
+		}
+		return SoundLoad(clip.c_str(), clip);
+	}
+
+	uint32_t Audio::Play(const std::string& clip, const PlayOptions& options) {
+		if (!Preload(clip)) return 0;
+		const SoundData& data = soundMap_.at(clip);
+		IXAudio2SourceVoice* voice = CreateVoice(data, options.loop, 0.0f);   // 音量は下の UpdateSounds で入れる
+		if (!voice) return 0;
+
+		Sound sound;
+		sound.handle = nextHandle_++;
+		if (nextHandle_ == 0) nextHandle_ = 1;
+		sound.voice = voice;
+		sound.data = &data;
+		sound.tag = options.tag;
+		sound.loop = options.loop;
+		sound.volume.Start((std::max)(0.0f, options.volume), 0.0f);
+		sound.gain.value = options.fadeIn > 0.0f ? 0.0f : 1.0f;
+		sound.gain.Start(1.0f, options.fadeIn);
+		sound.keepOnSceneChange = options.keepOnSceneChange;
+		sound.ignorePause = options.ignorePause;
+		voice->SetFrequencyRatio((std::clamp)(options.pitch, 0.25f, 4.0f));
+		const uint32_t handle = sound.handle;
+		sounds_.push_back(std::move(sound));
+		UpdateSounds();     // 音量を今すぐ入れる (1 フレーム大きな音が出ないように)
+		return handle;
+	}
+
+	Audio::Sound* Audio::FindSound(uint32_t handle) {
+		for (Sound& sound : sounds_) if (sound.handle == handle) return &sound;
+		return nullptr;
+	}
+
+	const Audio::Sound* Audio::FindSound(uint32_t handle) const {
+		for (const Sound& sound : sounds_) if (sound.handle == handle) return &sound;
+		return nullptr;
+	}
+
+	void Audio::DestroySound(Sound& sound) {
+		if (!sound.voice) return;
+		sound.voice->Stop();
+		sound.voice->FlushSourceBuffers();
+		sound.voice->DestroyVoice();
+		sound.voice = nullptr;
+	}
+
+	void Audio::Stop(uint32_t handle, float fadeOut) {
+		Sound* sound = FindSound(handle);
+		if (!sound) return;
+		sound->stopping = true;
+		sound->gain.Start(0.0f, fadeOut);
+		if (fadeOut <= 0.0f) UpdateSounds();
+	}
+
+	void Audio::StopTag(const std::string& tag, float fadeOut) {
+		for (Sound& sound : sounds_) {
+			if (!TagMatches(tag, sound.tag) || (sound.stopping && fadeOut > 0.0f)) continue;
+			sound.stopping = true;
+			sound.gain.Start(0.0f, fadeOut);
+		}
+		if (fadeOut <= 0.0f) UpdateSounds();
+	}
+
+	void Audio::StopAllSounds(float fadeOut) {
+		StopTag(std::string(), fadeOut);
+	}
+
+	void Audio::StopSceneSounds() {
+		for (auto it = sounds_.begin(); it != sounds_.end();) {
+			if (!it->keepOnSceneChange) { DestroySound(*it); it = sounds_.erase(it); }
+			else ++it;
+		}
+	}
+
+	void Audio::SetVolume(uint32_t handle, float volume, float fade) {
+		if (Sound* sound = FindSound(handle)) sound->volume.Start((std::max)(0.0f, volume), fade);
+		if (fade <= 0.0f) UpdateSounds();
+	}
+
+	void Audio::SetTagVolume(const std::string& tag, float volume, float fade) {
+		if (tag.empty() || tag == "*") {
+			// 全部のタグ (今あるタグと、タグなし) に同じ音量を入れる
+			for (auto& [name, value] : tagVolumes_) value.Start((std::max)(0.0f, volume), fade);
+			tagVolumes_[std::string()].Start((std::max)(0.0f, volume), fade);
+		} else {
+			tagVolumes_[tag].Start((std::max)(0.0f, volume), fade);
+		}
+		if (fade <= 0.0f) UpdateSounds();
+	}
+
+	float Audio::GetTagVolume(const std::string& tag) const {
+		auto it = tagVolumes_.find(tag);
+		return it != tagVolumes_.end() ? it->second.to : 1.0f;
+	}
+
+	void Audio::SetPitch(uint32_t handle, float pitch) {
+		if (Sound* sound = FindSound(handle); sound && sound->voice) sound->voice->SetFrequencyRatio((std::clamp)(pitch, 0.25f, 4.0f));
+	}
+
+	void Audio::SetTagPitch(const std::string& tag, float pitch) {
+		for (Sound& sound : sounds_) {
+			if (TagMatches(tag, sound.tag) && sound.voice) sound.voice->SetFrequencyRatio((std::clamp)(pitch, 0.25f, 4.0f));
+		}
+	}
+
+	void Audio::SetPaused(uint32_t handle, bool paused) {
+		if (Sound* sound = FindSound(handle)) sound->userPaused = paused;
+		UpdateSounds();
+	}
+
+	void Audio::SetTagPaused(const std::string& tag, bool paused) {
+		for (Sound& sound : sounds_) if (TagMatches(tag, sound.tag)) sound.userPaused = paused;
+		UpdateSounds();
+	}
+
+	bool Audio::IsPlaying(uint32_t handle) const {
+		const Sound* sound = FindSound(handle);
+		return sound && !sound->stopping;
+	}
+
+	bool Audio::IsTagPlaying(const std::string& tag) const {
+		for (const Sound& sound : sounds_) if (TagMatches(tag, sound.tag) && !sound.stopping) return true;
+		return false;
+	}
+
+	void Audio::SetMasterVolume(float volume) {
+		masterVolume_ = (std::max)(0.0f, volume);
+		if (masterVoice_) masterVoice_->SetVolume(masterVolume_);
+	}
+
+	// フェードを進め、音量を入れ、鳴り終わった音・止め終わった音を片付ける
+	void Audio::UpdateSounds() {
+		LARGE_INTEGER now{}, frequency{};
+		QueryPerformanceCounter(&now);
+		QueryPerformanceFrequency(&frequency);
+		float dt = 0.0f;
+		if (lastTick_ != 0 && frequency.QuadPart > 0) {
+			dt = static_cast<float>(static_cast<double>(now.QuadPart - lastTick_) / static_cast<double>(frequency.QuadPart));
+			dt = (std::clamp)(dt, 0.0f, 0.25f);     // 止まっていた後に、フェードが一気に進まないように
+		}
+		lastTick_ = now.QuadPart;
+
+		for (auto& [name, value] : tagVolumes_) value.Tick(dt);
+		const bool gamePaused = IsGamePaused() || IsEditorPaused();
+
+		for (auto it = sounds_.begin(); it != sounds_.end();) {
+			Sound& sound = *it;
+			if (!sound.voice) { it = sounds_.erase(it); continue; }
+
+			// 止まっている間 (一時停止・ゲームのポーズ) はフェードも進めない
+			const bool paused = sound.userPaused || (gamePaused && !sound.ignorePause);
+			if (paused && sound.running) { sound.voice->Stop(); sound.running = false; }
+			if (!paused && !sound.running) { sound.voice->Start(); sound.running = true; }
+			if (!paused) { sound.volume.Tick(dt); sound.gain.Tick(dt); }
+
+			// 鳴り終わった (ループでない音) / フェードアウトし終わった
+			XAUDIO2_VOICE_STATE state{};
+			sound.voice->GetState(&state, XAUDIO2_VOICE_NOSAMPLESPLAYED);
+			const bool finished = state.BuffersQueued == 0;
+			const bool faded = sound.stopping && (sound.gain.Done() || sound.gain.value <= 0.0f);
+			if (finished || faded) {
+				DestroySound(sound);
+				it = sounds_.erase(it);
+				continue;
+			}
+
+			auto tagIt = tagVolumes_.find(sound.tag);
+			const float tagVolume = tagIt != tagVolumes_.end() ? tagIt->second.value : 1.0f;
+			const float category = sound.loop ? bgmVolume_ : seVolume_;
+			sound.voice->SetVolume(sound.volume.value * sound.gain.value * tagVolume * category);
+			++it;
+		}
 	}
 
 }

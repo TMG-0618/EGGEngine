@@ -14,6 +14,7 @@
 #include"EGGEngine/WindowApp/WindowApp.h"
 #include "SceneSwitcher.h"
 #include "ProjectSettingsWindow.h"
+#include "PackageWindow.h"
 #include "PrimitiveWindow.h"
 #include "EditorSettingsWindow.h"
 #include "EditorPreferences.h"
@@ -61,7 +62,12 @@ namespace EGGEngine
         windows_.push_back(std::make_unique<SceneTransitionEditorWindow>());
 
         WindowApp::GetInstance()->SetDropFilesCallback(
-            [](const std::vector<std::filesystem::path>& f) { SceneEditor::GetInstance()->ImportFiles(f); });
+            [](const std::vector<std::filesystem::path>& f) {
+                // パッケージ化のウィンドウの上に落とされたら、そちら (スクショ) で受け取る。それ以外はプロジェクトに取り込む
+                const POINT p = WindowApp::GetInstance()->GetLastDropPoint();
+                if (PackageWindow::GetInstance()->HandleDrop(f, static_cast<float>(p.x), static_cast<float>(p.y))) return;
+                SceneEditor::GetInstance()->ImportFiles(f);
+            });
 
 
 
@@ -105,6 +111,8 @@ namespace EGGEngine
 #ifdef EGG_EDITOR
         if (ImGui::BeginMainMenuBar())
         {
+            // File : パッケージ化 (Release の exe とリソースを 1_Game フォルダに書き出す)
+            PackageWindow::GetInstance()->DrawMenu();
             SceneSwitcher::GetInstance()->DrawMenu();
 
             if (ImGui::BeginMenu("Windows"))
@@ -149,6 +157,7 @@ namespace EGGEngine
 
         SceneSwitcher::GetInstance()->DrawPopup();
         ProjectSettingsWindow::GetInstance()->Draw();
+        PackageWindow::GetInstance()->Draw();
         PrimitiveWindow::GetInstance()->Draw();
         EditorSettingsWindow::GetInstance()->Draw();
 #endif

@@ -360,6 +360,12 @@
     <ClCompile Include="EGGEngine\Component\UIComponents.cpp">
       <Filter>EGGEngine\Component</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Component\AudioComponents.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Component\UINeonLineComponent.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Component\CameraComponents.cpp">
       <Filter>EGGEngine\Component</Filter>
     </ClCompile>
@@ -595,6 +601,9 @@
     <ClCompile Include="EGGEngine\UI\UIPlatform.cpp">
       <Filter>EGGEngine\UI</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\UI\UINeonLine.cpp">
+      <Filter>EGGEngine\UI</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\SceneManager\DataScene.cpp">
       <Filter>EGGEngine\SceneManager</Filter>
     </ClCompile>
@@ -660,7 +669,13 @@
     <FxCompile Include="resources\Shader\LogoIntroFullscreen.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
+    <FxCompile Include="resources\Shader\UINeonLine.VS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
     <FxCompile Include="resources\Shader\LogoIntroBackground.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\UINeonLine.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
     <FxCompile Include="resources\Shader\LogoIntroFloor.VS.hlsl">
@@ -1070,7 +1085,16 @@
     <ClInclude Include="EGGEngine\Component\UIComponents.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\Component\AudioComponents.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\UINeonLineComponent.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\UI\UIPlatform.h">
+      <Filter>EGGEngine\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\UI\UINeonLine.h">
       <Filter>EGGEngine\UI</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\SceneManager\DataScene.h">
@@ -1078,6 +1102,9 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\Core\ProjectSettings.h">
       <Filter>EGGEngine\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\PackageWindow.h">
+      <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Editor\ProjectSettingsWindow.h">
       <Filter>EGGEngine\Editor</Filter>
@@ -1203,6 +1230,9 @@
     <None Include="EGGEngine\Scripting\Managed\Native.cs">
       <Filter>EGGEngine\Scripting\Managed</Filter>
     </None>
+    <None Include="EGGEngine\Scripting\Managed\Audio.cs">
+      <Filter>EGGEngine\Scripting\Managed</Filter>
+    </None>
     <None Include="EGGEngine\Shader\Object3d.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
@@ -1228,6 +1258,9 @@
       <Filter>EGGEngine\Shader</Filter>
     </None>
     <None Include="resources\Shader\LogoIntro.hlsli">
+      <Filter>EGGEngine\Shader</Filter>
+    </None>
+    <None Include="resources\Shader\UINeonLine.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
   </ItemGroup>

@@ -14,6 +14,7 @@ namespace EGGEngine {
 
     void UITextComponent::Reflect(PropertyVisitor& v) {
         v.Text("text", text_);
+        // text の書式(%d / %.1f / %s など)1 つにつき、何の値を出すかの欄を 1 つ出す(data1, data2 …)
         const std::vector<UIValue::FormatSpec> specs = UIValue::ParseFormat(text_);
         if (!specs.empty()) {
             if (dataNames_.size() < specs.size()) dataNames_.resize(specs.size());
@@ -32,6 +33,9 @@ namespace EGGEngine {
         v.Asset("fontFile", fontFile_, UIPlatform::kFontExtensions);
         v.String("font", font_);
         v.Float("fontSize", fontSize_, 0.5f);
+        v.Float("letterSpacing", letterSpacing_, 0.25f);
+        v.Float("lineSpacing", lineSpacing_, 0.25f);
+        v.Label("Rich color: <color=#RRGGBB>text</color>");
         v.Bool("bold", bold_);
         v.Choice("align", align_, Alignments());
         v.Color("color", color_);
@@ -101,8 +105,10 @@ namespace EGGEngine {
         highlighted_ = false;
         blend_ = 0.0f;
         image_ = nullptr;
+        text_ = nullptr;
         for (Component* c : siblings) {
-            if (auto* image = dynamic_cast<UIImageComponent*>(c)) { image_ = image; break; }
+            if (!image_) if (auto* image = dynamic_cast<UIImageComponent*>(c)) image_ = image;
+            if (!text_) if (auto* text = dynamic_cast<UITextComponent*>(c)) text_ = text;
         }
     }
 
@@ -115,11 +121,12 @@ namespace EGGEngine {
 
         const float scale = 1.0f + (highlightScale_ - 1.0f) * blend_;
         owner.SetScale(Vector3{ baseScale_.x * scale, baseScale_.y * scale, baseScale_.z });
-        if (image_) {
-            image_->SetTint(Vector4{
-                1.0f + (highlightColor_.x - 1.0f) * blend_, 1.0f + (highlightColor_.y - 1.0f) * blend_,
-                1.0f + (highlightColor_.z - 1.0f) * blend_, 1.0f + (highlightColor_.w - 1.0f) * blend_ });
-        }
+        // 色: 同じオブジェクトの画像と文字の両方に掛ける(文字だけのボタンでも色が変わる)
+        const Vector4 tint{
+            1.0f + (highlightColor_.x - 1.0f) * blend_, 1.0f + (highlightColor_.y - 1.0f) * blend_,
+            1.0f + (highlightColor_.z - 1.0f) * blend_, 1.0f + (highlightColor_.w - 1.0f) * blend_ };
+        if (image_) image_->SetTint(tint);
+        if (text_) text_->SetTint(tint);
     }
 
     void UIButtonComponent::Reflect(PropertyVisitor& v) {
@@ -150,26 +157,64 @@ namespace EGGEngine {
 
     UIButtonComponent::UIButtonComponent() : submitKey_(DIK_RETURN) {}
 
+    // ---- パッドのボタンの名前 ----
+    namespace {
+        struct PadButtonName { const char* name; Input::GamePadButton button; };
+        const PadButtonName kPadButtons[] = {
+            { "A", Input::GamePadButton::A }, { "B", Input::GamePadButton::B },
+            { "X", Input::GamePadButton::X }, { "Y", Input::GamePadButton::Y },
+            { "Start", Input::GamePadButton::Start }, { "Back", Input::GamePadButton::Back },
+            { "LB", Input::GamePadButton::LeftShoulder }, { "RB", Input::GamePadButton::RightShoulder },
+            { "LeftThumb", Input::GamePadButton::LeftThumb }, { "RightThumb", Input::GamePadButton::RightThumb },
+            { "Up", Input::GamePadButton::DPadUp }, { "Down", Input::GamePadButton::DPadDown },
+            { "Left", Input::GamePadButton::DPadLeft }, { "Right", Input::GamePadButton::DPadRight },
+        };
+        const PadButtonName* FindPadButton(const std::string& name) {
+            for (const auto& p : kPadButtons) if (name == p.name) return &p;
+            return nullptr;
+        }
+    }
+
+    const std::vector<std::string>& UIPadButtonNames() {
+        static const std::vector<std::string> names = [] {
+            std::vector<std::string> list = { "None" };
+            for (const auto& p : kPadButtons) list.push_back(p.name);
+            return list;
+        }();
+        return names;
+    }
+
+    bool IsUIPadButtonDown(const std::string& name) {
+        const PadButtonName* p = FindPadButton(name);
+        return p && Input::GetInstance()->IsGamePadButtonDown(p->button);
+    }
+
+    bool IsUIPadButtonTriggered(const std::string& name) {
+        const PadButtonName* p = FindPadButton(name);
+        return p && Input::GetInstance()->IsGamePadButtonTriggered(p->button);
+    }
+
+    // ---- UIInputPrompt ----
+    bool UIInputPromptComponent::IsShownNow() const {
+        if (device_ == "Gamepad") return Input::GetInstance()->IsUsingGamePad();
+        if (device_ == "Keyboard") return !Input::GetInstance()->IsUsingGamePad();
+        return true;
+    }
+
+    bool UIInputPromptComponent::IsPressed() const {
+        if (IsUIPadButtonDown(padButton_)) return true;
+        return key_ != 0 && Input::GetInstance()->IsKeyDown(key_);
+    }
+
     const std::vector<std::string>& UIButtonComponent::PadButtons() {
-        static const std::vector<std::string> b = { "None", "A", "B", "X", "Y", "Start", "Back", "LB", "RB", "LeftThumb", "RightThumb" };
-        return b;
+        return UIPadButtonNames();
     }
 
     bool UIButtonComponent::IsSubmitTriggered() const {
         Input* input = Input::GetInstance();
         if (submitKey_ != 0 && input->IsKeyTriggered(submitKey_)) return true;
         if (submitKey2_ != 0 && input->IsKeyTriggered(submitKey2_)) return true;
-        static const struct { const char* name; Input::GamePadButton button; } kPad[] = {
-            { "A", Input::GamePadButton::A }, { "B", Input::GamePadButton::B },
-            { "X", Input::GamePadButton::X }, { "Y", Input::GamePadButton::Y },
-            { "Start", Input::GamePadButton::Start }, { "Back", Input::GamePadButton::Back },
-            { "LB", Input::GamePadButton::LeftShoulder }, { "RB", Input::GamePadButton::RightShoulder },
-            { "LeftThumb", Input::GamePadButton::LeftThumb }, { "RightThumb", Input::GamePadButton::RightThumb },
-        };
-        for (const auto& p : kPad) {
-            if (submitPad_ == p.name) return input->IsGamePadButtonTriggered(p.button);
-        }
-        return false;
+        return IsUIPadButtonTriggered(submitPad_);
     }
 
     bool UIButtonComponent::IsDefaultSubmitTriggered() {
@@ -216,12 +261,70 @@ namespace EGGEngine {
     // UIScreen
     // ============================================================
     void UIScreenComponent::Start() {
+        basePosition_ = owner.GetPosition();
+        animating_ = false;
+        closing_ = false;
+        animTime_ = 0.0f;
         // 開始時に閉じておく(エディタでは Active のまま編集できるように、閉じるのは Play 開始時)
         if (!startOpen_) owner.SetActive(false);
         else if (focusButtons_ && events) events->FocusUI(owner.GetId(), 0);
+        wasOpen_ = IsOpen();
     }
 
-    void UIScreenComponent::Update(float /*dt*/) {
+    void UIScreenComponent::BeginOpenAnimation() {
+        if (openAnimation_ != "PopUp") {
+            animating_ = false;
+            owner.SetPosition(basePosition_);
+            return;
+        }
+        animating_ = true;
+        animTime_ = 0.0f;
+        owner.SetPosition(basePosition_ + Vector3{ 0.0f, popDistance_, 0.0f });   // 下に隠れた所から
+    }
+
+    void UIScreenComponent::UpdateOpenAnimation(float dt) {
+        // ---- 閉じる: 出てきた動きを closeSpeed 倍速で逆再生して、下へ戻ってから非表示にする ----
+        if (closing_) {
+            if (!IsOpen()) {        // ほかから非表示にされた
+                closing_ = false;
+                owner.SetPosition(basePosition_);
+                wasOpen_ = false;
+                return;
+            }
+            animTime_ -= (std::max)(0.0f, dt) * closeSpeed_;
+            const float p = (std::max)(animTime_ / (std::max)(popTime_, 0.01f), 0.0f);
+            const float c1 = (std::max)(0.0f, popOvershoot_), c3 = c1 + 1.0f, q = (std::min)(p, 1.0f) - 1.0f;
+            const float ease = 1.0f + c3 * q * q * q + c1 * q * q;
+            owner.SetPosition(basePosition_ + Vector3{ 0.0f, popDistance_ * (1.0f - ease), 0.0f });
+            if (p <= 0.0f) FinishClose();
+            return;
+        }
+
+        // ほかのボタンの Show / Toggle で開いたときも、開いた瞬間に出方を始める
+        const bool open = IsOpen();
+        if (open && !wasOpen_ && !animating_) BeginOpenAnimation();
+        wasOpen_ = open;
+        if (!animating_) return;
+        if (!open) {
+            animating_ = false;
+            owner.SetPosition(basePosition_);
+            return;
+        }
+        animTime_ += (std::max)(0.0f, dt);
+        const float p = (std::min)(animTime_ / (std::max)(popTime_, 0.01f), 1.0f);
+        // EaseOutBack: 1 を少し越えてから 1 に戻る(= 少し上へ行き過ぎて、元の位置に戻る)
+        const float c1 = (std::max)(0.0f, popOvershoot_), c3 = c1 + 1.0f, q = p - 1.0f;
+        const float ease = 1.0f + c3 * q * q * q + c1 * q * q;
+        owner.SetPosition(basePosition_ + Vector3{ 0.0f, popDistance_ * (1.0f - ease), 0.0f });
+        if (p >= 1.0f) {
+            animating_ = false;
+            owner.SetPosition(basePosition_);
+        }
+    }
+
+    void UIScreenComponent::Update(float dt) {
+        UpdateOpenAnimation(dt);
+        if (closing_) return;       // 閉じる動きの間は、開け閉めのキーを見ない
         Input* input = Input::GetInstance();
         const bool keyPressed = toggleKey_ != 0 && input->IsKeyTriggered(toggleKey_);
         const bool padPressed = toggleWithStart_ && input->IsGamePadButtonTriggered(Input::GamePadButton::Start);
@@ -237,12 +340,32 @@ namespace EGGEngine {
     }
 
     void UIScreenComponent::Open() {
+        const bool wasOpen = IsOpen() && !closing_;
+        closing_ = false;
         owner.SetActive(true);
+        if (!wasOpen) BeginOpenAnimation();     // 同じフレームから下に隠れた所に置く(一瞬元の位置に出ないように)
+        wasOpen_ = true;
         if (focusButtons_ && events) events->FocusUI(owner.GetId(), 0);
     }
 
     void UIScreenComponent::Close() {
+        if (closing_ || !IsOpen()) return;
+        // PopUp なら、出てきた動きを逆再生してから閉じる(出てくる途中なら、そこから戻る)
+        if (openAnimation_ == "PopUp" && closeSpeed_ > 0.0f) {
+            if (!animating_) animTime_ = popTime_;
+            animating_ = false;
+            closing_ = true;       // 閉じる動きの間は、中のボタンを押せない(SceneObjectManager::UpdateUIInput)
+            return;
+        }
+        FinishClose();
+    }
+
+    void UIScreenComponent::FinishClose() {
         owner.SetActive(false);
+        animating_ = false;
+        closing_ = false;
+        wasOpen_ = false;
+        owner.SetPosition(basePosition_);
     }
 
     void UIScreenComponent::Reflect(PropertyVisitor& v) {
@@ -252,6 +375,16 @@ namespace EGGEngine {
         v.Bool("toggleWithStart", toggleWithStart_);
         v.Bool("focusButtons", focusButtons_);
         v.Color("backdrop", backdrop_);
+        v.Choice("openAnimation", openAnimation_, OpenAnimations());
+        v.Float("popDistance", popDistance_, 1.0f);
+        v.Float("popTime", popTime_, 0.01f);
+        v.Float("popOvershoot", popOvershoot_, 0.05f);
+        v.Float("closeSpeed", closeSpeed_, 0.05f);
+    }
+
+    const std::vector<std::string>& UIScreenComponent::OpenAnimations() {
+        static const std::vector<std::string> a = { "None", "PopUp" };
+        return a;
     }
 
     const std::vector<std::string>& UIScreenComponent::Modes() {

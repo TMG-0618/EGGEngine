@@ -77,6 +77,7 @@ LRESULT CALLBACK WindowApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARA
 	case WM_DROPFILES: {
 		HDROP drop = (HDROP)wparam;
 		std::vector<std::filesystem::path> files;
+		if (auto* w = GetInstance()) DragQueryPoint(drop, &w->lastDropPoint_);	// 落とされた位置 (ウィンドウの中の座標)
 		UINT n = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
 		for (UINT i = 0; i < n; ++i) {
 			UINT len = DragQueryFileW(drop, i, nullptr, 0);

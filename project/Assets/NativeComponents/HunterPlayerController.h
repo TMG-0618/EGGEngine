@@ -132,6 +132,9 @@ namespace EGGEngine {
         void UpdateRoll(float dt);
         void UpdateKnock(float dt);
         void SpawnHitFeedback(GameObject blade, GameObject target, float damage);
+        // 兜割りの着地 : 赤い一閃を出す / 捕まえた相手に連続ヒットの 1 回分を当てる
+        void SpawnHelmSlash();
+        void HelmSlashHit(int index);
         void UpdateGround(float dt, float moveX, bool rollPressed, bool rollHeld);
         void UpdateGravity(float dt);
         void UpdateHitbox(float dt);
@@ -155,6 +158,9 @@ namespace EGGEngine {
         static Pose FromKey(const Hunter::BladeKey& key);
         static Pose Lerp(const Pose& a, const Pose& b, float t);
         void UpdateBody(float dt, float walked);
+        struct Gait { float duty, stride, lift, lean, rootY, bob; };
+        static Gait MakeGait(float speed);
+        static void FootOnGait(const Gait& gait, float phase, float& z, float& lift, float& pitch);
         void ApplyPose(const Pose& pose, float rollAngle, float rollWeight, float spin, float dt);
         void SolveLeg(int index, const Matrix4x4& groundToTorso, float z, float lift, float pitch, float lean);
         void SolveArm(int index, const Vector3& gripWorld, const Matrix4x4& worldToTorso);
@@ -174,6 +180,7 @@ namespace EGGEngine {
         uint32_t staminaFillId_ = 0;
         uint32_t hitSweepId_ = 0;
         uint32_t hitSparkId_ = 0, hitFlashId_ = 0, hitEffectId_ = 0, damageTextId_ = 0, cameraId_ = 0;
+        uint32_t helmSlashEffectId_ = 0;    // 兜割りの赤い一閃 (HitEffect のひな形)
         uint32_t heldPotionId_ = 0, lockMarkerId_ = 0;
         // ---- 設定 : 入力 ----
         uint8_t leftKey_ = DIK_A;
@@ -238,6 +245,11 @@ namespace EGGEngine {
         bool hitConfirmed_ = false;
         float hitConfirmTime_ = 0.0f;
         float multiHitTimer_ = 0.0f;
+        // 兜割りの着地 : 捕まえた相手 (MonsterHealth の付いたオブジェクト) と、一閃の位置
+        uint32_t helmTargetId_ = 0;
+        uint32_t helmFallTargetId_ = 0;     // 落ちながら斬ったときに当たった相手 (着地の判定が入り直さないときの予備)
+        Vector3 helmPoint_{};
+        bool helmSlashSpawned_ = false;
         Hunter::Hitbox activeHitbox_ = Hunter::Hitbox::None;
         Hunter::Command buffered_ = Hunter::Command::None;
         float bufferTime_ = 0.0f;
@@ -252,7 +264,8 @@ namespace EGGEngine {
         float knockLandTime_ = 0.0f;
         float defeatTime_ = 0.0f;
         bool questEnding_ = false;
-        float walkPhase_ = 0.0f;
+        float walkPhase_ = 0.0f;           // 足の運びの周期 (0 〜 1。0.5 ずれて反対の足)
+        float gaitSpeed_ = 0.0f;           // 足の運びに使う速さ (0 〜 1、滑らかにした値)
         float walkAmount_ = 0.0f;           // 歩きの姿勢の混ざり具合
         float airAmount_ = 0.0f;            // 空中の姿勢の混ざり具合
         bool previousRightTrigger_ = false;

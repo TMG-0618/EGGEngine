@@ -3,6 +3,7 @@
 // ProjectSettingsWindow : メニューバーの「Project」メニューと、「Project Settings」ウィンドウ
 //   ・Start Scene : exe / Release ビルドで最初に開くシーンを選ぶ
 //                   (コードのシーンと、Project ウィンドウで作ったデータシーンの両方から選べる)
+//   ・Boot Screen の「エンブレム前の演出」: 起動演出の前に出す画面 (最大 3 つ) を「Boot Pre-Screens」ウィンドウで作る
 //   変更はその場で resources/ProjectSettings.json に保存される。
 //   実際に使われるのは起動時(SceneManager::InitializeWithProjectSettings)。
 // ============================================================
@@ -23,6 +24,216 @@
 
 namespace EGGEngine {
 
+    // ============================================================
+    // BootPreScreenWindow : エンブレム (起動演出) の前に出す画面を作るウィンドウ
+    //   画面ごとに : フェードイン / 見せる / フェードアウトの秒数、背景、文字、3D モデル、カメラ、ライト
+    //   プレビュー : Game View に流す。「Game View に出したまま編集」で、フェードしきった絵を見ながら直せる
+    // ============================================================
+    class BootPreScreenWindow {
+    public:
+        static BootPreScreenWindow* GetInstance() {
+            static BootPreScreenWindow instance;
+            return &instance;
+        }
+        void Open(int index = -1) {
+            open_ = true;
+            if (index >= 0) selectRequest_ = index;
+        }
+
+        void Draw() {
+            if (!open_) return;
+            ImGui::SetNextWindowSize(ImVec2(620.0f, 720.0f), ImGuiCond_FirstUseEver);
+            if (!ImGui::Begin("Boot Pre-Screens (エンブレム前の演出)", &open_)) { ImGui::End(); return; }
+            ProjectSettings& settings = ProjectSettings::Get();
+            auto& screens = settings.bootScreen.preScreens;
+            bool changed = false;
+
+            ImGui::TextDisabled("Release (exe) の起動演出 (エンブレム) の前に、上から順に出します (最大 %d つ)", BootScreenSettings::kMaxPreScreens);
+            ImGui::TextDisabled("1 つの画面 = フェードイン → 見せる → フェードアウト。文字と 3D モデルを置けます");
+            if (!settings.bootScreen.enabled) ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.3f, 1.0f), "Boot Screen の「使う」がオフなので、出ません");
+
+            const bool full = static_cast<int>(screens.size()) >= BootScreenSettings::kMaxPreScreens;
+            ImGui::BeginDisabled(full);
+            if (ImGui::Button("+ 演出を追加")) { AddScreen(screens); selectRequest_ = static_cast<int>(screens.size()) - 1; changed = true; }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::TextDisabled("%d / %d", static_cast<int>(screens.size()), BootScreenSettings::kMaxPreScreens);
+            ImGui::SameLine();
+            ImGui::BeginDisabled(screens.empty());
+            if (ImGui::Button("全部プレビュー")) EngineScreens::Get()->PreviewPreScreen(-1);
+            ImGui::EndDisabled();
+
+            int removeIndex = -1, moveFrom = -1, moveTo = -1;
+            if (!screens.empty() && ImGui::BeginTabBar("PreScreens")) {
+                for (int i = 0; i < static_cast<int>(screens.size()); ++i) {
+                    BootPreScreen& s = screens[i];
+                    char label[96];
+                    std::snprintf(label, sizeof(label), "%d. %s###PreScreen%d", i + 1, s.name.c_str(), i);
+                    ImGuiTabItemFlags flags = 0;
+                    if (selectRequest_ == i) { flags |= ImGuiTabItemFlags_SetSelected; selectRequest_ = -1; }
+                    if (!ImGui::BeginTabItem(label, nullptr, flags)) continue;
+                    current_ = i;
+                    ImGui::PushID(i);
+                    // ---- 並び・プレビュー ----
+                    if (ImGui::Button("この演出をプレビュー")) EngineScreens::Get()->PreviewPreScreen(i);
+                    ImGui::SameLine();
+                    ImGui::Checkbox("Game View に出したまま編集", &hold_);
+                    ImGui::SetItemTooltip("フェードしきった絵を Game View に出し続けます (直すとすぐ反映)");
+                    ImGui::BeginDisabled(i == 0);
+                    if (ImGui::SmallButton("<- 前へ")) { moveFrom = i; moveTo = i - 1; }
+                    ImGui::EndDisabled();
+                    ImGui::SameLine();
+                    ImGui::BeginDisabled(i + 1 >= static_cast<int>(screens.size()));
+                    if (ImGui::SmallButton("後ろへ ->")) { moveFrom = i; moveTo = i + 1; }
+                    ImGui::EndDisabled();
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("この演出を消す")) removeIndex = i;
+
+                    changed |= DrawScreen(s);
+                    ImGui::PopID();
+                    ImGui::EndTabItem();
+                }
+                ImGui::EndTabBar();
+            }
+            if (removeIndex >= 0) { screens.erase(screens.begin() + removeIndex); changed = true; }
+            if (moveFrom >= 0) { std::swap(screens[moveFrom], screens[moveTo]); selectRequest_ = moveTo; changed = true; }
+            if (current_ >= static_cast<int>(screens.size())) current_ = static_cast<int>(screens.size()) - 1;
+            if (hold_ && current_ >= 0) EngineScreens::Get()->HoldPreScreen(current_);
+
+            if (changed) saveFailed_ = !settings.Save();
+            ImGui::Separator();
+            if (saveFailed_) ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.3f, 1.0f), "保存できませんでした: %s", ProjectSettings::kFilePath);
+            else ImGui::TextDisabled("変更はすぐ %s に保存されます", ProjectSettings::kFilePath);
+            ImGui::End();
+        }
+
+    private:
+        static constexpr int kMaxTexts = 8;
+        static constexpr int kMaxModels = 8;
+        static constexpr const char* kModelExtensions = ".obj;.fbx;.gltf;.glb";
+
+        static void AddScreen(std::vector<BootPreScreen>& screens) {
+            BootPreScreen screen;
+            screen.name = screens.empty() ? "Notice" : "Screen " + std::to_string(screens.size() + 1);
+            screen.texts.push_back(BootPreScreenText{});     // 例 : 「キーボード・ゲームパッドのどちらでも遊べます」
+            screens.push_back(screen);
+        }
+
+        static bool InputString(const char* label, std::string& value, bool multiline = false) {
+            char buffer[1024];
+            std::snprintf(buffer, sizeof(buffer), "%s", value.c_str());
+            const bool edited = multiline
+                ? ImGui::InputTextMultiline(label, buffer, sizeof(buffer), ImVec2(0.0f, ImGui::GetTextLineHeight() * 3.5f))
+                : ImGui::InputText(label, buffer, sizeof(buffer));
+            if (edited) value = buffer;
+            return edited;
+        }
+
+        static bool DrawScreen(BootPreScreen& s) {
+            bool changed = false;
+            changed |= InputString("名前", s.name);
+            changed |= ImGui::Checkbox("使う", &s.enabled);
+            ImGui::SameLine();
+            changed |= ImGui::Checkbox("キー / クリックで飛ばせる", &s.skippable);
+
+            // ---- 時間の振り分け ----
+            ImGui::SeparatorText("時間 (秒)");
+            changed |= ImGui::DragFloat("フェードイン", &s.fadeIn, 0.01f, 0.0f, 10.0f, "%.2f");
+            changed |= ImGui::DragFloat("見せる", &s.hold, 0.01f, 0.0f, 30.0f, "%.2f");
+            changed |= ImGui::DragFloat("フェードアウト", &s.fadeOut, 0.01f, 0.0f, 10.0f, "%.2f");
+            ImGui::TextDisabled("合計 %.2f 秒", s.Length());
+
+            // ---- 背景 ----
+            ImGui::SeparatorText("背景");
+            changed |= ImGui::ColorEdit3("色", s.background);
+            {
+                ImGuiPropertyVisitor picker;
+                picker.Asset("画像", s.image, UIPlatform::kImageExtensions);
+                changed |= picker.Changed();
+                if (!s.image.empty()) {
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("x##image")) { s.image.clear(); changed = true; }
+                }
+            }
+            ImGui::TextDisabled("フェードは、Boot Screen の Background の色から / へ (エンブレムとつながる)");
+
+            // ---- 文字 ----
+            if (ImGui::CollapsingHeader("文字", ImGuiTreeNodeFlags_DefaultOpen)) {
+                int remove = -1;
+                for (int i = 0; i < static_cast<int>(s.texts.size()); ++i) {
+                    BootPreScreenText& t = s.texts[i];
+                    ImGui::PushID(i);
+                    ImGui::Separator();
+                    changed |= InputString("文字", t.text, true);
+                    changed |= ImGui::DragFloat2("位置 (中心)", t.position, 1.0f, -200.0f, 1480.0f, "%.0f");
+                    ImGui::SetItemTooltip("画面は 1280 x 720 (左上が 0, 0)。真ん中は 640, 360");
+                    changed |= ImGui::DragFloat("大きさ", &t.size, 0.5f, 4.0f, 300.0f, "%.0f");
+                    changed |= ImGui::ColorEdit4("色##text", t.color);
+                    changed |= ImGui::Checkbox("太字", &t.bold);
+                    ImGui::SameLine();
+                    const char* aligns[] = { "左揃え", "中央揃え", "右揃え" };
+                    ImGui::SetNextItemWidth(120.0f);
+                    changed |= ImGui::Combo("##align", &t.align, aligns, 3);
+                    ImGuiPropertyVisitor picker;
+                    picker.Asset("フォントファイル", t.fontFile, UIPlatform::kFontExtensions);
+                    changed |= picker.Changed();
+                    if (!t.fontFile.empty()) {
+                        ImGui::SameLine();
+                        if (ImGui::SmallButton("x##font")) { t.fontFile.clear(); changed = true; }
+                    } else {
+                        changed |= InputString("フォント名", t.font);
+                    }
+                    if (ImGui::SmallButton("この文字を消す")) remove = i;
+                    ImGui::PopID();
+                }
+                if (remove >= 0) { s.texts.erase(s.texts.begin() + remove); changed = true; }
+                ImGui::BeginDisabled(static_cast<int>(s.texts.size()) >= kMaxTexts);
+                if (ImGui::Button("+ 文字を追加")) { BootPreScreenText t; t.text = "Text"; s.texts.push_back(t); changed = true; }
+                ImGui::EndDisabled();
+            }
+
+            // ---- 3D モデル ----
+            if (ImGui::CollapsingHeader("3D モデル", ImGuiTreeNodeFlags_DefaultOpen)) {
+                int remove = -1;
+                for (int i = 0; i < static_cast<int>(s.models.size()); ++i) {
+                    BootPreScreenModel& m = s.models[i];
+                    ImGui::PushID(1000 + i);
+                    ImGui::Separator();
+                    ImGuiPropertyVisitor picker;
+                    picker.Asset("モデル", m.model, kModelExtensions);
+                    changed |= picker.Changed();
+                    changed |= ImGui::DragFloat3("位置", m.position, 0.01f);
+                    changed |= ImGui::DragFloat3("回転 (度)", m.rotation, 0.5f);
+                    changed |= ImGui::DragFloat("大きさ##model", &m.scale, 0.01f, 0.001f, 100.0f);
+                    changed |= ImGui::DragFloat("回す速さ (度/秒)", &m.spin, 1.0f, -720.0f, 720.0f, "%.0f");
+                    changed |= ImGui::ColorEdit4("色##model", m.color);
+                    if (ImGui::SmallButton("このモデルを消す")) remove = i;
+                    ImGui::PopID();
+                }
+                if (remove >= 0) { s.models.erase(s.models.begin() + remove); changed = true; }
+                ImGui::BeginDisabled(static_cast<int>(s.models.size()) >= kMaxModels);
+                if (ImGui::Button("+ モデルを追加")) { s.models.push_back(BootPreScreenModel{}); changed = true; }
+                ImGui::EndDisabled();
+                if (ImGui::TreeNode("カメラ・ライト")) {
+                    changed |= ImGui::DragFloat3("カメラの位置", s.cameraPosition, 0.01f);
+                    changed |= ImGui::DragFloat3("カメラが見る所", s.cameraTarget, 0.01f);
+                    changed |= ImGui::SliderFloat("画角 (縦, rad)", &s.cameraFov, 0.1f, 1.5f);
+                    changed |= ImGui::DragFloat3("ライトの向き", s.lightDirection, 0.01f, -1.0f, 1.0f);
+                    changed |= ImGui::DragFloat("ライトの強さ", &s.lightIntensity, 0.01f, 0.0f, 10.0f);
+                    changed |= ImGui::SliderFloat("暗い面の明るさ", &s.lightAmbient, 0.0f, 1.0f);
+                    ImGui::TreePop();
+                }
+            }
+            return changed;
+        }
+
+        bool open_ = false;
+        bool hold_ = false;
+        bool saveFailed_ = false;
+        int current_ = -1;
+        int selectRequest_ = -1;
+    };
+
     class ProjectSettingsWindow {
     public:
         static ProjectSettingsWindow* GetInstance() {
@@ -40,6 +251,7 @@ namespace EGGEngine {
 
         // ImGui::EndMainMenuBar() の後(メニューの外)で毎フレーム呼ぶ
         void Draw() {
+            BootPreScreenWindow::GetInstance()->Draw();     // 別ウィンドウ (Project Settings を閉じても開いたまま)
             if (!open_) return;
             ImGui::SetNextWindowSize(ImVec2(560.0f, 620.0f), ImGuiCond_FirstUseEver);
             if (!ImGui::Begin("Project Settings", &open_)) { ImGui::End(); return; }
@@ -148,6 +360,34 @@ namespace EGGEngine {
             ImGui::SameLine();
             if (ImGui::Button("起動画面をプレビュー (エディタ)")) BootSplash::Preview();
             ImGui::SetItemTooltip("別のウィンドウで、ゲージが進むふりをします");
+
+            // ---- エンブレムの前に出す画面 ----
+            ImGui::SeparatorText("エンブレム前の演出");
+            ImGui::TextDisabled("起動演出 (エンブレム) の前に、フェードイン → 見せる → フェードアウトする画面を出す (最大 %d つ)",
+                BootScreenSettings::kMaxPreScreens);
+            for (int i = 0; i < static_cast<int>(s.preScreens.size()); ++i) {
+                BootPreScreen& screen = s.preScreens[i];
+                ImGui::PushID(i);
+                changed |= ImGui::Checkbox("##enabled", &screen.enabled);
+                ImGui::SameLine();
+                ImGui::Text("%d. %s  (%.1f + %.1f + %.1f 秒)", i + 1, screen.name.c_str(), screen.fadeIn, screen.hold, screen.fadeOut);
+                ImGui::SameLine();
+                if (ImGui::SmallButton("編集")) BootPreScreenWindow::GetInstance()->Open(i);
+                ImGui::PopID();
+            }
+            const bool full = static_cast<int>(s.preScreens.size()) >= BootScreenSettings::kMaxPreScreens;
+            ImGui::BeginDisabled(full);
+            if (ImGui::Button("+ エンブレム前に演出を追加")) {
+                BootPreScreen screen;
+                screen.name = s.preScreens.empty() ? "Notice" : "Screen " + std::to_string(s.preScreens.size() + 1);
+                screen.texts.push_back(BootPreScreenText{});
+                s.preScreens.push_back(screen);
+                BootPreScreenWindow::GetInstance()->Open(static_cast<int>(s.preScreens.size()) - 1);
+                changed = true;
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            if (ImGui::Button("編集ウィンドウを開く")) BootPreScreenWindow::GetInstance()->Open();
             ImGui::PopID();
             return changed;
         }

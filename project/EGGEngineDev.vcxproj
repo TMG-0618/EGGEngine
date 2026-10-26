@@ -159,6 +159,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.cpp" />
     <ClCompile Include="EGGEngine\Editor\BehaviorTreeEditorWindow.cpp" />
     <ClCompile Include="EGGEngine\UI\UIPlatform.cpp" />
+    <ClCompile Include="EGGEngine\UI\UINeonLine.cpp" />
     <ClCompile Include="EGGEngine\SceneManager\DataScene.cpp" />
     <ClCompile Include="EGGEngine\Editor\SceneEditor.cpp" />
     <ClCompile Include="EGGEngine\Editor\FileLauncher.cpp" />
@@ -282,6 +283,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\SceneData\SceneData.cpp" />
     <ClCompile Include="EGGEngine\Component\BuiltinComponents.cpp" />
     <ClCompile Include="EGGEngine\Component\UIComponents.cpp" />
+    <ClCompile Include="EGGEngine\Component\AudioComponents.cpp" />
+    <ClCompile Include="EGGEngine\Component\UINeonLineComponent.cpp" />
     <ClCompile Include="EGGEngine\Component\CameraComponents.cpp" />
     <ClCompile Include="EGGEngine\Component\RigidbodyComponent.cpp" />
     <ClCompile Include="EGGEngine\Component\JointComponent.cpp" />
@@ -406,7 +409,17 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </FxCompile>
+    <FxCompile Include="resources\Shader\UINeonLine.VS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
     <FxCompile Include="resources\Shader\LogoIntroBackground.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\UINeonLine.PS.hlsl">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
@@ -482,9 +495,13 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Component\JointComponent.h" />
     <ClInclude Include="EGGEngine\Component\IKComponent.h" />
     <ClInclude Include="EGGEngine\Component\UIComponents.h" />
+    <ClInclude Include="EGGEngine\Component\AudioComponents.h" />
+    <ClInclude Include="EGGEngine\Component\UINeonLineComponent.h" />
     <ClInclude Include="EGGEngine\UI\UIPlatform.h" />
+    <ClInclude Include="EGGEngine\UI\UINeonLine.h" />
     <ClInclude Include="EGGEngine\SceneManager\DataScene.h" />
     <ClInclude Include="EGGEngine\Core\ProjectSettings.h" />
+    <ClInclude Include="EGGEngine\Editor\PackageWindow.h" />
     <ClInclude Include="EGGEngine\Editor\ProjectSettingsWindow.h" />
     <ClInclude Include="EGGEngine\Editor\SceneEditor.h" />
     <ClInclude Include="EGGEngine\Editor\FileLauncher.h" />
@@ -626,6 +643,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <None Include="EGGEngine\Scripting\Managed\Interop.cs" />
     <None Include="EGGEngine\Scripting\Managed\MathTypes.cs" />
     <None Include="EGGEngine\Scripting\Managed\Native.cs" />
+    <None Include="EGGEngine\Scripting\Managed\Audio.cs" />
     <None Include="EGGEngine\Shader\Particle.hlsli" />
     <None Include="resources\Shader\Object3d.hlsli" />
     <None Include="resources\Shader\Particle.hlsli" />
@@ -634,6 +652,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <None Include="resources\Shader\ShadowCommon.hlsli" />
     <None Include="resources\Shader\PostProcess.hlsli" />
     <None Include="resources\Shader\LogoIntro.hlsli" />
+    <None Include="resources\Shader\UINeonLine.hlsli" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

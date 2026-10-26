@@ -5,6 +5,7 @@
 // ============================================================
 #include <cmath>
 #include <cstdint>
+#include <vector>
 #include <d3d12.h>
 #include "EGGEngine/Math/Vector/Vector3/Vector3.h"
 #include "EGGEngine/Math/Vector/Vector4/Vector4.h"
@@ -61,6 +62,9 @@ namespace EGGEngine::PBR {
         D3D12_GPU_DESCRIPTOR_HANDLE metallicRoughnessMap{};
         D3D12_GPU_DESCRIPTOR_HANDLE occlusionMap{};
         D3D12_GPU_DESCRIPTOR_HANDLE emissionMap{};
+        // Imported meshes may each have their own material and base texture.
+        std::vector<D3D12_GPU_VIRTUAL_ADDRESS> meshMaterials;
+        std::vector<D3D12_GPU_DESCRIPTOR_HANDLE> meshBaseMaps;
     };
 
     // PBR のルートシグネチャの番号 (0〜5 は Object3D と同じ並び)

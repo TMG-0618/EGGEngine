@@ -1,6 +1,7 @@
 #ifdef EGG_EDITOR
 
 #include "SceneEditor.h"
+#include "EGGEngine/Audio/Audio.h"
 #include "EGGEngine/Editor/ParticleEditorWindow.h"
 #include "EGGEngine/SceneData/SceneObjectManager.h"
 #include "EGGEngine/Animation/AnimationClip.h"
@@ -400,6 +401,8 @@ namespace EGGEngine {
         EditorPause::StepFrames() = 0;
         if (!playing_) return;
         if (manager_) manager_->StopPlay();
+        // ■ で止めたとき (restartScene) は、シーンを切り替えても続ける音も止める
+        if (restartScene) Audio::GetInstance()->StopAllSounds();
         if (data_) *data_ = snapshot_;      // Play 中の変更(移動・追加・削除)を全部戻す
         playing_ = false;
 

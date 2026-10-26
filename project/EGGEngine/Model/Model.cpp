@@ -116,6 +116,15 @@ namespace EGGEngine {
 			default:
 				break;
 			}
+
+			// 描画先の α (不透明度) は「重ねる」計算にする : α = 自分の α + 下の α × (1 - 自分の α)
+			//   (以前は自分の α で上書きしていたので、半透明の物を描くと描画先の α が下がり、
+			//    エディタの Game View (描画先を α 付きで表示する) で、その部分だけ後ろが透けて暗く見えていた)
+			if (rt.BlendEnable) {
+				rt.SrcBlendAlpha = D3D12_BLEND_ONE;
+				rt.DestBlendAlpha = D3D12_BLEND_INV_SRC_ALPHA;
+				rt.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+			}
 		}
 
 		// 読み込んだファイルのパス → Model (FindBySource 用)。大文字小文字・区切り文字の違いは同じパスとみなす
@@ -155,6 +164,7 @@ namespace EGGEngine {
 		// Map済みリソースを Unmap してから解放する
 		// (Unmap なしで解放するとリークチェッカーが反応する場合がある)
 		if (materialResource_) materialResource_->Unmap(0, nullptr);
+		for (auto& meshMaterial : meshMaterials_) if (meshMaterial.resource) meshMaterial.resource->Unmap(0, nullptr);
 		if (cubeVertexResource_) cubeVertexResource_->Unmap(0, nullptr);
 
 		// 頂点バッファも Unmap
@@ -367,6 +377,39 @@ namespace EGGEngine {
 
 			textureSrvHandleGPU_ = dummyTextureSrvHandleGPU_;
 		}
+		defaultTextureSrvHandleGPU_ = textureSrvHandleGPU_;
+		texturePath_ = defaultTexturePath_ = texPath;
+
+		// Each imported mesh has independent MTL/FBX material data. Prepare one
+		// material constant buffer and base texture descriptor per mesh.
+		if (!dummyTextureInitialized_) {
+			InitializeDummyTexture();
+			dummyTextureInitialized_ = true;
+		}
+		meshMaterials_.clear();
+		meshMaterials_.reserve(modelData_.meshes.size());
+		for (const MeshData& mesh : modelData_.meshes) {
+			MeshMaterialResource entry;
+			entry.resource = DirectXCommon::GetInstance()->CreateBufferResource((sizeof(Material) + 255) & ~size_t(255));
+			entry.resource->SetName(L"ModelMeshMaterialConstBuffer");
+			entry.resource->Map(0, nullptr, reinterpret_cast<void**>(&entry.data));
+			entry.data->color = mesh.material.color;
+			entry.data->enableLighting = true;
+			entry.data->uvTransform = Matrix4x4::MakeAffinMatrix(
+				{ mesh.material.uvScale.x, mesh.material.uvScale.y, 1.0f }, { 0.0f, 0.0f, 0.0f },
+				{ mesh.material.uvOffset.x, mesh.material.uvOffset.y, 0.0f });
+			entry.data->shininess = materialData_->shininess;
+			entry.data->specularColor = materialData_->specularColor;
+			if (!mesh.material.textureFilePath.empty()) {
+				std::error_code ec;
+				if (std::filesystem::is_regular_file(mesh.material.textureFilePath, ec)) {
+					const uint32_t handle = TextureManager::Load(mesh.material.textureFilePath);
+					entry.texture = TextureManager::GetInstance()->GetGPUSRVHandle(handle);
+				} else entry.texture = dummyTextureSrvHandleGPU_;
+			} else entry.texture = dummyTextureSrvHandleGPU_;
+			meshMaterials_.push_back(std::move(entry));
+		}
+		materialOverride_ = false;
 	}
 
 	// ============================================================
@@ -514,7 +557,8 @@ namespace EGGEngine {
 	// Draw
 	// ============================================================
 	void Model::Draw(const WorldTransform& worldTransform, const Camera& camera, const Light& light) {
-		DrawMeshes(worldTransform, camera, light, textureSrvHandleGPU_);
+		DrawMeshesInternal(worldTransform, camera, light, textureSrvHandleGPU_, materialResource_->GetGPUVirtualAddress(),
+			nullptr, nullptr, false, !materialOverride_);
 	}
 
 	// ============================================================
@@ -673,7 +717,7 @@ namespace EGGEngine {
 		assert((!skinned || skinned->GetModel() == this) && "この Model から作った SkinnedModelInstance を渡すこと");
 		if (!Environment::Get().IsReady() || !ShadowMap::Get().IsReady()) {
 			// 環境 (映り込み) がまだ無い : 今まで通りの描き方 (環境は更新中に作る。描画中には作れない)
-			DrawMeshesInternal(worldTransform, camera, light, textureSrvHandleGPU_, materialResource_->GetGPUVirtualAddress(), skinned);
+			DrawMeshesInternal(worldTransform, camera, light, textureSrvHandleGPU_, materialResource_->GetGPUVirtualAddress(), skinned, nullptr, false, true);
 			return;
 		}
 		DrawMeshesInternal(worldTransform, camera, light, textureSrvHandleGPU_, params.material, skinned, &params);
@@ -685,7 +729,7 @@ namespace EGGEngine {
 		assert(materialResource_ && "CreateFromOBJ / CreateFromFBX で作ったモデルで呼ぶこと");
 		assert((!skinned || skinned->GetModel() == this) && "この Model から作った SkinnedModelInstance を渡すこと");
 		DrawMeshesInternal(worldTransform, camera, light, textureSrvHandleGPU_, materialResource_->GetGPUVirtualAddress(),
-			skinned, nullptr, ShadowMap::Get().IsEnabled());
+			skinned, nullptr, ShadowMap::Get().IsEnabled(), true);
 	}
 
 	void Model::DrawShadowCaster(const WorldTransform& worldTransform, D3D12_GPU_VIRTUAL_ADDRESS lightViewProjection,
@@ -712,13 +756,16 @@ namespace EGGEngine {
 	{
 		assert(materialResource_ && "CreateFromOBJ / CreateFromFBX で作ったモデルで呼ぶこと");
 		assert(instance.GetModel() == this && "この Model から作った SkinnedModelInstance を渡すこと");
-		DrawMeshesInternal(worldTransform, camera, light, textureSrvHandleGPU_, materialResource_->GetGPUVirtualAddress(), &instance);
+		DrawMeshesInternal(worldTransform, camera, light, textureSrvHandleGPU_, materialResource_->GetGPUVirtualAddress(), &instance, nullptr, false, true);
 	}
 
 	void Model::DrawMeshesInternal(const WorldTransform& worldTransform, const Camera& camera,
 		const Light& light, D3D12_GPU_DESCRIPTOR_HANDLE srvHandle, D3D12_GPU_VIRTUAL_ADDRESS materialAddress,
-		const SkinnedModelInstance* skinned, const PBR::DrawParams* pbr, bool receiveShadows)
+		const SkinnedModelInstance* skinned, const PBR::DrawParams* pbr, bool receiveShadows, bool useMeshMaterials)
 	{
+		// メッシュごとの材質 (色・テクスチャ) を使うのは、材質が 2 つ以上あるモデルだけ。
+		// 1 つだけのモデル (プリミティブなど) は、モデル全体の材質 (SetColor・UV のくり返し・テクスチャ) をそのまま使う
+		const bool multiMaterial = meshMaterials_.size() > 1;
 		if (!blendPipelinesInitialized_) {
 			InitializeBlendPipelines();
 			blendPipelinesInitialized_ = true;
@@ -728,7 +775,12 @@ namespace EGGEngine {
 		auto  cmd = dx->GetCommandList();
 		// ポストプロセスの HDR の描画先に描いている途中なら、HDR 用の PSO (描画先の形式が違う)
 		const bool hdr = PostProcess::IsHDRPass();
-		const size_t blend = static_cast<size_t>(blendMode_);
+		// ブレンドなし (初期値) でも、色の α を 1 より下げていたら半透明 (通常の α ブレンド) で描く
+		//   (SetColor で α を下げてフェード・点滅させる物が、ブレンドモードを変えなくても半透明になるように。
+		//    以前はブレンドなしのまま描いていたので、α が効かず、描画先の α だけが下がっていた)
+		BlendMode effectiveBlend = blendMode_;
+		if (effectiveBlend == BlendMode::kNone && materialData_ && materialData_->color.w < 0.999f) effectiveBlend = BlendMode::kNormal;
+		const size_t blend = static_cast<size_t>(effectiveBlend);
 
 		if (pbr) {
 			// ---- PBR : 専用のルートシグネチャ・シェーダ。0〜5 番は通常と同じ並び ----
@@ -785,6 +837,19 @@ namespace EGGEngine {
 		cmd->SetGraphicsRootConstantBufferView(5, camera.GetConstBuffer()->GetGPUVirtualAddress());   // PS b2: Camera (鏡面反射用のカメラ位置)
 
 		for (size_t i = 0; i < modelData_.meshes.size(); ++i) {
+			if (pbr) {
+				const D3D12_GPU_VIRTUAL_ADDRESS meshMaterial = i < pbr->meshMaterials.size() && pbr->meshMaterials[i] != 0
+					? pbr->meshMaterials[i] : pbr->material;
+				cmd->SetGraphicsRootConstantBufferView(PBR::kRootMaterial, meshMaterial);
+				D3D12_GPU_DESCRIPTOR_HANDLE baseMap = pbr->baseMap;
+				if (baseMap.ptr == 0 && i < pbr->meshBaseMaps.size()) baseMap = pbr->meshBaseMaps[i];
+				if (baseMap.ptr == 0 && multiMaterial && !materialOverride_) baseMap = meshMaterials_[i].texture;
+				if (baseMap.ptr == 0) baseMap = srvHandle;
+				cmd->SetGraphicsRootDescriptorTable(PBR::kRootBaseMap, baseMap);
+			} else if (useMeshMaterials && multiMaterial) {
+				cmd->SetGraphicsRootConstantBufferView(0, meshMaterials_[i].resource->GetGPUVirtualAddress());
+				cmd->SetGraphicsRootDescriptorTable(2, meshMaterials_[i].texture);
+			}
 			// アニメーション中は、オブジェクトごとの動かした頂点バッファを使う (スキンの無いメッシュはモデルのまま)
 			const D3D12_VERTEX_BUFFER_VIEW* view = skinned ? skinned->GetView(i) : nullptr;
 			cmd->IASetVertexBuffers(0, 1, view ? view : &vertexBufferViews_[i]);
@@ -1115,23 +1180,54 @@ namespace EGGEngine {
 		return found;
 	}
 
+	D3D12_GPU_DESCRIPTOR_HANDLE Model::GetMeshTexture(size_t index) const {
+		return index < meshMaterials_.size() ? meshMaterials_[index].texture : D3D12_GPU_DESCRIPTOR_HANDLE{};
+	}
+
+	bool Model::SetTexture(const std::string& filePath) {
+		if (filePath.empty()) { ResetTexture(); return true; }
+		std::error_code ec;
+		if (!std::filesystem::is_regular_file(filePath, ec)) return false;
+		const uint32_t handle = TextureManager::Load(filePath);
+		textureSrvHandleGPU_ = TextureManager::GetInstance()->GetGPUSRVHandle(handle);
+		texturePath_ = filePath;
+		materialOverride_ = true;
+		return true;
+	}
+
+	void Model::SetTexture(uint32_t textureHandle) {
+		textureSrvHandleGPU_ = TextureManager::GetInstance()->GetGPUSRVHandle(textureHandle);
+		texturePath_.clear();
+		materialOverride_ = true;
+	}
+
+	void Model::ResetTexture() {
+		textureSrvHandleGPU_ = defaultTextureSrvHandleGPU_;
+		texturePath_ = defaultTexturePath_;
+		materialOverride_ = false;
+	}
+
 	void Model::SetLightingEnabled(bool enabled) {
 		if (materialData_) materialData_->enableLighting = enabled ? 1 : 0;
+		for (auto& mesh : meshMaterials_) if (mesh.data) mesh.data->enableLighting = enabled ? 1 : 0;
 	}
 
 	void Model::SetColor(const Vector4& color) {
 		assert(materialData_); // CreateObject() 前に呼ぶと落ちる
 		materialData_->color = color;
+		for (auto& mesh : meshMaterials_) if (mesh.data) mesh.data->color = color;
 	}
 
 	void Model::SetShininess(float shininess) {
 		assert(materialData_);
 		materialData_->shininess = shininess < 0.0f ? 0.0f : shininess;
+		for (auto& mesh : meshMaterials_) if (mesh.data) mesh.data->shininess = materialData_->shininess;
 	}
 
 	void Model::SetSpecularColor(const Vector3& color) {
 		assert(materialData_);
 		materialData_->specularColor = color;
+		for (auto& mesh : meshMaterials_) if (mesh.data) mesh.data->specularColor = color;
 	}
 
 	void Model::InitializeDummyTexture()

@@ -382,3 +382,6 @@ Library/
 .egg_tmp/
 
 generated/
+
+# パッケージ化 (File → パッケージ化) の書き出し先の初期値
+/project/Package/

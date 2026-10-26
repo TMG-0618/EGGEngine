@@ -21,6 +21,7 @@
 #include "EGGEngine/Scripting/ScriptComponent.h"
 #include "EGGEngine/Input/Input.h"
 #include "EGGEngine/SceneManager/SceneManager.h"
+#include "EGGEngine/Audio/Audio.h"
 #ifdef EGG_EDITOR
 #include "externals/imgui/imgui.h"
 #include "EGGEngine/Editor/SceneEditor.h"
@@ -157,6 +158,34 @@ namespace EGGEngine {
             if (g_context.valid && g_context.events) g_context.events->SetActiveCamera(index);
         }
 
+        // ---- 音 (C# の Audio クラス) ----
+        std::string Str(const char* text) { return text ? std::string(text) : std::string(); }
+        uint32_t N_AudioPlay(const char* clip, const char* tag, int32_t loop, float volume, float pitch, float fadeIn, int32_t flags) {
+            Audio::PlayOptions options;
+            options.tag = Str(tag);
+            options.loop = loop != 0;
+            options.volume = volume;
+            options.pitch = pitch;
+            options.fadeIn = fadeIn;
+            options.keepOnSceneChange = (flags & 1) != 0;
+            options.ignorePause = (flags & 2) != 0;
+            return Audio::GetInstance()->Play(Str(clip), options);
+        }
+        void N_AudioStop(uint32_t handle, float fadeOut) { Audio::GetInstance()->Stop(handle, fadeOut); }
+        void N_AudioStopTag(const char* tag, float fadeOut) { Audio::GetInstance()->StopTag(Str(tag), fadeOut); }
+        void N_AudioSetVolume(uint32_t handle, float volume, float fade) { Audio::GetInstance()->SetVolume(handle, volume, fade); }
+        void N_AudioSetTagVolume(const char* tag, float volume, float fade) { Audio::GetInstance()->SetTagVolume(Str(tag), volume, fade); }
+        float N_AudioGetTagVolume(const char* tag) { return Audio::GetInstance()->GetTagVolume(Str(tag)); }
+        void N_AudioSetPitch(uint32_t handle, float pitch) { Audio::GetInstance()->SetPitch(handle, pitch); }
+        void N_AudioSetTagPitch(const char* tag, float pitch) { Audio::GetInstance()->SetTagPitch(Str(tag), pitch); }
+        void N_AudioSetPaused(uint32_t handle, int32_t paused) { Audio::GetInstance()->SetPaused(handle, paused != 0); }
+        void N_AudioSetTagPaused(const char* tag, int32_t paused) { Audio::GetInstance()->SetTagPaused(Str(tag), paused != 0); }
+        int32_t N_AudioIsPlaying(uint32_t handle) { return Audio::GetInstance()->IsPlaying(handle) ? 1 : 0; }
+        int32_t N_AudioIsTagPlaying(const char* tag) { return Audio::GetInstance()->IsTagPlaying(Str(tag)) ? 1 : 0; }
+        int32_t N_AudioPreload(const char* clip) { return Audio::GetInstance()->Preload(Str(clip)) ? 1 : 0; }
+        void N_AudioSetMasterVolume(float volume) { Audio::GetInstance()->SetMasterVolume(volume); }
+        float N_AudioGetMasterVolume() { return Audio::GetInstance()->GetMasterVolume(); }
+
         // id のオブジェクトに付いている ActionComponent を label("Type" または "Type#2")で探して Execute する
         int32_t N_ExecuteAction(uint32_t id, const char* label, float value, float dt) {
             if (!g_context.valid || !g_context.events || !label || !*label) return 0;
@@ -216,6 +245,21 @@ namespace EGGEngine {
             api.LoadScene = &N_LoadScene;
             api.SetActiveCamera = &N_SetActiveCamera;
             api.ExecuteAction = &N_ExecuteAction;
+            api.AudioPlay = &N_AudioPlay;
+            api.AudioStop = &N_AudioStop;
+            api.AudioStopTag = &N_AudioStopTag;
+            api.AudioSetVolume = &N_AudioSetVolume;
+            api.AudioSetTagVolume = &N_AudioSetTagVolume;
+            api.AudioGetTagVolume = &N_AudioGetTagVolume;
+            api.AudioSetPitch = &N_AudioSetPitch;
+            api.AudioSetTagPitch = &N_AudioSetTagPitch;
+            api.AudioSetPaused = &N_AudioSetPaused;
+            api.AudioSetTagPaused = &N_AudioSetTagPaused;
+            api.AudioIsPlaying = &N_AudioIsPlaying;
+            api.AudioIsTagPlaying = &N_AudioIsTagPlaying;
+            api.AudioPreload = &N_AudioPreload;
+            api.AudioSetMasterVolume = &N_AudioSetMasterVolume;
+            api.AudioGetMasterVolume = &N_AudioGetMasterVolume;
             return api;
         }
 

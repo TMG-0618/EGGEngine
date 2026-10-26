@@ -1,5 +1,6 @@
 #include "EGGEngine.h"
 #include "EGGEngine/UI/UIPlatform.h"
+#include "EGGEngine/UI/UINeonLine.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
 #include "EGGEngine/LineRenderer/LineRenderer.h"
 #include "EGGEngine/SceneManager/SceneTransition.h"
@@ -129,15 +130,22 @@ bool EGGEngine::Update()
 
 	if (window->IsResized())
 	{
-		DirectXCommon::GetInstance()->Resize(
-			window->GetWidth(),
-			window->GetHeight());
+		const int32_t width = window->GetWidth();
+		const int32_t height = window->GetHeight();
+		// 最小化すると WM_SIZE が 0×0 を知らせてくる。描画用のリソースは前の大きさのまま残し、
+		// 元に戻したときに届く 0 でない大きさで作り直す
+		if (width > 0 && height > 0)
+		{
+			DirectXCommon::GetInstance()->Resize(
+				static_cast<uint32_t>(width),
+				static_cast<uint32_t>(height));
 
-		GetRenderTexture().Resize(
-			window->GetWidth(),
-			window->GetHeight());
+			GetRenderTexture().Resize(
+				static_cast<uint32_t>(width),
+				static_cast<uint32_t>(height));
 
-		Editor::GetInstance()->OnRenderTextureResized();
+			Editor::GetInstance()->OnRenderTextureResized();
+		}
 
 		window->ResetResized();
 	}
@@ -212,6 +220,7 @@ void EGGEngine::Finalize() {
 #endif
 	ImGuiManager::GetInstance()->Finalize();  // DirectXCommon::Finalize() より前
 	Renderer::GetInstance()->Finalize();
+	UINeonLine::Finalize();                 // 光る線のシェーダー・定数 (DirectXCommon::Finalize() より前)
 	TileMap::GetInstance()->Finalize();
 	LineRenderer::GetInstance()->Finalize();
 	ModelManager::GetInstance()->Finalize();  // 全モデルを解放 (DirectXCommon::Finalize() より前)

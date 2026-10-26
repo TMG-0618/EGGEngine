@@ -81,6 +81,7 @@
                     "gravity": 25.0,
                     "heldPotion": 495,
                     "helmLeapSpeed": 10.0,
+                    "helmSlashEffect": 850,
                     "hitEffect": 621,
                     "hitFlash": 0,
                     "hitFront": 436,
@@ -1583,9 +1584,9 @@
                 0.0
             ],
             "scale": [
-                0.3,
-                0.3,
-                0.3
+                0.30000001192092896,
+                0.30000001192092896,
+                0.30000001192092896
             ],
             "tag": "",
             "translate": [
@@ -1710,7 +1711,8 @@
                     "type": "MonkeyBoss2D"
                 },
                 {
-                    "hpBarFill": 411,
+                    "gaugeName": "Monster HP",
+                    "hpBarFill": 0,
                     "maxHealth": 1200.0,
                     "type": "MonsterHealth"
                 }
@@ -3588,7 +3590,7 @@
             ],
             "tag": "",
             "translate": [
-                312.1,
+                312.1000061035156,
                 108.0,
                 0.0
             ]
@@ -3777,7 +3779,7 @@
             ]
         },
         {
-            "active": true,
+            "active": false,
             "castShadows": true,
             "colliders": [],
             "components": [
@@ -3817,7 +3819,7 @@
             ]
         },
         {
-            "active": true,
+            "active": false,
             "castShadows": true,
             "colliders": [],
             "components": [
@@ -3999,10 +4001,10 @@
                         1.0,
                         1.0,
                         1.0,
-                        0.92
+                        0.9200000166893005
                     ],
                     "height": 88.0,
-                    "texture": "resources/AL3_1/MonkeyHunterUI/UIBG_Circle.png",
+                    "texture": "resources/AL3_1/MonkeyHunterUI/UIBG_Square.png",
                     "type": "UIImage",
                     "width": 88.0
                 },
@@ -4313,10 +4315,10 @@
                         1.0,
                         1.0
                     ],
-                    "height": 100.0,
+                    "height": 110.0,
                     "texture": "resources/AL3_1/MonkeyHunterUI/UIBG_Square.png",
                     "type": "UIImage",
-                    "width": 100.0
+                    "width": 110.0
                 }
             ],
             "id": 811,
@@ -4788,11 +4790,13 @@
             "colliders": [],
             "components": [
                 {
+                    "clearEvent": "Quest.Clear",
                     "clockMinutes": 60.0,
                     "failScene": "",
                     "hand": 834,
                     "limitMarker": 833,
                     "remainEvent": "",
+                    "stopEvent": "Quest.End",
                     "timeLimitMinutes": 30.0,
                     "timeUpEvent": "Quest.TimeUp",
                     "type": "QuestTimer"
@@ -4855,8 +4859,8 @@
             ],
             "tag": "",
             "translate": [
-                -11.62,
-                0.38,
+                -11.619999885559082,
+                0.3799999952316284,
                 0.0
             ]
         },
@@ -4895,8 +4899,8 @@
             ],
             "tag": "",
             "translate": [
-                -11.62,
-                0.38,
+                -11.619999885559082,
+                0.3799999952316284,
                 0.0
             ]
         },
@@ -5500,26 +5504,50 @@
             "active": false,
             "castShadows": false,
             "colliders": [],
-            "components": [{
-                "align": "Center",
-                "bold": true,
-                "color": [1.0, 0.25, 0.12, 1.0],
-                "font": "Yu Gothic UI",
-                "fontSize": 78.0,
-                "outline": 4.0,
-                "outlineColor": [0.05, 0.02, 0.01, 1.0],
-                "text": "QUEST FAILED",
-                "type": "UIText"
-            }],
+            "components": [
+                {
+                    "align": "Center",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        0.25,
+                        0.12,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontSize": 78.0,
+                    "outline": 4.0,
+                    "outlineColor": [
+                        0.05,
+                        0.02,
+                        0.01,
+                        1.0
+                    ],
+                    "text": "QUEST FAILED",
+                    "type": "UIText"
+                }
+            ],
             "id": 835,
             "model": "",
             "name": "QuestFailed",
             "parent": 400,
             "receiveShadows": false,
-            "rotate": [0.0, 0.0, 0.0],
-            "scale": [1.0, 1.0, 1.0],
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
             "tag": "",
-            "translate": [640.0, 300.0, 0.0]
+            "translate": [
+                640.0,
+                300.0,
+                0.0
+            ]
         },
         {
             "active": true,
@@ -5580,6 +5608,786 @@
                 22.616840362548828,
                 0.0,
                 0.5165495872497559
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "backdrop": [
+                        0,
+                        0,
+                        0,
+                        0.55
+                    ],
+                    "focusButtons": true,
+                    "mode": "Pause",
+                    "startOpen": false,
+                    "toggleKey": "ESCAPE",
+                    "toggleWithStart": true,
+                    "type": "UIScreen"
+                }
+            ],
+            "id": 840,
+            "model": "",
+            "name": "PauseMenu",
+            "parent": 400,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                640.0,
+                360.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.1,
+                        0.1,
+                        0.14,
+                        0.92
+                    ],
+                    "height": 420,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 460
+                }
+            ],
+            "id": 841,
+            "model": "",
+            "name": "Panel",
+            "parent": 840,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "bold": true,
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 48,
+                    "text": "一時停止",
+                    "type": "UIText"
+                }
+            ],
+            "id": 842,
+            "model": "",
+            "name": "Title",
+            "parent": 841,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -140.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.20000000298023224,
+                        0.44999998807907104,
+                        0.8999999761581421,
+                        1.0
+                    ],
+                    "height": 64.0,
+                    "texture": "resources/AL3_1/MonkeyHunterUI/UIBG_Rectangle.png",
+                    "type": "UIImage",
+                    "width": 300.0
+                },
+                {
+                    "clickEvent": "",
+                    "highlightColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "highlightScale": 1.1200000047683716,
+                    "navDown": 0,
+                    "navLeft": 0,
+                    "navRight": 0,
+                    "navUp": 0,
+                    "onClick": "CloseScreen",
+                    "scaleSpeed": 14.0,
+                    "scene": "",
+                    "selectedOnStart": true,
+                    "submitKey": "RETURN",
+                    "submitKey2": "SPACE",
+                    "submitPad": "A",
+                    "target": 0,
+                    "transition": "None",
+                    "type": "UIButton",
+                    "useKeys": true,
+                    "useMouse": true,
+                    "useStick": true,
+                    "useWASD": true
+                }
+            ],
+            "id": 843,
+            "model": "",
+            "name": "ResumeButton",
+            "parent": 841,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -30.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "bold": false,
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 28,
+                    "text": "再開",
+                    "type": "UIText"
+                }
+            ],
+            "id": 844,
+            "model": "",
+            "name": "Text",
+            "parent": 843,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.20000000298023224,
+                        0.44999998807907104,
+                        0.8999999761581421,
+                        1.0
+                    ],
+                    "height": 64.0,
+                    "texture": "resources/AL3_1/MonkeyHunterUI/UIBG_Rectangle.png",
+                    "type": "UIImage",
+                    "width": 300.0
+                },
+                {
+                    "clickEvent": "",
+                    "highlightColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "highlightScale": 1.1200000047683716,
+                    "navDown": 0,
+                    "navLeft": 0,
+                    "navRight": 0,
+                    "navUp": 0,
+                    "onClick": "Restart",
+                    "scaleSpeed": 14.0,
+                    "scene": "",
+                    "selectedOnStart": false,
+                    "submitKey": "RETURN",
+                    "submitKey2": "SPACE",
+                    "submitPad": "A",
+                    "target": 0,
+                    "transition": "Blinds",
+                    "type": "UIButton",
+                    "useKeys": true,
+                    "useMouse": true,
+                    "useStick": true,
+                    "useWASD": true
+                }
+            ],
+            "id": 845,
+            "model": "",
+            "name": "RetryButton",
+            "parent": 841,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                50.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "bold": false,
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 28,
+                    "text": "やり直す",
+                    "type": "UIText"
+                }
+            ],
+            "id": 846,
+            "model": "",
+            "name": "Text",
+            "parent": 845,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.20000000298023224,
+                        0.44999998807907104,
+                        0.8999999761581421,
+                        1.0
+                    ],
+                    "height": 64.0,
+                    "texture": "resources/AL3_1/MonkeyHunterUI/UIBG_Rectangle.png",
+                    "type": "UIImage",
+                    "width": 300.0
+                },
+                {
+                    "clickEvent": "",
+                    "highlightColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "highlightScale": 1.1200000047683716,
+                    "navDown": 0,
+                    "navLeft": 0,
+                    "navRight": 0,
+                    "navUp": 0,
+                    "onClick": "ChangeScene",
+                    "scaleSpeed": 14.0,
+                    "scene": "Title",
+                    "selectedOnStart": false,
+                    "submitKey": "RETURN",
+                    "submitKey2": "SPACE",
+                    "submitPad": "A",
+                    "target": 0,
+                    "transition": "Blinds",
+                    "type": "UIButton",
+                    "useKeys": true,
+                    "useMouse": true,
+                    "useStick": true,
+                    "useWASD": true
+                }
+            ],
+            "id": 847,
+            "model": "",
+            "name": "TitleButton",
+            "parent": 841,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                130.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "bold": false,
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        1
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 28,
+                    "text": "タイトルに戻る",
+                    "type": "UIText"
+                }
+            ],
+            "id": 848,
+            "model": "",
+            "name": "Text",
+            "parent": 847,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": false,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "lifetime": 0.95,
+                    "strongScale": 1.0,
+                    "type": "HitEffect"
+                }
+            ],
+            "id": 850,
+            "model": "",
+            "name": "HelmSlash",
+            "parent": 400,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                640.0,
+                360.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        0
+                    ],
+                    "height": 100,
+                    "texture": "resources/MonkeyHunter/MonkeyHunterHitEffect.png",
+                    "type": "UIImage",
+                    "width": 100
+                },
+                {
+                    "color": [
+                        1.0,
+                        0.25,
+                        0.15,
+                        0.7
+                    ],
+                    "delay": 0.0,
+                    "endHeight": 520,
+                    "endWidth": 520,
+                    "fadeStart": 0.2,
+                    "lifetime": 0.25,
+                    "startHeight": 100,
+                    "startWidth": 100,
+                    "type": "HitFlashPart"
+                }
+            ],
+            "id": 851,
+            "model": "",
+            "name": "ImpactHalo",
+            "parent": 850,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        0
+                    ],
+                    "height": 300,
+                    "texture": "resources/AL3_1/Particle/particle_slash_red.png",
+                    "type": "UIImage",
+                    "width": 50
+                },
+                {
+                    "color": [
+                        1.0,
+                        0.22,
+                        0.16,
+                        0.85
+                    ],
+                    "delay": 0.0,
+                    "endHeight": 600,
+                    "endWidth": 110,
+                    "fadeStart": 0.45,
+                    "lifetime": 0.9,
+                    "startHeight": 300,
+                    "startWidth": 50,
+                    "type": "HitFlashPart"
+                }
+            ],
+            "id": 852,
+            "model": "",
+            "name": "SlashGlow",
+            "parent": 850,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        0
+                    ],
+                    "height": 380,
+                    "texture": "resources/AL3_1/Particle/particle_slash_red.png",
+                    "type": "UIImage",
+                    "width": 18
+                },
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "delay": 0.0,
+                    "endHeight": 560,
+                    "endWidth": 40,
+                    "fadeStart": 0.5,
+                    "lifetime": 0.75,
+                    "startHeight": 380,
+                    "startWidth": 18,
+                    "type": "HitFlashPart"
+                }
+            ],
+            "id": 853,
+            "model": "",
+            "name": "SlashCore",
+            "parent": 850,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        0
+                    ],
+                    "height": 420,
+                    "texture": "resources/AL3_1/Particle/particle_slash_red.png",
+                    "type": "UIImage",
+                    "width": 6
+                },
+                {
+                    "color": [
+                        1.0,
+                        0.95,
+                        0.92,
+                        1.0
+                    ],
+                    "delay": 0.0,
+                    "endHeight": 620,
+                    "endWidth": 10,
+                    "fadeStart": 0.35,
+                    "lifetime": 0.3,
+                    "startHeight": 420,
+                    "startWidth": 6,
+                    "type": "HitFlashPart"
+                }
+            ],
+            "id": 854,
+            "model": "",
+            "name": "SlashLine",
+            "parent": 850,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "additive": true,
+                    "amplitude": 0.9,
+                    "bpm": 72.0,
+                    "coreColor": [
+                        0.85,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "coreWidth": 2.2,
+                    "data": "Monster HP",
+                    "fadeLeft": 48.0,
+                    "fadeRight": 4.0,
+                    "flatlineAtZero": true,
+                    "glowColor": [
+                        0.15,
+                        0.75,
+                        1.0,
+                        0.9
+                    ],
+                    "glowWidth": 5.0,
+                    "headBoost": 0.9,
+                    "headRadius": 6.0,
+                    "height": 44.0,
+                    "max": "Monster HP",
+                    "minAmplitude": 0.12,
+                    "mode": "Heartbeat",
+                    "opacity": 1.0,
+                    "pointsName": "",
+                    "preview": 1.0,
+                    "smoothSpeed": 1.5,
+                    "sweepTime": 2.4,
+                    "type": "UINeonLine",
+                    "weakBpm": 56.0,
+                    "width": 200.0
+                }
+            ],
+            "id": 860,
+            "model": "",
+            "name": "BossHeartbeat",
+            "parent": 400,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                1060.0,
+                62.0,
+                0.0
             ]
         }
     ],

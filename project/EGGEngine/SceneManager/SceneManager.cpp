@@ -1,4 +1,5 @@
 #include "SceneManager.h"
+#include "EGGEngine/Audio/Audio.h"
 #include <algorithm>
 #include <cctype>
 #include <chrono>
@@ -16,6 +17,7 @@
 #include"EGGEngine/TileMap/TileMap.h"
 #ifdef EGG_EDITOR
 #include "EGGEngine/Editor/SceneSwitcher.h"
+#include "EGGEngine/Editor/SceneEditor.h"
 #endif
 
 // ---- シーンのインクルードはここにまとめる ----
@@ -83,7 +85,7 @@ void SceneManager::Initialize(SceneID initialScene, const std::string& dataScene
     }
     SceneSwitcher::GetInstance()->SetScenes(
         std::move(list),
-        [](SceneID id, const std::string& dataScenePath) { SceneManager::GetInstance()->RequestChange(id, dataScenePath); });
+        [](SceneID id, const std::string& dataScenePath) { SceneManager::GetInstance()->CommitChange(id, dataScenePath); });
 #endif
 
 #ifndef EGG_EDITOR
@@ -127,10 +129,10 @@ void SceneManager::Update(float time) {
             SceneSwitcher::GetInstance()->RequestFromGame(requested, requestedPath);
         } else {
             SceneSwitcher::GetInstance()->KeepPlayingAfterSwitch();
-            RequestChange(requested, requestedPath);
+            CommitChange(requested, requestedPath);
         }
 #else
-        RequestChange(requested, requestedPath);
+        CommitChange(requested, requestedPath);
 #endif
     }
 
@@ -139,6 +141,8 @@ void SceneManager::Update(float time) {
         // ローディング画面 : 読み込みに時間がかかったら出す (前のシーンの片付けから、新しいシーンの読み込みまで)
         EngineScreens::Get()->BeginLoading(nextScene_ == SceneID::Data ? nextDataPath_ : "scene:" + std::to_string(static_cast<int>(nextScene_)));
         currentScene_->Finalize();
+        ReleaseEditorReferences();              // 破棄するシーンの物を、エディタが指したままにしない
+        Audio::GetInstance()->StopSceneSounds(); // 前のシーンの音を止める (keepOnSceneChange の音は続ける)
         currentScene_.reset();                  // 旧シーンを先に破棄(Player などが TileMap を参照しているため)
         TileMap::GetInstance()->Finalize();     // シーン固有の状態(登録・配置・モデル)を全部捨てる
         // データシーンは、どのファイルを開くかを先に決めておく(DataScene::Initialize が読む)
@@ -171,17 +175,36 @@ void SceneManager::DrawImGui() {
 void SceneManager::Finalize() {
     if (currentScene_) {
         currentScene_->Finalize();
+        ReleaseEditorReferences();
         currentScene_.reset();
     }
 }
 
+// シーンが Initialize でエディタに渡した物(SceneData・カメラ)を、シーンを破棄する前に外す。
+// 各シーンの Finalize で ClearScene を呼び忘れていても、ここで必ず外れるようにしておく
+// (外さないと、次のシーンで Hierarchy / Inspector が破棄済みの SceneData を読んで落ちる)。
+// ※シーンがまだ生きている間(Finalize の後、破棄の前)に呼ぶこと。ClearScene が Play を止めるときに
+//   シーンの SceneObjectManager を使うため
+void SceneManager::ReleaseEditorReferences() {
+#ifdef EGG_EDITOR
+    SceneEditor::GetInstance()->ClearScene();
+    Editor::GetInstance()->SetGameViewCamera(nullptr);
+    Editor::GetInstance()->SetDebugCamera(nullptr);
+#endif
+}
+
+// コードからの切り替えは、全部「ゲーム中からの切り替え」と同じ道を通す
+// (エディタで Play 中なら、切り替え先も Play のまま始まる。未保存の変更があれば確認が出る)
 void SceneManager::RequestChange(SceneID id) {
-    nextScene_ = id; // 即時切り替えはせずフラグを立てるだけ
-    nextDataPath_.clear();
+    RequestGameChange(id, std::string(), std::string());
 }
 
 void SceneManager::RequestChange(SceneID id, const std::string& dataScenePath) {
-    nextScene_ = id;
+    RequestGameChange(id, (id == SceneID::Data) ? dataScenePath : std::string(), std::string());
+}
+
+void SceneManager::CommitChange(SceneID id, const std::string& dataScenePath) {
+    nextScene_ = id; // 即時切り替えはせずフラグを立てるだけ(次フレームの先頭で切り替わる)
     nextDataPath_ = (id == SceneID::Data) ? dataScenePath : std::string();
 }
 
@@ -261,13 +284,7 @@ void SceneManager::RequestGameChange(SceneID id, const std::string& path, const 
 }
 
 void SceneManager::RequestChangeWithTransition(SceneID id, const std::string& transition, const std::string& dataScenePath) {
-    SceneTransition* fade = SceneTransition::Get();
-    if (fade->IsSwitching()) return;
-    if (transition.empty() || transition == "None") {
-        RequestChange(id, dataScenePath);
-        return;
-    }
-    fade->Play(transition, [this, id, dataScenePath]() { RequestChange(id, dataScenePath); });
+    RequestGameChange(id, (id == SceneID::Data) ? dataScenePath : std::string(), transition);
 }
 
 // ── データシーン ─────────────────────────────────────────

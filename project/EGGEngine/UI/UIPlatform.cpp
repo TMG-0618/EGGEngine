@@ -146,6 +146,11 @@ namespace EGGEngine {
             // 縁取り用: 文字の形を radius ピクセル太らせる (縁はなめらかに薄くする)。
             // regions の四角の中だけで処理する (文字アトラスで、隣の文字の cell にはみ出さないように)
             struct Region { int left, top, right, bottom; };
+            // 文字の画像の周りに空ける余白: はみ出して描かれる分(文字の大きさの 1/4)+ 縁取りの太さ + 1
+            int TextPadding(int pixelSize, int outlinePx) {
+                return (std::max)(2, pixelSize / 4) + outlinePx + 1;
+            }
+
             std::vector<uint8_t> DilateCoverage(const std::vector<uint8_t>& src, int width, int height, int radius,
                 const std::vector<Region>& regions) {
                 std::vector<uint8_t> out(src.size(), 0);
@@ -276,7 +281,10 @@ namespace EGGEngine {
             // 必要な大きさを測る(改行があれば複数行になる)
             RECT measured{ 0, 0, 0, 0 };
             DrawTextW(dc, text.c_str(), -1, &measured, format | DT_CALCRECT);
-            const int kPadding = 2 + outlinePx;     // 縁がテクスチャの端で切れないための余白 (縁取りの分も)
+            // 縁がテクスチャの端で切れないための余白。測った大きさ(文字送りの枠)より外にはみ出して描かれるフォント
+            // (fonts.ttf のような手書き風・太字など)もあるので、文字の大きさの 1/4 ぶん + 縁取りの太さを空けておく
+            // (少ないと、はみ出した所や縁取りがテクスチャの端で真っすぐ切れてしまう)
+            const int kPadding = TextPadding(pixelSize, outlinePx);
             const int width = (std::clamp)(static_cast<int>(measured.right - measured.left) + kPadding * 2, 4, 4096);
             const int height = (std::clamp)(static_cast<int>(measured.bottom - measured.top) + kPadding * 2, 4, 4096);
 
@@ -329,7 +337,7 @@ namespace EGGEngine {
 
         uint32_t CreateTextAtlas(const std::string& utf8Text, const std::string& fontName, int pixelSize,
             bool bold, int align, std::vector<TextGlyph>& outGlyphs, float& outBlockWidth, float& outBlockHeight,
-            int outlinePx, uint32_t& outOutlineHandle) {
+            int outlinePx, uint32_t& outOutlineHandle, float letterSpacing, float lineSpacing) {
             outOutlineHandle = kInvalidTexture;
             outlinePx = (std::clamp)(outlinePx, 0, 64);
             outGlyphs.clear();
@@ -349,26 +357,83 @@ namespace EGGEngine {
             const int lineHeight = (std::max)(static_cast<int>(metrics.tmHeight), 1);
 
             // ---- 行に分けて、各行の文字の位置を測る ----
-            struct Line { std::wstring text; std::vector<int> extents; int width = 0; };
+            struct Line { std::wstring text; std::vector<int> extents; std::vector<Vector4> colors; float width = 0.0f; int characterCount = 0; };
             std::vector<Line> lines(1);
-            for (wchar_t ch : ToWide(utf8Text)) {
+            std::vector<Vector4> colorStack;
+            Vector4 currentColor{ 1.0f, 1.0f, 1.0f, 1.0f };
+            const std::wstring wideText = ToWide(utf8Text);
+            auto parseColorTag = [](const std::wstring& tag, Vector4& outColor) {
+                if (tag.size() < 15 || tag.compare(0, 8, L"<color=#") != 0 || tag.back() != L'>') return false;
+                const size_t digits = tag.size() - 9;
+                if (digits != 6 && digits != 8) return false;
+                uint32_t value = 0;
+                for (size_t i = 8; i < tag.size() - 1; ++i) {
+                    const wchar_t c = tag[i];
+                    uint32_t nibble = 0;
+                    if (c >= L'0' && c <= L'9') nibble = static_cast<uint32_t>(c - L'0');
+                    else if (c >= L'a' && c <= L'f') nibble = static_cast<uint32_t>(c - L'a' + 10);
+                    else if (c >= L'A' && c <= L'F') nibble = static_cast<uint32_t>(c - L'A' + 10);
+                    else return false;
+                    value = (value << 4) | nibble;
+                }
+                const bool hasAlpha = digits == 8; // #RRGGBBAA
+                const float divisor = 255.0f;
+                outColor = hasAlpha
+                    ? Vector4{ ((value >> 24) & 0xff) / divisor, ((value >> 16) & 0xff) / divisor,
+                        ((value >> 8) & 0xff) / divisor, (value & 0xff) / divisor }
+                    : Vector4{ ((value >> 16) & 0xff) / divisor, ((value >> 8) & 0xff) / divisor,
+                        (value & 0xff) / divisor, 1.0f };
+                return true;
+            };
+            for (size_t i = 0; i < wideText.size();) {
+                if (wideText[i] == L'<') {
+                    const size_t close = wideText.find(L'>', i + 1);
+                    if (close != std::wstring::npos && close - i <= 20) {
+                        const std::wstring tag = wideText.substr(i, close - i + 1);
+                        Vector4 taggedColor{};
+                        if (parseColorTag(tag, taggedColor)) {
+                            colorStack.push_back(currentColor);
+                            currentColor = taggedColor;
+                            i = close + 1;
+                            continue;
+                        }
+                        if (tag == L"</color>") {
+                            if (!colorStack.empty()) {
+                                currentColor = colorStack.back();
+                                colorStack.pop_back();
+                            } else {
+                                currentColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+                            }
+                            i = close + 1;
+                            continue;
+                        }
+                    }
+                }
+                const wchar_t ch = wideText[i++];
                 if (ch == L'\r') continue;
                 if (ch == L'\n') { lines.emplace_back(); continue; }
                 lines.back().text.push_back(ch);
+                lines.back().colors.push_back(currentColor);
             }
-            int maxLineWidth = 0;
+            float maxLineWidth = 0.0f;
             for (Line& line : lines) {
                 if (line.text.empty()) continue;
                 // extents[k] = 先頭から k+1 文字ぶんの幅 (文字の並びの位置がそのまま分かる)
                 line.extents.resize(line.text.size());
                 SIZE size{};
                 GetTextExtentExPointW(dc, line.text.c_str(), static_cast<int>(line.text.size()), 0, nullptr, line.extents.data(), &size);
-                line.width = size.cx;
+                for (size_t k = 0; k < line.text.size();) {
+                    size_t length = 1;
+                    if (IS_HIGH_SURROGATE(line.text[k]) && k + 1 < line.text.size() && IS_LOW_SURROGATE(line.text[k + 1])) length = 2;
+                    k += length;
+                    ++line.characterCount;
+                }
+                line.width = (std::max)(0.0f, static_cast<float>(size.cx) + (line.characterCount > 1 ? (line.characterCount - 1) * letterSpacing : 0.0f));
                 maxLineWidth = (std::max)(maxLineWidth, line.width);
             }
 
-            const int kPadding = 2 + outlinePx;                         // 枠の余白 (CreateTextTexture と同じ)
-            const int margin = (std::max)({ 2, pixelSize / 4, outlinePx + 2 });   // 文字の周りの余白 (はみ出す部分・縁取りが切れないように)
+            const int kPadding = TextPadding(pixelSize, outlinePx);    // 枠の余白 (CreateTextTexture と同じ)
+            const int margin = TextPadding(pixelSize, outlinePx);      // 文字の周りの余白 (はみ出す部分 + 縁取りが切れないように)
             constexpr int kAtlasMaxWidth = 2048;
             constexpr int kAtlasMaxHeight = 4096;
 
@@ -376,11 +441,13 @@ namespace EGGEngine {
             struct Cell { std::wstring text; int x = 0, y = 0, width = 0; TextGlyph glyph; };
             std::vector<Cell> cells;
             const int cellHeight = lineHeight + margin * 2;
+            const float lineAdvance = (std::max)(1.0f, static_cast<float>(lineHeight) + lineSpacing);
             int cursorX = 0, cursorY = 0, atlasWidth = 4;
             int index = 0;
             for (size_t l = 0; l < lines.size(); ++l) {
                 const Line& line = lines[l];
-                const int alignOffset = (align == 1) ? (maxLineWidth - line.width) / 2 : (align == 2 ? maxLineWidth - line.width : 0);
+                const float alignOffset = (align == 1) ? (maxLineWidth - line.width) * 0.5f : (align == 2 ? maxLineWidth - line.width : 0.0f);
+                int characterIndex = 0;
                 for (size_t k = 0; k < line.text.size();) {
                     // サロゲートペア (絵文字など) は 2 つで 1 文字
                     size_t length = 1;
@@ -388,7 +455,10 @@ namespace EGGEngine {
                     const int before = (k == 0) ? 0 : line.extents[k - 1];
                     const int after = line.extents[k + length - 1];
                     const std::wstring ch = line.text.substr(k, length);
+                    const Vector4 glyphColor = line.colors[k];
+                    const float spacingOffset = characterIndex * letterSpacing;
                     k += length;
+                    ++characterIndex;
                     const int thisIndex = index++;
                     if (ch == L" " || ch == L"\t" || ch == L"\u3000") continue;   // 空白は描く物が無い
 
@@ -404,8 +474,9 @@ namespace EGGEngine {
                     cell.glyph.cellPos = Vector2{ static_cast<float>(cursorX), static_cast<float>(cursorY) };
                     cell.glyph.cellSize = Vector2{ static_cast<float>(cellWidth), static_cast<float>(cellHeight) };
                     cell.glyph.blockPos = Vector2{
-                        static_cast<float>(kPadding + alignOffset + before - margin),
-                        static_cast<float>(kPadding + static_cast<int>(l) * lineHeight - margin) };
+                        static_cast<float>(kPadding + alignOffset + before + spacingOffset - margin),
+                        static_cast<float>(kPadding + static_cast<float>(l) * lineAdvance - margin) };
+                    cell.glyph.color = glyphColor;
                     cell.glyph.index = thisIndex;
                     cells.push_back(cell);
                     cursorX += cellWidth;
@@ -413,8 +484,8 @@ namespace EGGEngine {
                 }
             }
             const int atlasHeight = (std::max)(cursorY + cellHeight, 4);
-            outBlockWidth = static_cast<float>((std::max)(maxLineWidth + kPadding * 2, 4));
-            outBlockHeight = static_cast<float>((std::max)(static_cast<int>(lines.size()) * lineHeight + kPadding * 2, 4));
+            outBlockWidth = (std::max)(maxLineWidth + kPadding * 2.0f, 4.0f);
+            outBlockHeight = (std::max)((lines.size() > 0 ? (lines.size() - 1) * lineAdvance + lineHeight : 0.0f) + kPadding * 2.0f, 4.0f);
 
             // ---- 描く ----
             uint32_t handle = kInvalidTexture;

@@ -1,4 +1,5 @@
 #include "EGGEngine/SceneData/SceneObjectManager.h"
+#include "EGGEngine/Audio/Audio.h"
 #include "EGGEngine/LineRenderer/LineRenderer.h"
 #include "EGGEngine/Component/JointComponent.h"
 #include "EGGEngine/Component/LightComponents.h"
@@ -159,7 +160,7 @@ namespace EGGEngine {
         for (auto& [id, inst] : instances_) {
             // 編集中は無効(active=false)のオブジェクトも見えるようにする。Play 中だけ隠す
             if (!inst->model || !(inst->active || !playing_)) continue;
-            if (inst->model->GetBlendMode() != Model::BlendMode::kNone) {
+            if (inst->model->IsTransparent()) {
                 const Matrix4x4& m = inst->wt->matWorld_;
                 const float dx = m.m[3][0] - eye.x, dy = m.m[3][1] - eye.y, dz = m.m[3][2] - eye.z;
                 transparent.emplace_back(dx * dx + dy * dy + dz * dz, id);
@@ -237,7 +238,7 @@ namespace EGGEngine {
         for (auto& [id, inst] : instances_) {
             // 見えている物 (編集中は無効の物も見えている) のうち、不透明で「影を落とす」物
             if (!inst->model || !(inst->active || !playing_) || !inst->castShadows) continue;
-            if (inst->model->GetBlendMode() != Model::BlendMode::kNone) continue;
+            if (inst->model->IsTransparent()) continue;
             if (lightPosition) {
                 // ライトの届く範囲の外の物は描かない (モデルを囲む球で大まかに)
                 const Matrix4x4& m = inst->wt->matWorld_;
@@ -336,6 +337,49 @@ namespace EGGEngine {
             if (pbr.params.occlusionMap.ptr) c.mapFlags |= PBR::kMapOcclusion;
             if (pbr.params.emissionMap.ptr) c.mapFlags |= PBR::kMapEmission;
             *pbr.mapped = c;
+
+            // 読み込んだモデルは、メッシュごとに材質とテクスチャを持つ (OBJ の usemtl / FBX のマテリアル)。
+            // 材質が 2 つ以上あるモデルだけ、メッシュごとの定数バッファを作って、シーンの Material の設定と掛け合わせる。
+            // 1 つだけのモデル (プリミティブなど) は、上の c (モデル自身の色・UV のくり返しを含む) をそのまま使う
+            static const std::vector<MeshData> kNoMeshes;
+            const auto& meshes = inst.model->GetModelData().meshes.size() > 1 ? inst.model->GetModelData().meshes : kNoMeshes;
+            if (pbr.meshResources.size() != meshes.size()) {
+                for (auto& resource : pbr.meshResources) if (resource) resource->Unmap(0, nullptr);
+                pbr.meshResources.clear();
+                pbr.meshMapped.clear();
+                pbr.meshResources.resize(meshes.size());
+                pbr.meshMapped.resize(meshes.size(), nullptr);
+                pbr.params.meshMaterials.resize(meshes.size());
+                pbr.params.meshBaseMaps.resize(meshes.size());
+                for (size_t i = 0; i < meshes.size(); ++i) {
+                    auto& resource = pbr.meshResources[i];
+                    resource = DirectXCommon::GetInstance()->CreateBufferResource((sizeof(PBR::MaterialConstants) + 255) & ~size_t(255));
+                    resource->SetName(L"PBRMeshMaterialConstBuffer");
+                    resource->Map(0, nullptr, reinterpret_cast<void**>(&pbr.meshMapped[i]));
+                    pbr.params.meshMaterials[i] = resource->GetGPUVirtualAddress();
+                    pbr.params.meshBaseMaps[i] = inst.model->GetMeshTexture(i);
+                }
+            }
+            const PBR::MaterialConstants meshBase = [&] {
+                // メッシュごとの色・UV は下で掛けるので、モデル全体の色・UV を掛ける前の値から始める
+                PBR::MaterialConstants base = c;
+                base.baseColor = { PBR::SrgbToLinear(s.baseColor.x), PBR::SrgbToLinear(s.baseColor.y), PBR::SrgbToLinear(s.baseColor.z), s.baseColor.w };
+                return base;
+            }();
+            for (size_t i = 0; i < meshes.size(); ++i) {
+                PBR::MaterialConstants meshConstants = meshBase;
+                const MaterialData& imported = meshes[i].material;
+                meshConstants.baseColor.x *= PBR::SrgbToLinear(imported.color.x);
+                meshConstants.baseColor.y *= PBR::SrgbToLinear(imported.color.y);
+                meshConstants.baseColor.z *= PBR::SrgbToLinear(imported.color.z);
+                meshConstants.baseColor.w *= imported.color.w;
+                const Matrix4x4 meshUV = Matrix4x4::MakeAffinMatrix(
+                    { imported.uvScale.x, imported.uvScale.y, 1.0f }, { 0.0f, 0.0f, 0.0f },
+                    { imported.uvOffset.x, imported.uvOffset.y, 0.0f });
+                meshConstants.uvTransform = Matrix4x4::Multiply(meshUV, tiling);
+                *pbr.meshMapped[i] = meshConstants;
+                if (!pbr.params.baseMap.ptr) pbr.params.meshBaseMaps[i] = inst.model->GetMeshTexture(i);
+            }
         }
 
         // 環境 (映り込み・環境光・スカイボックス) は、使う物があるときだけ作る (2D のゲームなどでは何もしない)
@@ -364,6 +408,11 @@ namespace EGGEngine {
         out.scale = found->scale;
         out.isText = found->isText;
         return true;
+    }
+
+    void SceneObjectManager::RestartTextAppear(uint32_t objectId) {
+        auto it = uiTexts_.find(UIKey{ objectId, 1 });
+        if (it != uiTexts_.end()) it->second.startTime = UITime();
     }
 
     uint32_t SceneObjectManager::PickUI(const Vector2& point) const {
@@ -421,6 +470,12 @@ namespace EGGEngine {
 
         UIPlatform::BeginDraw();
         for (const UIElement& e : uiElements_) {
+            if (e.neonIndex >= 0) {
+                // 光る線 : 専用のシェーダーで描いてから、スプライトの描き方に戻す
+                if (e.neonIndex < static_cast<int>(uiNeonDraws_.size())) UINeonLine::Draw(uiNeonDraws_[e.neonIndex], sx, sy);
+                UIPlatform::BeginDraw();
+                continue;
+            }
             if (e.isText) {
                 // 影 → 縁取り → 文字 の順に重ねる。影は「縁取りがあれば縁取りの形」
                 const bool hasOutline = e.outlineTexture != UIPlatform::kInvalidTexture;
@@ -477,6 +532,7 @@ namespace EGGEngine {
         StopPlay();
         playData_ = &data;
         particles_.Clear();     // Play は最初から
+        uiNeonStates_.clear();  // 心電図も最初から
         // 文字の出方 (Typewriter など) は、Play を始めた所から再生する
         for (auto& [key, text] : uiTexts_) text.startTime = UITime();
 
@@ -494,6 +550,8 @@ namespace EGGEngine {
 
     void SceneObjectManager::StopPlay() {
         if (playData_) particles_.Clear();
+        // サウンドコンポーネント・スクリプトで鳴らした音 (シーンを切り替えても続ける音以外) を止める
+        if (playing_) Audio::GetInstance()->StopSceneSounds();
         GamePause::Flag() = false;
         runtime_.clear();
         pendingRuntime_.clear();
@@ -701,6 +759,7 @@ namespace EGGEngine {
         uiGlyphSprites_.clear();
         uiGlyphDraws_.clear();
         uiElements_.clear();
+        uiNeonDraws_.clear();
         editorFocus_ = 0;
     }
 
@@ -1993,11 +2052,14 @@ namespace EGGEngine {
     void SceneObjectManager::SyncUI(const SceneData& data) {
         uiElements_.clear();
         uiGlyphDraws_.clear();
+        uiNeonDraws_.clear();
 
         // ゲージを滑らかに動かすための経過時間(実時間。Play していなくても進む)
         const double now = UITime();
         uiGaugeDeltaTime_ = uiGaugeLastTime_ < 0.0 ? 0.0f : static_cast<float>((std::clamp)(now - uiGaugeLastTime_, 0.0, 0.1));
         uiGaugeLastTime_ = now;
+        uiPressDelta_ = uiPressTime_ < 0.0 ? 0.0f : static_cast<float>((std::min)((std::max)(now - uiPressTime_, 0.0), 0.1));
+        uiPressTime_ = now;
 
         for (auto& grave : uiGraveyard_) --grave.framesLeft;
         for (auto& grave : uiGraveyard_) {
@@ -2010,7 +2072,7 @@ namespace EGGEngine {
         bool anyUI = !uiVisuals_.empty() || !uiTexts_.empty();
         for (size_t i = 0; i < data.objects.size() && !anyUI; ++i) {
             for (const auto& c : data.objects[i].components) {
-                if (c.type == "UIImage" || c.type == "UIText") { anyUI = true; break; }
+                if (c.type == "UIImage" || c.type == "UIText" || c.type == "UIInputPrompt") { anyUI = true; break; }
             }
         }
         if (!anyUI) return;
@@ -2118,7 +2180,7 @@ namespace EGGEngine {
             const float local = elapsed - static_cast<float>(glyph.index) * interval;   // この文字が出始めてからの秒数
             float alpha = 1.0f, scale = 1.0f, rotation = 0.0f;
             Vector2 offset{ 0.0f, 0.0f };
-            Vector4 color = text.GetColor();
+            Vector4 color = text.GetDrawColor();
 
             // ---- 出方 ----
             if (appear == Appear::Typewriter) {
@@ -2154,6 +2216,8 @@ namespace EGGEngine {
             }
             default: break;
             }
+
+            color = Vector4{ color.x * glyph.color.x, color.y * glyph.color.y, color.z * glyph.color.z, color.w * glyph.color.w };
 
             // 文字列の枠の中心から見た、この文字の中心 (+ 動き) → 拡大・回転して画面上へ
             const float lx = (glyph.blockPos.x + glyph.cellSize.x * 0.5f - half.x + offset.x) * element.scale.x;
@@ -2227,17 +2291,29 @@ namespace EGGEngine {
         std::set<UIKey>& alive, int depth) {
         if (depth > 64) return;
 
+        bool focused = !playing_ && editorFocus_ != 0 &&
+            (editorFocus_ == o.id || data.IsDescendant(editorFocus_, o.id));
+        float press = 1.0f;
+        UIInputPromptComponent prompt;
+        if (ReadUIComponent(o, "UIInputPrompt", prompt)) {
+            if (!prompt.IsShownNow() && !focused) hidden = true;
+            const float target = prompt.IsPressed() ? prompt.GetPressScale() : 1.0f;
+            float& current = uiPress_.emplace(o.id, 1.0f).first->second;
+            current += (target - current) * (std::min)(1.0f, uiPressDelta_ * 30.0f);
+            press = current;
+        }
+
         // 位置は 3D と同じ行列(ローカル × 親)で求める。UI では X / Y と Z 回転だけを使う
-        const Matrix4x4 world = Matrix4x4::Multiply(MakeWorldMatrix(o), parentWorld);
+        Matrix4x4 local = MakeWorldMatrix(o);
+        if (press != 1.0f) local = Matrix4x4::Multiply(Matrix4x4::MakeScaleMatrix(Vector3{press, press, 1.0f}), local);
+        const Matrix4x4 world = Matrix4x4::Multiply(local, parentWorld);
         const float rotation = parentRotation + o.rotate.z * kDegToRad;
-        const Vector2 scale{ parentScale.x * o.scale.x, parentScale.y * o.scale.y };
+        const Vector2 scale{ parentScale.x * o.scale.x * press, parentScale.y * o.scale.y * press };
         const Vector3 position = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, world);
 
         if (!o.active) {
             // Play 中は、無効なオブジェクトとその子孫は出さない。
             // 編集中も同じだが、エディタで選択中のオブジェクトを含むものだけは見せる
-            const bool focused = !playing_ && editorFocus_ != 0 &&
-                (editorFocus_ == o.id || data.IsDescendant(editorFocus_, o.id));
             if (!focused) hidden = true;
         }
 
@@ -2315,23 +2391,39 @@ namespace EGGEngine {
             }
         }
 
+        UINeonLineComponent neon;
+        if (ReadUIComponent(o, "UINeonLine", neon) && !hidden) {
+            // 光る線 (心電図など) : 状態 (拍の記録) はオブジェクトごとにここで持つ
+            UINeonLine::DrawParams params;
+            neon.BuildDrawParams(uiNeonStates_[o.id], uiGaugeDeltaTime_, Vector2{ position.x, position.y }, scale, params);
+            UIElement element;
+            element.id = o.id;
+            element.center = Vector2{ position.x, position.y };
+            element.size = params.size;
+            element.neonIndex = static_cast<int>(uiNeonDraws_.size());
+            uiNeonDraws_.push_back(std::move(params));
+            uiElements_.push_back(element);
+        }
+
         UITextComponent text;
         if (ReadUIComponent(o, "UIText", text)) {
+            const std::string displayText = text.GetDisplayText();
             const UIKey key{ o.id, 1 };
             alive.insert(key);
             alive.insert(UIKey{ o.id, 3 });     // 縁取り
             alive.insert(UIKey{ o.id, 4 });     // 影
             if (!hidden) {
                 UITextTexture& cache = uiTexts_[key];
-                const std::string displayText = text.GetDisplayText();
                 const int pixelSize = static_cast<int>(std::lround(text.GetFontSize()));
                 // フォントファイルが指定されていれば、それを登録したフォント名で描く (読めなければ font の名前)
                 std::string fontName = UIPlatform::LoadFontFile(text.GetFontFile());
                 if (fontName.empty()) fontName = text.GetFont();
-                const bool perGlyph = text.HasEffect();
+                const bool hasRichColor = displayText.find("<color=#") != std::string::npos;
+                const bool perGlyph = text.HasEffect() || hasRichColor || text.GetLetterSpacing() != 0.0f || text.GetLineSpacing() != 0.0f;
                 if (!cache.attempted || cache.text != displayText || cache.font != fontName ||
                     cache.pixelSize != pixelSize || cache.bold != text.IsBold() || cache.align != text.GetAlignIndex() ||
-                    cache.perGlyph != perGlyph || cache.outline != text.GetOutlinePixels()) {
+                    cache.perGlyph != perGlyph || cache.outline != text.GetOutlinePixels() ||
+                    cache.letterSpacing != text.GetLetterSpacing() || cache.lineSpacing != text.GetLineSpacing()) {
                     RetireUI(nullptr, cache.handle);    // 古い方は、GPU が使い終わってから解放する
                     RetireUI(nullptr, cache.outlineHandle);
                     cache = UITextTexture{};
@@ -2339,6 +2431,8 @@ namespace EGGEngine {
                     cache.text = displayText;
                     cache.font = fontName;
                     cache.pixelSize = pixelSize;
+                    cache.letterSpacing = text.GetLetterSpacing();
+                    cache.lineSpacing = text.GetLineSpacing();
                     cache.bold = text.IsBold();
                     cache.align = text.GetAlignIndex();
                     cache.perGlyph = perGlyph;
@@ -2346,7 +2440,8 @@ namespace EGGEngine {
                     cache.startTime = UITime();         // 文字が変わったら、出方のアニメーションを最初から
                     if (perGlyph) {
                         cache.handle = UIPlatform::CreateTextAtlas(cache.text, cache.font, cache.pixelSize,
-                            cache.bold, cache.align, cache.glyphs, cache.width, cache.height, cache.outline, cache.outlineHandle);
+                            cache.bold, cache.align, cache.glyphs, cache.width, cache.height, cache.outline, cache.outlineHandle,
+                            cache.letterSpacing, cache.lineSpacing);
                     } else {
                         cache.handle = UIPlatform::CreateTextTexture(cache.text, cache.font, cache.pixelSize,
                             cache.bold, cache.align, cache.width, cache.height, cache.outline, cache.outlineHandle);
@@ -2360,7 +2455,7 @@ namespace EGGEngine {
                     element.scale = scale;
                     element.size = Vector2{ cache.width * std::fabs(scale.x), cache.height * std::fabs(scale.y) };
                     element.rotation = rotation;
-                    element.color = text.GetColor();
+                    element.color = text.GetDrawColor();
                     element.texture = cache.handle;
                     element.outlineTexture = cache.outlineHandle;
                     element.outlineColor = text.GetOutlineColor();

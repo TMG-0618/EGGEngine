@@ -5,6 +5,7 @@
 
 #include "EGGEngine/Component/CameraComponents.h"
 #include "EGGEngine/SceneManager/SceneManager.h"
+#include "EGGEngine/SceneManager/SceneTransition.h"
 
 namespace EGGEngine {
 
@@ -62,7 +63,7 @@ namespace EGGEngine {
 
             if (victory_) {
                 if (elapsed_ >= kLookDuration) {
-                    SceneManager::GetInstance()->RequestChangeToDataScene("resources/scenes/Result.scene.json");
+                    SceneManager::GetInstance()->RequestChangeWithTransition(SceneID::Data, clearTransition_, "resources/scenes/Result.scene.json");
                     ending_ = false;
                 }
                 return;
@@ -70,7 +71,7 @@ namespace EGGEngine {
 
             if (elapsed_ >= kLookDuration) owner.WithId(failedTextId_).SetActive(true);
             if (elapsed_ >= kLookDuration + kFailedMessageDuration) {
-                SceneManager::GetInstance()->RequestChangeToDataScene("resources/Title.scene.json");
+                SceneManager::GetInstance()->RequestChangeWithTransition(SceneID::Data, failTransition_, "resources/Title.scene.json");
                 ending_ = false;
             }
         }
@@ -81,6 +82,9 @@ namespace EGGEngine {
             v.ObjectRef("failedText", failedTextId_);
             v.Float("orbitRadius", orbitRadius_, 0.1f);
             v.Float("orbitHeight", orbitHeight_, 0.1f);
+            // シーン遷移 (resources/transitions の名前。"None" = すぐ切り替える)
+            v.Choice("clearTransition", clearTransition_, TransitionNames());
+            v.Choice("failTransition", failTransition_, TransitionNames());
         }
 
     private:
@@ -93,6 +97,7 @@ namespace EGGEngine {
                 if (auto* follow = dynamic_cast<FollowCamera*>(c)) follow->SetEnabled(false);
             }
             if (!victory_) owner.WithId(failedTextId_).SetActive(false);
+            Raise(victory_ ? "Quest.Clear" : "Quest.Failed");    // QuestTimer はクリアでかかった時間を残す
             Raise("Quest.End");
         }
 
@@ -103,6 +108,14 @@ namespace EGGEngine {
         static constexpr float kPullBackHeight = 1.8f;
         static constexpr float kFailedMessageDuration = 1.4f;
 
+        static std::vector<std::string> TransitionNames() {
+            std::vector<std::string> names{ "None" };
+            for (const auto& name : SceneTransition::GetNames()) names.push_back(name);
+            return names;
+        }
+
+        std::string clearTransition_ = "Blinds";    // クリア → リザルト
+        std::string failTransition_ = "Blinds";     // 失敗 → タイトル
         uint32_t playerId_ = 0;
         uint32_t bossId_ = 0;
         uint32_t failedTextId_ = 0;

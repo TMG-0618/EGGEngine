@@ -182,6 +182,15 @@ namespace EGGEngine {
     //   toggleWithStart : パッドの START ボタンでも開く / 閉じる
     //   focusButtons    : 開いたとき、操作できるボタンをこの画面の中だけにする(後ろのボタンは押せない)
     //   backdrop        : 開いている間、画面全体に重ねる色(後ろを暗くする。A = 0 で何も重ねない)
+    //   openAnimation   : 開いたときの出方
+    //     None  : その場にすぐ出る
+    //     PopUp : 下からぴょこっと出てくる(少し上へ行き過ぎてから、元の位置に戻る)
+    //       popDistance  : どれだけ下から出てくるか(ピクセル。画面の外から出すなら 720 くらい)
+    //       popTime      : 出てくるのにかける秒数
+    //       popOvershoot : 行き過ぎる強さ(0 = 行き過ぎない。1.7 で 1 割ほど上へ)
+    //       closeSpeed   : 閉じるとき、出てきた動きを逆再生する速さ(1.2 = 1.2 倍速)。0 = 逆再生せずにすぐ閉じる
+    //     ※このオブジェクト(画面のまとまり)ごと動かす。backdrop は動かさない(すぐ暗くなる)。ポーズ中も動く
+    //     ※閉じる動きの間はボタンを押せない。閉じきるまではポーズのまま(Close() を呼んでから少しして閉じる)
     //
     //   閉じる方法 : toggleKey / START、または中のボタン(onClick = CloseScreen)。
     //               ほかの UIButton の Show / Hide / Toggle で target にしても開け閉めできる
@@ -203,6 +212,8 @@ namespace EGGEngine {
         bool IsStartOpen() const { return startOpen_; }
         const Vector4& GetBackdrop() const { return backdrop_; }
         bool IsOpen() const { return owner.IsActiveInHierarchy(); }
+        // 閉じる動き(出てきた動きの逆再生)の途中か
+        bool IsClosing() const { return closing_; }
 
         // コードから開け閉めする
         void Open();
@@ -210,6 +221,10 @@ namespace EGGEngine {
 
     private:
         static const std::vector<std::string>& Modes();
+        static const std::vector<std::string>& OpenAnimations();
+        void BeginOpenAnimation();          // 開いた瞬間: 出方の最初の位置に置く
+        void UpdateOpenAnimation(float dt);
+        void FinishClose();                 // 本当に閉じる(非表示にして、元の位置に戻す)
 
         std::string mode_ = "Overlay";
         bool startOpen_ = false;
@@ -217,6 +232,18 @@ namespace EGGEngine {
         bool toggleWithStart_ = false;
         bool focusButtons_ = true;
         Vector4 backdrop_{ 0.0f, 0.0f, 0.0f, 0.0f };
+        std::string openAnimation_ = "None";
+        float popDistance_ = 720.0f;
+        float popTime_ = 0.45f;
+        float popOvershoot_ = 1.5f;
+        float closeSpeed_ = 1.2f;
+
+        // 実行時の状態
+        Vector3 basePosition_{};            // 元の位置(Play 開始時)
+        float animTime_ = 0.0f;
+        bool animating_ = false;
+        bool closing_ = false;              // 閉じる動きの途中(終わったら非表示にする)
+        bool wasOpen_ = false;
     };
 
     // ============================================================
@@ -235,6 +262,9 @@ namespace EGGEngine {
     //     shadow        : 影を付ける                          shadowColor  : 影の色(半透明がおすすめ)
     //     shadowOffsetX / shadowOffsetY : 影をずらす量(ピクセル。右・下が +)。縁取りがあれば縁取りごとの形の影になる
     //     ※appear / motion と一緒に使える(縁取り・影も文字と一緒に動く)
+    //     letterSpacing : 文字送りに加える間隔(ピクセル)
+    //     lineSpacing   : 標準の行送りに加える間隔(ピクセル)
+    //     text の一部分だけ色を変える: <color=#RRGGBB>ここだけ色変更</color> (アルファ付き #RRGGBBAA も可)
     //
     //   ■文字の出方 (appear)  ※文字が変わるたびに最初から。エディタでは繰り返し再生して見せる
     //     None       : すぐ全部出る
@@ -255,16 +285,23 @@ namespace EGGEngine {
     //       例) bindEvent = BossFight.HUD.PlayerHP   bindFormat = HP {0}
     //           → C# で RaiseEvent("BossFight.HUD.PlayerHP:80/100") すると「HP 80/100」
     //     bindFormat が空なら、値をそのまま表示する
+    //   ■コードの値を文字に入れる (%d / %.1f / %s など)  ※EGGEngine/UI/UIValue.h
+    //     text に printf の書式を書くと、書式 1 つにつき Inspector に data1, data2 … の欄が増える。
+    //     そこで、コードで登録した値の名前(UIValue::Data / UIGauge::Data)を選ぶ。表示は毎フレーム最新の値になる
+    //       例) text = "SCORE %05d"  data1 = Result Player Score   → 「SCORE 00120」
+    //     値が見つからない書式は "--" になる。書式がある text では %% と書くと % が出る
     // ============================================================
     class UITextComponent final : public Component {
     public:
+        void Start() override { tint_ = { 1.0f, 1.0f, 1.0f, 1.0f }; }
         void Reflect(PropertyVisitor& v) override;
         void OnEvent(const std::string& name, GameObject sender) override;
 
         const std::string& GetContent() const { return text_; }
         void SetContent(const std::string& text) { text_ = text; }
-        // text内の書式指定を、dataNames_で選んだコード登録値に置き換えた表示文字列
+        // 実際に画面に出す文字(text の %d などを、data1, data2 … で選んだ値に置き換えたもの)
         std::string GetDisplayText() const;
+        // 書式(%d など)ごとに出す値の名前。index は 0 から
         const std::vector<std::string>& GetDataNames() const { return dataNames_; }
         void SetDataName(size_t index, const std::string& name) {
             if (dataNames_.size() <= index) dataNames_.resize(index + 1);
@@ -275,11 +312,20 @@ namespace EGGEngine {
         void SetFontFile(const std::string& path) { fontFile_ = path; }
         float GetFontSize() const { return fontSize_; }
         void SetFontSize(float size) { fontSize_ = size; }
+        float GetLetterSpacing() const { return letterSpacing_; }
+        float GetLineSpacing() const { return lineSpacing_; }
+        void SetLetterSpacing(float spacing) { letterSpacing_ = spacing; }
+        void SetLineSpacing(float spacing) { lineSpacing_ = spacing; }
         bool IsBold() const { return bold_; }
         // 0 = 左, 1 = 中央, 2 = 右
         int GetAlignIndex() const { return align_ == "Center" ? 1 : (align_ == "Right" ? 2 : 0); }
         const Vector4& GetColor() const { return color_; }
         void SetColor(const Vector4& color) { color_ = color; }
+        // color にさらに掛ける色(Play 中だけの一時的な変化用。ボタンの強調などが使う。UIImage と同じ)
+        void SetTint(const Vector4& tint) { tint_ = tint; }
+        Vector4 GetDrawColor() const {
+            return Vector4{ color_.x * tint_.x, color_.y * tint_.y, color_.z * tint_.z, color_.w * tint_.w };
+        }
 
         // ---- 縁取り / 影 ----
         // 縁取りの太さ (ピクセル。0 = 縁取りなし)。文字の周りを outlineColor で囲む
@@ -316,9 +362,12 @@ namespace EGGEngine {
         std::string text_ = "New Text";
         std::string font_ = "Yu Gothic UI";
         float fontSize_ = 36.0f;
+        float letterSpacing_ = 0.0f;      // ピクセル。文字送りに加える間隔
+        float lineSpacing_ = 0.0f;        // ピクセル。標準の行送りに加える間隔
         bool bold_ = false;
         std::string align_ = "Center";
         Vector4 color_{ 1.0f, 1.0f, 1.0f, 1.0f };
+        Vector4 tint_{ 1.0f, 1.0f, 1.0f, 1.0f };     // 実行時の状態(保存しない)
         float outline_ = 0.0f;
         Vector4 outlineColor_{ 0.0f, 0.0f, 0.0f, 1.0f };
         bool shadow_ = false;
@@ -334,7 +383,7 @@ namespace EGGEngine {
         float motionStrength_ = 8.0f;
         std::string bindEvent_;
         std::string bindFormat_;
-        std::vector<std::string> dataNames_;
+        std::vector<std::string> dataNames_;    // text の書式ごとに出す値の名前(data1, data2 …)
     };
 
     // ============================================================
@@ -359,7 +408,8 @@ namespace EGGEngine {
     //
     //   選ばれている間の見た目
     //     highlightScale : 大きさの倍率(1 = 変えない)        scaleSpeed : 変化の速さ(大きいほど素早い)
-    //     highlightColor : 同じオブジェクトの UIImage に掛ける色(白 = 変えない)
+    //     highlightColor : 同じオブジェクトの UIImage と UIText に掛ける色(白 = 変えない)
+    //                      (掛け算なので、白い文字・白い画像ならその色になる。黒い文字は変わらない)
     //
     //   押したときの動作 (onClick)
     //     ChangeScene : scene のシーンへ切り替える(transition でシーン遷移を選べる。None = すぐ切り替わる)
@@ -443,6 +493,62 @@ namespace EGGEngine {
         bool highlighted_ = false;
         float blend_ = 0.0f;
         UIImageComponent* image_ = nullptr;
+        UITextComponent* text_ = nullptr;
+    };
+
+    // ---- パッドのボタンの名前("A" / "B" / "X" / "Y" / "Start" / "Back" / "LB" / "RB" / "LeftThumb" / "RightThumb" / "Up" / "Down" / "Left" / "Right") ----
+    // 選択肢の一覧("None" を含む)
+    const std::vector<std::string>& UIPadButtonNames();
+    // 名前のボタンが押されているか / 押された瞬間か("None"・空・知らない名前なら false)
+    bool IsUIPadButtonDown(const std::string& name);
+    bool IsUIPadButtonTriggered(const std::string& name);
+
+    // ============================================================
+    // UIInputPrompt : 操作説明の UI(ボタンの絵など)を、入力機器に合わせて出し分け、押されたら縮ませる
+    //   同じオブジェクト(か親)に UIImage / UIText を付けて使う。子・孫もまとめて効く
+    //
+    //   device     : どの入力機器を使っているときに見せるか
+    //                  Any      : いつも見せる
+    //                  Gamepad  : パッドを使っているとき(最後に触ったのがパッド)
+    //                  Keyboard : キーボード・マウスを使っているとき
+    //                ※編集中も、今触っている機器で切り替わる(選択中の物は、合っていなくても見せる)
+    //   padButton  : このパッドのボタンが押されている間、縮む(None = 縮まない)
+    //   key        : このキーが押されている間、縮む(None = 縮まない)
+    //   pressScale : 押されている間の大きさ(1 = 縮まない。0.85 なら 85%)
+    //
+    //   例) パッドの A の絵 : device = Any, padButton = A
+    //       キーボード用の説明のまとまり(空のオブジェクト) : device = Keyboard
+    //   ※動きは描く側(SceneObjectManager)が行うので、Play していなくても動く
+    // ============================================================
+    class UIInputPromptComponent final : public Component {
+    public:
+        void Reflect(PropertyVisitor& v) override {
+            v.Choice("device", device_, Devices());
+            v.Choice("padButton", padButton_, UIPadButtonNames());
+            v.Key("key", key_);
+            v.Float("pressScale", pressScale_, 0.01f);
+        }
+        bool RunsWhenPaused() const override { return true; }
+
+        // 今の入力機器で見せるか
+        bool IsShownNow() const;
+        // ボタン / キーが押されているか
+        bool IsPressed() const;
+        float GetPressScale() const { return pressScale_; }
+
+        void SetDevice(const std::string& device) { device_ = device; }        // "Any" / "Gamepad" / "Keyboard"
+        void SetPadButton(const std::string& button) { padButton_ = button; }
+        void SetKey(uint8_t dikCode) { key_ = dikCode; }
+
+    private:
+        static const std::vector<std::string>& Devices() {
+            static const std::vector<std::string> d = { "Any", "Gamepad", "Keyboard" };
+            return d;
+        }
+        std::string device_ = "Any";
+        std::string padButton_ = "None";
+        uint8_t key_ = 0;
+        float pressScale_ = 0.85f;
     };
 
     inline void RegisterUIComponents() {
@@ -453,6 +559,7 @@ namespace EGGEngine {
         registry.Register<UIButtonComponent>("UIButton");
         registry.Register<UIGaugeComponent>("UIGauge");
         registry.Register<UIScreenComponent>("UIScreen");
+        registry.Register<UIInputPromptComponent>("UIInputPrompt");
     }
 
 } // namespace EGGEngine

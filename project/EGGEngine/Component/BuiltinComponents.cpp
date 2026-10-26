@@ -15,6 +15,8 @@
 #include "EGGEngine/Component/CameraComponents.h"
 #include "EGGEngine/Component/AIComponents.h"
 #include "EGGEngine/Component/UIComponents.h"
+#include "EGGEngine/Component/AudioComponents.h"
+#include "EGGEngine/Component/UINeonLineComponent.h"
 
 // 組み込みコンポーネントの実装。クラスはこのファイルの中だけで使う(外からは登録名で作られる)
 namespace EGGEngine {
@@ -401,6 +403,8 @@ namespace EGGEngine {
         r.Register<MaterialComponent>("Material");
         r.Register<ModelAnimatorComponent>("ModelAnimator");
         RegisterUIComponents();
+        RegisterAudioComponents();
+        RegisterNeonLineComponents();
         // ゲーム固有の C++ コンポーネントは Assets/NativeComponents/GameComponents.cpp で登録している
     }
 

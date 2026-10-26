@@ -167,6 +167,40 @@ namespace EGGEngine {
         return t * t * (3.0f - 2.0f * t);
     }
 
+    // 歩き / 走りの足の運び。speed 0 〜 1 で、ゆっくり歩く 〜 走る (両足が浮く瞬間がある) を混ぜる
+    HunterPlayerController::Gait HunterPlayerController::MakeGait(float speed) {
+        const float k = (std::clamp)(speed, 0.0f, 1.0f);
+        auto mix = [k](float walk, float run) { return walk + (run - walk) * k; };
+        Gait g;
+        g.duty = mix(0.62f, 0.33f);     // 1 周期のうち足が地面に着いている割合
+        g.stride = mix(0.80f, 1.35f);   // 腰の真下から、足を前後に出す距離
+        g.lift = mix(0.35f, 0.95f);     // 足を運ぶときに上げる高さ
+        g.lean = mix(-9.0f, -17.0f);    // 前傾
+        g.rootY = mix(2.85f, 2.62f);    // 腰の高さ (歩幅を広げるほど低く)
+        g.bob = mix(0.04f, 0.10f);      // 腰の上下
+        return g;
+    }
+
+    // phase (0 〜 1) のときの片足の位置。前半 (duty まで) は地面に着いて後ろへ、残りは上げて前へ運ぶ。-Z が前
+    void HunterPlayerController::FootOnGait(const Gait& g, float phase, float& z, float& lift, float& pitch) {
+        const float f = phase - std::floor(phase);
+        if (f < g.duty) {
+            // 着地 : 体の速さで後ろへ。かかとから着いて (つま先が上) → 足の裏全体 → つま先で蹴る
+            const float u = f / g.duty;
+            z = -g.stride + 2.0f * g.stride * u;
+            lift = 0.0f;
+            pitch = u < 0.6f ? 8.0f * (1.0f - Smooth01(u / 0.3f)) : -25.0f * Smooth01((u - 0.6f) / 0.4f);
+        } else {
+            // 運ぶ : 蹴った足を後ろで持ち上げ (膝が曲がる)、膝から前へ出して、着地の前に伸ばす
+            const float v = (f - g.duty) / (1.0f - g.duty);
+            z = g.stride - 2.0f * g.stride * Smooth01(v);
+            // sin(π) が浮動小数の誤差でわずかに負になると pow が NaN を返すので 0 以上にしておく
+            const float arc = (std::max)(0.0f, std::sin(kPi * (std::min)(v * 1.1f, 1.0f)));
+            lift = g.lift * std::pow(arc, 0.9f);
+            pitch = -35.0f + 43.0f * Smooth01(v);
+        }
+    }
+
     // ============================================================
     // 準備
     // ============================================================
@@ -486,6 +520,7 @@ namespace EGGEngine {
             if (LockTargetX(targetX) && std::fabs(targetX - owner.GetWorldPosition().x) > 0.3f) facing_ = targetX < owner.GetWorldPosition().x ? -1.0f : 1.0f;
         }
         state_ = State::Attack;
+        const Move previousMove = move_;
         move_ = move;
         moveTime_ = 0.0f;
         actionStartPose_ = pose_;
@@ -495,6 +530,11 @@ namespace EGGEngine {
         stepDecided_ = false;
         stepDistance_ = 0.0f;
         stepLegs_ = false;
+        // 兜割りの着地 : 落ちながら斬った相手がいれば、最初から捕まえておく
+        // (落ちる → 着地で同じ当たり判定を使い続けるので、着地の瞬間に当たり直さないことがある)
+        helmTargetId_ = (move == Move::HelmLand && previousMove == Move::HelmFall) ? helmFallTargetId_ : 0;
+        if (move == Move::HelmFall) helmFallTargetId_ = 0;
+        helmSlashSpawned_ = false;
 
         if (move == Move::SpiritBig) {
             // 2/3 を使う。満タンだった分は残す
@@ -577,8 +617,17 @@ namespace EGGEngine {
             Raise("Hunter.Enhanced");
         }
 
-        // 兜割りを振り終えたら、強化状態が終わる
-        if (move_ == Move::HelmLand && enhanced_ && t >= data.hitEnd + 0.08f) {
+        // 兜割りの着地 : 着地した所に赤い一閃 → 少し遅れて、捕まえた相手に連続で当たる
+        if (move_ == Move::HelmLand) {
+            if (!helmSlashSpawned_) SpawnHelmSlash();
+            for (int i = 0; i < Hunter::kHelmSlashCount; ++i) {
+                const float hitTime = Hunter::HelmSlashTime(i);
+                if (previous < hitTime && t >= hitTime) HelmSlashHit(i);
+            }
+        }
+
+        // 兜割りを振り終えたら (一閃の連続ヒットが終わったら)、強化状態が終わる
+        if (move_ == Move::HelmLand && enhanced_ && t >= Hunter::HelmSlashTime(Hunter::kHelmSlashCount - 1) + 0.08f) {
             enhanced_ = false;
             enhancedTime_ = 0.0f;
             Raise("Hunter.EnhancedEnd");
@@ -750,6 +799,27 @@ namespace EGGEngine {
     void HunterPlayerController::OnBladeHit(GameObject blade, GameObject target) {
         if (state_ != State::Attack) return;
         const MoveData& data = Hunter::GetMove(move_);
+        if (move_ == Move::HelmFall || move_ == Move::HelmLand) {
+            // 兜割り (落ちている間・着地) : ここではダメージを与えず、相手を捕まえておく (着地の一閃の 5 段ヒットだけで当てる)
+            uint32_t& captured = move_ == Move::HelmFall ? helmFallTargetId_ : helmTargetId_;
+            if (captured != 0) return;
+            uint32_t id = target.GetId();
+            for (int guard = 0; guard < 16 && id != 0 && events; ++guard) {
+                bool found = false;
+                if (const auto* components = events->GetComponents(id)) {
+                    for (Component* c : *components) {
+                        if (dynamic_cast<MonsterHealth*>(c)) { found = true; break; }
+                    }
+                }
+                if (found) { captured = id; break; }
+                id = owner.WithId(id).GetParentId();
+            }
+            if (move_ == Move::HelmLand && helmTargetId_ != 0) {
+                if (!hitConfirmed_) hitConfirmTime_ = moveTime_;
+                hitConfirmed_ = true;
+            }
+            return;
+        }
         float damage = data.damage * attackScale_;
         if (enhanced_) damage *= enhancedDamageScale_;
 
@@ -813,6 +883,75 @@ namespace EGGEngine {
                 }
             }
         }
+    }
+
+    // ============================================================
+    // 兜割りの着地 : 赤い一閃と、連続ヒット
+    // ============================================================
+    // 着地した所 (兜割りの当たり判定の位置) に、縦の赤い一閃を出す
+    void HunterPlayerController::SpawnHelmSlash() {
+        helmSlashSpawned_ = true;
+        Vector3 point = owner.GetWorldPosition();
+        if (const uint32_t id = HitboxId(Hitbox::Helm); id != 0) {
+            const Vector3 home = HomeOf(id);
+            point = point + Vector3{ facing_ * std::fabs(home.x), home.y, home.z };
+        }
+        point.z -= 0.6f;                    // 少し手前 (カメラ側) に出す
+        helmPoint_ = point;
+        Raise("Hunter.HelmSlash");          // サウンド用 (PlaySound の event に書ける)
+        if (helmSlashEffectId_ == 0) return;
+        GameObject effect = Instantiate(helmSlashEffectId_, owner.WithId(helmSlashEffectId_).GetWorldPosition());
+        if (!effect.IsValid()) return;
+        if (auto* e = FindComponent<HitEffect>(effect)) e->Setup(point, cameraId_, 0.0f, false);
+    }
+
+    // 連続ヒットの index 回目 (0 〜)。捕まえた相手にダメージを与え、火花と、1 段ずつ上に登っていくダメージの数字を出す
+    void HunterPlayerController::HelmSlashHit(int index) {
+        if (helmTargetId_ == 0 || !events) return;
+        GameObject target = owner.WithId(helmTargetId_);
+        if (!target.IsValid()) return;
+        const MoveData& data = Hunter::GetMove(Move::HelmLand);
+        float damage = data.damage * attackScale_;
+        if (enhanced_) damage *= enhancedDamageScale_;
+        if (const auto* components = events->GetComponents(helmTargetId_)) {
+            for (Component* c : *components) {
+                if (auto* health = dynamic_cast<MonsterHealth*>(c)) { health->TakeDamage(damage); break; }
+            }
+        }
+        gauge_ = (std::min)(1.0f, gauge_ + data.gaugeGain);
+        hitStop_ = (std::max)(hitStop_, data.hitStop);
+
+        // 一閃の上を、下から上へ少しずつずらして光らせる
+        const Vector3 point{ helmPoint_.x, helmPoint_.y + 0.25f * static_cast<float>(index) - 0.3f, helmPoint_.z };
+        if (hitSparkId_ != 0) {
+            GameObject fx = owner.WithId(hitSparkId_);
+            if (fx.IsValid()) {
+                if (!fx.IsActive()) fx.SetActive(true);
+                fx.SetWorldPosition(point);
+                if (auto* emitter = FindComponent<ParticleEmitterComponent>(fx)) emitter->Burst(12);
+            }
+        }
+        if (hitEffectId_ != 0) {
+            GameObject effect = Instantiate(hitEffectId_, owner.WithId(hitEffectId_).GetWorldPosition());
+            if (effect.IsValid()) {
+                if (auto* e = FindComponent<HitEffect>(effect)) {
+                    // 光の筋は、一閃に交わるように横向きで、毎回少し傾きを変える
+                    const float angle = static_cast<float>((index % 3) - 1) * 14.0f;
+                    e->Setup(point, cameraId_, angle, index == Hunter::kHelmSlashCount - 1);
+                }
+            }
+        }
+        if (damageTextId_ != 0) {
+            GameObject popup = Instantiate(damageTextId_, owner.WithId(damageTextId_).GetWorldPosition());
+            if (popup.IsValid()) {
+                if (auto* p = FindComponent<DamagePopup>(popup)) {
+                    p->SetupStacked(Vector3{ helmPoint_.x, helmPoint_.y + 0.9f, helmPoint_.z }, cameraId_,
+                        static_cast<int>(std::lround(damage)), enhanced_, index);
+                }
+            }
+        }
+        Raise("Hunter.Hit");
+        Raise("Hunter.HelmHit:" + std::to_string(index + 1));     // サウンド用 (1 〜 5 回目)
     }
 
     // ============================================================
@@ -945,21 +1084,38 @@ namespace EGGEngine {
             }
             const float model = rig_.GetScale().x > 1e-4f ? rig_.GetScale().x : 1.0f;
             walkAmount_ += ((walked > 1e-5f ? 1.0f : 0.0f) - walkAmount_) * (1.0f - std::exp(-10.0f * dt));
-            if (walked > 1e-5f) walkPhase_ += (walked / model) * 2.1f;
-            if (walkAmount_ > 0.01f && state_ == State::Ground) {
-                // 歩き : 足を交互に前へ出す (前へ動いている足を上げる)
-                Pose walk = idle;
-                const float s = std::sin(walkPhase_), c = std::cos(walkPhase_);
-                walk.lean = -10.0f;
-                walk.frontZ = 0.05f - 0.65f * s;
-                walk.frontLift = 0.45f * (std::max)(0.0f, c);
-                walk.backZ = 0.05f + 0.65f * s;
-                walk.backLift = 0.45f * (std::max)(0.0f, -c);
-                walk.rootY = 2.92f + 0.06f * std::cos(2.0f * walkPhase_);
-                walk.swordAngle = 110.0f + 4.0f * s;
-                target = Lerp(target, walk, walkAmount_);
-            }
+            // 構え・しゃがみの姿勢へは滑らかに寄せる。歩き・走りの足はこの後で直接決める
+            // (足の周期は速いので、ここで滑らかにすると振れ幅が縮んで小刻みに震えるだけになる)
             pose_ = Lerp(pose_, target, 1.0f - std::exp(-12.0f * dt));
+            if (walked > 1e-5f && dt > 0.0f && moveSpeed_ > 1e-4f) {
+                // 速さ (0 = 止まる、1 = 普段の走り。飲みながら歩くときは 0.45 くらい)
+                const float speed = (std::min)(walked / dt / moveSpeed_, 1.0f);
+                gaitSpeed_ += (speed - gaitSpeed_) * (1.0f - std::exp(-8.0f * dt));
+            }
+            const Gait gait = MakeGait(gaitSpeed_);
+            // 地面に着いている足が、体の進んだぶんだけ後ろへ下がるように周期を進める (足が滑らない)
+            //   1 周期で進む距離 = 着地中に足が動く距離 (2 × stride) ÷ 着地している割合
+            if (walked > 1e-5f) {
+                walkPhase_ += (walked / model) * gait.duty / (2.0f * gait.stride);
+                walkPhase_ -= std::floor(walkPhase_);
+            }
+            if (walkAmount_ > 0.01f && state_ == State::Ground) {
+                Pose walk = pose_;
+                walk.lean = gait.lean;
+                walk.head = 4.0f + (std::max)(0.0f, -gait.lean) * 0.4f;
+                FootOnGait(gait, walkPhase_, walk.frontZ, walk.frontLift, walk.frontPitch);
+                FootOnGait(gait, walkPhase_ + 0.5f, walk.backZ, walk.backLift, walk.backPitch);
+                // 腰は着地した足に乗ったとき (着地の真ん中) に一番低く、両足が浮いているときに一番高い (1 周期に 2 回)
+                walk.rootY = gait.rootY - gait.bob * std::cos(4.0f * kPi * (walkPhase_ - gait.duty * 0.5f));
+                walk.swordAngle = target.swordAngle + 3.0f * std::sin(4.0f * kPi * walkPhase_);
+                pose_ = Lerp(pose_, walk, walkAmount_);
+            }
+            // 念のため : 計算が壊れて NaN が入ったら、構えに戻す (pose_ は前のフレームの値を引き継ぐので、一度入ると戻らない)
+            if (!std::isfinite(pose_.rootY + pose_.lean + pose_.head + pose_.frontZ + pose_.frontLift + pose_.frontPitch
+                               + pose_.backZ + pose_.backLift + pose_.backPitch + pose_.swordAngle)) {
+                pose_ = target;
+                walkPhase_ = 0.0f;
+            }
         }
 
         // 空中 : 膝を曲げて足を浮かせる
@@ -1412,6 +1568,7 @@ namespace EGGEngine {
         v.ObjectRef("hitSpark", hitSparkId_);
         v.ObjectRef("hitFlash", hitFlashId_);
         v.ObjectRef("hitEffect", hitEffectId_);
+        v.ObjectRef("helmSlashEffect", helmSlashEffectId_);
         v.ObjectRef("damageText", damageTextId_);
         v.ObjectRef("camera", cameraId_);
         v.ObjectRef("heldPotion", heldPotionId_);

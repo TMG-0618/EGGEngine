@@ -212,6 +212,14 @@ namespace EGGEngine {
         facing_ = FacingToTarget();     // 攻撃中は向きを変えない
         jumpFromX_ = jumpToX_ = owner.GetWorldPosition().x;
         DisableAllHitboxes();
+        // 行動の始まりを知らせる (サウンドの PlaySound の when = Event で、event に "Monkey.Slam" などと書くと鳴らせる)
+        switch (mode) {
+        case Mode::Slam:    Raise("Monkey.Slam"); break;
+        case Mode::Scratch: Raise("Monkey.Scratch"); break;
+        case Mode::Dash:    Raise("Monkey.Dash"); break;
+        case Mode::Jump:    Raise("Monkey.Jump"); break;
+        default: break;
+        }
     }
 
     void MonkeyBoss2D::EndAttack() {
@@ -307,10 +315,13 @@ namespace EGGEngine {
         const float t = attackTime_;
         const std::vector<Key>& track = Track(mode_);
         pose_ = Sample(track, t, startPose_);
+        // この時刻をちょうど越えたフレームか (行動の途中のタイミングを知らせるイベント用)
+        auto crossed = [previous, t](float time) { return previous < time && t >= time; };
 
         switch (mode_) {
         case Mode::Slam:
             SetHitbox(slamHitboxId_, t >= kSlamHitStart && t < kSlamHitEnd);
+            if (crossed(kSlamHitStart)) Raise("Monkey.SlamHit");          // 腕を地面に叩きつけた
             break;
 
         case Mode::Scratch: {
@@ -318,6 +329,7 @@ namespace EGGEngine {
             for (int i = 0; i < kScratchCount; ++i) {
                 const float start = kScratchInterval * i;
                 hit = hit || (t >= start + kScratchUp + 0.02f && t < start + kScratchHit + 0.04f);
+                if (crossed(start + kScratchUp + 0.02f)) Raise("Monkey.ScratchHit:" + std::to_string(i + 1));   // 1 回ずつ
             }
             SetHitbox(scratchHitboxId_, hit);   // 1 回ごとに切れるので、毎回新しく当たる
             MoveX(facing_ * scratchLunge_ * (ScratchAdvance(t) - ScratchAdvance(previous)));
@@ -331,6 +343,8 @@ namespace EGGEngine {
             else if (t >= kDashEnd && t < kSkidEnd) speed = dashSpeed_ * 0.6f * (1.0f - (t - kDashEnd) / (kSkidEnd - kDashEnd));
             MoveX(facing_ * speed * (t - previous));
             SetHitbox(bodyHitboxId_, t >= kDashStart && t < kDashEnd + 0.05f);
+            if (crossed(kDashStart)) Raise("Monkey.DashStart");            // 走り出した
+            if (crossed(kDashEnd)) Raise("Monkey.DashSkid");               // 止まろうとして滑る
             break;
         }
 
@@ -373,6 +387,8 @@ namespace EGGEngine {
             owner.SetWorldPosition(here);
             SetHitbox(bodyHitboxId_, t >= kJumpBodyHitStart && t < kJumpTouchdown);
             SetHitbox(shockwaveHitboxId_, t >= kJumpTouchdown && t < kShockwaveEnd);
+            if (crossed(kJumpLiftoff)) Raise("Monkey.JumpTakeoff");        // 跳んだ
+            if (crossed(kJumpTouchdown)) Raise("Monkey.JumpLand");         // 着地した (衝撃波)
             break;
         }
 

@@ -105,6 +105,7 @@ namespace EGGEngine {
 		static Model* FindBySource(const std::string& path);
 		/// <summary>読み込んだメッシュのデータ (頂点はバインドポーズ)</summary>
 		const ModelData& GetModelData() const { return modelData_; }
+		D3D12_GPU_DESCRIPTOR_HANDLE GetMeshTexture(size_t index) const;
 
 		/// <summary>
 		/// EGGEngine::Finalize() の直前に呼ぶ。
@@ -228,6 +229,10 @@ namespace EGGEngine {
 		const D3D12_VERTEX_BUFFER_VIEW& GetVertexBufferView(size_t index) const { return vertexBufferViews_[index]; }
 		UINT GetVertexCount(size_t index) const { return UINT(modelData_.meshes[index].vertices.size()); }
 		D3D12_GPU_DESCRIPTOR_HANDLE GetTextureSrvHandle() const { return textureSrvHandleGPU_; }
+		bool SetTexture(const std::string& filePath);
+		void SetTexture(uint32_t textureHandle);
+		void ResetTexture();
+		const std::string& GetTexturePath() const { return texturePath_; }
 		void SetColor(const Vector4& color);
 		/// <summary>ライトの影響を受けるか (false でテクスチャ × 色のまま。エフェクト向け)</summary>
 		void SetLightingEnabled(bool enabled);
@@ -242,6 +247,8 @@ namespace EGGEngine {
 		/// <summary>ブレンドモードを設定する (デフォルトは kNormal)</summary>
 		void SetBlendMode(BlendMode mode) { blendMode_ = mode; }
 		BlendMode GetBlendMode() const { return blendMode_; }
+		/// <summary>半透明で描かれるか (ブレンドモードが「なし」以外、または色の α が 1 より小さい)</summary>
+		bool IsTransparent() const { return blendMode_ != BlendMode::kNone || (materialData_ && materialData_->color.w < 0.999f); }
 
 		void SetUVTransform(
 			const Vector2& scale,
@@ -279,7 +286,8 @@ namespace EGGEngine {
 			D3D12_GPU_VIRTUAL_ADDRESS materialAddress,
 			const SkinnedModelInstance* skinned = nullptr,
 			const PBR::DrawParams* pbr = nullptr,
-			bool receiveShadows = false);
+			bool receiveShadows = false,
+			bool useMeshMaterials = false);
 
 		/// <summary>読み込んだ modelData_ から、頂点バッファ・マテリアル・テクスチャを作る</summary>
 		void CreateResources();
@@ -301,10 +309,16 @@ namespace EGGEngine {
 		static void InitializeHDRBlendPipelines();
 
 		ModelData modelData_;
+		struct MeshMaterialResource {
+			Microsoft::WRL::ComPtr<ID3D12Resource> resource;
+			Material* data = nullptr;
+			D3D12_GPU_DESCRIPTOR_HANDLE texture{};
+		};
 
 		// メッシュ毎の頂点バッファ
 		std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> vertexResources_;
 		std::vector<D3D12_VERTEX_BUFFER_VIEW>               vertexBufferViews_;
+		std::vector<MeshMaterialResource> meshMaterials_;
 
 		// マテリアル定数バッファ
 		Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
@@ -312,6 +326,10 @@ namespace EGGEngine {
 
 		// テクスチャ SRV の GPU ハンドル
 		D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU_ = {};
+		D3D12_GPU_DESCRIPTOR_HANDLE defaultTextureSrvHandleGPU_ = {};
+		std::string texturePath_;
+		std::string defaultTexturePath_;
+		bool materialOverride_ = false;
 
 		Microsoft::WRL::ComPtr<ID3D12Resource> textureResource_;
 

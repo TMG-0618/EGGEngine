@@ -1,4 +1,5 @@
 #include "EGGEngine/Editor/SceneSwitcher.h"
+#include "EGGEngine/Audio/Audio.h"
 
 #ifdef EGG_EDITOR
 #include "externals/imgui/imgui.h"
@@ -108,6 +109,8 @@ namespace EGGEngine {
         // Play 中なら編集状態に戻してから判断する(Play 中の動いた後の状態を「変更」と誤認しないため)
         // (この後シーンを切り替えるので、Stop でのシーンの作り直しはしない)
         SceneEditor::GetInstance()->Stop(false);
+        // Play を続けずに切り替えるなら、シーンを切り替えても続ける音も止める
+        if (!resumePlay_) Audio::GetInstance()->StopAllSounds();
 
         if (SceneEditor::GetInstance()->HasUnsavedChanges()) {
             openPopup_ = true;        // 確認ダイアログへ(メニューの外で開く)

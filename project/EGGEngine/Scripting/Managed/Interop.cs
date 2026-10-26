@@ -69,6 +69,23 @@ namespace EGGEngine.Interop
 
         // ---- C++ の動作コンポーネント(ActionComponent)を動かす ----
         public delegate* unmanaged[Cdecl]<uint, byte*, float, float, int> ExecuteAction;
+
+        // ---- 音 (Audio のタグ付きの再生) ----
+        public delegate* unmanaged[Cdecl]<byte*, byte*, int, float, float, float, int, uint> AudioPlay;
+        public delegate* unmanaged[Cdecl]<uint, float, void> AudioStop;
+        public delegate* unmanaged[Cdecl]<byte*, float, void> AudioStopTag;
+        public delegate* unmanaged[Cdecl]<uint, float, float, void> AudioSetVolume;
+        public delegate* unmanaged[Cdecl]<byte*, float, float, void> AudioSetTagVolume;
+        public delegate* unmanaged[Cdecl]<byte*, float> AudioGetTagVolume;
+        public delegate* unmanaged[Cdecl]<uint, float, void> AudioSetPitch;
+        public delegate* unmanaged[Cdecl]<byte*, float, void> AudioSetTagPitch;
+        public delegate* unmanaged[Cdecl]<uint, int, void> AudioSetPaused;
+        public delegate* unmanaged[Cdecl]<byte*, int, void> AudioSetTagPaused;
+        public delegate* unmanaged[Cdecl]<uint, int> AudioIsPlaying;
+        public delegate* unmanaged[Cdecl]<byte*, int> AudioIsTagPlaying;
+        public delegate* unmanaged[Cdecl]<byte*, int> AudioPreload;
+        public delegate* unmanaged[Cdecl]<float, void> AudioSetMasterVolume;
+        public delegate* unmanaged[Cdecl]<float> AudioGetMasterVolume;
     }
 
     // C# 側が実装し、C++ から呼ぶ関数(Bridge.Initialize で埋める)
@@ -95,6 +112,6 @@ namespace EGGEngine.Interop
     public static class InteropVersion
     {
         // ScriptInterop.h の kScriptInteropVersion と同じ値にする
-        public const int Value = 2;
+        public const int Value = 3;
     }
 }

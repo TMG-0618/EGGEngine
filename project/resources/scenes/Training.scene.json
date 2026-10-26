@@ -81,6 +81,7 @@
                     "gravity": 25.0,
                     "heldPotion": 495,
                     "helmLeapSpeed": 10.0,
+                    "helmSlashEffect": 850,
                     "hitEffect": 621,
                     "hitFlash": 0,
                     "hitFront": 436,
@@ -5508,7 +5509,7 @@
                     "scene": "",
                     "selectedOnStart": false,
                     "target": 0,
-                    "transition": "None",
+                    "transition": "Blinds",
                     "type": "UIButton",
                     "useKeys": true,
                     "useMouse": true
@@ -5610,7 +5611,7 @@
                     "scene": "Title",
                     "selectedOnStart": false,
                     "target": 0,
-                    "transition": "None",
+                    "transition": "Blinds",
                     "type": "UIButton",
                     "useKeys": true,
                     "useMouse": true
@@ -5663,6 +5664,263 @@
             "model": "",
             "name": "Text",
             "parent": 717,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": false,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "lifetime": 0.95,
+                    "strongScale": 1.0,
+                    "type": "HitEffect"
+                }
+            ],
+            "id": 850,
+            "model": "",
+            "name": "HelmSlash",
+            "parent": 400,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                640.0,
+                360.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        0
+                    ],
+                    "height": 100,
+                    "texture": "resources/MonkeyHunter/MonkeyHunterHitEffect.png",
+                    "type": "UIImage",
+                    "width": 100
+                },
+                {
+                    "color": [
+                        1.0,
+                        0.25,
+                        0.15,
+                        0.7
+                    ],
+                    "delay": 0.0,
+                    "endHeight": 520,
+                    "endWidth": 520,
+                    "fadeStart": 0.2,
+                    "lifetime": 0.25,
+                    "startHeight": 100,
+                    "startWidth": 100,
+                    "type": "HitFlashPart"
+                }
+            ],
+            "id": 851,
+            "model": "",
+            "name": "ImpactHalo",
+            "parent": 850,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        0
+                    ],
+                    "height": 300,
+                    "texture": "resources/AL3_1/Particle/particle_slash_red.png",
+                    "type": "UIImage",
+                    "width": 50
+                },
+                {
+                    "color": [
+                        1.0,
+                        0.22,
+                        0.16,
+                        0.85
+                    ],
+                    "delay": 0.0,
+                    "endHeight": 600,
+                    "endWidth": 110,
+                    "fadeStart": 0.45,
+                    "lifetime": 0.9,
+                    "startHeight": 300,
+                    "startWidth": 50,
+                    "type": "HitFlashPart"
+                }
+            ],
+            "id": 852,
+            "model": "",
+            "name": "SlashGlow",
+            "parent": 850,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        0
+                    ],
+                    "height": 380,
+                    "texture": "resources/AL3_1/Particle/particle_slash_red.png",
+                    "type": "UIImage",
+                    "width": 18
+                },
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "delay": 0.0,
+                    "endHeight": 560,
+                    "endWidth": 40,
+                    "fadeStart": 0.5,
+                    "lifetime": 0.75,
+                    "startHeight": 380,
+                    "startWidth": 18,
+                    "type": "HitFlashPart"
+                }
+            ],
+            "id": 853,
+            "model": "",
+            "name": "SlashCore",
+            "parent": 850,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1,
+                        1,
+                        1,
+                        0
+                    ],
+                    "height": 420,
+                    "texture": "resources/AL3_1/Particle/particle_slash_red.png",
+                    "type": "UIImage",
+                    "width": 6
+                },
+                {
+                    "color": [
+                        1.0,
+                        0.95,
+                        0.92,
+                        1.0
+                    ],
+                    "delay": 0.0,
+                    "endHeight": 620,
+                    "endWidth": 10,
+                    "fadeStart": 0.35,
+                    "lifetime": 0.3,
+                    "startHeight": 420,
+                    "startWidth": 6,
+                    "type": "HitFlashPart"
+                }
+            ],
+            "id": 854,
+            "model": "",
+            "name": "SlashLine",
+            "parent": 850,
             "receiveShadows": true,
             "rotate": [
                 0.0,

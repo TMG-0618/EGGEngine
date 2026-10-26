@@ -9,7 +9,7 @@
 
 namespace EGGEngine::Scripting {
 
-    constexpr int32_t kScriptInteropVersion = 2;
+    constexpr int32_t kScriptInteropVersion = 3;
 
     struct NativeVector3 { float x, y, z; };
 
@@ -66,6 +66,24 @@ namespace EGGEngine::Scripting {
         // label : "TransformAnimation" / "MoveAction#2" など(同じ型の2つ目以降は #2, #3)
         // 戻り値 : 見つかって実行できたら 1
         int32_t(*ExecuteAction)(uint32_t id, const char* label, float value, float dt) = nullptr;
+
+        // ---- 音 (Audio のタグ付きの再生。C# の Audio クラス) ----
+        // flags : 1 = シーンを切り替えても鳴らし続ける、2 = ポーズ中も鳴らす。戻り値 = ハンドル (0 = 失敗)
+        uint32_t(*AudioPlay)(const char* clip, const char* tag, int32_t loop, float volume, float pitch, float fadeIn, int32_t flags) = nullptr;
+        void (*AudioStop)(uint32_t handle, float fadeOut) = nullptr;
+        void (*AudioStopTag)(const char* tag, float fadeOut) = nullptr;
+        void (*AudioSetVolume)(uint32_t handle, float volume, float fade) = nullptr;
+        void (*AudioSetTagVolume)(const char* tag, float volume, float fade) = nullptr;
+        float (*AudioGetTagVolume)(const char* tag) = nullptr;
+        void (*AudioSetPitch)(uint32_t handle, float pitch) = nullptr;
+        void (*AudioSetTagPitch)(const char* tag, float pitch) = nullptr;
+        void (*AudioSetPaused)(uint32_t handle, int32_t paused) = nullptr;
+        void (*AudioSetTagPaused)(const char* tag, int32_t paused) = nullptr;
+        int32_t(*AudioIsPlaying)(uint32_t handle) = nullptr;
+        int32_t(*AudioIsTagPlaying)(const char* tag) = nullptr;
+        int32_t(*AudioPreload)(const char* clip) = nullptr;
+        void (*AudioSetMasterVolume)(float volume) = nullptr;
+        float (*AudioGetMasterVolume)() = nullptr;
     };
 
     // C# 側が実装し、C++ から呼ぶ関数(Bridge.Initialize が埋める)

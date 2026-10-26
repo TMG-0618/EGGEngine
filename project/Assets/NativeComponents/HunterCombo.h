@@ -28,6 +28,14 @@ namespace Hunter {
     // 鬼刃ゲージ (0 〜 1) のうち、強化に使う量
     constexpr float kSpiritCost = 2.0f / 3.0f;
 
+    // 兜割りの着地 (HelmLand) : 着地した所に赤い一閃が縦に入り、少し遅れて連続で当たる
+    //   着地の当たり判定 (0 〜 0.12 秒) で相手を捕まえておき、kHelmSlashDelay 秒から kHelmSlashInterval 秒おきに kHelmSlashCount 回ダメージ
+    //   1 回のダメージは HelmLand の damage
+    constexpr float kHelmSlashDelay = 0.30f;
+    constexpr float kHelmSlashInterval = 0.07f;
+    constexpr int kHelmSlashCount = 5;
+    constexpr float HelmSlashTime(int index) { return kHelmSlashDelay + kHelmSlashInterval * static_cast<float>(index); }
+
     enum class Move : uint8_t {
         None,
         Vertical1,      // 縦斬り
@@ -147,17 +155,27 @@ namespace Hunter {
               { { 0.00f, 40.0f, 0.0f, 0.0f, -6.0f, 0.0f }, { 0.16f, 95.0f, -75.0f, 0.0f, 4.0f, 0.2f }, { 0.30f, 92.0f, 75.0f, 0.0f, -14.0f, 0.7f },
                 { 0.48f, 88.0f, 85.0f, 0.0f, -12.0f, 0.6f }, { 0.85f, 110.0f, 15.0f, 0.0f, -8.0f, 0.1f } } },
             // 突進突き : 0.00〜0.28 で刀を引いて溜める → 一気に踏み込む
+            //   刀はキャラから見てまっすぐ前 (地面と水平) に向ける : sweep 0、angle = 90 + lean (地面に対して 90 度)。
+            //   刀の角度から手の位置を決めると AutoSweep で刀が横に倒れるので、手の位置をキーで決める (handWeight 1)。
+            //   両手は体の右脇 (handX -1.05、腰より上の 1.6) で持ち、柄が胴体の右を抜けるようにする。
+            //   手の前後 (handZ -0.7) は、突き出したとき (reach 0.6) に右手が届く (2.38 以内) ように計算で選んだ
             { "ThrustDash", 0.98f, 0.80f, 0.36f, 0.73f, Hitbox::Thrust, 20.0f, 0.00f, 0.0f, 0.06f, 3.60f, 0.32f, 0.68f, 0.0f, false,
-              { { 0.00f, 60.0f, 0.0f, -0.2f, -6.0f, 0.3f }, { 0.14f, 78.0f, 0.0f, -0.55f, 10.0f, 0.15f }, { 0.28f, 80.0f, 0.0f, -0.6f, 12.0f, 0.1f },
-                { 0.36f, 90.0f, 0.0f, 0.6f, -15.0f, 1.0f }, { 0.78f, 90.0f, 0.0f, 0.6f, -15.0f, 1.0f },
+              { { 0.00f,  84.0f, 0.0f, -0.2f,  -6.0f, 0.3f,  1.0f, -1.05f, 1.6f, -0.7f },
+                { 0.14f, 100.0f, 0.0f, -0.55f, 10.0f, 0.15f, 1.0f, -1.05f, 1.6f, -0.7f },
+                { 0.28f, 102.0f, 0.0f, -0.6f,  12.0f, 0.1f,  1.0f, -1.05f, 1.6f, -0.7f },
+                { 0.36f,  75.0f, 0.0f, 0.6f,  -15.0f, 1.0f,  1.0f, -1.05f, 1.6f, -0.7f },
+                { 0.78f,  75.0f, 0.0f, 0.6f,  -15.0f, 1.0f,  1.0f, -1.05f, 1.6f, -0.7f },
                 { 0.98f, 110.0f, 15.0f, 0.0f, -8.0f, 0.15f } } },
             { "HelmLeap",   0.45f, 0.45f, 0.00f, 0.00f, Hitbox::None,    0.0f, 0.00f, 0.0f, 0.00f, 0.00f, 0.00f, 0.00f, 0.0f, false,
               { { 0.00f, 90.0f, 0.0f, 0.3f, -10.0f, 0.5f }, { 0.15f, -30.0f, 0.0f, 0.0f, 10.0f, 0.0f }, { 0.45f, -40.0f, 0.0f, 0.0f, 10.0f, 0.0f } } },
-            { "HelmFall",   2.00f, 2.00f, 0.00f, 2.00f, Hitbox::Helm,   30.0f, 0.00f, 0.12f, 0.05f, 0.00f, 0.00f, 0.00f, 0.0f, false,
+            // 兜割り : 落ちている間の当たり判定は、相手を捕まえるだけ (ダメージは着地の一閃の 5 段ヒットだけ)
+            { "HelmFall",   2.00f, 2.00f, 0.00f, 2.00f, Hitbox::Helm,    0.0f, 0.00f, 0.12f, 0.00f, 0.00f, 0.00f, 0.00f, 0.0f, false,
               { { 0.00f, -40.0f, 0.0f, 0.0f, 10.0f, 0.0f }, { 0.10f, 20.0f, 0.0f, 0.0f, -10.0f, 0.0f } } },
-            { "HelmLand",   0.95f, 0.60f, 0.00f, 0.12f, Hitbox::Helm,   60.0f, 0.00f, 0.0f, 0.12f, 0.00f, 0.00f, 0.00f, 0.0f, false,
-              { { 0.00f, 20.0f, 0.0f, 0.0f, -10.0f, 0.6f }, { 0.08f, 100.0f, 0.0f, 0.0f, -28.0f, 1.0f }, { 0.60f, 100.0f, 0.0f, 0.0f, -26.0f, 1.0f },
-                { 0.95f, 110.0f, 15.0f, 0.0f, -8.0f, 0.1f } } },
+            // 兜割りの着地 : 振り下ろした姿勢のまま、一閃の連続ヒット (0.30 〜 0.58 秒) が終わるまで溜めてから戻る
+            //   damage は連続ヒット 1 回分 (× kHelmSlashCount)。当たり判定は相手を捕まえるだけ (その瞬間はダメージなし)
+            { "HelmLand",   1.15f, 0.75f, 0.00f, 0.12f, Hitbox::Helm,   16.0f, 0.00f, 0.0f, 0.04f, 0.00f, 0.00f, 0.00f, 0.0f, false,
+              { { 0.00f, 20.0f, 0.0f, 0.0f, -10.0f, 0.6f }, { 0.08f, 100.0f, 0.0f, 0.0f, -28.0f, 1.0f }, { 0.75f, 100.0f, 0.0f, 0.0f, -26.0f, 1.0f },
+                { 1.15f, 110.0f, 15.0f, 0.0f, -8.0f, 0.1f } } },
         };
         static_assert(sizeof(kMoves) / sizeof(kMoves[0]) == static_cast<size_t>(Move::Count), "move table size");
         const size_t index = static_cast<size_t>(move);

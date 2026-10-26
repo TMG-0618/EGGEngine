@@ -78,6 +78,27 @@ namespace EGGEngine {
 		if (!gamePadConnected_) {
 			ZeroMemory(&padState_, sizeof(XINPUT_STATE));
 		}
+		UpdateLastDevice();
+	}
+
+	void Input::UpdateLastDevice() {
+		if (!deviceChecked_) { deviceChecked_ = true; lastDevice_ = gamePadConnected_ ? Device::Gamepad : Device::Keyboard; }
+		bool keyboard = false;
+		for (int i = 0; i < 256 && !keyboard; ++i) if ((key_[i] & 0x80) != 0 && (preKey_[i] & 0x80) == 0) keyboard = true;
+		for (int i = 0; i < 8 && !keyboard; ++i) if ((mouseState_.rgbButtons[i] & 0x80) != 0 && (preMouseState_.rgbButtons[i] & 0x80) == 0) keyboard = true;
+		if (std::abs(mouseState_.lX) + std::abs(mouseState_.lY) > 6) keyboard = true;
+		bool gamepad = false;
+		if (gamePadConnected_) {
+			const XINPUT_GAMEPAD& now = padState_.Gamepad;
+			const XINPUT_GAMEPAD& before = prePadState_.Gamepad;
+			if ((now.wButtons & ~before.wButtons) != 0) gamepad = true;
+			auto tilted = [](SHORT x, SHORT y, SHORT deadZone) { return std::abs(static_cast<int>(x)) > deadZone || std::abs(static_cast<int>(y)) > deadZone; };
+			if (tilted(now.sThumbLX, now.sThumbLY, XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE * 2)) gamepad = true;
+			if (tilted(now.sThumbRX, now.sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE * 2)) gamepad = true;
+			if (now.bLeftTrigger > 60 || now.bRightTrigger > 60) gamepad = true;
+		}
+		if (gamepad) lastDevice_ = Device::Gamepad;
+		else if (keyboard || !gamePadConnected_) lastDevice_ = Device::Keyboard;
 	}
 
 	bool Input::IsKeyDown(uint8_t keyCode) const {

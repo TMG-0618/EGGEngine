@@ -48,6 +48,8 @@
 #include "EGGEngine/Input/Input.h"
 #include "EGGEngine/Sprite/Sprite.h"
 #include "EGGEngine/UI/UIPlatform.h"
+#include "EGGEngine/UI/UINeonLine.h"
+#include "EGGEngine/Component/UINeonLineComponent.h"
 
 namespace EGGEngine {
 
@@ -72,6 +74,8 @@ namespace EGGEngine {
 
         // id のオブジェクトの表示範囲(UIImage があればその範囲、無ければ UIText の範囲)。表示されていなければ false
         bool GetUIRect(uint32_t id, UIRect& out) const;
+        // 文字表示アニメーションを先頭から再生する (旧シーンAPIとの互換)
+        void RestartTextAppear(uint32_t objectId);
 
         // UIButton の移る先: fromId のボタンから (moveX, moveY) の方向(上 = (0,-1)、右 = (1,0) …)へ移るボタン。無ければ 0。
         //   outExplicit : navUp などで指定された先なら true(自動で選んだなら false)
@@ -241,6 +245,8 @@ namespace EGGEngine {
             struct PBRState {
                 Microsoft::WRL::ComPtr<ID3D12Resource> resource;    // PBR::MaterialConstants の定数バッファ
                 PBR::MaterialConstants* mapped = nullptr;
+                std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> meshResources;
+                std::vector<PBR::MaterialConstants*> meshMapped;
                 PBR::DrawParams params;
                 std::string loadedMaps[5] = { "\x01", "\x01", "\x01", "\x01", "\x01" };   // 読み込んだマップのパス (変わったら読み直す)
             };
@@ -407,6 +413,8 @@ namespace EGGEngine {
             bool shadow = false;
             Vector4 shadowColor{ 0.0f, 0.0f, 0.0f, 0.5f };
             Vector2 shadowOffset{ 0.0f, 0.0f };     // 基準解像度のピクセル (拡大率を掛けた後)
+            // UINeonLine (光る線) : uiNeonDraws_ の何番目を描くか (-1 = 光る線ではない)
+            int neonIndex = -1;
         };
         // 1 文字ぶんの描画 (位置・大きさは基準解像度のピクセル。動きを足した後の値)
         struct UIGlyphDraw {
@@ -431,6 +439,7 @@ namespace EGGEngine {
             int align = 0;
             bool perGlyph = false;                      // true: 文字アトラス (1 文字ずつ動かす用)
             int outline = 0;                            // 縁取りの太さ (ピクセル)
+            float letterSpacing = 0.0f, lineSpacing = 0.0f;
             uint32_t handle = UIPlatform::kInvalidTexture;
             uint32_t outlineHandle = UIPlatform::kInvalidTexture;   // 縁取り用 (文字の形を太らせたもの)
             float width = 0.0f, height = 0.0f;
@@ -539,6 +548,12 @@ namespace EGGEngine {
         double uiGaugeLastTime_ = -1.0;
         float uiGaugeDeltaTime_ = 0.0f;
         uint32_t editorFocus_ = 0;
+        std::map<uint32_t, float> uiPress_;
+        // UINeonLine : 今のフレームに描く光る線と、オブジェクトごとの心電図の状態 (拍の記録)
+        std::vector<UINeonLine::DrawParams> uiNeonDraws_;
+        std::map<uint32_t, UINeonLineComponent::HeartbeatState> uiNeonStates_;
+        double uiPressTime_ = -1.0;
+        float uiPressDelta_ = 0.0f;
         std::vector<uint32_t> editorScreenPreview_;
         // Play 中のボタン操作の状態
         std::vector<UIFocus> uiFocusStack_;

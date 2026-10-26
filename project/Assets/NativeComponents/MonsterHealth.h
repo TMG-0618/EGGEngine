@@ -3,15 +3,19 @@
 // MonsterHealth : モンスター (ボス) の体力
 //   TakeDamage で減る。0 になると "Monster.Defeated" を出す (送り主はこのオブジェクト)。
 //   hpBarFill に UIImage を指定すると、体力に合わせて左から縮むバーになる。
+//   gaugeName を入れると、その名前で体力 (UIGauge の max / data) を登録する。UIGauge や UINeonLine (心電図) の
+//   max / data にその名前を選ぶと、体力に合わせて動く (例 : "Monster HP")
 //
 // UIFillBar : UIImage を「左端を固定して横に縮むバー」として使うための小道具
 //   (UIImage は真ん中が位置なので、幅に合わせて位置もずらす。0 のときは消す)
 // ============================================================
 #include <algorithm>
 #include <string>
+#include <memory>
 
 #include "EGGEngine/Component/Component.h"
 #include "EGGEngine/Component/UIComponents.h"
+#include "EGGEngine/UI/UIGauge.h"
 
 namespace EGGEngine {
 
@@ -60,6 +64,13 @@ namespace EGGEngine {
             health_ = maxHealth_;
             defeated_ = false;
             barReady_ = false;
+            // 体力を名前で登録する (このコンポーネントが消えると、登録も消える)
+            gaugeMax_.reset();
+            gaugeData_.reset();
+            if (!gaugeName_.empty()) {
+                gaugeMax_ = std::make_unique<UIGauge::Max>(gaugeName_, maxHealth_);
+                gaugeData_ = std::make_unique<UIGauge::Data>(gaugeName_, health_);
+            }
         }
 
         void Update(float) override {
@@ -95,6 +106,7 @@ namespace EGGEngine {
         void Reflect(PropertyVisitor& v) override {
             v.Float("maxHealth", maxHealth_, 1.0f);
             v.ObjectRef("hpBarFill", hpBarFillId_);
+            v.String("gaugeName", gaugeName_);
         }
 
     private:
@@ -104,6 +116,9 @@ namespace EGGEngine {
         bool defeated_ = false;
         bool barReady_ = false;
         UIFillBar bar_;
+        std::string gaugeName_;
+        std::unique_ptr<UIGauge::Max> gaugeMax_;
+        std::unique_ptr<UIGauge::Data> gaugeData_;
     };
 
 } // namespace EGGEngine

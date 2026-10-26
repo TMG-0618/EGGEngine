@@ -32,7 +32,8 @@ namespace EGGEngine {
         // 終了処理
         void Finalize();
 
-        // 任意のタイミングで呼ぶ。次フレーム先頭で切り替わる
+        // 任意のタイミングで呼ぶ。次フレーム先頭で切り替わる。
+        // エディタで Play 中に呼ぶと、切り替え先も Play のまま始まる(RequestChangeByName と同じ道を通る)
         void RequestChange(SceneID id);
 
         // ============================================================
@@ -96,6 +97,8 @@ namespace EGGEngine {
 
         // ゲーム中からの切り替えを予約する(遷移があれば、画面が隠れてから予約する)
         void RequestGameChange(SceneID id, const std::string& path, const std::string& transition);
+        // 実際に次のフレームで切り替える印を付ける(Play の扱い・未保存の確認が済んだあとに呼ぶ)
+        void CommitChange(SceneID id, const std::string& dataScenePath);
 
         // 破棄するシーンの物(SceneData・カメラ)をエディタから外す(Finalize の後、破棄の前に呼ぶ)
         void ReleaseEditorReferences();

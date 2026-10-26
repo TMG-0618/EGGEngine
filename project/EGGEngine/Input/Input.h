@@ -125,6 +125,10 @@ namespace EGGEngine {
 			return gamePadConnected_;
 		}
 
+		enum class Device { Keyboard, Gamepad };
+		Device GetLastDevice() const { return lastDevice_; }
+		bool IsUsingGamePad() const { return lastDevice_ == Device::Gamepad; }
+
 		/// ボタン入力各種
 		bool IsGamePadButtonDown(GamePadButton button) const;
 		bool IsGamePadButtonTriggered(GamePadButton button) const;
@@ -186,6 +190,7 @@ namespace EGGEngine {
 		bool IsEnterTrigger();
 
 	private:
+		void UpdateLastDevice();
 		// キーボード
 		IDirectInput8* directInput_ = nullptr;
 		ComPtr<IDirectInputDevice8> keyboard_;
@@ -202,5 +207,7 @@ namespace EGGEngine {
 		XINPUT_STATE prePadState_ = {};
 
 		bool gamePadConnected_ = false;
+		Device lastDevice_ = Device::Keyboard;
+		bool deviceChecked_ = false;
 	};
 }

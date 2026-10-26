@@ -172,7 +172,10 @@ namespace EGGEngine {
 
     void RenderTexture::Resize(uint32_t width, uint32_t height)
     {
-
+        // 最小化している間は WM_SIZE が 0 の大きさを知らせてくる。
+        // 0 でない大きさが届くまで、前の描画先をそのまま使う
+        if (width == 0 || height == 0)
+            return;
 
         if (width == width_ && height == height_)
             return;
