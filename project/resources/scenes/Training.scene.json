@@ -5938,6 +5938,67 @@
                 0.0,
                 0.0
             ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "applyPreset": "-",
+                    "baseColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "baseMap": "",
+                    "emissionColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "emissionIntensity": 1.0,
+                    "emissionMap": "resources/AL3_1/SkySphere/sky_sphere.png",
+                    "environmentReflections": 0.0,
+                    "metallic": 0.0,
+                    "metallicRoughnessMap": "",
+                    "normalMap": "",
+                    "normalMapFormat": "OpenGL",
+                    "normalStrength": 1.0,
+                    "occlusionMap": "",
+                    "occlusionStrength": 1.0,
+                    "offsetX": 0.0,
+                    "offsetY": 0.0,
+                    "roughness": 1.0,
+                    "specular": 0.0,
+                    "tilingX": 1.0,
+                    "tilingY": 1.0,
+                    "type": "Material"
+                }
+            ],
+            "id": 836,
+            "model": "resources/AL3_1/SkySphere/skydome.obj",
+            "name": "SkyDome",
+            "parent": 0,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                0.5,
+                0.5,
+                0.5
+            ],
+            "tag": "",
+            "translate": [
+                22.616840362548828,
+                0.0,
+                0.5165495872497559
+            ]
         }
     ],
     "shadows": {
