@@ -227,7 +227,7 @@
                         1.0
                     ],
                     "height": 86.0,
-                    "texture": "resources/AL3_1/MonkeyHunterUI/UIBG_Rectangle.png",
+                    "texture": "resources/AL3_1/Image/Common/UIBG_Rectangle.png",
                     "type": "UIImage",
                     "width": 420.0
                 },
@@ -335,7 +335,7 @@
                         1.0
                     ],
                     "emissionIntensity": 1.0,
-                    "emissionMap": "resources/AL3_1/SkySphere/sky_sphere.png",
+                    "emissionMap": "resources/AL3_1/Model/SkyDome/sky_sphere.png",
                     "environmentReflections": 0.0,
                     "metallic": 0.0,
                     "metallicRoughnessMap": "",
@@ -354,7 +354,7 @@
                 }
             ],
             "id": 100,
-            "model": "resources/AL3_1/SkySphere/skydome.obj",
+            "model": "resources/AL3_1/Model/SkyDome/skydome.obj",
             "name": "SkyDome",
             "parent": 0,
             "receiveShadows": false,
@@ -399,7 +399,7 @@
             ],
             "components": [],
             "id": 101,
-            "model": "resources/JungleField/JungleBase.obj",
+            "model": "resources/AL3_1/Model/Stage/JungleBase.obj",
             "name": "JungleBase",
             "parent": 0,
             "receiveShadows": true,
@@ -520,7 +520,7 @@
                 }
             ],
             "id": 112,
-            "model": "resources/monkey/MonkeyBody.obj",
+            "model": "resources/AL3_1/Model/Monkey/MonkeyBody.obj",
             "name": "Body",
             "parent": 111,
             "receiveShadows": true,
@@ -581,7 +581,7 @@
                 }
             ],
             "id": 113,
-            "model": "resources/monkey/MonkeyHead.obj",
+            "model": "resources/AL3_1/Model/Monkey/MonkeyHead.obj",
             "name": "Head",
             "parent": 112,
             "receiveShadows": true,
@@ -642,7 +642,7 @@
                 }
             ],
             "id": 114,
-            "model": "resources/monkey/MonkeyArm.obj",
+            "model": "resources/AL3_1/Model/Monkey/MonkeyArm.obj",
             "name": "L_UpperArm",
             "parent": 112,
             "receiveShadows": true,
@@ -703,7 +703,7 @@
                 }
             ],
             "id": 115,
-            "model": "resources/monkey/MonkeyArm.obj",
+            "model": "resources/AL3_1/Model/Monkey/MonkeyArm.obj",
             "name": "L_Forearm",
             "parent": 114,
             "receiveShadows": true,
@@ -764,7 +764,7 @@
                 }
             ],
             "id": 116,
-            "model": "resources/monkey/MonkeyHand.obj",
+            "model": "resources/AL3_1/Model/Monkey/MonkeyHand.obj",
             "name": "L_Hand",
             "parent": 115,
             "receiveShadows": true,
@@ -825,7 +825,7 @@
                 }
             ],
             "id": 117,
-            "model": "resources/monkey/MonkeyLeg.obj",
+            "model": "resources/AL3_1/Model/Monkey/MonkeyLeg.obj",
             "name": "L_Thigh",
             "parent": 112,
             "receiveShadows": true,
@@ -886,7 +886,7 @@
                 }
             ],
             "id": 118,
-            "model": "resources/monkey/MonkeyLeg.obj",
+            "model": "resources/AL3_1/Model/Monkey/MonkeyLeg.obj",
             "name": "L_Shin",
             "parent": 117,
             "receiveShadows": true,
@@ -947,7 +947,7 @@
                 }
             ],
             "id": 119,
-            "model": "resources/monkey/MonkeyFoot.obj",
+            "model": "resources/AL3_1/Model/Monkey/MonkeyFoot.obj",
             "name": "L_Foot",
             "parent": 118,
             "receiveShadows": true,
@@ -1008,7 +1008,7 @@
                 }
             ],
             "id": 120,
-            "model": "resources/monkey/MonkeyArm.obj",
+            "model": "resources/AL3_1/Model/Monkey/MonkeyArm.obj",
             "name": "R_UpperArm",
             "parent": 112,
             "receiveShadows": true,
@@ -1069,7 +1069,7 @@
                 }
             ],
             "id": 121,
-            "model": "resources/monkey/MonkeyArm.obj",
+            "model": "resources/AL3_1/Model/Monkey/MonkeyArm.obj",
             "name": "R_Forearm",
             "parent": 120,
             "receiveShadows": true,
@@ -1130,7 +1130,7 @@
                 }
             ],
             "id": 122,
-            "model": "resources/monkey/MonkeyHand.obj",
+            "model": "resources/AL3_1/Model/Monkey/MonkeyHand.obj",
             "name": "R_Hand",
             "parent": 121,
             "receiveShadows": true,
@@ -1191,7 +1191,7 @@
                 }
             ],
             "id": 123,
-            "model": "resources/monkey/MonkeyLeg.obj",
+            "model": "resources/AL3_1/Model/Monkey/MonkeyLeg.obj",
             "name": "R_Thigh",
             "parent": 112,
             "receiveShadows": true,
@@ -1252,7 +1252,7 @@
                 }
             ],
             "id": 124,
-            "model": "resources/monkey/MonkeyLeg.obj",
+            "model": "resources/AL3_1/Model/Monkey/MonkeyLeg.obj",
             "name": "R_Shin",
             "parent": 123,
             "receiveShadows": true,
@@ -1313,7 +1313,7 @@
                 }
             ],
             "id": 125,
-            "model": "resources/monkey/MonkeyFoot.obj",
+            "model": "resources/AL3_1/Model/Monkey/MonkeyFoot.obj",
             "name": "R_Foot",
             "parent": 124,
             "receiveShadows": true,
@@ -1515,7 +1515,7 @@
             "colliders": [],
             "components": [],
             "id": 145,
-            "model": "resources/MonkeyHunter/MonkeyHunterPlayer.obj",
+            "model": "resources/AL3_1/Model/MonkeyHunter/MonkeyHunterPlayer.obj",
             "name": "TorsoMesh",
             "parent": 144,
             "receiveShadows": true,
@@ -1603,7 +1603,7 @@
             "colliders": [],
             "components": [],
             "id": 147,
-            "model": "resources/MonkeyHunter/MonkeyHunterHead.obj",
+            "model": "resources/AL3_1/Model/MonkeyHunter/MonkeyHunterHead.obj",
             "name": "HeadMesh",
             "parent": 146,
             "receiveShadows": true,
@@ -1752,7 +1752,7 @@
             "colliders": [],
             "components": [],
             "id": 150,
-            "model": "resources/MonkeyHunter/MonkeyHunterArm.obj",
+            "model": "resources/AL3_1/Model/MonkeyHunter/MonkeyHunterArm.obj",
             "name": "L_UpperArmMesh",
             "parent": 149,
             "receiveShadows": true,
@@ -1840,7 +1840,7 @@
             "colliders": [],
             "components": [],
             "id": 152,
-            "model": "resources/MonkeyHunter/MonkeyHunterArm.obj",
+            "model": "resources/AL3_1/Model/MonkeyHunter/MonkeyHunterArm.obj",
             "name": "L_ForearmMesh",
             "parent": 151,
             "receiveShadows": true,
@@ -1867,7 +1867,7 @@
             "colliders": [],
             "components": [],
             "id": 153,
-            "model": "resources/MonkeyHunter/MonkeyHunterHand.obj",
+            "model": "resources/AL3_1/Model/MonkeyHunter/MonkeyHunterHand.obj",
             "name": "L_HandMesh",
             "parent": 151,
             "receiveShadows": true,
@@ -2016,7 +2016,7 @@
             "colliders": [],
             "components": [],
             "id": 156,
-            "model": "resources/MonkeyHunter/MonkeyHunterArm.obj",
+            "model": "resources/AL3_1/Model/MonkeyHunter/MonkeyHunterArm.obj",
             "name": "R_UpperArmMesh",
             "parent": 155,
             "receiveShadows": true,
@@ -2104,7 +2104,7 @@
             "colliders": [],
             "components": [],
             "id": 158,
-            "model": "resources/MonkeyHunter/MonkeyHunterArm.obj",
+            "model": "resources/AL3_1/Model/MonkeyHunter/MonkeyHunterArm.obj",
             "name": "R_ForearmMesh",
             "parent": 157,
             "receiveShadows": true,
@@ -2131,7 +2131,7 @@
             "colliders": [],
             "components": [],
             "id": 159,
-            "model": "resources/MonkeyHunter/MonkeyHunterHand.obj",
+            "model": "resources/AL3_1/Model/MonkeyHunter/MonkeyHunterHand.obj",
             "name": "R_HandMesh",
             "parent": 157,
             "receiveShadows": true,
@@ -2219,7 +2219,7 @@
             "colliders": [],
             "components": [],
             "id": 161,
-            "model": "resources/MonkeyHunter/MonkeyHunterLeg.obj",
+            "model": "resources/AL3_1/Model/MonkeyHunter/MonkeyHunterLeg.obj",
             "name": "L_ThighMesh",
             "parent": 160,
             "receiveShadows": true,
@@ -2307,7 +2307,7 @@
             "colliders": [],
             "components": [],
             "id": 163,
-            "model": "resources/MonkeyHunter/MonkeyHunterLeg.obj",
+            "model": "resources/AL3_1/Model/MonkeyHunter/MonkeyHunterLeg.obj",
             "name": "L_ShinMesh",
             "parent": 162,
             "receiveShadows": true,
@@ -2395,7 +2395,7 @@
             "colliders": [],
             "components": [],
             "id": 165,
-            "model": "resources/MonkeyHunter/MonkeyHunterFoot.obj",
+            "model": "resources/AL3_1/Model/MonkeyHunter/MonkeyHunterFoot.obj",
             "name": "L_FootMesh",
             "parent": 164,
             "receiveShadows": true,
@@ -2483,7 +2483,7 @@
             "colliders": [],
             "components": [],
             "id": 167,
-            "model": "resources/MonkeyHunter/MonkeyHunterLeg.obj",
+            "model": "resources/AL3_1/Model/MonkeyHunter/MonkeyHunterLeg.obj",
             "name": "R_ThighMesh",
             "parent": 166,
             "receiveShadows": true,
@@ -2571,7 +2571,7 @@
             "colliders": [],
             "components": [],
             "id": 169,
-            "model": "resources/MonkeyHunter/MonkeyHunterLeg.obj",
+            "model": "resources/AL3_1/Model/MonkeyHunter/MonkeyHunterLeg.obj",
             "name": "R_ShinMesh",
             "parent": 168,
             "receiveShadows": true,
@@ -2659,7 +2659,7 @@
             "colliders": [],
             "components": [],
             "id": 171,
-            "model": "resources/MonkeyHunter/MonkeyHunterFoot.obj",
+            "model": "resources/AL3_1/Model/MonkeyHunter/MonkeyHunterFoot.obj",
             "name": "R_FootMesh",
             "parent": 170,
             "receiveShadows": true,
@@ -2713,7 +2713,7 @@
             "colliders": [],
             "components": [],
             "id": 173,
-            "model": "resources/MonkeyHunter/MonkeyHunterWeponLong.obj",
+            "model": "resources/AL3_1/Model/MonkeyHunter/Weapon/MonkeyHunterWeponLong.obj",
             "name": "SwordNormal",
             "parent": 172,
             "receiveShadows": true,
@@ -2786,6 +2786,180 @@
             "translate": [
                 640.0,
                 340.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [],
+            "id": 900,
+            "model": "",
+            "name": "Sound",
+            "parent": 0,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "clip": "resources/AL3_1/Sound/BGM/result.mp3",
+                    "delay": 0.0,
+                    "event": "",
+                    "eventFrom": "Any",
+                    "fadeIn": 0.6,
+                    "ifPlaying": "Restart",
+                    "ignorePause": true,
+                    "keepOnSceneChange": false,
+                    "loop": true,
+                    "otherTag": "",
+                    "pitch": 1.0,
+                    "preview": false,
+                    "randomPitch": 0.0,
+                    "stopOnDestroy": true,
+                    "stopPreview": false,
+                    "tag": "BGM",
+                    "type": "PlaySound",
+                    "volume": 0.35,
+                    "when": "Start"
+                }
+            ],
+            "id": 901,
+            "model": "",
+            "name": "BGM",
+            "parent": 900,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "clip": "resources/AL3_1/Sound/SE/select.mp3",
+                    "delay": 0.0,
+                    "event": "UI.Select",
+                    "eventFrom": "Any",
+                    "fadeIn": 0.0,
+                    "ifPlaying": "Restart",
+                    "ignorePause": true,
+                    "keepOnSceneChange": false,
+                    "loop": false,
+                    "otherTag": "",
+                    "pitch": 1.0,
+                    "preview": false,
+                    "randomPitch": 0.0,
+                    "stopOnDestroy": true,
+                    "stopPreview": false,
+                    "tag": "SE_Select",
+                    "type": "PlaySound",
+                    "volume": 1.0,
+                    "when": "Event"
+                }
+            ],
+            "id": 902,
+            "model": "",
+            "name": "SE_Select",
+            "parent": 900,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "clip": "resources/AL3_1/Sound/SE/enter.mp3",
+                    "delay": 0.0,
+                    "event": "UI.Submit",
+                    "eventFrom": "Any",
+                    "fadeIn": 0.0,
+                    "ifPlaying": "Restart",
+                    "ignorePause": true,
+                    "keepOnSceneChange": true,
+                    "loop": false,
+                    "otherTag": "",
+                    "pitch": 1.0,
+                    "preview": false,
+                    "randomPitch": 0.0,
+                    "stopOnDestroy": true,
+                    "stopPreview": false,
+                    "tag": "SE_Enter",
+                    "type": "PlaySound",
+                    "volume": 1.0,
+                    "when": "Event"
+                }
+            ],
+            "id": 903,
+            "model": "",
+            "name": "SE_Enter",
+            "parent": 900,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
                 0.0
             ]
         }

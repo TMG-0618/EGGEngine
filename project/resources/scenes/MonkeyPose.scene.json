@@ -121,7 +121,7 @@
     {
       "id": 2,
       "name": "Body",
-      "model": "resources/monkey/MonkeyBody.obj",
+      "model": "resources/AL3_1/Model/Monkey/MonkeyBody.obj",
       "translate": [
         0.0,
         1.05,
@@ -180,7 +180,7 @@
     {
       "id": 3,
       "name": "Head",
-      "model": "resources/monkey/MonkeyHead.obj",
+      "model": "resources/AL3_1/Model/Monkey/MonkeyHead.obj",
       "translate": [
         0.0,
         1.09,
@@ -239,7 +239,7 @@
     {
       "id": 10,
       "name": "L_UpperArm",
-      "model": "resources/monkey/MonkeyArm.obj",
+      "model": "resources/AL3_1/Model/Monkey/MonkeyArm.obj",
       "translate": [
         -1.259,
         0.3495,
@@ -298,7 +298,7 @@
     {
       "id": 11,
       "name": "L_Forearm",
-      "model": "resources/monkey/MonkeyArm.obj",
+      "model": "resources/AL3_1/Model/Monkey/MonkeyArm.obj",
       "translate": [
         0.0,
         -1.7,
@@ -357,7 +357,7 @@
     {
       "id": 12,
       "name": "L_Hand",
-      "model": "resources/monkey/MonkeyHand.obj",
+      "model": "resources/AL3_1/Model/Monkey/MonkeyHand.obj",
       "translate": [
         0.0,
         -1.1336,
@@ -416,7 +416,7 @@
     {
       "id": 13,
       "name": "L_Thigh",
-      "model": "resources/monkey/MonkeyLeg.obj",
+      "model": "resources/AL3_1/Model/Monkey/MonkeyLeg.obj",
       "translate": [
         -0.55,
         -1.59,
@@ -475,7 +475,7 @@
     {
       "id": 14,
       "name": "L_Shin",
-      "model": "resources/monkey/MonkeyLeg.obj",
+      "model": "resources/AL3_1/Model/Monkey/MonkeyLeg.obj",
       "translate": [
         0.0,
         -1.2,
@@ -534,7 +534,7 @@
     {
       "id": 15,
       "name": "L_Foot",
-      "model": "resources/monkey/MonkeyFoot.obj",
+      "model": "resources/AL3_1/Model/Monkey/MonkeyFoot.obj",
       "translate": [
         0.0,
         -0.713,
@@ -593,7 +593,7 @@
     {
       "id": 20,
       "name": "R_UpperArm",
-      "model": "resources/monkey/MonkeyArm.obj",
+      "model": "resources/AL3_1/Model/Monkey/MonkeyArm.obj",
       "translate": [
         1.259,
         0.3495,
@@ -652,7 +652,7 @@
     {
       "id": 21,
       "name": "R_Forearm",
-      "model": "resources/monkey/MonkeyArm.obj",
+      "model": "resources/AL3_1/Model/Monkey/MonkeyArm.obj",
       "translate": [
         0.0,
         -1.7,
@@ -711,7 +711,7 @@
     {
       "id": 22,
       "name": "R_Hand",
-      "model": "resources/monkey/MonkeyHand.obj",
+      "model": "resources/AL3_1/Model/Monkey/MonkeyHand.obj",
       "translate": [
         0.0,
         -1.1336,
@@ -770,7 +770,7 @@
     {
       "id": 23,
       "name": "R_Thigh",
-      "model": "resources/monkey/MonkeyLeg.obj",
+      "model": "resources/AL3_1/Model/Monkey/MonkeyLeg.obj",
       "translate": [
         0.55,
         -1.59,
@@ -829,7 +829,7 @@
     {
       "id": 24,
       "name": "R_Shin",
-      "model": "resources/monkey/MonkeyLeg.obj",
+      "model": "resources/AL3_1/Model/Monkey/MonkeyLeg.obj",
       "translate": [
         0.0,
         -1.2,
@@ -888,7 +888,7 @@
     {
       "id": 25,
       "name": "R_Foot",
-      "model": "resources/monkey/MonkeyFoot.obj",
+      "model": "resources/AL3_1/Model/Monkey/MonkeyFoot.obj",
       "translate": [
         0.0,
         -0.713,

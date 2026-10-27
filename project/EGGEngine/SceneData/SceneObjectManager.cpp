@@ -2746,13 +2746,30 @@ namespace EGGEngine {
             if (std::find(highlighted.begin(), highlighted.end(), id) != highlighted.end()) continue;
             if (auto* button = GetComponent<UIButtonComponent>(id)) button->SetHighlighted(false);
         }
+        // 操作(矢印キー・スティック・マウスの移動)で新しく強調されたボタン(カーソル移動の音を鳴らす用)
+        GameObject newlySelected;
+        if (!pressed && (moveX != 0 || moveY != 0 || pointerMoved)) {
+            for (const auto& entry : buttons) {
+                const uint32_t id = entry.element->id;
+                if (std::find(highlighted.begin(), highlighted.end(), id) == highlighted.end()) continue;
+                if (std::find(uiHighlighted_.begin(), uiHighlighted_.end(), id) != uiHighlighted_.end()) continue;
+                newlySelected = entry.button->owner;
+                break;
+            }
+        }
         uiHighlighted_ = std::move(highlighted);
+
+        // ---- 音を鳴らす用のイベント(PlaySound の when = Event で受け取る) ----
+        //   "UI.Select" : カーソルが別のボタンへ移った   "UI.Submit" : ボタンを決定した(送り主 = そのボタン)
+        if (newlySelected.IsValid()) RaiseEvent("UI.Select", newlySelected);
 
         // ---- 決定 ----
         // Click の中でオブジェクトが増減しても大丈夫なよう、一番最後に呼ぶ(buttons はもう使わない)
         if (pressed) {
             uiSelected_ = pressed->element->id;
-            pressed->button->Click();
+            UIButtonComponent* button = pressed->button;
+            RaiseEvent("UI.Submit", button->owner);
+            button->Click();
         }
     }
 
