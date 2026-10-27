@@ -330,12 +330,13 @@ namespace EGGEngine {
 		// --- 頂点バッファ生成 ---
 		for (auto& mesh : modelData_.meshes) {
 			size_t size = sizeof(VertexData) * mesh.vertices.size();
-			auto vb = DirectXCommon::GetInstance()->CreateBufferResource(size);
+			// 頂点が 0 個 (ファイルが見つからない・読めなかった) でも落ちないよう、バッファは最低 1 頂点ぶん作る (描くのは 0 頂点)
+			auto vb = DirectXCommon::GetInstance()->CreateBufferResource((std::max)(size, sizeof(VertexData)));
 			vb->SetName(L"ModelVertexBuffer");
 
 			VertexData* mapped = nullptr;
 			vb->Map(0, nullptr, reinterpret_cast<void**>(&mapped));
-			std::memcpy(mapped, mesh.vertices.data(), size);
+			if (size > 0) std::memcpy(mapped, mesh.vertices.data(), size);
 
 			D3D12_VERTEX_BUFFER_VIEW view{};
 			view.BufferLocation = vb->GetGPUVirtualAddress();

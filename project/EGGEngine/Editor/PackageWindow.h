@@ -7,7 +7,7 @@
 //     1_Game/*.dll                 : exe の隣にある DLL (dxcompiler.dll / dxil.dll など。シェーダーを読むのに要る)
 //     1_Game/resources/            : 画像・モデル・音・シーン・シェーダーなど (使っていない物を除くこともできる)
 //     1_Game/Library/ScriptAssemblies/ : C# スクリプト (ある場合。動かすには、遊ぶ PC に .NET 8 以降が要る)
-//   書き出した resources/ProjectSettings.json だけ、最初に開くシーン (Start Scene) をこのウィンドウの指定にする
+//   書き出した resources/ProjectSettings/ProjectSettings.json だけ、最初に開くシーン (Start Scene) をこのウィンドウの指定にする
 //   (プロジェクトの Project Settings は変えない)
 //
 //   スクリーンショット (2_Screenshot) : このウィンドウに画像 (.png / .jpg / .jpeg) をドラッグ＆ドロップして足す。
@@ -18,7 +18,13 @@
 //   ・エディタ (Debug) からでも、Release の exe をビルドしてから書き出せる (Visual Studio の MSBuild を裏で呼ぶ。
 //     見つからないときは、Visual Studio で Release をビルドしてから「ビルドしないで書き出す」)
 //   ・ビルド・書き出しは裏で行う (エディタは止まらない)。進み具合とログはウィンドウに出る
-//   ・使っていないリソースを除く (+α) : exe と、書き出すファイル (シーンの json・mtl など) の中に
+//   ・使っていないリソースを除く (+α) : 決め方は 2 つ
+//     開始シーンから辿る (おすすめ) : 開始シーン → ボタンの ChangeScene・コンポーネントのソースに書かれたシーン名 / シーンのファイル … と辿り、
+//       通るシーンが使う物 (json の "resources/..."、コードのシーン・コンポーネントのソースの中の "resources/..."、obj → mtl → 画像) だけを書き出す。
+//       エンジンが使う物 (Shader / engine / transitions / primitives / ai / ProjectSettings.json と、エンジンのソースに
+//       書いてあるファイル (AxisIndicator の originalAxis.obj など)) は常に書き出す。
+//       ログに「通るシーン」と、使う物がどのフォルダにあるかを出す
+//     名前で探す (前のやり方) : exe と、書き出すファイル (シーンの json・mtl など) の中に
 //     ファイル名 / フォルダ名が出てくるかで判断する (コードで名前を組み立てて読むファイルは、名前の一部が
 //     出てくれば「使う」にする)。確実ではないので、一覧で確かめて、要る物は「含める」にできる
 //   ・このウィンドウの設定は UserSettings/PackageSettings.json (人それぞれ。git に上げない)
@@ -36,12 +42,19 @@
 #include <cctype>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <deque>
 #include <filesystem>
 #include <fstream>
+#include <functional>
+#include <map>
 #include <mutex>
+#include <regex>
 #include <set>
 #include <string>
 #include <thread>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 
@@ -132,7 +145,7 @@ namespace EGGEngine {
             // ---- 最初に開くシーン ----
             ImGui::SeparatorText("最初に開くシーン (Start Scene)");
             changed |= DrawSceneCombo();
-            ImGui::TextDisabled("書き出したゲームの resources/ProjectSettings.json にだけ書きます (Project Settings は変えません)");
+            ImGui::TextDisabled("書き出したゲームの ProjectSettings.json にだけ書きます (Project Settings は変えません)");
 
             // ---- 中身 ----
             ImGui::SeparatorText("中身");
@@ -140,7 +153,14 @@ namespace EGGEngine {
             changed |= ImGui::Checkbox("C# スクリプトを含める (Library/ScriptAssemblies)", &settings_.includeScripts);
             ImGui::SetItemTooltip("C# のコンポーネントを使っているなら必要。遊ぶ PC に .NET 8 以降が無いと C# の部分だけ動きません");
             changed |= ImGui::Checkbox("使っていないリソースを除く (+α)", &settings_.excludeUnused);
-            ImGui::SetItemTooltip("exe と、書き出すファイルの中に名前が出てくるかで判断します。下の「調べる」で確かめられます");
+            ImGui::SetItemTooltip("下の「リソースの仕分け」の「調べる」で、何が書き出されるか確かめられます");
+            ImGui::Indent();
+            changed |= ImGui::RadioButton("開始シーンから辿れるシーンで使う物だけ (おすすめ)", &traceChoice_, 1);
+            ImGui::SetItemTooltip("開始シーンから、ボタンの ChangeScene やコンポーネントに書かれたシーン名を辿り、通るシーンが使うファイルだけを書き出します\n"
+                "(シーンの json・コードのシーンのソース・コンポーネントのソースの中の \"resources/...\" と、モデルの mtl・画像)");
+            changed |= ImGui::RadioButton("exe とファイルの中に名前が出てくる物 (前のやり方。多めに残る)", &traceChoice_, 0);
+            settings_.traceScenes = traceChoice_ == 1;
+            ImGui::Unindent();
             ImGui::EndDisabled();
 
             // ---- リソースの仕分け ----
@@ -149,9 +169,14 @@ namespace EGGEngine {
                 if (ImGui::Button("調べる")) StartAnalyze();
                 ImGui::EndDisabled();
                 ImGui::SameLine();
-                ImGui::TextDisabled("今の Release の exe と resources から調べます");
+                ImGui::TextDisabled(settings_.traceScenes ? "開始シーンから辿って調べます" : "今の Release の exe と resources から調べます");
                 ImGui::BeginDisabled(busy);
                 std::lock_guard<std::mutex> lock(mutex_);
+                if (!tracedScenes_.empty()) {
+                    std::string scenes;
+                    for (const auto& s : tracedScenes_) scenes += (scenes.empty() ? "" : ", ") + s;
+                    ImGui::TextWrapped("通るシーン : %s", scenes.c_str());
+                }
                 if (!analysis_.empty()) {
                     uint64_t usedSize = 0, unusedSize = 0;
                     int used = 0, unused = 0;
@@ -241,6 +266,7 @@ namespace EGGEngine {
             bool cleanFolder = true;
             bool includeScripts = true;
             bool excludeUnused = false;
+            bool traceScenes = true;                // 開始シーンから辿れるシーンで使う物だけ (オフ = 名前で探す)
             std::vector<std::string> forceInclude;  // 使っていないと判断されても書き出すファイル (resources/... の形)
             // スクリーンショット・zip
             struct Screenshot {
@@ -258,7 +284,7 @@ namespace EGGEngine {
             bool needed = false;
         };
 
-        PackageWindow() { LoadSettings(); }
+        PackageWindow() { LoadSettings(); traceChoice_ = settings_.traceScenes ? 1 : 0; }
 
         void Open() {
             open_ = true;
@@ -413,6 +439,7 @@ namespace EGGEngine {
             boolean("cleanFolder", settings_.cleanFolder);
             boolean("includeScripts", settings_.includeScripts);
             boolean("excludeUnused", settings_.excludeUnused);
+            boolean("traceScenes", settings_.traceScenes);
             str("gameTitle", settings_.gameTitle);
             str("zipName", settings_.zipName);
             boolean("makeZip", settings_.makeZip);
@@ -439,6 +466,7 @@ namespace EGGEngine {
             j["cleanFolder"] = settings_.cleanFolder;
             j["includeScripts"] = settings_.includeScripts;
             j["excludeUnused"] = settings_.excludeUnused;
+            j["traceScenes"] = settings_.traceScenes;
             j["forceInclude"] = settings_.forceInclude;
             j["gameTitle"] = settings_.gameTitle;
             j["zipName"] = settings_.zipName;
@@ -685,11 +713,11 @@ namespace EGGEngine {
             const std::string p = Lower(path);
             static const char* kDirs[] = { "resources/shader/", "resources/engine/", "resources/transitions/", "resources/primitives/" };
             for (const char* d : kDirs) if (p.rfind(d, 0) == 0) return true;
-            return ext == ".hlsl" || ext == ".hlsli" || p == "resources/projectsettings.json";
+            return ext == ".hlsl" || ext == ".hlsli" || p == "resources/projectsettings.json" || p.rfind("resources/projectsettings/", 0) == 0;
         }
 
-        // exe と resources を調べて、resources の各ファイルが使われていそうか決める
-        std::vector<Entry> Analyze(const std::filesystem::path& exe) {
+        // exe と resources を調べて、resources の各ファイルが使われていそうか決める (名前で探す)
+        std::vector<Entry> AnalyzeByNames(const std::filesystem::path& exe) {
             std::vector<Entry> entries;
             std::vector<std::string> lowerPaths, exts;
             std::error_code ec;
@@ -754,6 +782,345 @@ namespace EGGEngine {
             }
             std::sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.path < b.path; });
             return entries;
+        }
+
+        // ---------------- シーンを辿って仕分ける ----------------
+        //   開始シーンから、ボタン (ChangeScene) やコンポーネントに書かれたシーン名を辿って「通るシーン」を集め、
+        //   そのシーンが使うファイルだけを「使う」にする
+        //     データシーン (*.scene.json) : json の中の "resources/..." と、シーン名の文字
+        //     コードのシーン (SceneManager.cpp の kSceneTable) : そのクラスのソース (.h / .cpp と、#include しているプロジェクトのファイル) の中の文字
+        //     コンポーネント : json の "type" と同じ名前のソース (Assets の .cs / .h / .cpp) の中の文字
+        //     モデル : obj → mtllib の mtl → map_Kd などの画像 (obj / mtl の場所からの相対)。gltf は uri
+        //   エンジンが使う物 (Shader / engine / transitions / primitives / ai / ProjectSettings.json) は常に「使う」
+        // ソースの中の文字列リテラル ("...") を取り出す (コメントの中は見ない)。#include "..." も一緒に返す
+        static void ScanSourceLiterals(const std::string& text, std::vector<std::string>& literals, std::vector<std::string>& includes) {
+            enum class S { Code, Line, Block, Str, Chr } state = S::Code;
+            std::string current;
+            bool afterInclude = false;      // 行頭の #include の直後
+            for (size_t i = 0; i < text.size(); ++i) {
+                const char c = text[i];
+                const char n = i + 1 < text.size() ? text[i + 1] : '\0';
+                switch (state) {
+                case S::Code:
+                    if (c == '/' && n == '/') { state = S::Line; ++i; }
+                    else if (c == '/' && n == '*') { state = S::Block; ++i; }
+                    else if (c == '"') { state = S::Str; current.clear(); }
+                    else if (c == '\'') state = S::Chr;
+                    else if (c == '#') {
+                        size_t j = i + 1;
+                        while (j < text.size() && (text[j] == ' ' || text[j] == '\t')) ++j;
+                        afterInclude = text.compare(j, 7, "include") == 0;
+                    } else if (c == '\n') afterInclude = false;
+                    break;
+                case S::Line: if (c == '\n') { state = S::Code; afterInclude = false; } break;
+                case S::Block: if (c == '*' && n == '/') { state = S::Code; ++i; } break;
+                case S::Str:
+                    if (c == '\\' && n != '\0') { current.push_back(n); ++i; }
+                    else if (c == '"') { (afterInclude ? includes : literals).push_back(current); afterInclude = false; state = S::Code; }
+                    else if (c == '\n') state = S::Code;
+                    else current.push_back(c);
+                    break;
+                case S::Chr:
+                    if (c == '\\') ++i;
+                    else if (c == '\'' || c == '\n') state = S::Code;
+                    break;
+                }
+            }
+        }
+        // "a/b/../c" → "a/c"、"\" → "/"、"./" を落とす (小文字にはしない)
+        static std::string NormalizeRel(std::string p) {
+            std::replace(p.begin(), p.end(), '\\', '/');
+            std::vector<std::string> parts;
+            size_t start = 0;
+            for (size_t i = 0; i <= p.size(); ++i) {
+                if (i != p.size() && p[i] != '/') continue;
+                const std::string part = p.substr(start, i - start);
+                start = i + 1;
+                if (part.empty() || part == ".") continue;
+                if (part == ".." && !parts.empty()) { parts.pop_back(); continue; }
+                parts.push_back(part);
+            }
+            std::string out;
+            for (const auto& part : parts) { if (!out.empty()) out += '/'; out += part; }
+            return out;
+        }
+
+        std::vector<Entry> AnalyzeByScenes() {
+            namespace fs = std::filesystem;
+            std::error_code ec;
+            const fs::path root = ProjectDir();
+
+            // resources のファイル一覧 (小文字のパスで引けるように)
+            std::vector<Entry> entries;
+            std::unordered_map<std::string, size_t> index;     // 小文字のパス → entries の番号
+            for (auto it = fs::recursive_directory_iterator(root / "resources", ec); it != fs::recursive_directory_iterator(); it.increment(ec)) {
+                if (ec) break;
+                if (!it->is_regular_file(ec)) continue;
+                Entry e;
+                e.path = Utf8(fs::relative(it->path(), root, ec).generic_u8string());
+                e.size = it->file_size(ec);
+                index[Lower(e.path)] = entries.size();
+                entries.push_back(e);
+            }
+
+            // シーンの一覧 : データシーン (名前 → ファイル) と、コードのシーン (名前 → クラス)
+            std::map<std::string, std::string> dataScenes, codeScenes;
+            const std::string kExt = SceneManager::kDataSceneExtension;
+            for (const auto& e : entries) {
+                const std::string lower = Lower(e.path);
+                if (lower.size() <= kExt.size() || lower.compare(lower.size() - kExt.size(), kExt.size(), kExt) != 0) continue;
+                const size_t slash = e.path.find_last_of('/');
+                const std::string file = slash == std::string::npos ? e.path : e.path.substr(slash + 1);
+                dataScenes[file.substr(0, file.size() - kExt.size())] = e.path;
+            }
+            {
+                std::vector<char> bytes;
+                if (ReadFileBytes(root / "EGGEngine" / "SceneManager" / "SceneManager.cpp", bytes)) {
+                    const std::string text(bytes.begin(), bytes.end());
+                    static const std::regex kEntry(R"re(\{\s*SceneID::\w+\s*,\s*"([^"]+)"\s*,\s*&\s*MakeScene\s*<\s*(\w+)\s*>\s*\})re");
+                    for (std::sregex_iterator m(text.begin(), text.end(), kEntry), end; m != end; ++m) codeScenes[(*m)[1].str()] = (*m)[2].str();
+                } else {
+                    Log("[注意] SceneManager.cpp を読めませんでした (コードのシーンは辿れません)");
+                }
+            }
+
+            // ゲームのソース (Assets と、プロジェクト直下の .h / .cpp / .cs) : 拡張子なしの名前 → ファイル
+            std::unordered_map<std::string, std::vector<fs::path>> sources;
+            auto addSource = [&](const fs::path& p) {
+                const std::string ext = Lower(Utf8(p.extension()));
+                if (ext == ".h" || ext == ".hpp" || ext == ".cpp" || ext == ".cs") sources[Utf8(p.stem())].push_back(p);
+            };
+            for (auto it = fs::recursive_directory_iterator(root / "Assets", ec); it != fs::recursive_directory_iterator(); it.increment(ec)) {
+                if (ec) break;
+                if (it->is_regular_file(ec)) addSource(it->path());
+            }
+            for (const auto& e : fs::directory_iterator(root, ec)) if (e.is_regular_file(ec)) addSource(e.path());
+
+            std::vector<bool> used(entries.size(), false);
+            std::deque<size_t> fileQueue;
+            std::deque<std::string> sceneQueue;
+            std::set<std::string> visitedScenes;
+            std::vector<std::string> sceneOrder;
+            std::set<std::string> scannedSources;
+            std::set<std::string> missing;
+
+            // データシーンのファイル (小文字) → シーン名 (コードからファイルの場所で開くシーンも「通るシーン」に数えるため)
+            std::unordered_map<std::string, std::string> sceneByPath;
+            for (const auto& [name, path] : dataScenes) sceneByPath[Lower(path)] = name;
+            auto useIndex = [&](size_t i) {
+                if (used[i]) return;
+                used[i] = true;
+                fileQueue.push_back(i);
+                if (auto s = sceneByPath.find(Lower(entries[i].path)); s != sceneByPath.end() && visitedScenes.insert(s->second).second) sceneOrder.push_back(s->second);
+            };
+            // "resources/..." の参照 (ファイルか、フォルダごと)
+            auto useRef = [&](const std::string& ref) {
+                const std::string p = Lower(NormalizeRel(ref));
+                if (p.rfind("resources/", 0) != 0) return;
+                if (auto it = index.find(p); it != index.end()) { useIndex(it->second); return; }
+                // フォルダ (コードで名前を組み立てて読む所)。"resources/" だけのような広すぎるものは見ない
+                const std::string dir = p + "/";
+                if (std::count(dir.begin(), dir.end(), '/') < 2 || dir.size() <= std::string("resources/").size() + 1) return;
+                bool any = false;
+                for (const auto& [lower, i] : index) if (lower.rfind(dir, 0) == 0) { useIndex(i); any = true; }
+                if (!any && p.find('.') != std::string::npos) missing.insert(ref);
+            };
+            auto useScene = [&](const std::string& name) {
+                if (name.empty() || visitedScenes.count(name)) return;
+                if (auto d = dataScenes.find(name); d != dataScenes.end()) { useRef(d->second); return; }   // ファイルを使う → useIndex で数える
+                if (!codeScenes.count(name)) return;
+                visitedScenes.insert(name);
+                sceneOrder.push_back(name);
+                sceneQueue.push_back(name);
+            };
+            // 文字 1 つ : resources のパスか、シーン名か
+            auto useText = [&](const std::string& s) {
+                if (s.size() > 10 && Lower(s.substr(0, 10)) == "resources/") useRef(s);
+                else if (dataScenes.count(s) || codeScenes.count(s)) useScene(s);
+                else if (s.rfind("primitive:", 0) == 0) {
+                    // プリミティブの modelPath (primitive:Tube?...&tex=resources/...) のテクスチャ。%XX はもとの文字に戻す
+                    const size_t at = s.find("tex=");
+                    if (at != std::string::npos && (s[at - 1] == '?' || s[at - 1] == '&')) {
+                        const size_t end = s.find('&', at);
+                        const std::string raw = s.substr(at + 4, end == std::string::npos ? std::string::npos : end - at - 4);
+                        std::string tex;
+                        for (size_t i = 0; i < raw.size(); ++i) {
+                            if (raw[i] == '%' && i + 2 < raw.size()) { tex += static_cast<char>(std::strtol(raw.substr(i + 1, 2).c_str(), nullptr, 16)); i += 2; }
+                            else tex += raw[i];
+                        }
+                        useRef(tex);
+                    }
+                }
+            };
+            // ソース 1 つ (と、#include しているプロジェクトのファイル・同じ名前の .h / .cpp)
+            std::function<void(const fs::path&)> scanSource = [&](const fs::path& file) {
+                const std::string key = Lower(Utf8(file.lexically_normal()));
+                if (!scannedSources.insert(key).second) return;
+                std::vector<char> bytes;
+                if (!ReadFileBytes(file, bytes)) return;
+                std::vector<std::string> literals, includes;
+                ScanSourceLiterals(std::string(bytes.begin(), bytes.end()), literals, includes);
+                for (const auto& s : literals) {
+                    useText(s);
+                    // "名前.obj" のようなフォルダの無い名前は resources の直下 (Model::CreateFromOBJ の既定の場所)
+                    if (s.find('/') == std::string::npos && s.find('\\') == std::string::npos && s.find('.') != std::string::npos) {
+                        if (auto f = index.find("resources/" + Lower(s)); f != index.end()) useIndex(f->second);
+                    }
+                }
+                for (const auto& inc : includes) {
+                    const std::string norm = NormalizeRel(inc);
+                    if (Lower(norm).rfind("eggengine/", 0) == 0 || Lower(norm).rfind("externals/", 0) == 0) continue;   // エンジン・外部ライブラリは見ない
+                    for (const fs::path& candidate : { file.parent_path() / FromUtf8(norm), root / FromUtf8(norm) }) {
+                        if (fs::is_regular_file(candidate, ec)) { scanSource(candidate); break; }
+                    }
+                }
+                // ヘッダなら実装 (.cpp) も
+                if (auto it = sources.find(Utf8(file.stem())); it != sources.end()) for (const auto& sibling : it->second) scanSource(sibling);
+            };
+            // json の中身を全部見る ("type" はコンポーネントの名前 → そのソースも見る)
+            std::function<void(const nlohmann::json&, const std::string&)> walk = [&](const nlohmann::json& j, const std::string& key) {
+                if (j.is_object()) { for (auto it = j.begin(); it != j.end(); ++it) walk(it.value(), it.key()); return; }
+                if (j.is_array()) { for (const auto& v : j) walk(v, key); return; }
+                if (!j.is_string()) return;
+                const std::string s = j.get<std::string>();
+                // オブジェクトの名前・タグがたまたまシーン名と同じでも、シーンへは行かない
+                if (key == "name" || key == "tag") { if (s.size() > 10 && Lower(s.substr(0, 10)) == "resources/") useRef(s); }
+                else useText(s);
+                if (key == "type") if (auto it = sources.find(s); it != sources.end()) for (const auto& file : it->second) scanSource(file);
+            };
+
+            // 常に使う物
+            for (size_t i = 0; i < entries.size(); ++i) {
+                const std::string lower = Lower(entries[i].path);
+                const std::string ext = Lower(Utf8(fs::path(FromUtf8(entries[i].path)).extension()));
+                if (IsAlwaysNeeded(lower, ext) || lower.rfind("resources/ai/", 0) == 0) useIndex(i);
+            }
+
+            // エンジン (Editor 以外) のソースに書いてあるファイル (AxisIndicator の originalAxis.obj など。起動時に読む物)
+            //   "resources/..." はそのファイル、"名前.obj" のようにフォルダの無い名前は resources の直下 (CreateFromOBJ の既定の場所) として探す。
+            //   ファイルがある物だけ (フォルダの指定は見ない)。json は中を辿るとシーンなどへ広がるので含めない (要る json は Shader / engine などのフォルダにある)
+            for (auto it = fs::recursive_directory_iterator(root / "EGGEngine", ec); it != fs::recursive_directory_iterator(); it.increment(ec)) {
+                if (ec) break;
+                if (!it->is_regular_file(ec)) continue;
+                const std::string rel = Lower(Utf8(fs::relative(it->path(), root, ec).generic_u8string()));
+                if (rel.find("/editor/") != std::string::npos) continue;            // エディタだけで使う物
+                const std::string ext = Lower(Utf8(it->path().extension()));
+                if (ext != ".h" && ext != ".cpp") continue;
+                std::vector<char> bytes;
+                if (!ReadFileBytes(it->path(), bytes)) continue;
+                std::vector<std::string> literals, includes;
+                ScanSourceLiterals(std::string(bytes.begin(), bytes.end()), literals, includes);
+                for (const auto& s : literals) {
+                    if (s.size() < 5 || s.size() > 200 || s.find('%') != std::string::npos) continue;
+                    const std::string lower = Lower(NormalizeRel(s));
+                    if (lower.size() >= 5 && lower.compare(lower.size() - 5, 5, ".json") == 0) continue;
+                    if (lower.rfind("resources/", 0) == 0) {
+                        if (auto f = index.find(lower); f != index.end()) useIndex(f->second);
+                    } else if (lower.find('/') == std::string::npos && lower.find('.') != std::string::npos) {
+                        if (auto f = index.find("resources/" + lower); f != index.end()) useIndex(f->second);
+                    }
+                }
+            }
+
+            // 開始シーン
+            std::string start = settings_.startScene;
+            if (!settings_.startScenePath.empty()) {
+                for (const auto& [name, path] : dataScenes) if (Lower(path) == Lower(NormalizeRel(settings_.startScenePath))) start = name;
+            }
+            if (start.empty()) start = ProjectSettings::Get().startScene;
+            useScene(start);
+            if (visitedScenes.empty()) Log("[注意] 開始シーン「" + start + "」が見つかりません");
+
+            // 辿る (シーン → ファイル → その中の参照 … が増えなくなるまで)
+            while (!sceneQueue.empty() || !fileQueue.empty()) {
+                while (!sceneQueue.empty()) {
+                    const std::string name = sceneQueue.front();
+                    sceneQueue.pop_front();
+                    // コードのシーン : クラスのソース
+                    if (auto it = sources.find(codeScenes[name]); it != sources.end()) for (const auto& file : it->second) scanSource(file);
+                    else Log("[注意] コードのシーン「" + name + "」のソース (" + codeScenes[name] + ".h / .cpp) が見つかりません");
+                }
+                if (fileQueue.empty()) break;
+                const size_t i = fileQueue.front();
+                fileQueue.pop_front();
+                const std::string rel = entries[i].path;
+                const std::string lower = Lower(rel);
+                const size_t slash = rel.find_last_of('/');
+                const std::string dir = slash == std::string::npos ? std::string() : rel.substr(0, slash + 1);
+                const fs::path file = root / FromUtf8(rel);
+                auto endsWith = [&lower](const char* ext) { const size_t n = std::strlen(ext); return lower.size() >= n && lower.compare(lower.size() - n, n, ext) == 0; };
+                if (endsWith(".hlsl") || endsWith(".hlsli")) continue;
+                if (endsWith(".json") || endsWith(".gltf")) {
+                    std::ifstream in(file, std::ios::binary);
+                    const nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
+                    if (j.is_discarded()) continue;
+                    walk(j, std::string());
+                    if (endsWith(".gltf")) {
+                        // 画像・bin はこのファイルの場所からの相対
+                        std::function<void(const nlohmann::json&)> uris = [&](const nlohmann::json& v) {
+                            if (v.is_object()) {
+                                for (auto it = v.begin(); it != v.end(); ++it) {
+                                    if (it.key() == "uri" && it.value().is_string()) {
+                                        const std::string uri = it.value().get<std::string>();
+                                        if (uri.rfind("data:", 0) != 0) useRef(dir + uri);
+                                    } else uris(it.value());
+                                }
+                            } else if (v.is_array()) for (const auto& x : v) uris(x);
+                        };
+                        uris(j);
+                    }
+                } else if (endsWith(".obj") || endsWith(".mtl")) {
+                    std::ifstream in(file);
+                    std::string line;
+                    while (std::getline(in, line)) {
+                        if (!line.empty() && line.back() == '\r') line.pop_back();
+                        size_t b = line.find_first_not_of(" \t");
+                        if (b == std::string::npos) continue;
+                        line = line.substr(b);
+                        if (line.rfind("mtllib", 0) == 0 && line.size() > 7) {
+                            useRef(dir + line.substr(7));      // 名前に空白があってもよいよう、残り全部
+                        } else if (line.rfind("map_", 0) == 0 || line.rfind("bump", 0) == 0 || line.rfind("norm", 0) == 0 || line.rfind("disp", 0) == 0) {
+                            const size_t last = line.find_last_of(" \t");
+                            if (last != std::string::npos) useRef(dir + line.substr(last + 1));    // オプション (-s 5 5 1 など) の後ろの最後がファイル名
+                        }
+                    }
+                }
+            }
+
+            {
+                std::lock_guard<std::mutex> lock(mutex_);
+                tracedScenes_ = sceneOrder;
+            }
+            std::string sceneLine;
+            for (const auto& s : sceneOrder) sceneLine += (sceneLine.empty() ? "" : ", ") + s;
+            Log("通るシーン : " + sceneLine);
+            for (const auto& m : missing) Log("[注意] 見つからないファイル : " + m);
+            // エンジン用以外で使うファイルが、どのフォルダにあるか (ゲームのフォルダにまとまっているか確かめる用)
+            std::map<std::string, std::vector<std::string>> byFolder;
+            for (size_t i = 0; i < entries.size(); ++i) {
+                entries[i].needed = used[i];
+                if (!used[i]) continue;
+                const std::string lower = Lower(entries[i].path);
+                const std::string ext = Lower(Utf8(fs::path(FromUtf8(entries[i].path)).extension()));
+                if (IsAlwaysNeeded(lower, ext) || lower.rfind("resources/ai/", 0) == 0) continue;
+                const size_t second = entries[i].path.find('/', 10);
+                byFolder[second == std::string::npos ? std::string("resources (直下)") : entries[i].path.substr(0, second)].push_back(entries[i].path);
+            }
+            for (const auto& [folder, files] : byFolder) {
+                Log("  " + folder + " : " + std::to_string(files.size()) + " ファイル");
+                if (files.size() <= 6) for (const auto& f : files) Log("      " + f);
+            }
+            std::sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.path < b.path; });
+            return entries;
+        }
+
+        std::vector<Entry> Analyze(const std::filesystem::path& exe) {
+            if (settings_.traceScenes) return AnalyzeByScenes();
+            {
+                std::lock_guard<std::mutex> lock(mutex_);
+                tracedScenes_.clear();
+            }
+            return AnalyzeByNames(exe);
         }
 
         void StartAnalyze() {
@@ -850,7 +1217,7 @@ namespace EGGEngine {
             ProjectSettings packaged = ProjectSettings::Get();
             packaged.startScene = settings_.startScene;
             packaged.startScenePath = settings_.startScenePath;
-            if (!packaged.SaveTo(out / "resources" / "ProjectSettings.json")) { Log("[エラー] ProjectSettings.json を書けませんでした"); return false; }
+            if (!packaged.SaveTo(out / FromUtf8(ProjectSettings::kFilePath))) { Log("[エラー] ProjectSettings.json を書けませんでした"); return false; }
             Log("Start Scene : " + (settings_.startScene.empty() ? std::string("(main.cpp の指定)") : settings_.startScene));
 
             // C# スクリプト
@@ -928,8 +1295,10 @@ namespace EGGEngine {
         bool logChanged_ = false;
         std::string status_;
         std::vector<Entry> analysis_;
+        std::vector<std::string> tracedScenes_;     // シーンを辿って調べたときの、通るシーン
         std::filesystem::path lastOutput_;
         char filter_[128] = {};
+        int traceChoice_ = 1;                       // ラジオボタン用 (1 = シーンを辿る)
         bool visible_ = false;
         ImVec2 windowMin_{}, windowMax_{};
         std::vector<std::string> dropped_;      // 落とされたファイル (次の Draw で受け取る)

@@ -4,7 +4,7 @@
 //   ・Start Scene : exe / Release ビルドで最初に開くシーンを選ぶ
 //                   (コードのシーンと、Project ウィンドウで作ったデータシーンの両方から選べる)
 //   ・Boot Screen の「エンブレム前の演出」: 起動演出の前に出す画面 (最大 3 つ) を「Boot Pre-Screens」ウィンドウで作る
-//   変更はその場で resources/ProjectSettings.json に保存される。
+//   変更はその場で resources/ProjectSettings/ProjectSettings.json に保存される。
 //   実際に使われるのは起動時(SceneManager::InitializeWithProjectSettings)。
 // ============================================================
 #ifdef EGG_EDITOR

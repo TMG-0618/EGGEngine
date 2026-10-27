@@ -149,6 +149,7 @@ namespace EGGEngine {
         bool Raycast(const Vector3& origin, const Vector3& direction, float maxDistance,
             uint32_t ignoreTreeId, Vector3& outPoint, Vector3& outNormal) override;
         bool OverlapSolid(const Vector3& center, const Vector3& halfExtents, uint32_t ignoreTreeId) override;
+        void SetModelColor(uint32_t objectId, const Vector4& color) override;
 
         // ============================================================
         // モデルのアニメーション (ModelAnimator コンポーネント)
@@ -568,6 +569,7 @@ namespace EGGEngine {
         int uiStickDirection_ = -1;     // 前のフレームのスティックの向き(倒した瞬間を見るため)
         bool uiHadPointer_ = false;
         Vector2 uiLastPointer_{ 0.0f, 0.0f };
+        uint32_t uiDragSlider_ = 0;     // マウスでドラッグ中のシークバー(UISlider)のオブジェクト(0 = なし)
 
         std::unordered_map<uint32_t, std::unique_ptr<Instance>> instances_;
 

@@ -23,6 +23,11 @@
 //     StopSceneSounds : keepOnSceneChange でない音を全部止める (シーンを切り替えるとき・Play を止めるとき)
 //     実際の音量 = volume × タグの音量 × (ループなら BGM の音量 / それ以外は SE の音量) × マスター音量
 //
+//   ■音量の設定 (オプション画面)
+//     SetMasterVolume / SetBGMVolume / SetSEVolume : マスター / BGM (ループの音) / SE (それ以外) の音量 (0 ～ 1)
+//     SaveVolumeSettings / LoadVolumeSettings : 3 つの音量をファイル (SaveData/AudioSettings.json) に保存 / 読み込み
+//       Initialize の最後に自動で読み込む。保存はオプション画面のシークバー (UISlider) が値を変えたときに行う
+//
 //   ■毎フレーム : Update (EGGEngine::Update から呼ぶ)。鳴り終わった効果音のボイスを解放する
 //   ■終了       : Finalize (EGGEngine::Finalize から、CoUninitialize より前に呼ぶ)
 // ============================================================
@@ -112,6 +117,11 @@ namespace EGGEngine {
 		bool IsTagPlaying(const std::string& tag) const;
 		void SetMasterVolume(float volume);
 		float GetMasterVolume() const { return masterVolume_; }
+
+		// ---- 音量の設定の保存 / 読み込み (マスター・BGM・SE) ----
+		static constexpr const char* kVolumeSettingsPath = "SaveData/AudioSettings.json";
+		bool LoadVolumeSettings(const std::string& path = kVolumeSettingsPath);
+		bool SaveVolumeSettings(const std::string& path = kVolumeSettingsPath) const;
 
 	private:
 		Audio() = default;

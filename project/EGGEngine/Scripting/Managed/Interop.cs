@@ -86,6 +86,12 @@ namespace EGGEngine.Interop
         public delegate* unmanaged[Cdecl]<byte*, int> AudioPreload;
         public delegate* unmanaged[Cdecl]<float, void> AudioSetMasterVolume;
         public delegate* unmanaged[Cdecl]<float> AudioGetMasterVolume;
+        // 版 4
+        public delegate* unmanaged[Cdecl]<float, void> AudioSetBGMVolume;
+        public delegate* unmanaged[Cdecl]<float> AudioGetBGMVolume;
+        public delegate* unmanaged[Cdecl]<float, void> AudioSetSEVolume;
+        public delegate* unmanaged[Cdecl]<float> AudioGetSEVolume;
+        public delegate* unmanaged[Cdecl]<int> AudioSaveVolumeSettings;
     }
 
     // C# 側が実装し、C++ から呼ぶ関数(Bridge.Initialize で埋める)
@@ -112,6 +118,6 @@ namespace EGGEngine.Interop
     public static class InteropVersion
     {
         // ScriptInterop.h の kScriptInteropVersion と同じ値にする
-        public const int Value = 3;
+        public const int Value = 4;
     }
 }

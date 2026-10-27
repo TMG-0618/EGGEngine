@@ -8,7 +8,8 @@
 //   Inspector では、この設定をスライダーで変えられる (変えると形を作り直す)。
 //
 //   形 : Plane / Circle / Ring / Sphere / Torus / Cylinder / Cone / Triangle / Box
-//        エフェクト用 : Tube (ふた無しの筒。上下の半径・扇形にできる) / Cross (十字に組んだ板)
+//        エフェクト用 : Tube (ふた無しの筒。上下の半径・扇形にできる) / Cross (十字に組んだ板) /
+//                       Crescent (三日月の帯。両端が細い弧。ひっかき・斬撃の跡)
 //        Circle / Ring / Sphere / Torus / Tube は arc (度) で一部だけ (扇形・半球など) にできる
 //   座標 : Y が上。板状の Plane / Circle / Ring は XZ 平面 (上向き)、Triangle は XY 平面に立つ
 //

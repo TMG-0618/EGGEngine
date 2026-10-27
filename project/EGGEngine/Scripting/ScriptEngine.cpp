@@ -185,6 +185,11 @@ namespace EGGEngine {
         int32_t N_AudioPreload(const char* clip) { return Audio::GetInstance()->Preload(Str(clip)) ? 1 : 0; }
         void N_AudioSetMasterVolume(float volume) { Audio::GetInstance()->SetMasterVolume(volume); }
         float N_AudioGetMasterVolume() { return Audio::GetInstance()->GetMasterVolume(); }
+        void N_AudioSetBGMVolume(float volume) { Audio::GetInstance()->SetBGMVolume(volume); }
+        float N_AudioGetBGMVolume() { return Audio::GetInstance()->GetBGMVolume(); }
+        void N_AudioSetSEVolume(float volume) { Audio::GetInstance()->SetSEVolume(volume); }
+        float N_AudioGetSEVolume() { return Audio::GetInstance()->GetSEVolume(); }
+        int32_t N_AudioSaveVolumeSettings() { return Audio::GetInstance()->SaveVolumeSettings() ? 1 : 0; }
 
         // id のオブジェクトに付いている ActionComponent を label("Type" または "Type#2")で探して Execute する
         int32_t N_ExecuteAction(uint32_t id, const char* label, float value, float dt) {
@@ -260,6 +265,11 @@ namespace EGGEngine {
             api.AudioPreload = &N_AudioPreload;
             api.AudioSetMasterVolume = &N_AudioSetMasterVolume;
             api.AudioGetMasterVolume = &N_AudioGetMasterVolume;
+            api.AudioSetBGMVolume = &N_AudioSetBGMVolume;
+            api.AudioGetBGMVolume = &N_AudioGetBGMVolume;
+            api.AudioSetSEVolume = &N_AudioSetSEVolume;
+            api.AudioGetSEVolume = &N_AudioGetSEVolume;
+            api.AudioSaveVolumeSettings = &N_AudioSaveVolumeSettings;
             return api;
         }
 

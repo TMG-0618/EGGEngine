@@ -25,7 +25,7 @@
 //       ・くるくる回る印 / 「Now Loading」の文字 / 進み具合のバー / ヒントの文 (tips)
 //       ・進み具合は「読み込んだ画像・モデル・音の数」。2 回目からは、前にそのシーンを読んだときの数から割合を出す
 //
-//   ■設定 : エディタのメニュー Project → Project Settings... (resources/ProjectSettings.json)。プレビューもできる
+//   ■設定 : エディタのメニュー Project → Project Settings... (resources/ProjectSettings/ProjectSettings.json)。プレビューもできる
 //
 //   ■仕組み
 //     読み込みは今まで通り、その場で (止まって) 行う。読み込みの途中で画像・モデル・音を 1 つ読むたびに

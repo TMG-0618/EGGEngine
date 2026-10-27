@@ -15,7 +15,7 @@ namespace EGGEngine {
         // 初期シーンを指定して起動(データシーンから始める場合は SceneID::Data とファイルパスを渡す)
         void Initialize(SceneID initialScene, const std::string& dataScenePath = std::string());
 
-        // Project Settings(resources/ProjectSettings.json)の Start Scene から起動する。
+        // Project Settings(resources/ProjectSettings/ProjectSettings.json)の Start Scene から起動する。
         //   Release ビルド(exe) : Start Scene が設定されていればそれ。未設定 / 見つからなければ fallbackScene
         //   Debug ビルド(エディタ): 設定で「エディタの起動時も Start Scene から始める」がオンのときだけ Start Scene。
         //                          それ以外は fallbackScene(作業中のシーンを直接開けるように)

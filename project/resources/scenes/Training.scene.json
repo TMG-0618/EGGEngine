@@ -115,8 +115,7 @@
                     "startGauge": 0.0,
                     "type": "HunterPlayerController",
                     "useGamePad": true,
-                    "useSceneColliders": true,
-                    "useTileCollision": false
+                    "useSceneColliders": true
                 },
                 {
                     "damagePerHit": 1.0,
@@ -1584,9 +1583,9 @@
                 0.0
             ],
             "scale": [
-                0.3,
-                0.3,
-                0.3
+                0.30000001192092896,
+                0.30000001192092896,
+                0.30000001192092896
             ],
             "tag": "",
             "translate": [
@@ -3288,7 +3287,7 @@
             ],
             "tag": "",
             "translate": [
-                312.1,
+                312.1000061035156,
                 108.0,
                 0.0
             ]
@@ -3569,10 +3568,10 @@
                         1.0,
                         1.0,
                         1.0,
-                        0.92
+                        0.9200000166893005
                     ],
                     "height": 88.0,
-                    "texture": "resources/AL3_1/Image/Common/UIBG_Circle.png",
+                    "texture": "resources/AL3_1/Image/Common/UIBG_Square.png",
                     "type": "UIImage",
                     "width": 88.0
                 },
@@ -3747,8 +3746,10 @@
                         1.0
                     ],
                     "font": "Yu Gothic UI",
-                    "fontFile": "",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
                     "fontSize": 13.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
                     "motion": "None",
                     "motionSpeed": 1.0,
                     "motionStrength": 8.0,
@@ -3883,10 +3884,10 @@
                         1.0,
                         1.0
                     ],
-                    "height": 100.0,
+                    "height": 110.0,
                     "texture": "resources/AL3_1/Image/Common/UIBG_Square.png",
                     "type": "UIImage",
-                    "width": 100.0
+                    "width": 110.0
                 }
             ],
             "id": 811,
@@ -4198,8 +4199,10 @@
                         1.0
                     ],
                     "font": "Yu Gothic UI",
-                    "fontFile": "",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
                     "fontSize": 20.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
                     "motion": "None",
                     "motionSpeed": 1.0,
                     "motionStrength": 8.0,
@@ -4305,12 +4308,14 @@
                         1.0
                     ],
                     "font": "Yu Gothic UI",
-                    "fontFile": "",
-                    "fontSize": 17.0,
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 28.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
                     "motion": "None",
                     "motionSpeed": 1.0,
                     "motionStrength": 8.0,
-                    "outline": 2.0,
+                    "outline": 3.0,
                     "outlineColor": [
                         0.0,
                         0.0,
@@ -4425,8 +4430,8 @@
             ],
             "tag": "",
             "translate": [
-                -11.62,
-                0.38,
+                -11.619999885559082,
+                0.3799999952316284,
                 0.0
             ]
         },
@@ -4465,8 +4470,8 @@
             ],
             "tag": "",
             "translate": [
-                -11.62,
-                0.38,
+                -11.619999885559082,
+                0.3799999952316284,
                 0.0
             ]
         },
@@ -5073,23 +5078,42 @@
             "components": [
                 {
                     "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
                     "bold": true,
                     "color": [
-                        1,
-                        1,
-                        1,
-                        1
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
                     ],
                     "font": "Yu Gothic UI",
-                    "fontFile": "",
-                    "fontSize": 24,
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 48.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
                     "outline": 2.0,
                     "outlineColor": [
-                        0,
-                        0,
-                        0,
-                        1
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
                     ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
                     "text": "訓練場",
                     "type": "UIText"
                 }
@@ -5112,7 +5136,7 @@
             "tag": "",
             "translate": [
                 720.0,
-                28.0,
+                38.79999923706055,
                 0.0
             ]
         },
@@ -5123,15 +5147,15 @@
             "components": [
                 {
                     "color": [
-                        0.05,
-                        0.06,
-                        0.09,
-                        0.72
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
                     ],
-                    "height": 406.0,
-                    "texture": "",
+                    "height": 548.0,
+                    "texture": "resources/AL3_1/Image/Pause/PauseBG.png",
                     "type": "UIImage",
-                    "width": 330
+                    "width": 330.0
                 }
             ],
             "id": 701,
@@ -5142,7 +5166,7 @@
             "rotate": [
                 0.0,
                 0.0,
-                0.0
+                180.0
             ],
             "scale": [
                 1.0,
@@ -5151,8 +5175,8 @@
             ],
             "tag": "",
             "translate": [
-                1105.0,
-                337.0,
+                176.6595916748047,
+                423.8087158203125,
                 0.0
             ]
         },
@@ -5163,16 +5187,42 @@
             "components": [
                 {
                     "align": "Left",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
                     "bold": false,
                     "color": [
-                        1,
-                        1,
-                        1,
-                        1
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
                     ],
                     "font": "Yu Gothic UI",
-                    "fontFile": "",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
                     "fontSize": 16.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 3.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 1.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
                     "text": "操作ガイド\nA / D ・ 左スティック : 移動\n方向 + スペース (A) : ローリング\n　スタミナを 25 使う\n止まってスペース : しゃがみ\nU (Y) : 縦斬り → 縦斬り → 逆袈裟\nI (B) : 突き　I > U で切り上げ\nU + I : 切り払い (後ろへ下がる)\nO (RT) : 鬼刃斬り\n　ゲージ 2/3 以上で強化状態\n強化中 O + U : 突進突き\n　O 押しっぱなし + U でも出る\n　当たって飛んだら攻撃で兜割り\n　兜割りで強化状態は終わる\n技の後隙は、次の技か\n　ローリングで切り上げられる\nE (X) : 回復薬を飲む (歩ける)\nQ (LT) : ロックオン\nESC (START) : メニュー",
                     "type": "UIText"
                 }
@@ -5194,8 +5244,8 @@
             ],
             "tag": "",
             "translate": [
-                1105.0,
-                337.0,
+                184.8296356201172,
+                400.319091796875,
                 0.0
             ]
         },
@@ -5206,25 +5256,42 @@
             "components": [
                 {
                     "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
                     "bindEvent": "Training.TotalDamage",
                     "bindFormat": "合計ダメージ {0}",
                     "bold": true,
                     "color": [
                         1.0,
-                        0.85,
-                        0.4,
+                        0.8500000238418579,
+                        0.4000000059604645,
                         1.0
                     ],
                     "font": "Yu Gothic UI",
-                    "fontFile": "",
-                    "fontSize": 22,
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 22.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
                     "outline": 2.0,
                     "outlineColor": [
-                        0,
-                        0,
-                        0,
-                        1
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
                     ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
                     "text": "合計ダメージ 0",
                     "type": "UIText"
                 }
@@ -5300,15 +5367,15 @@
             "components": [
                 {
                     "color": [
-                        0.1,
-                        0.1,
-                        0.14,
-                        0.92
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
                     ],
-                    "height": 420,
-                    "texture": "",
+                    "height": 460.0,
+                    "texture": "resources/AL3_1/Image/Pause/PauseBG.png",
                     "type": "UIImage",
-                    "width": 460
+                    "width": 460.0
                 }
             ],
             "id": 711,
@@ -5340,16 +5407,42 @@
             "components": [
                 {
                     "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
                     "bold": true,
                     "color": [
-                        1,
-                        1,
-                        1,
-                        1
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
                     ],
                     "font": "Yu Gothic UI",
-                    "fontFile": "",
-                    "fontSize": 48,
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 48.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
                     "text": "訓練場",
                     "type": "UIText"
                 }
@@ -5383,15 +5476,15 @@
             "components": [
                 {
                     "color": [
-                        0.2,
-                        0.45,
-                        0.9,
+                        0.20000000298023224,
+                        0.44999998807907104,
+                        0.8999999761581421,
                         1.0
                     ],
-                    "height": 64,
-                    "texture": "",
+                    "height": 64.0,
+                    "texture": "resources/AL3_1/Image/Common/UIBG_Rectangle.png",
                     "type": "UIImage",
-                    "width": 300
+                    "width": 300.0
                 },
                 {
                     "clickEvent": "",
@@ -5442,16 +5535,42 @@
             "components": [
                 {
                     "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
                     "bold": false,
                     "color": [
-                        1,
-                        1,
-                        1,
-                        1
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
                     ],
                     "font": "Yu Gothic UI",
-                    "fontFile": "",
-                    "fontSize": 28,
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 28.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 0.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
                     "text": "訓練を続ける",
                     "type": "UIText"
                 }
@@ -5485,15 +5604,15 @@
             "components": [
                 {
                     "color": [
-                        0.2,
-                        0.45,
-                        0.9,
+                        0.20000000298023224,
+                        0.44999998807907104,
+                        0.8999999761581421,
                         1.0
                     ],
-                    "height": 64,
-                    "texture": "",
+                    "height": 64.0,
+                    "texture": "resources/AL3_1/Image/Common/UIBG_Rectangle.png",
                     "type": "UIImage",
-                    "width": 300
+                    "width": 300.0
                 },
                 {
                     "clickEvent": "",
@@ -5544,16 +5663,42 @@
             "components": [
                 {
                     "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
                     "bold": false,
                     "color": [
-                        1,
-                        1,
-                        1,
-                        1
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
                     ],
                     "font": "Yu Gothic UI",
-                    "fontFile": "",
-                    "fontSize": 28,
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 28.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 0.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
                     "text": "やり直す",
                     "type": "UIText"
                 }
@@ -5587,15 +5732,15 @@
             "components": [
                 {
                     "color": [
-                        0.2,
-                        0.45,
-                        0.9,
+                        0.20000000298023224,
+                        0.44999998807907104,
+                        0.8999999761581421,
                         1.0
                     ],
-                    "height": 64,
-                    "texture": "",
+                    "height": 64.0,
+                    "texture": "resources/AL3_1/Image/Common/UIBG_Rectangle.png",
                     "type": "UIImage",
-                    "width": 300
+                    "width": 300.0
                 },
                 {
                     "clickEvent": "",
@@ -5646,16 +5791,42 @@
             "components": [
                 {
                     "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
                     "bold": false,
                     "color": [
-                        1,
-                        1,
-                        1,
-                        1
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
                     ],
                     "font": "Yu Gothic UI",
-                    "fontFile": "",
-                    "fontSize": 28,
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 28.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 0.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
                     "text": "タイトルへ",
                     "type": "UIText"
                 }
@@ -6224,13 +6395,60 @@
             ]
         }
     ],
+    "postProcess": {
+        "bloom": true,
+        "bloomIntensity": 0.5,
+        "bloomScatter": 0.699999988079071,
+        "bloomSoftKnee": 0.5,
+        "bloomThreshold": 1.0,
+        "bloomTint": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "colorFilter": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+        ],
+        "contrast": 0.0,
+        "enabled": false,
+        "gain": [
+            1.0,
+            1.0,
+            1.0
+        ],
+        "gamma": [
+            1.0,
+            1.0,
+            1.0
+        ],
+        "grain": 0.0,
+        "lift": [
+            0.0,
+            0.0,
+            0.0
+        ],
+        "saturation": 0.0,
+        "temperature": 0.0,
+        "tint": 0.0,
+        "vignetteIntensity": 0.0,
+        "vignetteSmoothness": 0.5
+    },
     "shadows": {
         "depthBias": 0.001500000013038516,
+        "directional": true,
         "distance": 30.0,
         "enabled": true,
+        "localDepthBias": 0.0005000000237487257,
+        "localNormalBias": 1.5,
         "normalBias": 1.5,
+        "pointResolution": 512,
         "resolution": 2048,
         "softness": 1.5,
+        "spotResolution": 1024,
         "strength": 1.0
     },
     "version": 1

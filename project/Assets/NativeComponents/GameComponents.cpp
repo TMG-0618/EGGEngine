@@ -16,6 +16,7 @@
 #include "Assets/NativeComponents/HitEffect.h"
 #include "Assets/NativeComponents/QuestEndDirector.h"
 #include "Assets/NativeComponents/ScenePuppet.h"
+#include "Assets/NativeComponents/EffectTriggers.h"
 
 namespace {
 
@@ -36,6 +37,8 @@ namespace {
         r.Register<EGGEngine::HitFlashPart>("HitFlashPart");
         r.Register<EGGEngine::QuestEndDirector>("QuestEndDirector");
         r.Register<EGGEngine::ScenePuppet>("ScenePuppet");
+        r.Register<EGGEngine::ImpactWave>("ImpactWave");
+        r.Register<EGGEngine::ParticleBurstTrigger>("ParticleBurstTrigger");
     }
 
     // プログラム起動時(main より前)に1回だけ登録する

@@ -3,9 +3,12 @@
 #include "EGGEngine/Core/GamePause.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 
 #include <mfapi.h>
 #include <mfidl.h>
@@ -49,6 +52,9 @@ namespace EGGEngine {
 		// mp3 などを読むための Media Foundation
 		mediaFoundationStarted_ = SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_LITE));
 		if (!mediaFoundationStarted_) LogAudio("MFStartup に失敗 (wav 以外は読めません)");
+
+		// 前回オプション画面で決めた音量 (ファイルが無ければ全部 1 のまま)
+		LoadVolumeSettings();
 	}
 
 	void Audio::Update() {
@@ -439,6 +445,45 @@ namespace EGGEngine {
 	bool Audio::IsTagPlaying(const std::string& tag) const {
 		for (const Sound& sound : sounds_) if (TagMatches(tag, sound.tag) && !sound.stopping) return true;
 		return false;
+	}
+
+	// ============================================================
+	// 音量の設定の保存 / 読み込み
+	//   { "master": 1.0, "bgm": 1.0, "se": 1.0 } だけの小さなファイル
+	// ============================================================
+	bool Audio::LoadVolumeSettings(const std::string& path) {
+		std::ifstream file(std::filesystem::path(path), std::ios::binary);
+		if (!file) return false;
+		const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+		// "名前": 数値 を探す (見つからなければ今の値のまま)
+		auto read = [&text](const char* key, float current) {
+			const std::string quoted = std::string("\"") + key + "\"";
+			size_t at = text.find(quoted);
+			if (at == std::string::npos) return current;
+			at = text.find(':', at + quoted.size());
+			if (at == std::string::npos) return current;
+			char* end = nullptr;
+			const float value = std::strtof(text.c_str() + at + 1, &end);
+			if (end == text.c_str() + at + 1 || !std::isfinite(value)) return current;
+			return (std::clamp)(value, 0.0f, 1.0f);
+		};
+		SetMasterVolume(read("master", masterVolume_));
+		SetBGMVolume(read("bgm", bgmVolume_));
+		SetSEVolume(read("se", seVolume_));
+		return true;
+	}
+
+	bool Audio::SaveVolumeSettings(const std::string& path) const {
+		const std::filesystem::path file(path);   // パスは英数字だけの想定 (SaveData/AudioSettings.json)
+		std::error_code ec;
+		if (file.has_parent_path()) std::filesystem::create_directories(file.parent_path(), ec);
+		std::ofstream out(file, std::ios::binary | std::ios::trunc);
+		if (!out) { LogAudio("音量の設定を保存できませんでした"); return false; }
+		char text[160];
+		std::snprintf(text, sizeof(text), "{\n    \"master\": %.3f,\n    \"bgm\": %.3f,\n    \"se\": %.3f\n}\n",
+			masterVolume_, bgmVolume_, seVolume_);
+		out << text;
+		return static_cast<bool>(out);
 	}
 
 	void Audio::SetMasterVolume(float volume) {

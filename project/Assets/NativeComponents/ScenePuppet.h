@@ -6,6 +6,8 @@
 //   mode
 //     Taunt       : 猿。こっちを見ながら両腕を上げて、ゆらゆら揺れておちょくる (タイトル)
 //     SitScratch  : 猿。床に座り込んで、ひじを横に張った片手で頭のてっぺんをかく (リザルト)
+//                   姿勢は、シーンに置いた関節 (Joint の angle) をそのまま使う (エディタで姿勢を変えれば、その姿勢で動く)。
+//                   動かすのは、右の前腕 (かく)・頭の傾き・呼吸だけ
 //     HunterWatch : ハンター。太刀を右手 1 本で肩に担いで、猿を見張る (リザルト)
 //   speed : 動きの速さ (1 = 標準)
 //
@@ -101,6 +103,14 @@ namespace EGGEngine {
                 if (!root_.IsValid() || !body_) return false;
             }
             rootHome_ = root_.GetPosition();
+            // シーンに置いた関節の角度 (エディタで決めた姿勢)。SitScratch はこれを土台にして、少しだけ動かす
+            JointComponent* joints[kJointCount] = { body_, head_,
+                limbs_[0].upperArm, limbs_[0].forearm, limbs_[0].hand, limbs_[0].thigh, limbs_[0].shin, limbs_[0].foot,
+                limbs_[1].upperArm, limbs_[1].forearm, limbs_[1].hand, limbs_[1].thigh, limbs_[1].shin, limbs_[1].foot };
+            for (int i = 0; i < kJointCount; ++i) {
+                joints_[i] = joints[i];
+                baseAngles_[i] = joints[i] ? joints[i]->GetAngle() : Vector3{ 0.0f, 0.0f, 0.0f };
+            }
             ready_ = true;
             return true;
         }
@@ -141,23 +151,22 @@ namespace EGGEngine {
             root_.SetPosition({ rootHome_.x + 0.12f * s, rootHome_.y + 0.06f * std::fabs(std::sin(2.0f * w * t)), rootHome_.z });
         }
 
-        // ---- リザルト : 脚を前に投げ出して座り、右腕を上げてひじを横に張り、頭のてっぺんをぼりぼりかく ----
+        // ---- リザルト : シーンに置いた姿勢のまま、右手で頭のてっぺんをぼりぼりかく ----
+        //   関節の角度 = シーンの角度 + 動き。体の呼吸の分は、体の子 (頭・上腕・太もも) で打ち消して、手足の向きは変えない
         void SitScratch(float t) {
+            if (joints_[kBody] == nullptr) return;
             const float envelope = 0.65f + 0.35f * std::sin(2.0f * kPi * 0.45f * t);   // かく強さに波をつける
             const float sc = std::sin(2.0f * kPi * 3.2f * t) * envelope;
-            const float breath = std::sin(2.0f * kPi * 0.35f * t);
-            MonkeyPose p;
-            p.body = -10.0f + 1.5f * breath; p.bodyRoll = -6.0f;
-            p.head = -6.0f; p.headYaw = -10.0f; p.headRoll = -14.0f + 3.0f * sc;
-            for (int i = 0; i < 2; ++i) { p.thigh[i] = 80.0f; p.shin[i] = 72.0f; p.foot[i] = 40.0f; }
-            p.legSplay = -30.0f;
-            // 左手 : ひざの横に置く
-            p.arm[0] = 25.0f; p.armSplay[0] = 12.0f; p.elbow[0] = 40.0f; p.hand[0] = 70.0f;
-            // 右手 : 上腕を真上から 38 度外へ倒して 90 度ひねり、ひじを曲げて前腕を頭の上へ
-            p.arm[1] = 180.0f; p.armYaw[1] = -90.0f; p.armSplay[1] = 38.0f;
-            // 手は 180 度ひねって手のひらを頭に向ける
-            p.elbow[1] = 80.0f + 12.0f * sc; p.hand[1] = 160.0f + 12.0f * sc; p.handYaw[1] = 180.0f; p.handRoll[1] = 0.0f;
-            ApplyMonkey(p);
+            const float breath = 1.5f * std::sin(2.0f * kPi * 0.35f * t);
+            Vector3 offsets[kJointCount] = {};
+            offsets[kBody].x = breath;
+            for (int i : { kHead, kUpperArmL, kThighL, kUpperArmR, kThighR }) offsets[i].x = -breath;
+            offsets[kHead].z += 3.0f * sc;          // かくのに合わせて頭が少し揺れる
+            offsets[kForearmR].x += 12.0f * sc;     // ひじの曲げ伸ばしで、手が頭の上を前後にこする
+            for (int i = 0; i < kJointCount; ++i) {
+                const Vector3& b = baseAngles_[i];
+                SetJoint(joints_[i], Vector3{ b.x + offsets[i].x, b.y + offsets[i].y, b.z + offsets[i].z });
+            }
         }
 
         // ============================================================
@@ -254,6 +263,11 @@ namespace EGGEngine {
         JointComponent* body_ = nullptr;
         JointComponent* head_ = nullptr;
         MonkeyLimb limbs_[2];
+        // 猿の関節 (SitScratch がシーンの角度を土台にする)
+        enum { kBody, kHead, kUpperArmL, kForearmL, kHandL, kThighL, kShinL, kFootL,
+               kUpperArmR, kForearmR, kHandR, kThighR, kShinR, kFootR, kJointCount };
+        JointComponent* joints_[kJointCount] = {};
+        Vector3 baseAngles_[kJointCount] = {};
         // ハンター
         GameObject ground_, torso_, swordPivot_;
         JointComponent* torsoJoint_ = nullptr;

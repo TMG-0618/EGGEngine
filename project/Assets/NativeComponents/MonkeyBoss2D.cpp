@@ -45,8 +45,13 @@ namespace EGGEngine {
         constexpr Pose kScratchRHit = {  -70.00f,   -8.00f,   70.00f,  -55.00f,    0.00f,  -10.00f,   30.00f,    0.00f,   20.00f,   10.00f,   40.00f };
         constexpr Pose kScratchLUp  = {  -35.00f,    5.00f,   66.00f,  -58.00f,    0.00f,  150.00f,   70.00f,  230.00f,   10.00f,   20.00f,    0.00f };
         constexpr Pose kScratchLHit = {  -70.00f,   -8.00f,   70.00f,  -55.00f,    0.00f,   20.00f,   10.00f,   40.00f,  -10.00f,   30.00f,    0.00f };
-        // 倒れた姿勢
-        constexpr Pose kDefeated    = {  -82.00f,  -25.00f,   88.00f,  -84.00f,    0.00f,   75.00f,    5.00f,    0.00f,   75.00f,    5.00f,    0.00f };
+        // 倒されたとき : のけぞって腕を振り上げる → 胸を抱えて身もだえ (左右に揺れる) → 膝が崩れる → 前に突っ伏す
+        constexpr Pose kDeathRecoil = {  -10.00f,   35.00f,   50.00f,  -40.00f,    0.00f,  150.00f,   40.00f,   60.00f,  140.00f,   50.00f,   60.00f };
+        constexpr Pose kDeathClutchA = { -50.00f,  -20.00f,   72.00f,  -62.00f,    0.00f,   70.00f,  125.00f,   30.00f,   55.00f,  110.00f,   20.00f };
+        constexpr Pose kDeathClutchB = { -38.00f,   22.00f,   66.00f,  -56.00f,    0.00f,   55.00f,  110.00f,   20.00f,   75.00f,  130.00f,   30.00f };
+        constexpr Pose kDeathKneel  = {  -72.00f,  -15.00f,   88.00f,  -84.00f,    0.00f,   30.00f,   60.00f,    0.00f,   25.00f,   55.00f,    0.00f };
+        constexpr Pose kDeathDown   = {  -92.00f,  -30.00f,   88.00f,  -84.00f,    0.00f,   95.00f,    8.00f,    0.00f,   88.00f,   12.00f,    0.00f };
+        constexpr float kDeathTrembleStart = 0.18f, kDeathTrembleEnd = 1.30f;   // 苦しんで震える間
         // 歩き (ナックルウォーク) : A と B を交互に
         constexpr Pose kWalkA       = {  -55.00f,    3.00f,   70.00f,  -64.00f,    0.00f,   25.00f,   35.00f,    0.00f,  -15.00f,   15.00f,    0.00f };
         constexpr Pose kWalkB       = {  -55.00f,    3.00f,   70.00f,  -64.00f,    0.00f,  -15.00f,   15.00f,    0.00f,   25.00f,   35.00f,    0.00f };
@@ -110,6 +115,10 @@ namespace EGGEngine {
         rigReady_ = false;
         groundChecked_ = false;
         hasGround_ = false;
+        retreated_ = 0.0f;
+        pressureTime_ = 0.0f;
+        stuckTime_ = 0.0f;
+        counterCount_ = 0;
 
         hitboxHomes_.clear();
         for (uint32_t id : { slamHitboxId_, scratchHitboxId_, bodyHitboxId_, shockwaveHitboxId_ }) {
@@ -159,17 +168,28 @@ namespace EGGEngine {
     // ============================================================
     // BehaviorTreeAgent からの行動
     // ============================================================
+    void MonkeyBoss2D::BeginDefeat() {
+        if (mode_ == Mode::Defeated) return;
+        // 倒された : 攻撃をやめて、その場で苦しんで倒れる (クリアのカメラが回っている間に動く)
+        DisableAllHitboxes();
+        startPose_ = pose_;
+        attackTime_ = 0.0f;
+        modeTime_ = 0.0f;
+        mode_ = Mode::Defeated;
+        Vector3 here = owner.GetWorldPosition();
+        here.y = baseY_;
+        owner.SetWorldPosition(here);
+    }
+
     void MonkeyBoss2D::OnEvent(const std::string& event, GameObject sender) {
         if (event == "Monster.Defeated" && sender.GetId() == owner.GetId()) {
-            // 倒された : 攻撃をやめて、その場に倒れる
-            DisableAllHitboxes();
-            startPose_ = pose_;
-            attackTime_ = 0.0f;
-            modeTime_ = 0.0f;
-            mode_ = Mode::Defeated;
-            Vector3 here = owner.GetWorldPosition();
-            here.y = baseY_;
-            owner.SetWorldPosition(here);
+            BeginDefeat();
+            return;
+        }
+        // クリア (QuestEndDirector が Monster.Defeated を受けて出す)。Monster.Defeated より先に届くこともあるので、ここでも倒れ始める
+        //   → 続けて届く Quest.End で止まらない (倒れるアニメーションを続ける)
+        if (event == "Quest.Clear") {
+            BeginDefeat();
             return;
         }
         if (event == "Quest.End") {
@@ -211,6 +231,10 @@ namespace EGGEngine {
         startPose_ = pose_;
         facing_ = FacingToTarget();     // 攻撃中は向きを変えない
         jumpFromX_ = jumpToX_ = owner.GetWorldPosition().x;
+        // 攻撃したら、また下がってよい
+        retreated_ = 0.0f;
+        pressureTime_ = 0.0f;
+        stuckTime_ = 0.0f;
         DisableAllHitboxes();
         // 行動の始まりを知らせる (サウンドの PlaySound の when = Event で、event に "Monkey.Slam" などと書くと鳴らせる)
         switch (mode) {
@@ -254,7 +278,20 @@ namespace EGGEngine {
 
         if (mode_ == Mode::Defeated) {
             attackTime_ += dt;
-            pose_ = Lerp(startPose_, kDefeated, Smooth01(attackTime_ / 0.6f));
+            pose_ = Sample(Track(Mode::Defeated), attackTime_, startPose_);
+            // 苦しんで震える (始めと終わりはなめらかに強さを変える)
+            if (attackTime_ > kDeathTrembleStart && attackTime_ < kDeathTrembleEnd) {
+                const float u = (attackTime_ - kDeathTrembleStart) / (kDeathTrembleEnd - kDeathTrembleStart);
+                const float strength = std::sin(3.14159265f * u);
+                const float shake = std::sin(time_ * 31.0f) * strength;
+                const float shake2 = std::sin(time_ * 23.0f + 1.3f) * strength;
+                pose_.body += 3.0f * shake;
+                pose_.head += 7.0f * shake2;
+                pose_.armL += 6.0f * shake;
+                pose_.armR -= 6.0f * shake2;
+                pose_.elbowL += 5.0f * shake2;
+                pose_.elbowR += 5.0f * shake;
+            }
         } else if (IsAttacking()) {
             UpdateAttack(dt);
         } else {
@@ -280,10 +317,37 @@ namespace EGGEngine {
             const float stop = mode_ == Mode::CloseObserve ? closeRange_ : meleeApproachRange_;
             if (distance > stop) moved = toward * (std::min)(closeSpeed_ * dt, distance - stop);
         } else if (mode_ == Mode::FarObserve && distance > 1.0e-4f) {
-            if (distance < farMinDistance_) moved = -toward * farSpeed_ * dt;
-            else if (distance > farMaxDistance_) moved = toward * farSpeed_ * dt;
+            if (distance < farMinDistance_) {
+                // 距離を取る。ただし下がれる合計 (retreatLimit) まで
+                if (retreated_ < retreatLimit_) moved = -toward * (std::min)(farSpeed_ * dt, retreatLimit_ - retreated_);
+            } else if (distance > farMaxDistance_) {
+                moved = toward * farSpeed_ * dt;
+            }
         }
-        if (moved != 0.0f) MoveX(moved);
+        if (moved != 0.0f) {
+            const float wanted = moved;
+            MoveX(moved);
+            moved = owner.GetWorldPosition().x - here;      // 端・足場の切れ目で止まったら、実際に動いた分だけ
+            if (wanted * toward < 0.0f) {
+                retreated_ += std::fabs(moved);
+                stuckTime_ = std::fabs(moved) < std::fabs(wanted) * 0.25f ? stuckTime_ + dt : 0.0f;
+            }
+        }
+
+        // 下がっている最中 : 詰められた・下がりきった・追い詰められたら、反撃に出る (いつまでも逃げ続けない)
+        if (mode_ == Mode::FarObserve && distance < farMinDistance_) {
+            pressureTime_ = distance <= pressureRange_ ? pressureTime_ + dt : 0.0f;
+            const bool pressed = pressureTime_ >= pressureDelay_;
+            const bool exhausted = retreated_ >= retreatLimit_ - 1.0e-3f;
+            const bool cornered = stuckTime_ >= 0.25f;
+            if (pressed || exhausted || cornered) {
+                CounterAttack(distance);
+                return;
+            }
+        } else {
+            pressureTime_ = 0.0f;
+            stuckTime_ = 0.0f;
+        }
 
         if (modeTime_ > 0.0f) {
             modeTime_ = (std::max)(0.0f, modeTime_ - dt);
@@ -291,6 +355,22 @@ namespace EGGEngine {
         }
         if (distance > 0.3f) facing_ = toward;      // 下がるときもプレイヤーの方を向いたまま
         UpdateIdlePose(dt, std::fabs(moved));
+    }
+
+    void MonkeyBoss2D::CounterAttack(float distance) {
+        modeTime_ = 0.0f;
+        if (distance <= slamRange_) {
+            BeginAttack((counterCount_++ % 2 == 0) ? Mode::Scratch : Mode::Slam);
+        } else if (distance <= scratchRange_) {
+            BeginAttack(Mode::Scratch);     // ひっかくたびに前進するので、少し離れていても届く
+        } else if (distance <= 8.0f) {
+            BeginAttack(Mode::Dash);
+        } else if (distance <= jumpRange_) {
+            BeginAttack(Mode::Jump);
+        } else {
+            mode_ = Mode::CloseObserve;     // 遠すぎる : 近づく
+            modeTime_ = 1.2f;
+        }
     }
 
     void MonkeyBoss2D::UpdateIdlePose(float dt, float moved) {
@@ -326,12 +406,15 @@ namespace EGGEngine {
 
         case Mode::Scratch: {
             bool hit = false;
+            int struck = 0;
             for (int i = 0; i < kScratchCount; ++i) {
                 const float start = kScratchInterval * i;
                 hit = hit || (t >= start + kScratchUp + 0.02f && t < start + kScratchHit + 0.04f);
-                if (crossed(start + kScratchUp + 0.02f)) Raise("Monkey.ScratchHit:" + std::to_string(i + 1));   // 1 回ずつ
+                if (crossed(start + kScratchUp + 0.02f)) struck = i + 1;
             }
             SetHitbox(scratchHitboxId_, hit);   // 1 回ごとに切れるので、毎回新しく当たる
+            // 攻撃判定を向きに合わせて置いてから知らせる (エフェクトが判定の位置に出せるように)
+            if (struck > 0) Raise("Monkey.ScratchHit:" + std::to_string(struck));
             MoveX(facing_ * scratchLunge_ * (ScratchAdvance(t) - ScratchAdvance(previous)));
             break;
         }
@@ -428,6 +511,12 @@ namespace EGGEngine {
     const std::vector<MonkeyBoss2D::Key>& MonkeyBoss2D::Track(Mode mode) {
         constexpr Ease S = Ease::Smooth;
         constexpr Ease I = Ease::In;
+        // 倒されたとき (全部で約 1.6 秒。クリアのカメラが回る 2 秒の間に倒れきる)
+        static const std::vector<Key> death = {
+            { 0.00f, nullptr, S }, { 0.18f, &kDeathRecoil, S }, { 0.50f, &kDeathClutchA, S }, { 0.78f, &kDeathClutchB, S },
+            { 1.02f, &kDeathClutchA, S }, { 1.30f, &kDeathKneel, S }, { 1.62f, &kDeathDown, I },
+        };
+        if (mode == Mode::Defeated) return death;
         static const std::vector<Key> slam = {
             { 0.00f, nullptr, S }, { 0.45f, &kSlamUp, S }, { 0.52f, &kSlamUp, S },
             { 0.64f, &kSlamHit, I }, { 0.95f, &kSlamHit, S }, { 1.35f, &kRest, S } };
@@ -609,6 +698,9 @@ namespace EGGEngine {
         v.Float("arenaMinX", arenaMinX_, 0.1f);
         v.Float("arenaMaxX", arenaMaxX_, 0.1f);
         v.Float("animationSpeed", animationSpeed_, 0.05f);
+        v.Float("retreatLimit", retreatLimit_, 0.1f);
+        v.Float("pressureRange", pressureRange_, 0.1f);
+        v.Float("pressureDelay", pressureDelay_, 0.01f);
     }
 
 } // namespace EGGEngine

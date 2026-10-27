@@ -1,5 +1,6 @@
 #include "EGGEngine/Component/UIComponents.h"
 #include "EGGEngine/Input/Input.h"
+#include "EGGEngine/Audio/Audio.h"
 #include "EGGEngine/UI/UIValue.h"
 #include <cstdio>
 
@@ -253,8 +254,11 @@ namespace EGGEngine {
 
     void UIButtonComponent::Show(GameObject target) {
         if (!target.IsValid()) return;
-        target.SetActive(true);
+        // 先に「閉じたらこのボタンに戻る」を登録してから開く(UIScreen::Open も登録するが、同じ画面は 1 回だけなので)
         if (events) events->FocusUI(target.GetId(), owner.GetId());
+        // 画面(UIScreen)なら、開く動き(PopUp など)もさせる
+        if (auto* screen = FindComponent<UIScreenComponent>(target)) screen->Open();
+        else target.SetActive(true);
     }
 
     // ============================================================
@@ -328,6 +332,11 @@ namespace EGGEngine {
         Input* input = Input::GetInstance();
         const bool keyPressed = toggleKey_ != 0 && input->IsKeyTriggered(toggleKey_);
         const bool padPressed = toggleWithStart_ && input->IsGamePadButtonTriggered(Input::GamePadButton::Start);
+        // 閉じるだけのキー / パッドのボタン(戻る)
+        if (IsOpen() && ((closeKey_ != 0 && input->IsKeyTriggered(closeKey_)) || IsUIPadButtonTriggered(closePad_))) {
+            Close();
+            return;
+        }
         if (!keyPressed && !padPressed) return;
 
         if (IsOpen()) {
@@ -373,6 +382,8 @@ namespace EGGEngine {
         v.Bool("startOpen", startOpen_);
         v.Key("toggleKey", toggleKey_);
         v.Bool("toggleWithStart", toggleWithStart_);
+        v.Key("closeKey", closeKey_);
+        v.Choice("closePad", closePad_, UIPadButtonNames());
         v.Bool("focusButtons", focusButtons_);
         v.Color("backdrop", backdrop_);
         v.Choice("openAnimation", openAnimation_, OpenAnimations());
@@ -380,6 +391,127 @@ namespace EGGEngine {
         v.Float("popTime", popTime_, 0.01f);
         v.Float("popOvershoot", popOvershoot_, 0.05f);
         v.Float("closeSpeed", closeSpeed_, 0.05f);
+    }
+
+    // ============================================================
+    // UISlider
+    // ============================================================
+    const std::vector<std::string>& UISliderComponent::Targets() {
+        static const std::vector<std::string> t = { "None", "Master", "BGM", "SE" };
+        return t;
+    }
+
+    void UISliderComponent::Reflect(PropertyVisitor& v) {
+        v.Choice("target", target_, Targets());
+        v.Float("value", value_, 0.01f);
+        v.Float("step", step_, 0.005f);
+        v.ObjectRef("fill", fillId_);
+        v.ObjectRef("knob", knobId_);
+        v.Float("inset", inset_, 0.5f);
+        v.ObjectRef("valueText", valueTextId_);
+        value_ = (std::clamp)(value_, 0.0f, 1.0f);
+        step_ = (std::clamp)(step_, 0.001f, 1.0f);
+        inset_ = (std::max)(0.0f, inset_);
+    }
+
+    float UISliderComponent::ReadTarget() const {
+        Audio* audio = Audio::GetInstance();
+        if (target_ == "Master") return audio->GetMasterVolume();
+        if (target_ == "BGM") return audio->GetBGMVolume();
+        if (target_ == "SE") return audio->GetSEVolume();
+        return value_;
+    }
+
+    void UISliderComponent::Start() {
+        dragging_ = false;
+        lastPercent_ = -1;
+        value_ = (std::clamp)(ReadTarget(), 0.0f, 1.0f);
+        ApplyVisuals();
+    }
+
+    void UISliderComponent::Update(float) {
+        // ほかの所(スクリプトなど)で音量が変えられても、表示を合わせる
+        if (!dragging_ && target_ != "None") value_ = (std::clamp)(ReadTarget(), 0.0f, 1.0f);
+        ApplyVisuals();
+    }
+
+    void UISliderComponent::SetValue(float value, bool save) {
+        value = (std::clamp)(value, 0.0f, 1.0f);
+        // 1% より細かい差は丸める(保存した値と見た目の % がずれないように)
+        value = std::round(value * 1000.0f) / 1000.0f;
+        value_ = value;
+        Audio* audio = Audio::GetInstance();
+        if (target_ == "Master") audio->SetMasterVolume(value_);
+        else if (target_ == "BGM") audio->SetBGMVolume(value_);
+        else if (target_ == "SE") audio->SetSEVolume(value_);
+        if (save && target_ != "None") audio->SaveVolumeSettings();
+        ApplyVisuals();
+    }
+
+    void UISliderComponent::Step(int direction) {
+        if (direction == 0) return;
+        // 段の区切りに揃える(0.37 から +0.05 → 0.40)
+        const float steps = value_ / step_;
+        const float next = direction > 0 ? std::floor(steps + 1.0f + 0.001f) : std::ceil(steps - 1.0f - 0.001f);
+        const float before = value_;
+        SetValue(next * step_, true);
+        if (std::fabs(value_ - before) > 0.0001f) Raise("UI.Slider");
+    }
+
+    void UISliderComponent::SetFromRatio(float ratio) {
+        dragging_ = true;
+        SetValue(ratio, false);
+    }
+
+    void UISliderComponent::EndDrag() {
+        if (!dragging_) return;
+        dragging_ = false;
+        if (target_ != "None") Audio::GetInstance()->SaveVolumeSettings();
+        Raise("UI.Slider");     // 離したときに 1 回だけ音を鳴らせるように(ドラッグ中は出さない)
+    }
+
+    float UISliderComponent::GetInsetRatio() const {
+        const UIImageComponent* track = nullptr;
+        for (Component* c : siblings) if ((track = dynamic_cast<UIImageComponent*>(c))) break;
+        const float width = track ? track->GetWidth() : 0.0f;
+        return width > 0.0f ? (std::min)(0.45f, inset_ / width) : 0.0f;
+    }
+
+    void UISliderComponent::ApplyVisuals() {
+        const UIImageComponent* track = nullptr;
+        for (Component* c : siblings) if ((track = dynamic_cast<UIImageComponent*>(c))) break;
+        const float width = track ? track->GetWidth() : 0.0f;
+        if (width > 0.0f) {
+            const float inset = (std::min)(inset_, width * 0.45f);
+            const float left = -width * 0.5f + inset;
+            const float usable = width - inset * 2.0f;
+            const float x = left + usable * value_;     // 値の位置(バーの中心から)
+            if (fillId_ != 0) {
+                GameObject fill = owner.WithId(fillId_);
+                if (auto* image = FindComponent<UIImageComponent>(fill)) {
+                    // 左端はバーの左端に揃えたまま、値の位置まで伸ばす
+                    const float fillWidth = (std::max)(0.0f, x + width * 0.5f);
+                    image->SetSize(fillWidth, image->GetHeight());
+                    Vector3 p = fill.GetPosition();
+                    p.x = -width * 0.5f + fillWidth * 0.5f;
+                    fill.SetPosition(p);
+                    fill.SetActive(fillWidth > 0.5f);
+                }
+            }
+            if (knobId_ != 0) {
+                GameObject knob = owner.WithId(knobId_);
+                Vector3 p = knob.GetPosition();
+                p.x = x;
+                knob.SetPosition(p);
+            }
+        }
+        const int percent = static_cast<int>(std::lround(value_ * 100.0f));
+        if (percent != lastPercent_) {
+            lastPercent_ = percent;
+            if (valueTextId_ != 0) {
+                if (auto* text = FindComponent<UITextComponent>(owner.WithId(valueTextId_))) text->SetContent(std::to_string(percent) + "%");
+            }
+        }
     }
 
     const std::vector<std::string>& UIScreenComponent::OpenAnimations() {

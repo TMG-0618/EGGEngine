@@ -8,7 +8,6 @@
 #include "EGGEngine/Component/ParticleComponents.h"
 #include "Assets/NativeComponents/DamagePopup.h"
 #include "Assets/NativeComponents/HitEffect.h"
-#include "EGGEngine/TileMap/TileMap.h"
 
 namespace EGGEngine {
 
@@ -349,7 +348,7 @@ namespace EGGEngine {
             if (rigReady_) ApplyPose(pose_, 0.0f, 0.0f, 0.0f, dt);
             return;
         }
-        if (questEnding_) return;
+        // クエストが終わった後 (クリアのカメラが回っている間) も、動かせる (攻撃は当たらない : OnBladeHit / HelmSlashHit)
 
         float moveX = 0.0f;
         bool rollPressed = false, rollHeld = false;
@@ -798,6 +797,7 @@ namespace EGGEngine {
 
     void HunterPlayerController::OnBladeHit(GameObject blade, GameObject target) {
         if (state_ != State::Attack) return;
+        if (questEnding_) return;           // クエストが終わった後は当たらない (倒れていく猿に火花や数字を出さない)
         const MoveData& data = Hunter::GetMove(move_);
         if (move_ == Move::HelmFall || move_ == Move::HelmLand) {
             // 兜割り (落ちている間・着地) : ここではダメージを与えず、相手を捕まえておく (着地の一閃の 5 段ヒットだけで当てる)
@@ -908,6 +908,7 @@ namespace EGGEngine {
     // 連続ヒットの index 回目 (0 〜)。捕まえた相手にダメージを与え、火花と、1 段ずつ上に登っていくダメージの数字を出す
     void HunterPlayerController::HelmSlashHit(int index) {
         if (helmTargetId_ == 0 || !events) return;
+        if (questEnding_) return;           // とどめの後の残りの段は出さない
         GameObject target = owner.WithId(helmTargetId_);
         if (!target.IsValid()) return;
         const MoveData& data = Hunter::GetMove(Move::HelmLand);
@@ -1520,10 +1521,6 @@ namespace EGGEngine {
     // 移動と壁・床 (Action2DPlayerController と同じ方法)
     // ============================================================
     bool HunterPlayerController::IsBlocked(const Vector3& position) const {
-        if (useTileCollision_) {
-            TileMap* map = TileMap::GetInstance();
-            if (map && map->IntersectsSolidTiles(position, bodyHalfExtents_)) return true;
-        }
         return useSceneColliders_ && events && events->OverlapSolid(position, bodyHalfExtents_, owner.GetId());
     }
 
@@ -1585,7 +1582,6 @@ namespace EGGEngine {
         v.Float("moveSpeed", moveSpeed_, 0.1f);
         v.Float("gravity", gravity_, 0.1f);
         v.Vec3("bodyHalfExtents", bodyHalfExtents_, 0.05f);
-        v.Bool("useTileCollision", useTileCollision_);
         v.Bool("useSceneColliders", useSceneColliders_);
         v.Float("rollDistance", rollDistance_, 0.05f);
         v.Float("rollDuration", rollDuration_, 0.01f);

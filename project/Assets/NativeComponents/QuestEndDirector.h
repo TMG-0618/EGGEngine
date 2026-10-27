@@ -71,7 +71,7 @@ namespace EGGEngine {
 
             if (elapsed_ >= kLookDuration) owner.WithId(failedTextId_).SetActive(true);
             if (elapsed_ >= kLookDuration + kFailedMessageDuration) {
-                SceneManager::GetInstance()->RequestChangeWithTransition(SceneID::Data, failTransition_, "resources/Title.scene.json");
+                SceneManager::GetInstance()->RequestChangeWithTransition(SceneID::Data, failTransition_, "resources/scenes/Title.scene.json");
                 ending_ = false;
             }
         }

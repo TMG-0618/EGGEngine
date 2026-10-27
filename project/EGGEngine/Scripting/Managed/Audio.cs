@@ -7,6 +7,7 @@
 //   Audio.SetVolume("BGM", 0.3f, 0.5f);                              0.5 秒かけて音量 0.3 に (あとから鳴らす BGM にも効く)
 //   SoundHandle h = Audio.Play(...);  h.Stop();  h.SetVolume(0.5f);  h.pitch = 1.2f;  if (h.isPlaying) ...
 //   Audio.Pause("SE"); Audio.Resume("SE");  Audio.IsPlaying("BGM");  Audio.masterVolume = 0.8f;
+//   Audio.bgmVolume = 0.5f;  Audio.seVolume = 0.7f;  Audio.SaveVolumeSettings();   オプション画面と同じ音量 (保存すると次回も同じ)
 //   Audio.Preload("resources/Sound/slam.wav");                       先に読み込んでおく (Start などで)
 //
 //   ・ファイルは初めて鳴らすときに自動で読み込む (.wav / .mp3 / .m4a など)
@@ -86,6 +87,23 @@ namespace EGGEngine
         {
             get => Native.Ready && Native.Api.AudioGetMasterVolume != null ? Native.Api.AudioGetMasterVolume() : 1.0f;
             set { if (Native.Ready && Native.Api.AudioSetMasterVolume != null) Native.Api.AudioSetMasterVolume(value); }
+        }
+        // BGM (ループの音) の音量 (0 〜 1)。オプション画面の「BGM」と同じ
+        public static float bgmVolume
+        {
+            get => Native.Ready && Native.Api.AudioGetBGMVolume != null ? Native.Api.AudioGetBGMVolume() : 1.0f;
+            set { if (Native.Ready && Native.Api.AudioSetBGMVolume != null) Native.Api.AudioSetBGMVolume(value); }
+        }
+        // SE (ループしない音) の音量 (0 〜 1)。オプション画面の「SE」と同じ
+        public static float seVolume
+        {
+            get => Native.Ready && Native.Api.AudioGetSEVolume != null ? Native.Api.AudioGetSEVolume() : 1.0f;
+            set { if (Native.Ready && Native.Api.AudioSetSEVolume != null) Native.Api.AudioSetSEVolume(value); }
+        }
+        // マスター・BGM・SE の音量をファイルに保存する (次に起動したときも同じ音量になる)
+        public static bool SaveVolumeSettings()
+        {
+            return Native.Ready && Native.Api.AudioSaveVolumeSettings != null && Native.Api.AudioSaveVolumeSettings() != 0;
         }
 
         // ---- 速さ・高さ (1 = そのまま。0.25 〜 4) ----

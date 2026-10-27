@@ -8,6 +8,7 @@
 //   UIButton : マウス / 矢印キーで選べて、押すと決めた動作をするボタン
 //   UIGauge  : 同じオブジェクトの UIImage を、コードで登録した値の割合だけ表示する(体力バーなど)
 //   UIScreen : 状況に応じて出したり消したりする画面のまとまり(ポーズメニュー・オプション画面など)
+//   UISlider : シークバー(つまみを左右に動かして値を決める)。音量(マスター / BGM / SE)にそのまま繋げられる
 //
 //   ■座標
 //     UI は「基準解像度 1280 x 720 のピクセル」で配置する(左上が原点、右が +X、下が +Y)。
@@ -192,7 +193,10 @@ namespace EGGEngine {
     //     ※このオブジェクト(画面のまとまり)ごと動かす。backdrop は動かさない(すぐ暗くなる)。ポーズ中も動く
     //     ※閉じる動きの間はボタンを押せない。閉じきるまではポーズのまま(Close() を呼んでから少しして閉じる)
     //
-    //   閉じる方法 : toggleKey / START、または中のボタン(onClick = CloseScreen)。
+    //   closeKey / closePad : 開いているときに、これで閉じる(開くのには使わない)。オプション画面の「戻る」用
+    //                         (初期値 None。例 : closeKey = ESCAPE、closePad = B)
+    //
+    //   閉じる方法 : toggleKey / START / closeKey / closePad、または中のボタン(onClick = CloseScreen)。
     //               ほかの UIButton の Show / Hide / Toggle で target にしても開け閉めできる
     //
     //   エディタでは、startOpen がオフの画面は普段は隠れていて、Hierarchy の「Screens」で
@@ -230,6 +234,8 @@ namespace EGGEngine {
         bool startOpen_ = false;
         uint8_t toggleKey_ = 0;
         bool toggleWithStart_ = false;
+        uint8_t closeKey_ = 0;
+        std::string closePad_ = "None";
         bool focusButtons_ = true;
         Vector4 backdrop_{ 0.0f, 0.0f, 0.0f, 0.0f };
         std::string openAnimation_ = "None";
@@ -496,6 +502,62 @@ namespace EGGEngine {
         UITextComponent* text_ = nullptr;
     };
 
+    // ============================================================
+    // UISlider : シークバー(横のバーの上のつまみを動かして、0〜1 の値を決める)
+    //   同じオブジェクトに UIImage(バーの溝。width がバーの長さになる)と UIButton(選べるようにする。onClick は空)を付けて使う。
+    //
+    //   操作
+    //     マウス   : バーをクリック / ドラッグした所の値になる
+    //     キー・パッド : このバーが選ばれている間、左右(矢印キー・十字キー・スティック)で step ずつ増減(押し続けると連続)。
+    //                    上下は普通のボタンと同じく、ほかの項目へ移る
+    //   target : 値をそのまま繋げる先
+    //              None   : どこにも繋げない(値はコードから GetValue で使う)
+    //              Master / BGM / SE : Audio のマスター音量 / BGM の音量 / SE の音量。開始時に今の音量を読み、
+    //                                  動かすとすぐ反映して、ファイル(SaveData/AudioSettings.json)に保存する
+    //   value  : target = None のときの最初の値(0〜1)。エディタでの見た目もこの値
+    //   step   : キー・パッドで 1 回に動かす量(0.05 = 5%)
+    //   fill   : 値の分だけ伸ばす画像(このオブジェクトの子の UIImage。左端をバーの左端に揃えて、幅を バーの長さ × 値 にする)
+    //   knob   : つまみ(このオブジェクトの子。X をバーの上の値の位置に動かす)
+    //   inset  : バーの両端の、値が動かない余白(ピクセル。つまみがバーからはみ出さないように)
+    //   valueText  : 今の値を「80%」のように表示する UIText のオブジェクト(空 = 表示しない)
+    //   ※キー・パッドで値を変えたとき・マウスを離したときに "UI.Slider" のイベントを出す(送り主 = このバー。PlaySound で音を鳴らす用)
+    // ============================================================
+    class UISliderComponent final : public Component {
+    public:
+        void Start() override;
+        void Update(float dt) override;
+        void Reflect(PropertyVisitor& v) override;
+        bool RunsWhenPaused() const override { return true; }   // ポーズメニューの中でも動く
+
+        float GetValue() const { return value_; }
+        // 値を変える(target に反映。save = true ならファイルにも保存)
+        void SetValue(float value, bool save);
+        // キー・パッドで 1 段動かす(direction = -1 / +1)
+        void Step(int direction);
+        // マウス : バーの上の位置(左端 0 〜 右端 1。inset を除いた範囲)で値を決める。ドラッグ中は保存しない
+        void SetFromRatio(float ratio);
+        void EndDrag();
+        // バーの左端〜右端のうち、値が動く範囲(バーの幅に対する割合)
+        float GetInsetRatio() const;
+
+    private:
+        static const std::vector<std::string>& Targets();
+        float ReadTarget() const;
+        void ApplyVisuals();
+
+        std::string target_ = "None";
+        float value_ = 1.0f;
+        float step_ = 0.05f;
+        uint32_t fillId_ = 0;
+        uint32_t knobId_ = 0;
+        float inset_ = 0.0f;
+        uint32_t valueTextId_ = 0;
+
+        // 実行時の状態
+        bool dragging_ = false;
+        int lastPercent_ = -1;
+    };
+
     // ---- パッドのボタンの名前("A" / "B" / "X" / "Y" / "Start" / "Back" / "LB" / "RB" / "LeftThumb" / "RightThumb" / "Up" / "Down" / "Left" / "Right") ----
     // 選択肢の一覧("None" を含む)
     const std::vector<std::string>& UIPadButtonNames();
@@ -559,6 +621,7 @@ namespace EGGEngine {
         registry.Register<UIButtonComponent>("UIButton");
         registry.Register<UIGaugeComponent>("UIGauge");
         registry.Register<UIScreenComponent>("UIScreen");
+        registry.Register<UISliderComponent>("UISlider");
         registry.Register<UIInputPromptComponent>("UIInputPrompt");
     }
 

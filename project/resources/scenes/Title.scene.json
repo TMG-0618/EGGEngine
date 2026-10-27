@@ -129,10 +129,10 @@
                         0.8999999761581421,
                         1.0
                     ],
-                    "height": 128.0,
+                    "height": 88.0,
                     "texture": "resources/AL3_1/Image/Common/UIBG_Rectangle.png",
                     "type": "UIImage",
-                    "width": 512.0
+                    "width": 480.0
                 },
                 {
                     "clickEvent": "",
@@ -143,7 +143,7 @@
                         1.0
                     ],
                     "highlightScale": 1.1200000047683716,
-                    "navDown": 11,
+                    "navDown": 200,
                     "navLeft": 0,
                     "navRight": 0,
                     "navUp": 9,
@@ -166,7 +166,7 @@
             "id": 6,
             "model": "",
             "name": "GoTraining",
-            "parent": 0,
+            "parent": 2,
             "receiveShadows": true,
             "rotate": [
                 0.0,
@@ -181,7 +181,7 @@
             "tag": "",
             "translate": [
                 640.0,
-                528.0,
+                460.0,
                 0.0
             ]
         },
@@ -205,8 +205,10 @@
                         1.0
                     ],
                     "font": "Yu Gothic UI",
-                    "fontFile": "",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
                     "fontSize": 32.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
                     "motion": "None",
                     "motionSpeed": 1.0,
                     "motionStrength": 8.0,
@@ -264,10 +266,10 @@
                         1.0,
                         1.0
                     ],
-                    "height": 128.0,
+                    "height": 88.0,
                     "texture": "resources/AL3_1/Image/Common/UIBG_Rectangle.png",
                     "type": "UIImage",
-                    "width": 512.0
+                    "width": 480.0
                 },
                 {
                     "clickEvent": "",
@@ -316,7 +318,7 @@
             "tag": "",
             "translate": [
                 640.0,
-                400.0,
+                360.0,
                 0.0
             ]
         },
@@ -340,8 +342,10 @@
                         1.0
                     ],
                     "font": "Yu Gothic UI",
-                    "fontFile": "",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
                     "fontSize": 32.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
                     "motion": "None",
                     "motionSpeed": 1.0,
                     "motionStrength": 8.0,
@@ -399,10 +403,10 @@
                         1.0,
                         1.0
                     ],
-                    "height": 128.0,
+                    "height": 88.0,
                     "texture": "resources/AL3_1/Image/Common/UIBG_Rectangle.png",
                     "type": "UIImage",
-                    "width": 512.0
+                    "width": 480.0
                 },
                 {
                     "clickEvent": "",
@@ -416,7 +420,7 @@
                     "navDown": 0,
                     "navLeft": 0,
                     "navRight": 0,
-                    "navUp": 0,
+                    "navUp": 200,
                     "onClick": "Quit",
                     "scaleSpeed": 14.0,
                     "scene": "",
@@ -436,7 +440,7 @@
             "id": 11,
             "model": "",
             "name": "quit",
-            "parent": 0,
+            "parent": 2,
             "receiveShadows": true,
             "rotate": [
                 0.0,
@@ -451,7 +455,7 @@
             "tag": "",
             "translate": [
                 640.0,
-                656.0,
+                660.0,
                 0.0
             ]
         },
@@ -475,8 +479,10 @@
                         1.0
                     ],
                     "font": "Yu Gothic UI",
-                    "fontFile": "",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
                     "fontSize": 36.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
                     "motion": "None",
                     "motionSpeed": 1.0,
                     "motionStrength": 8.0,
@@ -542,8 +548,10 @@
                         1.0
                     ],
                     "font": "Yu Gothic UI",
-                    "fontFile": "",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
                     "fontSize": 128.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
                     "motion": "None",
                     "motionSpeed": 1.0,
                     "motionStrength": 8.0,
@@ -584,7 +592,7 @@
             ],
             "tag": "",
             "translate": [
-                610.3828735351563,
+                640.0,
                 160.85107421875,
                 0.0
             ]
@@ -717,14 +725,14 @@
                 0.0
             ],
             "scale": [
-                0.55,
-                0.55,
-                0.55
+                0.550000011920929,
+                0.550000011920929,
+                0.550000011920929
             ],
             "tag": "",
             "translate": [
-                1.9,
-                -0.4236744738578341,
+                1.899999976158142,
+                -0.42367446422576904,
                 -3.0
             ]
         },
@@ -1693,7 +1701,7 @@
                 {
                     "clip": "resources/AL3_1/Sound/SE/select.mp3",
                     "delay": 0.0,
-                    "event": "UI.Select",
+                    "event": "UI.Select, UI.Slider",
                     "eventFrom": "Any",
                     "fadeIn": 0.0,
                     "ifPlaying": "Restart",
@@ -1765,6 +1773,1507 @@
             "model": "",
             "name": "SE_Enter",
             "parent": 900,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.20000000298023224,
+                        0.44999998807907104,
+                        0.8999999761581421,
+                        1.0
+                    ],
+                    "height": 88.0,
+                    "texture": "resources/AL3_1/Image/Common/UIBG_Rectangle.png",
+                    "type": "UIImage",
+                    "width": 480.0
+                },
+                {
+                    "clickEvent": "",
+                    "highlightColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "highlightScale": 1.12,
+                    "navDown": 11,
+                    "navLeft": 0,
+                    "navRight": 0,
+                    "navUp": 6,
+                    "onClick": "Show",
+                    "scaleSpeed": 14.0,
+                    "scene": "",
+                    "selectedOnStart": false,
+                    "submitKey": "RETURN",
+                    "submitKey2": "SPACE",
+                    "submitPad": "A",
+                    "target": 201,
+                    "transition": "None",
+                    "type": "UIButton",
+                    "useKeys": true,
+                    "useMouse": true,
+                    "useStick": true,
+                    "useWASD": true
+                }
+            ],
+            "id": 200,
+            "model": "",
+            "name": "GoOption",
+            "parent": 2,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                640.0,
+                560.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": false,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 32.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "オプション",
+                    "type": "UIText"
+                }
+            ],
+            "id": 230,
+            "model": "",
+            "name": "Text",
+            "parent": 200,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "backdrop": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.6
+                    ],
+                    "closeKey": "ESCAPE",
+                    "closePad": "B",
+                    "closeSpeed": 1.6,
+                    "focusButtons": true,
+                    "mode": "Overlay",
+                    "openAnimation": "PopUp",
+                    "popDistance": 720.0,
+                    "popOvershoot": 1.5,
+                    "popTime": 0.45,
+                    "startOpen": false,
+                    "toggleWithStart": false,
+                    "type": "UIScreen"
+                }
+            ],
+            "id": 201,
+            "model": "",
+            "name": "OptionMenu",
+            "parent": 2,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                640.0,
+                360.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 680.0,
+                    "texture": "resources/AL3_1/Image/Pause/PauseBG.png",
+                    "type": "UIImage",
+                    "width": 680.0
+                }
+            ],
+            "id": 202,
+            "model": "",
+            "name": "Panel",
+            "parent": 201,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 44.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "オプション",
+                    "type": "UIText"
+                }
+            ],
+            "id": 203,
+            "model": "",
+            "name": "Title",
+            "parent": 202,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -232.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [],
+            "id": 204,
+            "model": "",
+            "name": "Row_Master",
+            "parent": 202,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -112.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": false,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 24.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "マスター",
+                    "type": "UIText"
+                }
+            ],
+            "id": 205,
+            "model": "",
+            "name": "Label",
+            "parent": 204,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -240.0,
+                -46.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 92.0,
+                    "texture": "resources/AL3_1/Image/Option/SoundMark.png",
+                    "type": "UIImage",
+                    "width": 92.0
+                }
+            ],
+            "id": 206,
+            "model": "",
+            "name": "SoundMark",
+            "parent": 204,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -240.0,
+                14.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.22,
+                        0.13,
+                        0.06,
+                        1.0
+                    ],
+                    "height": 18.0,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 360.0
+                },
+                {
+                    "clickEvent": "",
+                    "highlightColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "highlightScale": 1.06,
+                    "navDown": 0,
+                    "navLeft": 0,
+                    "navRight": 0,
+                    "navUp": 0,
+                    "onClick": "",
+                    "scaleSpeed": 14.0,
+                    "scene": "",
+                    "selectedOnStart": true,
+                    "submitKey": "RETURN",
+                    "submitKey2": "SPACE",
+                    "submitPad": "A",
+                    "target": 0,
+                    "transition": "None",
+                    "type": "UIButton",
+                    "useKeys": true,
+                    "useMouse": true,
+                    "useStick": true,
+                    "useWASD": true
+                },
+                {
+                    "fill": 208,
+                    "inset": 12.0,
+                    "knob": 209,
+                    "step": 0.05,
+                    "target": "Master",
+                    "type": "UISlider",
+                    "value": 1.0,
+                    "valueText": 210
+                }
+            ],
+            "id": 207,
+            "model": "",
+            "name": "Slider",
+            "parent": 204,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                10.0,
+                14.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.85,
+                        0.25,
+                        0.12,
+                        1.0
+                    ],
+                    "height": 18.0,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 360.0
+                }
+            ],
+            "id": 208,
+            "model": "",
+            "name": "Fill",
+            "parent": 207,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 30.0,
+                    "texture": "resources/AL3_1/Image/Common/UIBG_Circle.png",
+                    "type": "UIImage",
+                    "width": 30.0
+                }
+            ],
+            "id": 209,
+            "model": "",
+            "name": "Knob",
+            "parent": 207,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                168.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": false,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 24.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "100%",
+                    "type": "UIText"
+                }
+            ],
+            "id": 210,
+            "model": "",
+            "name": "Value",
+            "parent": 204,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                258.0,
+                14.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [],
+            "id": 211,
+            "model": "",
+            "name": "Row_BGM",
+            "parent": 202,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                6.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": false,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 24.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "BGM",
+                    "type": "UIText"
+                }
+            ],
+            "id": 212,
+            "model": "",
+            "name": "Label",
+            "parent": 211,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -240.0,
+                -46.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 92.0,
+                    "texture": "resources/AL3_1/Image/Option/SoundMark.png",
+                    "type": "UIImage",
+                    "width": 92.0
+                }
+            ],
+            "id": 213,
+            "model": "",
+            "name": "SoundMark",
+            "parent": 211,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -240.0,
+                14.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.22,
+                        0.13,
+                        0.06,
+                        1.0
+                    ],
+                    "height": 18.0,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 360.0
+                },
+                {
+                    "clickEvent": "",
+                    "highlightColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "highlightScale": 1.06,
+                    "navDown": 0,
+                    "navLeft": 0,
+                    "navRight": 0,
+                    "navUp": 0,
+                    "onClick": "",
+                    "scaleSpeed": 14.0,
+                    "scene": "",
+                    "selectedOnStart": false,
+                    "submitKey": "RETURN",
+                    "submitKey2": "SPACE",
+                    "submitPad": "A",
+                    "target": 0,
+                    "transition": "None",
+                    "type": "UIButton",
+                    "useKeys": true,
+                    "useMouse": true,
+                    "useStick": true,
+                    "useWASD": true
+                },
+                {
+                    "fill": 215,
+                    "inset": 12.0,
+                    "knob": 216,
+                    "step": 0.05,
+                    "target": "BGM",
+                    "type": "UISlider",
+                    "value": 1.0,
+                    "valueText": 217
+                }
+            ],
+            "id": 214,
+            "model": "",
+            "name": "Slider",
+            "parent": 211,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                10.0,
+                14.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.85,
+                        0.25,
+                        0.12,
+                        1.0
+                    ],
+                    "height": 18.0,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 360.0
+                }
+            ],
+            "id": 215,
+            "model": "",
+            "name": "Fill",
+            "parent": 214,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 30.0,
+                    "texture": "resources/AL3_1/Image/Common/UIBG_Circle.png",
+                    "type": "UIImage",
+                    "width": 30.0
+                }
+            ],
+            "id": 216,
+            "model": "",
+            "name": "Knob",
+            "parent": 214,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                168.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": false,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 24.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "100%",
+                    "type": "UIText"
+                }
+            ],
+            "id": 217,
+            "model": "",
+            "name": "Value",
+            "parent": 211,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                258.0,
+                14.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [],
+            "id": 218,
+            "model": "",
+            "name": "Row_SE",
+            "parent": 202,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                124.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": false,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 24.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "SE",
+                    "type": "UIText"
+                }
+            ],
+            "id": 219,
+            "model": "",
+            "name": "Label",
+            "parent": 218,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -242.093017578125,
+                -46.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 92.0,
+                    "texture": "resources/AL3_1/Image/Option/SoundMark.png",
+                    "type": "UIImage",
+                    "width": 92.0
+                }
+            ],
+            "id": 220,
+            "model": "",
+            "name": "SoundMark",
+            "parent": 218,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -240.0,
+                14.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.22,
+                        0.13,
+                        0.06,
+                        1.0
+                    ],
+                    "height": 18.0,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 360.0
+                },
+                {
+                    "clickEvent": "",
+                    "highlightColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "highlightScale": 1.06,
+                    "navDown": 0,
+                    "navLeft": 0,
+                    "navRight": 0,
+                    "navUp": 0,
+                    "onClick": "",
+                    "scaleSpeed": 14.0,
+                    "scene": "",
+                    "selectedOnStart": false,
+                    "submitKey": "RETURN",
+                    "submitKey2": "SPACE",
+                    "submitPad": "A",
+                    "target": 0,
+                    "transition": "None",
+                    "type": "UIButton",
+                    "useKeys": true,
+                    "useMouse": true,
+                    "useStick": true,
+                    "useWASD": true
+                },
+                {
+                    "fill": 222,
+                    "inset": 12.0,
+                    "knob": 223,
+                    "step": 0.05,
+                    "target": "SE",
+                    "type": "UISlider",
+                    "value": 1.0,
+                    "valueText": 224
+                }
+            ],
+            "id": 221,
+            "model": "",
+            "name": "Slider",
+            "parent": 218,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                10.0,
+                14.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.85,
+                        0.25,
+                        0.12,
+                        1.0
+                    ],
+                    "height": 18.0,
+                    "texture": "",
+                    "type": "UIImage",
+                    "width": 360.0
+                }
+            ],
+            "id": 222,
+            "model": "",
+            "name": "Fill",
+            "parent": 221,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 30.0,
+                    "texture": "resources/AL3_1/Image/Common/UIBG_Circle.png",
+                    "type": "UIImage",
+                    "width": 30.0
+                }
+            ],
+            "id": 223,
+            "model": "",
+            "name": "Knob",
+            "parent": 221,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                168.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": false,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 24.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "100%",
+                    "type": "UIText"
+                }
+            ],
+            "id": 224,
+            "model": "",
+            "name": "Value",
+            "parent": 218,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                258.0,
+                14.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        0.20000000298023224,
+                        0.44999998807907104,
+                        0.8999999761581421,
+                        1.0
+                    ],
+                    "height": 60.0,
+                    "texture": "resources/AL3_1/Image/Common/UIBG_Rectangle.png",
+                    "type": "UIImage",
+                    "width": 240.0
+                },
+                {
+                    "clickEvent": "",
+                    "highlightColor": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "highlightScale": 1.12,
+                    "navDown": 0,
+                    "navLeft": 0,
+                    "navRight": 0,
+                    "navUp": 0,
+                    "onClick": "CloseScreen",
+                    "scaleSpeed": 14.0,
+                    "scene": "",
+                    "selectedOnStart": false,
+                    "submitKey": "RETURN",
+                    "submitKey2": "SPACE",
+                    "submitPad": "A",
+                    "target": 0,
+                    "transition": "None",
+                    "type": "UIButton",
+                    "useKeys": true,
+                    "useMouse": true,
+                    "useStick": true,
+                    "useWASD": true
+                }
+            ],
+            "id": 225,
+            "model": "",
+            "name": "BackButton",
+            "parent": 202,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                236.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "bold": false,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 28.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "text": "戻る",
+                    "type": "UIText"
+                }
+            ],
+            "id": 226,
+            "model": "",
+            "name": "Text",
+            "parent": 225,
             "receiveShadows": false,
             "rotate": [
                 0.0,

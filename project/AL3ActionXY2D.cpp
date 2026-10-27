@@ -1,14 +1,10 @@
 #include "AL3ActionXY2D.h"
 
 #include "EGGEngine/Component/BuiltinComponents.h"
-#include "EGGEngine/TextureManager/TextureManager.h"
-
-#include <filesystem>
 
 #ifdef EGG_EDITOR
 #include "EGGEngine/Editor/Editor.h"
 #include "EGGEngine/Editor/SceneEditor.h"
-#include "EGGEngine/Editor/TileMapEditorWindow.h"
 #endif
 
 AL3ActionXY2D::~AL3ActionXY2D() = default;
@@ -24,34 +20,11 @@ void AL3ActionXY2D::Initialize() {
 	light_->Initialize();
 	light_->SetLightingMode(EGGEngine::LightingMode::kHalfLambert);
 
-	// XY盤面にZ方向の通路レイヤーを5枚用意する。Q/Eで奥行きを移動する。
-	auto* tileMap = EGGEngine::TileMap::GetInstance();
-	constexpr int fieldWidth = 64;
-	tileMap->Initialize(fieldWidth, 16, 5, 1.0f, EGGEngine::TileMap::LayerAxis::Z);
-	tileMap->RegisterTileType(0, EGGEngine::TextureManager::GetInstance()->Load("resources/tileCyber.png"));
-	tileMap->RegisterObjectType(EGGEngine::TileMap::ObjectType::Goal, "Goal",
-		EGGEngine::Model::CreateFromOBJ("goalFlag.obj"));
-	tileMap->RegisterObjectType(EGGEngine::TileMap::ObjectType::Spike, "Spike",
-		EGGEngine::Model::CreateFromOBJ("AL3Exam2Spike.obj"));
-	std::filesystem::create_directories("resources/maps");
-	tileMap->Load(kTileMapFile);
-	// 床はシーンの JungleBase (円柱コライダー) にしたので、床タイルの自動補充はしない。
-	// (タイルは壁・追加の足場などに使う。Tile Map ウィンドウで置ける)
-	// 既存マップの配置を保ったまま、ボス戦用に右方向へ24マス拡張する。
-	if (tileMap->GetWidth() < fieldWidth) tileMap->SetMapSize(fieldWidth, tileMap->GetHeight());
-	if (tileMap->IsDirty()) tileMap->Save(kTileMapFile);
-	tileMap->ClearDirty();
-
+	// ステージはシーンの物 (JungleBase など) だけ。タイルマップは使わない (読み込みも描画もしない)
 	sceneData_.LoadFromFile(kSceneFile);
 	sceneObjects_.Sync(sceneData_);
 
 #ifdef EGG_EDITOR
-	auto tileMapWindow = std::make_unique<EGGEngine::TileMapEditorWindow>();
-	tileMapWindow->SetTileMap(tileMap);
-	tileMapWindow->SetGameViewWindow(EGGEngine::Editor::GetInstance()->GetGameViewWindow());
-	tileMapWindow->SetDebugCamera(debugCamera_.get());
-	tileMapWindow->SetMapFilePath(kTileMapFile);
-	EGGEngine::Editor::GetInstance()->AddWindow(std::move(tileMapWindow));
 	EGGEngine::Editor::GetInstance()->SetGameViewCamera(camera_.get());
 	EGGEngine::Editor::GetInstance()->SetDebugCamera(debugCamera_.get());
 	EGGEngine::SceneEditor::GetInstance()->SetScene(&sceneData_, &sceneObjects_, kSceneFile);
@@ -84,7 +57,6 @@ void AL3ActionXY2D::Update(float time) {
 
 void AL3ActionXY2D::Draw() {
 	sceneObjects_.Draw(*camera_, *light_);
-	EGGEngine::TileMap::GetInstance()->Draw(*camera_, *light_);
 }
 
 void AL3ActionXY2D::DrawImGui() {}
@@ -92,7 +64,6 @@ void AL3ActionXY2D::DrawImGui() {}
 void AL3ActionXY2D::Finalize() {
 #ifdef EGG_EDITOR
 	EGGEngine::SceneEditor::GetInstance()->ClearScene();
-	EGGEngine::Editor::GetInstance()->RemoveWindow("Tile Map");
 #endif
 	sceneObjects_.Clear();
 }

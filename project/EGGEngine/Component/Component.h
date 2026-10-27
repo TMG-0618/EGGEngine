@@ -10,6 +10,7 @@
 #include "EGGEngine/SceneData/SceneData.h"
 #include "EGGEngine/SceneData/SceneMath.h"
 #include "EGGEngine/Component/PropertyVisitor.h"
+#include "EGGEngine/Math/Vector/Vector4/Vector4.h"
 
 namespace EGGEngine {
 
@@ -34,6 +35,8 @@ namespace EGGEngine {
         const std::string& GetTag() const { static const std::string kEmpty; auto* d = Data(); return d ? d->tag : kEmpty; }
         // 表示しているモデルのファイル ("resources/player.fbx" など。モデル無しなら空)
         const std::string& GetModelPath() const { static const std::string kEmpty; auto* d = Data(); return d ? d->modelPath : kEmpty; }
+        // 当たり判定 (コライダー) の設定。center はオブジェクトのローカル座標
+        const std::vector<ColliderData>& GetColliders() const { static const std::vector<ColliderData> kEmpty; auto* d = Data(); return d ? d->colliders : kEmpty; }
 
         // 有効フラグ。false の間は描画されず、(RunsWhenInactive でない)コンポーネントは動かず、トリガー判定も受けない
         bool IsActive() const { auto* d = Data(); return d && d->active; }
@@ -141,6 +144,10 @@ namespace EGGEngine {
         // center を中心、halfExtents を半分の大きさとする箱が、シーンのコライダー (トリガー以外) に重なっているか。
         // ignoreTreeId のオブジェクトとその子孫は除く。Rigidbody を使わずに自前で動くキャラクターの「壁・床」判定用
         virtual bool OverlapSolid(const Vector3& /*center*/, const Vector3& /*halfExtents*/, uint32_t /*ignoreTreeId*/) { return false; }
+
+        // オブジェクトのモデルの色 (テクスチャに掛ける。a = 濃さ) を変える。エフェクトを薄くして消すときなど。
+        // ※モデルは modelPath ごとに 1 つなので、同じ modelPath のオブジェクトは全部同じ色になる
+        virtual void SetModelColor(uint32_t /*objectId*/, const Vector4& /*color*/) {}
     };
 
     // ============================================================

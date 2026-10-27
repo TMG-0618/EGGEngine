@@ -1,6 +1,7 @@
 #pragma once
 // ============================================================
-// ProjectSettings : プロジェクト全体の設定(resources/ProjectSettings.json)
+// ProjectSettings : プロジェクト全体の設定(resources/ProjectSettings/ProjectSettings.json)
+//   (前の置き場所 resources/ProjectSettings.json しか無ければ、そちらを読む。保存は新しい場所)
 //   エディタのメニューバー「Project」→「Project Settings...」で編集する。Release でも読み込む。
 //
 //   startScene             : exe / Release ビルドで最初に開くシーンの名前(空 = 未設定。main.cpp の指定を使う)
@@ -194,7 +195,8 @@ namespace EGGEngine {
     };
 
     struct ProjectSettings {
-        static constexpr const char* kFilePath = "resources/ProjectSettings.json";
+        static constexpr const char* kFilePath = "resources/ProjectSettings/ProjectSettings.json";
+        static constexpr const char* kOldFilePath = "resources/ProjectSettings.json";     // 前の置き場所
 
         std::string startScene;
         std::string startScenePath;
@@ -212,6 +214,7 @@ namespace EGGEngine {
         static ProjectSettings Load() {
             ProjectSettings settings;
             std::ifstream file(kFilePath);
+            if (!file.is_open()) file.open(kOldFilePath);
             if (!file.is_open()) return settings;
             const nlohmann::json root = nlohmann::json::parse(file, nullptr, /*exceptions*/ false);
             if (!root.is_object()) return settings;
@@ -279,7 +282,7 @@ namespace EGGEngine {
 
         bool Save() const { return SaveTo(kFilePath); }
 
-        // 別の場所に保存する (パッケージ化で、書き出したゲームの resources/ProjectSettings.json を作るときなど)
+        // 別の場所に保存する (パッケージ化で、書き出したゲームの ProjectSettings.json を作るときなど)
         bool SaveTo(const std::filesystem::path& path) const {
             nlohmann::json root;
             root["startScene"] = startScene;

@@ -115,8 +115,7 @@
                     "startGauge": 0.0,
                     "type": "HunterPlayerController",
                     "useGamePad": true,
-                    "useSceneColliders": true,
-                    "useTileCollision": true
+                    "useSceneColliders": true
                 },
                 {
                     "damagePerHit": 1.0,
@@ -3735,23 +3734,42 @@
             "components": [
                 {
                     "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
                     "bold": true,
                     "color": [
-                        1,
-                        1,
-                        1,
-                        1
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
                     ],
                     "font": "Yu Gothic UI",
                     "fontFile": "",
                     "fontSize": 18.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
                     "outline": 2.0,
                     "outlineColor": [
-                        0,
-                        0,
-                        0,
-                        1
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
                     ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
                     "text": "モンキー",
                     "type": "UIText"
                 }
@@ -4179,8 +4197,10 @@
                         1.0
                     ],
                     "font": "Yu Gothic UI",
-                    "fontFile": "",
-                    "fontSize": 13.0,
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 18.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
                     "motion": "None",
                     "motionSpeed": 1.0,
                     "motionStrength": 8.0,
@@ -4630,8 +4650,10 @@
                         1.0
                     ],
                     "font": "Yu Gothic UI",
-                    "fontFile": "",
-                    "fontSize": 20.0,
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 26.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
                     "motion": "None",
                     "motionSpeed": 1.0,
                     "motionStrength": 8.0,
@@ -4737,12 +4759,14 @@
                         1.0
                     ],
                     "font": "Yu Gothic UI",
-                    "fontFile": "",
-                    "fontSize": 17.0,
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 28.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
                     "motion": "None",
                     "motionSpeed": 1.0,
                     "motionStrength": 8.0,
-                    "outline": 2.0,
+                    "outline": 3.0,
                     "outlineColor": [
                         0.0,
                         0.0,
@@ -5659,15 +5683,15 @@
             "components": [
                 {
                     "color": [
-                        0.1,
-                        0.1,
-                        0.14,
-                        0.92
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
                     ],
-                    "height": 420,
-                    "texture": "",
+                    "height": 460.0,
+                    "texture": "resources/AL3_1/Image/Pause/PauseBG.png",
                     "type": "UIImage",
-                    "width": 460
+                    "width": 460.0
                 }
             ],
             "id": 841,
@@ -6611,6 +6635,348 @@
                 0.0,
                 0.0,
                 0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": 6,
+                    "color": [
+                        1.0,
+                        0.93,
+                        0.75,
+                        0.95
+                    ],
+                    "duration": 0.45,
+                    "event": "Monkey.SlamHit",
+                    "fadeStart": 0.3,
+                    "groundSearch": 3.0,
+                    "heightFrom": 1.1,
+                    "heightTo": 0.3,
+                    "lift": 0.02,
+                    "offset": [
+                        0.0,
+                        -0.75,
+                        0.0
+                    ],
+                    "radiusFrom": 0.35,
+                    "radiusTo": 1.7,
+                    "snapToGround": true,
+                    "spin": 40.0,
+                    "type": "ImpactWave"
+                }
+            ],
+            "id": 910,
+            "model": "primitive:Tube?bottomRadius=0.35&topRadius=1&height=0.6&segments=64&arc=360&startAngle=0&doubleSided=1&pivotBottom=1&tex=resources/AL3_1/Image/Effect/InpactEffect.png&blend=Alpha&lit=0&uv=3,1,0,0",
+            "name": "ImpactWave_Slam",
+            "parent": 0,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "anchor": 4,
+                    "color": [
+                        1.0,
+                        0.9,
+                        0.7,
+                        1.0
+                    ],
+                    "duration": 0.6,
+                    "event": "Monkey.JumpLand",
+                    "fadeStart": 0.3,
+                    "groundSearch": 3.0,
+                    "heightFrom": 1.3,
+                    "heightTo": 0.25,
+                    "lift": 0.02,
+                    "offset": [
+                        0.0,
+                        -1.0,
+                        0.0
+                    ],
+                    "radiusFrom": 0.5,
+                    "radiusTo": 2.9,
+                    "snapToGround": true,
+                    "spin": 30.0,
+                    "type": "ImpactWave"
+                }
+            ],
+            "id": 911,
+            "model": "primitive:Tube?bottomRadius=0.35&topRadius=1.1&height=0.6&segments=72&arc=360&startAngle=0&doubleSided=1&pivotBottom=1&tex=resources/AL3_1/Image/Effect/InpactEffect.png&blend=Alpha&lit=0&uv=4,1,0,0",
+            "name": "ImpactWave_Land",
+            "parent": 0,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "burst": 0,
+                    "colorEnd": [
+                        0.6,
+                        0.52,
+                        0.4,
+                        0.0
+                    ],
+                    "colorStart": [
+                        0.66,
+                        0.55,
+                        0.4,
+                        0.6
+                    ],
+                    "direction": [
+                        0.0,
+                        1.0,
+                        0.0
+                    ],
+                    "drag": 2.2,
+                    "duration": 1.0,
+                    "fieldGroup": "",
+                    "gravity": [
+                        0.0,
+                        0.3,
+                        0.0
+                    ],
+                    "lifeMax": 0.85,
+                    "lifeMin": 0.45,
+                    "loop": true,
+                    "maxParticles": 160,
+                    "playOnStart": false,
+                    "rate": 40.0,
+                    "shape": "Box",
+                    "shapeSize": [
+                        1.2,
+                        0.1,
+                        0.6
+                    ],
+                    "sizeEnd": 1.1,
+                    "sizeRandom": 0.4,
+                    "sizeStart": 0.35,
+                    "speedMax": 1.4,
+                    "speedMin": 0.5,
+                    "spinMax": 90.0,
+                    "spinMin": -90.0,
+                    "spread": 55.0,
+                    "texture": "resources/AL3_1/Image/Effect/particle_circle.png",
+                    "type": "ParticleEmitter",
+                    "useFields": false,
+                    "worldSpace": true
+                },
+                {
+                    "burstOnPlay": 10,
+                    "burstOnStop": 8,
+                    "playEvent": "Monkey.DashStart",
+                    "playFor": 2.5,
+                    "stopDelay": 0.45,
+                    "stopEvent": "Monkey.DashSkid",
+                    "type": "ParticleBurstTrigger"
+                }
+            ],
+            "id": 912,
+            "model": "",
+            "name": "DashDust",
+            "parent": 4,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -0.95,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "alternateFlip": true,
+                    "anchor": 210,
+                    "color": [
+                        1.0,
+                        0.95,
+                        0.85,
+                        1.0
+                    ],
+                    "colorObject": 914,
+                    "duration": 0.32,
+                    "event": "Monkey.ScratchHit",
+                    "faceAway": true,
+                    "fadeStart": 0.35,
+                    "fitSize": [
+                        1.19,
+                        1.1,
+                        1.0
+                    ],
+                    "fitToAnchor": true,
+                    "groundSearch": 3.0,
+                    "heightFrom": 0.8,
+                    "heightTo": 1.0,
+                    "lift": 0.0,
+                    "offset": [
+                        0.0,
+                        0.0,
+                        -0.3
+                    ],
+                    "radiusFrom": 0.8,
+                    "radiusTo": 1.0,
+                    "randomTurn": false,
+                    "snapToGround": false,
+                    "spin": 0.0,
+                    "type": "ImpactWave"
+                }
+            ],
+            "id": 913,
+            "model": "",
+            "name": "ClawSlash",
+            "parent": 0,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [],
+            "id": 914,
+            "model": "primitive:Crescent?radius=0.9&width=0.13&arc=70&startAngle=120&bias=0.55&taper=0&depth=0.15&segments=24&doubleSided=1&blend=Alpha&lit=0",
+            "name": "Claw1",
+            "parent": 913,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -1.0113,
+                -0.2841,
+                -0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [],
+            "id": 915,
+            "model": "primitive:Crescent?radius=0.9&width=0.13&arc=70&startAngle=120&bias=0.55&taper=0&depth=0.15&segments=24&doubleSided=1&blend=Alpha&lit=0",
+            "name": "Claw2",
+            "parent": 913,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -0.6913,
+                -0.3341,
+                -0.01
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [],
+            "id": 916,
+            "model": "primitive:Crescent?radius=0.9&width=0.13&arc=70&startAngle=120&bias=0.55&taper=0&depth=0.15&segments=24&doubleSided=1&blend=Alpha&lit=0",
+            "name": "Claw3",
+            "parent": 913,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -0.3713,
+                -0.3841,
+                -0.02
             ]
         }
     ],

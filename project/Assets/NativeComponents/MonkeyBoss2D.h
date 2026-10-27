@@ -18,6 +18,11 @@
 //            足場の外へは歩かない・突進しない。飛びかかりの着地点も足場の上に限る
 //            (足場のコライダーが 1 つも見つからないシーンでは、置いた高さのまま動く)
 //   ・MonsterHealth の "Monster.Defeated" (自分が送り主) を受けると、倒れて動かなくなる
+//   ・下がりすぎない (FarObserve で距離を取るとき) :
+//       retreatLimit   : 攻撃と攻撃の間に下がれる合計の距離。使い切ったら、もう下がらずに攻撃に出る
+//       pressureRange  : 下がっている最中にプレイヤーがこの距離まで詰めてきたら、pressureDelay 秒ためらってから反撃する
+//       端に追い詰められて下がれないときも反撃する
+//       反撃 : 近ければ叩きつけ / 三連ひっかき (交互)、少し離れていれば突進、遠ければ飛びかかり
 // ============================================================
 #include <string>
 #include <vector>
@@ -60,6 +65,10 @@ namespace EGGEngine {
         bool IsAttacking() const { return mode_ == Mode::Slam || mode_ == Mode::Jump || mode_ == Mode::Dash || mode_ == Mode::Scratch; }
         void UpdateAttack(float dt);
         void EndAttack();
+        // 倒された : その場で苦しんで倒れ始める (何度呼んでもよい)
+        void BeginDefeat();
+        // 下がっている最中に詰められた・追い詰められた : 距離に合った攻撃で反撃する
+        void CounterAttack(float distance);
 
         // ---- アニメーション ----
         static Pose Lerp(const Pose& a, const Pose& b, float t);
@@ -103,6 +112,9 @@ namespace EGGEngine {
         float arenaMinX_ = 1.5f;
         float arenaMaxX_ = 62.5f;
         float animationSpeed_ = 1.0f;       // アニメーション全体の速さ (1 = 普通)
+        float retreatLimit_ = 5.0f;         // 攻撃と攻撃の間に下がれる合計の距離
+        float pressureRange_ = 4.5f;        // 下がっている最中に、これより近づかれたら反撃
+        float pressureDelay_ = 0.3f;        // 詰められてから反撃するまでのためらい (秒)
 
         // ---- 実行時の状態 ----
         Mode mode_ = Mode::Idle;
@@ -118,6 +130,10 @@ namespace EGGEngine {
         float jumpToX_ = 0.0f;
         float jumpFromY_ = 0.0f;
         float jumpToY_ = 0.0f;
+        float retreated_ = 0.0f;            // 前の攻撃から下がった合計の距離
+        float pressureTime_ = 0.0f;         // 下がっている最中に詰められている時間
+        float stuckTime_ = 0.0f;            // 下がりたいのに下がれない (端・足場の切れ目) 時間
+        int counterCount_ = 0;              // 反撃の回数 (近いときの技を交互にする)
         bool groundChecked_ = false;
         bool hasGround_ = false;            // 足場が見つかったか (見つからなければ高さは固定)
         Pose pose_{};

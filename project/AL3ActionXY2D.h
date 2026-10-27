@@ -29,7 +29,6 @@ private:
     bool debugCameraActive_ = false;
 
     static constexpr const char* kSceneFile = "resources/scenes/AL3ActionXY2D.json";
-    static constexpr const char* kTileMapFile = "resources/maps/AL3ActionXY2D_TileMap.json";
 
 };
 

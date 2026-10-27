@@ -45,6 +45,6 @@
         "tips": []
     },
     "startScene": "Title",
-    "startScenePath": "resources/Title.scene.json",
+    "startScenePath": "resources/scenes/Title.scene.json",
     "useStartSceneInEditor": true
 }

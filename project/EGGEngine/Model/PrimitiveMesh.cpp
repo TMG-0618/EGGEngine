@@ -23,6 +23,9 @@ namespace PrimitiveMesh {
         ParamDef Count(const char* key, const char* label, float value, float min, float max, const char* help) {
             return { key, label, Kind::Int, value, min, max, 0.2f, help };
         }
+        ParamDef Ratio(const char* key, const char* label, float value, const char* help) {
+            return { key, label, Kind::Float, value, 0.0f, 1.0f, 0.005f, help };
+        }
         ParamDef Flag(const char* key, const char* label, bool value, const char* help) {
             return { key, label, Kind::Bool, value ? 1.0f : 0.0f, 0.0f, 1.0f, 0.0f, help };
         }
@@ -266,6 +269,32 @@ namespace PrimitiveMesh {
             if (s.Get("doubleSided") > 0.5f) b.AddBackFaces();
         }
 
+        // Crescent : XY 平面 (+Z 向き) に立つ、三日月の帯。円弧に沿って、両端が細く真ん中 (bias の所) が太い
+        //   U = 弧に沿って 0 (始まり) 〜 1 (終わり)、V = 内側 0 〜 外側 1
+        void BuildCrescent(Builder& b, const Spec& s) {
+            const float radius = s.Get("radius"), width = s.Get("width"), taper = s.Get("taper");
+            const float arc = s.Get("arc") * kDegToRad, start = s.Get("startAngle") * kDegToRad;
+            const float depth = s.Get("depth");
+            const int seg = (std::max)(2, AsInt(s.Get("segments")));
+            // 一番太い所を bias に寄せる (0.5 = 真ん中)。t を曲げてから sin で太さを作る
+            const float bias = (std::clamp)(s.Get("bias"), 0.05f, 0.95f);
+            const float power = std::log(0.5f) / std::log(bias);
+            std::vector<uint32_t> inner, outer;
+            for (int i = 0; i <= seg; ++i) {
+                const float t = static_cast<float>(i) / seg;
+                const float shaped = std::sin(kPi * std::pow(t, power));
+                const float w = width * (taper + (1.0f - taper) * shaped);
+                const float a = start + arc * t;
+                const float c = std::cos(a), sn = std::sin(a);
+                const float z = depth * (t - 0.5f);         // 奥行きのねじれ (斜めにえぐれた形)
+                const Vector3 n{ 0.0f, 0.0f, 1.0f };
+                inner.push_back(b.Vertex(Vector3{ (radius - 0.5f * w) * c, (radius - 0.5f * w) * sn, z }, n, Vector2{ t, 0.0f }));
+                outer.push_back(b.Vertex(Vector3{ (radius + 0.5f * w) * c, (radius + 0.5f * w) * sn, z }, n, Vector2{ t, 1.0f }));
+            }
+            for (int i = 0; i < seg; ++i) b.Quad(inner[i], inner[i + 1], outer[i + 1], outer[i]);
+            if (s.Get("doubleSided") > 0.5f) b.AddBackFaces();
+        }
+
         void BuildBox(Builder& b, const Spec& s) {
             const float hx = 0.5f * s.Get("width"), hy = 0.5f * s.Get("height"), hz = 0.5f * s.Get("depth");
             const float cy = s.Get("pivotBottom") > 0.5f ? hy : 0.0f;
@@ -419,6 +448,16 @@ namespace PrimitiveMesh {
                 Count("count", "Count (枚数)", 2.0f, 1.0f, 8.0f, "組む板の枚数 (2 で十字、3 で米印)"),
                 Flag("doubleSided", "Double Sided (両面)", true, kDoubleSidedHelp),
                 Flag("pivotBottom", "Pivot Bottom (原点を底に)", true, kPivotBottomHelp) } },
+            { "Crescent", "Crescent (三日月の帯・エフェクト)", "XY 平面に立つ、両端が細い弧の帯 (ひっかき・斬撃の跡)。原点は弧の中心。U = 弧に沿って、V = 内側 0 〜 外側 1",
+              { Length("radius", "Radius (弧の半径)", 0.5f, "帯の真ん中の線の半径 (大きいほどゆるい弧)"),
+                Length("width", "Width (太さ)", 0.14f, "一番太い所の太さ"),
+                Angle("arc", "Arc (角度)", 140.0f, 1.0f, 360.0f, "弧の長さ (度)。大きいほど長く曲がる"),
+                Angle("startAngle", "Start Angle (始まり)", 20.0f, -360.0f, 360.0f, "弧を始める角度 (0 = 右、90 = 上)"),
+                Ratio("bias", "Bias (太い所)", 0.6f, "一番太い所の位置 (0.5 = 真ん中、大きいほど終わりの方が太い)"),
+                Ratio("taper", "Taper (端の太さ)", 0.0f, "両端の太さ (一番太い所に対する割合。0 で先がとがる)"),
+                ParamDef{ "depth", "Depth (ねじれ)", Kind::Float, 0.0f, -10.0f, 10.0f, 0.01f, "始まりから終わりまでに Z (奥行き) をずらす量 (マイナスで逆)。斜めから見た立体感" },
+                Count("segments", "Segments (分割)", 24.0f, 2.0f, 128.0f, "弧を何分割するか"),
+                Flag("doubleSided", "Double Sided (両面)", true, kDoubleSidedHelp) } },
             { "Box", "Box (直方体)", "箱。どの面も UV 0〜1",
               { Length("width", "Width (幅 X)", 1.0f, "X 方向の長さ"),
                 Length("height", "Height (高さ Y)", 1.0f, "Y 方向の長さ"),
@@ -549,6 +588,7 @@ namespace PrimitiveMesh {
         else if (t == "Cone") BuildCone(b, spec);
         else if (t == "Triangle") BuildTriangle(b, spec);
         else if (t == "Cross") BuildCross(b, spec);
+        else if (t == "Crescent") BuildCrescent(b, spec);
         else if (t == "Box") BuildBox(b, spec);
         if (b.mesh.frontTriangleCount == 0) b.mesh.frontTriangleCount = b.mesh.triangles.size() / 3;
         return b.mesh;

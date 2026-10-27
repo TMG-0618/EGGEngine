@@ -1193,6 +1193,9 @@
     <ClInclude Include="Assets\NativeComponents\HitEffect.h">
       <Filter>Assets\NativeComponents</Filter>
     </ClInclude>
+    <ClInclude Include="Assets\NativeComponents\EffectTriggers.h">
+      <Filter>Assets\NativeComponents</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Component\CameraComponents.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>

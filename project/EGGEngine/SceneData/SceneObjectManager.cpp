@@ -560,6 +560,7 @@ namespace EGGEngine {
         uiFocusStack_.clear();
         uiHighlighted_.clear();
         uiSelected_ = 0;
+        uiDragSlider_ = 0;
         uiKeyMode_ = false;
         uiInputStarted_ = false;
         uiHadPointer_ = false;
@@ -709,6 +710,12 @@ namespace EGGEngine {
             c->OnEvent(name, sender);
         }
         if (eventHandler_) eventHandler_(name, sender);
+    }
+
+    void SceneObjectManager::SetModelColor(uint32_t objectId, const Vector4& color) {
+        auto it = instances_.find(objectId);
+        if (it == instances_.end() || !it->second || !it->second->model) return;
+        it->second->model->SetColor(color);
     }
 
     void SceneObjectManager::SetActiveCamera(int cameraIndex) {
@@ -2626,6 +2633,35 @@ namespace EGGEngine {
             }
         }
 
+        // ---- シークバー(UISlider)のマウス操作 ----
+        //   バーを押したら、離すまでドラッグ(マウスがバーの外に出ても、そのバーを動かし続ける)
+        auto sliderRatio = [](const UIElement& e, const Vector2& point, float inset) {
+            const float dx = point.x - e.center.x, dy = point.y - e.center.y;
+            const float c = std::cos(-e.rotation), s = std::sin(-e.rotation);
+            const float lx = dx * c - dy * s;
+            const float raw = e.size.x > 0.0f ? lx / e.size.x + 0.5f : 0.0f;
+            const float usable = 1.0f - inset * 2.0f;
+            return usable > 0.0f ? (std::clamp)((raw - inset) / usable, 0.0f, 1.0f) : 0.0f;
+        };
+        bool sliderClicked = false;
+        if (uiDragSlider_ != 0) {
+            const UIButtonEntry* dragEntry = FindButtonEntry(buttons, uiDragSlider_);
+            auto* slider = dragEntry ? GetComponent<UISliderComponent>(uiDragSlider_) : nullptr;
+            if (!slider || !hasPointer || !input->IsMouseButtonDown(Input::MouseButton::Left)) {
+                if (auto* lost = GetComponent<UISliderComponent>(uiDragSlider_)) lost->EndDrag();
+                uiDragSlider_ = 0;
+            } else {
+                slider->SetFromRatio(sliderRatio(*dragEntry->element, pointer, slider->GetInsetRatio()));
+                hovered = dragEntry;    // ドラッグ中は、そのバーが選ばれたまま
+            }
+        } else if (clicked && hovered) {
+            if (auto* slider = GetComponent<UISliderComponent>(hovered->element->id)) {
+                uiDragSlider_ = hovered->element->id;
+                slider->SetFromRatio(sliderRatio(*hovered->element, pointer, slider->GetInsetRatio()));
+                sliderClicked = true;
+            }
+        }
+
         // ---- キー / パッド ----
         //   矢印キー・十字キー・WASD(useWASD)・左スティック(useStick)。WASD / スティックを使うかは、今選んでいるボタンの設定で決める
         const UIButtonEntry* selectedEntry = FindButtonEntry(buttons, uiSelected_);
@@ -2705,7 +2741,9 @@ namespace EGGEngine {
 
         const UIButtonEntry* pressed = nullptr;
         if (clicked && hovered) {
-            pressed = hovered;
+            if (!sliderClicked) pressed = hovered;     // シークバーは押しても決定しない(ドラッグになる)
+        } else if (uiDragSlider_ != 0) {
+            // ドラッグ中はキーで動かさない
         } else if (moveX != 0 || moveY != 0 || submit) {
             const UIButtonEntry* current = FindButtonEntry(buttons, uiSelected_);
             if (current && !current->button->UsesKeys()) current = nullptr;
@@ -2714,7 +2752,10 @@ namespace EGGEngine {
                 uiKeyMode_ = true;
                 if (!current) uiSelected_ = DefaultUIButton(buttons);
             } else if (submit) {
-                pressed = current;
+                if (!GetComponent<UISliderComponent>(current->element->id)) pressed = current;   // シークバーは決定しない
+            } else if (UISliderComponent* slider = moveX != 0 ? GetComponent<UISliderComponent>(current->element->id) : nullptr) {
+                // シークバーが選ばれている間、左右は値を動かす(上下はほかの項目へ移る)
+                slider->Step(moveX);
             } else {
                 // 指定された移る先(navUp など)か、押した方向にある一番近いボタンへ
                 std::vector<UINavCandidate> candidates;

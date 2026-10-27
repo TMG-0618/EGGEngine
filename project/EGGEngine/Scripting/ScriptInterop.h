@@ -9,7 +9,7 @@
 
 namespace EGGEngine::Scripting {
 
-    constexpr int32_t kScriptInteropVersion = 3;
+    constexpr int32_t kScriptInteropVersion = 4;
 
     struct NativeVector3 { float x, y, z; };
 
@@ -84,6 +84,12 @@ namespace EGGEngine::Scripting {
         int32_t(*AudioPreload)(const char* clip) = nullptr;
         void (*AudioSetMasterVolume)(float volume) = nullptr;
         float (*AudioGetMasterVolume)() = nullptr;
+        // 版 4 : BGM / SE の音量と、音量の設定の保存
+        void (*AudioSetBGMVolume)(float volume) = nullptr;
+        float (*AudioGetBGMVolume)() = nullptr;
+        void (*AudioSetSEVolume)(float volume) = nullptr;
+        float (*AudioGetSEVolume)() = nullptr;
+        int32_t(*AudioSaveVolumeSettings)() = nullptr;
     };
 
     // C# 側が実装し、C++ から呼ぶ関数(Bridge.Initialize が埋める)

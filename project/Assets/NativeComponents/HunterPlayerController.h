@@ -196,7 +196,6 @@ namespace EGGEngine {
         float moveSpeed_ = 4.5f;
         float gravity_ = 25.0f;
         Vector3 bodyHalfExtents_{ 0.3f, 0.75f, 0.3f };
-        bool useTileCollision_ = true;
         bool useSceneColliders_ = true;
         float rollDistance_ = 3.2f;
         float rollDuration_ = 0.62f;

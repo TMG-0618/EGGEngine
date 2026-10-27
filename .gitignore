@@ -385,3 +385,5 @@ generated/
 
 # パッケージ化 (File → パッケージ化) の書き出し先の初期値
 /project/Package/
+# オプション画面で決めた音量 (遊ぶ人ごとの設定)
+/project/SaveData/

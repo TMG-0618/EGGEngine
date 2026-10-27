@@ -9,7 +9,7 @@
 //       EditorWindowStates.json  : シーンごとの、開いているウィンドウ (Editor)
 //       imgui.ini                : ウィンドウの位置・ドッキングの配置 (ImGui)
 //   ・ファイルが無ければ初期値で始まる (初めて開いた人は Dawn テーマ)
-//   ※チームで共有したい設定は、今まで通り resources/ProjectSettings.json (Project Settings) に置く
+//   ※チームで共有したい設定は、今まで通り resources/ProjectSettings/ProjectSettings.json (Project Settings) に置く
 // ============================================================
 #include <string>
 
