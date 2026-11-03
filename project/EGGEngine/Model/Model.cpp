@@ -539,6 +539,51 @@ namespace EGGEngine {
 			PostProcess::kHDRFormat, shadowReceiverPipelineStates_[1]);
 	}
 
+	bool Model::CreatePBRPipelineStates(D3D12_SHADER_BYTECODE vs, D3D12_SHADER_BYTECODE ps, bool hdr,
+		std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, static_cast<size_t>(BlendMode::kCount)>& out, std::string& error)
+	{
+		static_assert(static_cast<int>(BlendMode::kCount) <= PBR::CustomPipelines::kMaxBlendModes, "PBR::CustomPipelines の大きさを増やすこと");
+		auto device = DirectXCommon::GetInstance()->GetDevice();
+		ID3D12RootSignature* rootSignature = PBRPipeline::GetRootSignature();
+		if (!device || !rootSignature || !vs.pShaderBytecode || !ps.pShaderBytecode) { error = "PSO を作る準備ができていません"; return false; }
+
+		// CreateModelPipelineSet と同じ設定 (シェーダーだけ渡された物)
+		D3D12_INPUT_ELEMENT_DESC inputElements[3]{};
+		inputElements[0] = { "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
+		inputElements[1] = { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
+		inputElements[2] = { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
+
+		D3D12_GRAPHICS_PIPELINE_STATE_DESC baseDesc{};
+		baseDesc.pRootSignature = rootSignature;
+		baseDesc.InputLayout = { inputElements, _countof(inputElements) };
+		baseDesc.VS = vs;
+		baseDesc.PS = ps;
+		baseDesc.RasterizerState.CullMode = D3D12_CULL_MODE_BACK;
+		baseDesc.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
+		baseDesc.NumRenderTargets = 1;
+		baseDesc.RTVFormats[0] = hdr ? PostProcess::kHDRFormat : DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+		baseDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+		baseDesc.SampleDesc.Count = 1;
+		baseDesc.SampleMask = D3D12_DEFAULT_SAMPLE_MASK;
+		baseDesc.DepthStencilState.DepthEnable = true;
+		baseDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
+		baseDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
+		baseDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
+
+		for (size_t i = 0; i < static_cast<size_t>(BlendMode::kCount); ++i) {
+			D3D12_GRAPHICS_PIPELINE_STATE_DESC desc = baseDesc;
+			ApplyBlendMode(static_cast<BlendMode>(i), desc);
+			const HRESULT hr = device->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&out[i]));
+			if (FAILED(hr)) {
+				char text[64];
+				std::snprintf(text, sizeof(text), "PSO を作れませんでした (0x%08X)", static_cast<unsigned>(hr));
+				error = text;
+				return false;
+			}
+		}
+		return true;
+	}
+
 	void Model::InitializePBRPipelines()
 	{
 		CreateModelPipelineSet(PBRPipeline::GetRootSignature(), L"resources/Shader/PBR.PS.hlsl",
@@ -793,12 +838,22 @@ namespace EGGEngine {
 			const D3D12_GPU_DESCRIPTOR_HANDLE white = environment.GetWhiteTexture();
 			auto orWhite = [&](D3D12_GPU_DESCRIPTOR_HANDLE handle) { return handle.ptr != 0 ? handle : white; };
 			cmd->SetGraphicsRootSignature(PBRPipeline::GetRootSignature());
-			cmd->SetPipelineState(pbrPipelineStates_[hdr ? 1 : 0][blend].Get());
+			// マテリアルグラフ : グラフのシェーダー (できていれば) と、グラフの値 (b6)・画像 (t1〜t4)
+			ID3D12PipelineState* custom = pbr->custom && pbr->customConstants != 0 ? pbr->custom->pipelines[hdr ? 1 : 0][blend] : nullptr;
+			cmd->SetPipelineState(custom ? custom : pbrPipelineStates_[hdr ? 1 : 0][blend].Get());
 			cmd->SetGraphicsRootDescriptorTable(PBR::kRootBaseMap, pbr->baseMap.ptr != 0 ? pbr->baseMap : srvHandle);
-			cmd->SetGraphicsRootDescriptorTable(PBR::kRootNormalMap, orWhite(pbr->normalMap));
-			cmd->SetGraphicsRootDescriptorTable(PBR::kRootMetallicRoughnessMap, orWhite(pbr->metallicRoughnessMap));
-			cmd->SetGraphicsRootDescriptorTable(PBR::kRootOcclusionMap, orWhite(pbr->occlusionMap));
-			cmd->SetGraphicsRootDescriptorTable(PBR::kRootEmissionMap, orWhite(pbr->emissionMap));
+			if (custom) {
+				cmd->SetGraphicsRootDescriptorTable(PBR::kRootNormalMap, orWhite(pbr->customMaps[0]));
+				cmd->SetGraphicsRootDescriptorTable(PBR::kRootMetallicRoughnessMap, orWhite(pbr->customMaps[1]));
+				cmd->SetGraphicsRootDescriptorTable(PBR::kRootOcclusionMap, orWhite(pbr->customMaps[2]));
+				cmd->SetGraphicsRootDescriptorTable(PBR::kRootEmissionMap, orWhite(pbr->customMaps[3]));
+				cmd->SetGraphicsRootConstantBufferView(PBR::kRootGraph, pbr->customConstants);
+			} else {
+				cmd->SetGraphicsRootDescriptorTable(PBR::kRootNormalMap, orWhite(pbr->normalMap));
+				cmd->SetGraphicsRootDescriptorTable(PBR::kRootMetallicRoughnessMap, orWhite(pbr->metallicRoughnessMap));
+				cmd->SetGraphicsRootDescriptorTable(PBR::kRootOcclusionMap, orWhite(pbr->occlusionMap));
+				cmd->SetGraphicsRootDescriptorTable(PBR::kRootEmissionMap, orWhite(pbr->emissionMap));
+			}
 			cmd->SetGraphicsRootDescriptorTable(PBR::kRootEnvironmentMap, environment.GetEnvironmentMap());
 			cmd->SetGraphicsRootConstantBufferView(PBR::kRootEnvironment, environment.GetConstantsAddress());
 			cmd->SetGraphicsRootDescriptorTable(PBR::kRootShadowMap, ShadowMap::Get().GetShadowMapSRV());

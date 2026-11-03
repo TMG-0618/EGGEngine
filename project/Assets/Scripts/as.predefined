@@ -1,0 +1,600 @@
+// このファイルはエンジンが自動で作ります (VSCode の AngelScript 拡張が補完に使う)。書き換えても上書きされます
+
+enum KeyCode {
+    None = 0,
+    Escape = 1,
+    Alpha1 = 2,
+    Alpha2 = 3,
+    Alpha3 = 4,
+    Alpha4 = 5,
+    Alpha5 = 6,
+    Alpha6 = 7,
+    Alpha7 = 8,
+    Alpha8 = 9,
+    Alpha9 = 10,
+    Alpha0 = 11,
+    Minus = 12,
+    Equals = 13,
+    Backspace = 14,
+    Tab = 15,
+    Q = 16,
+    W = 17,
+    E = 18,
+    R = 19,
+    T = 20,
+    Y = 21,
+    U = 22,
+    I = 23,
+    O = 24,
+    P = 25,
+    Return = 28,
+    LeftControl = 29,
+    A = 30,
+    S = 31,
+    D = 32,
+    F = 33,
+    G = 34,
+    H = 35,
+    J = 36,
+    K = 37,
+    L = 38,
+    LeftShift = 42,
+    Z = 44,
+    X = 45,
+    C = 46,
+    V = 47,
+    B = 48,
+    N = 49,
+    M = 50,
+    RightShift = 54,
+    LeftAlt = 56,
+    Space = 57,
+    F1 = 59,
+    F2 = 60,
+    F3 = 61,
+    F4 = 62,
+    F5 = 63,
+    F6 = 64,
+    F7 = 65,
+    F8 = 66,
+    F9 = 67,
+    F10 = 68,
+    F11 = 87,
+    F12 = 88,
+    RightControl = 157,
+    RightAlt = 184,
+    UpArrow = 200,
+    LeftArrow = 203,
+    RightArrow = 205,
+    DownArrow = 208,
+}
+enum GamePadButton {
+    None = 0,
+    DPadUp = 1,
+    DPadDown = 2,
+    DPadLeft = 4,
+    DPadRight = 8,
+    Start = 16,
+    Back = 32,
+    LeftThumb = 64,
+    RightThumb = 128,
+    LeftShoulder = 256,
+    RightShoulder = 512,
+    A = 4096,
+    B = 8192,
+    X = 16384,
+    Y = 32768,
+}
+class string {
+    string();
+    string(const string &in);
+    string& opAssign(const string&in);
+    string& opAddAssign(const string&in);
+    bool opEquals(const string&in) const;
+    int opCmp(const string&in) const;
+    string opAdd(const string&in) const;
+    uint length() const;
+    void resize(uint);
+    bool isEmpty() const;
+    uint8& opIndex(uint);
+    const uint8& opIndex(uint) const;
+    string& opAssign(double);
+    string& opAddAssign(double);
+    string opAdd(double) const;
+    string opAdd_r(double) const;
+    string& opAssign(float);
+    string& opAddAssign(float);
+    string opAdd(float) const;
+    string opAdd_r(float) const;
+    string& opAssign(int64);
+    string& opAddAssign(int64);
+    string opAdd(int64) const;
+    string opAdd_r(int64) const;
+    string& opAssign(uint64);
+    string& opAddAssign(uint64);
+    string opAdd(uint64) const;
+    string opAdd_r(uint64) const;
+    string& opAssign(bool);
+    string& opAddAssign(bool);
+    string opAdd(bool) const;
+    string opAdd_r(bool) const;
+    string substr(uint start = 0, int count = -1) const;
+    int findFirst(const string&in, uint start = 0) const;
+    int findFirstOf(const string&in, uint start = 0) const;
+    int findFirstNotOf(const string&in, uint start = 0) const;
+    int findLast(const string&in, int start = -1) const;
+    int findLastOf(const string&in, int start = -1) const;
+    int findLastNotOf(const string&in, int start = -1) const;
+    void insert(uint pos, const string&in other);
+    void erase(uint pos, int count = -1);
+    int regexFind(const string&in regex, uint start = 0, uint&out lengthOfMatch = void) const;
+    string[]@ split(const string&in) const;
+}
+class array<T> {
+    array(int &in);
+    array(int &in, uint length);
+    array(int &in, uint length, const T &in value);
+    T& opIndex(uint index);
+    const T& opIndex(uint index) const;
+    uint opForBegin() const;
+    bool opForEnd(uint) const;
+    uint opForNext(uint) const;
+    const T& opForValue0(uint index) const;
+    uint opForValue1(uint index) const;
+    T[]& opAssign(const T[]&in);
+    void insertAt(uint index, const T&in value);
+    void insertAt(uint index, const T[]&inout arr);
+    void insertLast(const T&in value);
+    void removeAt(uint index);
+    void removeLast();
+    void removeRange(uint start, uint count);
+    uint length() const;
+    void reserve(uint length);
+    void resize(uint length);
+    void sortAsc();
+    void sortAsc(uint startAt, uint count);
+    void sortDesc();
+    void sortDesc(uint startAt, uint count);
+    void reverse();
+    int find(const T&in value) const;
+    int find(uint startAt, const T&in value) const;
+    int findByRef(const T&in value) const;
+    int findByRef(uint startAt, const T&in value) const;
+    bool opEquals(const T[]&in) const;
+    bool isEmpty() const;
+    void sort(T[]::less&in, uint startAt = 0, uint count = uint(-1));
+}
+class ref {
+    ref();
+    ref(const ref &in);
+    ref(const <unrecognized token> &in);
+    void opCast(?&out);
+    ref& opHndlAssign(const ref&in);
+    ref& opHndlAssign(const ?&in);
+    bool opEquals(const ref&in) const;
+    bool opEquals(const ?&in) const;
+}
+class dictionaryValue {
+    dictionaryValue();
+    dictionaryValue& opAssign(const dictionaryValue&in);
+    dictionaryValue& opHndlAssign(const ?&in);
+    dictionaryValue& opHndlAssign(const dictionaryValue&in);
+    dictionaryValue& opAssign(const ?&in);
+    dictionaryValue& opAssign(double);
+    dictionaryValue& opAssign(int64);
+    void opCast(?&out);
+    void opConv(?&out);
+    int64 opConv();
+    double opConv();
+}
+class dictionary {
+    dictionary();
+    dictionary& opAssign(const dictionary&in);
+    void set(const string&in, const ?&in);
+    bool get(const string&in, ?&out) const;
+    void set(const string&in, const int64&in);
+    bool get(const string&in, int64&out) const;
+    void set(const string&in, const double&in);
+    bool get(const string&in, double&out) const;
+    bool exists(const string&in) const;
+    bool isEmpty() const;
+    uint getSize() const;
+    bool delete(const string&in);
+    void deleteAll();
+    string[]@ getKeys() const;
+    dictionaryValue& opIndex(const string&in);
+    const dictionaryValue& opIndex(const string&in) const;
+    dictionaryIter@ opForBegin() const;
+    bool opForEnd(dictionaryIter@) const;
+    dictionaryIter@ opForNext(dictionaryIter@) const;
+    const dictionaryValue& opForValue0(dictionaryIter@) const;
+    const string& opForValue1(dictionaryIter@) const;
+}
+class dictionaryIter {
+}
+class Vector3 {
+    Vector3();
+    Vector3(float x, float y, float z = 0.0f);
+    float x;
+    float y;
+    float z;
+    Vector3 opAdd(const Vector3&in) const;
+    Vector3 opSub(const Vector3&in) const;
+    Vector3 opMul(float) const;
+    Vector3 opMul_r(float) const;
+    Vector3 opDiv(float) const;
+    Vector3 opNeg() const;
+    Vector3& opAddAssign(const Vector3&in);
+    Vector3& opSubAssign(const Vector3&in);
+    Vector3& opMulAssign(float);
+    Vector3& opDivAssign(float);
+    bool opEquals(const Vector3&in) const;
+    float get_magnitude() const;
+    float get_sqrMagnitude() const;
+    Vector3 get_normalized() const;
+    void Normalize();
+    string ToString() const;
+    string opAdd(const string&in) const;
+    string opAdd_r(const string&in) const;
+}
+class Vector2 {
+    Vector2();
+    Vector2(float x, float y);
+    float x;
+    float y;
+    Vector2 opAdd(const Vector2&in) const;
+    Vector2 opSub(const Vector2&in) const;
+    Vector2 opMul(float) const;
+    Vector2 opMul_r(float) const;
+    Vector2 opDiv(float) const;
+    Vector2 opNeg() const;
+    Vector2& opAddAssign(const Vector2&in);
+    Vector2& opSubAssign(const Vector2&in);
+    Vector2& opMulAssign(float);
+    bool opEquals(const Vector2&in) const;
+    float get_magnitude() const;
+    float get_sqrMagnitude() const;
+    Vector2 get_normalized() const;
+    string ToString() const;
+    string opAdd(const string&in) const;
+    string opAdd_r(const string&in) const;
+}
+class Color {
+    Color();
+    Color(float r, float g, float b, float a = 1.0f);
+    float r;
+    float g;
+    float b;
+    float a;
+    bool opEquals(const Color&in) const;
+    Color opMul(float) const;
+}
+class GameObject {
+    GameObject();
+    bool get_isValid() const;
+    bool opImplConv() const;
+    bool opEquals(const GameObject&in) const;
+    uint get_instanceId() const;
+    string get_name() const;
+    string get_tag() const;
+    void set_tag(const string&in) const;
+    bool CompareTag(const string&in tag) const;
+    bool get_activeSelf() const;
+    bool get_activeInHierarchy() const;
+    void SetActive(bool value) const;
+    Transform@ get_transform() const;
+    GameObject get_parent() const;
+    GameObject FindChild(const string&in name) const;
+    GameObject[]@ GetChildren() const;
+    ref GetComponent(const string&in typeName) const;
+    bool ExecuteAction(const string&in label, float value = 1.0f) const;
+    bool PlayAnimation(const string&in label = "TransformAnimation") const;
+    bool StopAnimation(const string&in label = "TransformAnimation") const;
+    bool PlaySound(const string&in label = "PlaySound") const;
+    bool StopSound(const string&in label = "StopSound") const;
+    bool SetSoundVolume(const string&in label = "SoundVolume") const;
+    bool get_hasRigidbody() const;
+    Vector3 get_velocity() const;
+    void set_velocity(const Vector3&in) const;
+    void AddVelocity(const Vector3&in delta) const;
+    bool get_isGrounded() const;
+    void SetColor(const Color&in color) const;
+    string ToString() const;
+    string opAdd(const string&in) const;
+    string opAdd_r(const string&in) const;
+}
+class Transform {
+    Transform();
+    Transform& opAssign(const Transform&in);
+    GameObject get_gameObject() const;
+    Vector3 get_position() const;
+    void set_position(const Vector3&in) const;
+    Vector3 get_localPosition() const;
+    void set_localPosition(const Vector3&in) const;
+    Vector3 get_eulerAngles() const;
+    void set_eulerAngles(const Vector3&in) const;
+    Vector3 get_localEulerAngles() const;
+    void set_localEulerAngles(const Vector3&in) const;
+    Vector3 get_localScale() const;
+    void set_localScale(const Vector3&in) const;
+    Vector3 get_right() const;
+    Vector3 get_up() const;
+    Vector3 get_forward() const;
+    void Translate(const Vector3&in delta) const;
+    void Translate(float x, float y, float z) const;
+    void Rotate(const Vector3&in eulerDelta) const;
+    void Rotate(float x, float y, float z) const;
+    void LookAt(const Vector3&in target) const;
+}
+class SoundHandle {
+    SoundHandle();
+    bool get_isValid() const;
+    bool get_isPlaying() const;
+}
+class RaycastHit {
+    RaycastHit();
+    Vector3 point;
+    Vector3 normal;
+    float distance;
+}
+uint scan(const string&in str, ?&out...);
+string format(const string&in fmt, const ?&in...);
+string formatInt(int64 val, const string&in options = "", uint width = 0);
+string formatUInt(uint64 val, const string&in options = "", uint width = 0);
+string formatFloat(double val, const string&in options = "", uint width = 0, uint precision = 0);
+int64 parseInt(const string&in, uint base = 10, uint&out byteCount = 0);
+uint64 parseUInt(const string&in, uint base = 10, uint&out byteCount = 0);
+double parseFloat(const string&in, uint&out byteCount = 0);
+string join(const string[]&in, const string&in);
+GameObject Instantiate(GameObject original, const Vector3&in position);
+GameObject Instantiate(GameObject original);
+void Destroy(GameObject target);
+void SetActiveCamera(int cameraIndex);
+ref[]@ FindObjectsOfType(const string&in typeName);
+
+namespace Audio {
+    SoundHandle Play(const string&in clip, const string&in tag = "", bool loop = false, float volume = 1.0f, float pitch = 1.0f, float fadeIn = 0.0f, bool keepOnSceneChange = false, bool ignorePause = false);
+    bool Preload(const string&in clip);
+    void Stop(SoundHandle sound, float fadeOut = 0.0f);
+    void Stop(const string&in tag, float fadeOut = 0.0f);
+    void StopAll(float fadeOut = 0.0f);
+    void SetVolume(SoundHandle sound, float volume, float fade = 0.0f);
+    void SetVolume(const string&in tag, float volume, float fade = 0.0f);
+    float GetVolume(const string&in tag);
+    void SetPitch(SoundHandle sound, float pitch);
+    void SetPitch(const string&in tag, float pitch);
+    void SetPaused(SoundHandle sound, bool paused);
+    void Pause(const string&in tag);
+    void Resume(const string&in tag);
+    bool IsPlaying(SoundHandle sound);
+    bool IsPlaying(const string&in tag);
+    float get_masterVolume();
+    void set_masterVolume(float);
+    float get_bgmVolume();
+    void set_bgmVolume(float);
+    float get_seVolume();
+    void set_seVolume(float);
+    bool SaveVolumeSettings();
+}
+
+namespace Color {
+    Color Lerp(const Color&in a, const Color&in b, float t);
+    const Color white;
+    const Color black;
+    const Color red;
+    const Color green;
+    const Color blue;
+    const Color yellow;
+    const Color cyan;
+    const Color magenta;
+    const Color gray;
+    const Color clear;
+}
+
+namespace Debug {
+    void Log(const string&in message);
+    void LogWarning(const string&in message);
+    void LogError(const string&in message);
+}
+
+namespace Events {
+    void Raise(const string&in eventName, GameObject sender = GameObject());
+}
+
+namespace GameObject {
+    GameObject Find(const string&in name);
+    GameObject FindWithTag(const string&in tag);
+    GameObject[]@ FindGameObjectsWithTag(const string&in tag);
+}
+
+namespace Input {
+    bool GetKey(KeyCode key);
+    bool GetKeyDown(KeyCode key);
+    bool GetKeyUp(KeyCode key);
+    bool GetMouseButton(int button);
+    bool GetMouseButtonDown(int button);
+    bool GetMouseButtonUp(int button);
+    Vector2 get_mousePosition();
+    bool get_gamePadConnected();
+    bool GetButton(GamePadButton button);
+    bool GetButtonDown(GamePadButton button);
+    bool GetButtonUp(GamePadButton button);
+    Vector2 get_leftStick();
+    Vector2 get_rightStick();
+    float get_leftTrigger();
+    float get_rightTrigger();
+    float GetAxisRaw(const string&in axisName);
+    float GetAxis(const string&in axisName);
+}
+
+namespace Mathf {
+    float Sin(float radians);
+    float Cos(float radians);
+    float Tan(float radians);
+    float Asin(float value);
+    float Acos(float value);
+    float Atan(float value);
+    float Atan2(float y, float x);
+    float Sqrt(float value);
+    float Pow(float value, float power);
+    float Exp(float value);
+    float Log(float value);
+    float Abs(float value);
+    int Abs(int value);
+    float Min(float a, float b);
+    int Min(int a, int b);
+    float Max(float a, float b);
+    int Max(int a, int b);
+    float Clamp(float value, float min, float max);
+    int Clamp(int value, int min, int max);
+    float Clamp01(float value);
+    float Lerp(float a, float b, float t);
+    float LerpUnclamped(float a, float b, float t);
+    float InverseLerp(float a, float b, float value);
+    float LerpAngle(float a, float b, float t);
+    float MoveTowards(float current, float target, float maxDelta);
+    float MoveTowardsAngle(float current, float target, float maxDelta);
+    float DeltaAngle(float current, float target);
+    float SmoothStep(float from, float to, float t);
+    float Sign(float value);
+    float Floor(float value);
+    float Ceil(float value);
+    float Round(float value);
+    int FloorToInt(float value);
+    int CeilToInt(float value);
+    int RoundToInt(float value);
+    float Repeat(float t, float length);
+    float PingPong(float t, float length);
+    bool Approximately(float a, float b);
+    const float PI;
+    const float Deg2Rad;
+    const float Rad2Deg;
+    const float Epsilon;
+    const float Infinity;
+}
+
+namespace Native {
+    bool Has(GameObject owner, const string&in type, int index);
+    int Count(GameObject owner, const string&in type);
+    float GetFloat(GameObject owner, const string&in type, int index, const string&in name);
+    int GetInt(GameObject owner, const string&in type, int index, const string&in name);
+    bool GetBool(GameObject owner, const string&in type, int index, const string&in name);
+    string GetString(GameObject owner, const string&in type, int index, const string&in name);
+    Vector3 GetVector3(GameObject owner, const string&in type, int index, const string&in name);
+    Color GetColor(GameObject owner, const string&in type, int index, const string&in name);
+    GameObject GetObject(GameObject owner, const string&in type, int index, const string&in name);
+    void SetFloat(GameObject owner, const string&in type, int index, const string&in name, float value);
+    void SetInt(GameObject owner, const string&in type, int index, const string&in name, int value);
+    void SetBool(GameObject owner, const string&in type, int index, const string&in name, bool value);
+    void SetString(GameObject owner, const string&in type, int index, const string&in name, const string&in value);
+    void SetVector3(GameObject owner, const string&in type, int index, const string&in name, const Vector3&in value);
+    void SetColor(GameObject owner, const string&in type, int index, const string&in name, const Color&in value);
+    void SetObject(GameObject owner, const string&in type, int index, const string&in name, GameObject value);
+    string GetDifficulty();
+    void SetDifficulty(const string&in name);
+    int GetDifficultyIndex();
+    string[]@ GetDifficultyNames();
+}
+
+namespace Physics {
+    bool Raycast(const Vector3&in origin, const Vector3&in direction, float maxDistance, RaycastHit&out hit, GameObject ignore = GameObject());
+}
+
+namespace Random {
+    float Range(float min, float max);
+    int Range(int min, int max);
+    float get_value();
+    Vector3 get_insideUnitSphere();
+    Vector2 get_insideUnitCircle();
+    void InitState(int seed);
+}
+
+namespace SceneManager {
+    void LoadScene(const string&in sceneName);
+    void LoadScene(const string&in sceneName, const string&in transition);
+    void ReloadScene();
+    void ReloadScene(const string&in transition);
+}
+
+namespace Time {
+    const float deltaTime;
+    const float time;
+    const int frameCount;
+}
+
+namespace UI {
+    void SetGauge(const string&in name, float value, float max);
+    void SetValue(const string&in name, float value);
+    void SetValue(const string&in name, int value);
+    void SetText(const string&in name, const string&in text);
+}
+
+namespace Vector2 {
+    float Dot(const Vector2&in a, const Vector2&in b);
+    float Distance(const Vector2&in a, const Vector2&in b);
+    Vector2 Lerp(const Vector2&in a, const Vector2&in b, float t);
+    const Vector2 zero;
+    const Vector2 one;
+    const Vector2 up;
+    const Vector2 down;
+    const Vector2 left;
+    const Vector2 right;
+}
+
+namespace Vector3 {
+    float Dot(const Vector3&in a, const Vector3&in b);
+    Vector3 Cross(const Vector3&in a, const Vector3&in b);
+    float Distance(const Vector3&in a, const Vector3&in b);
+    Vector3 Lerp(const Vector3&in a, const Vector3&in b, float t);
+    Vector3 MoveTowards(const Vector3&in current, const Vector3&in target, float maxDistanceDelta);
+    Vector3 Scale(const Vector3&in a, const Vector3&in b);
+    float Angle(const Vector3&in from, const Vector3&in to);
+    Vector3 ClampMagnitude(const Vector3&in v, float maxLength);
+    const Vector3 zero;
+    const Vector3 one;
+    const Vector3 up;
+    const Vector3 down;
+    const Vector3 left;
+    const Vector3 right;
+    const Vector3 forward;
+    const Vector3 back;
+}
+
+
+// ============================================================
+// Component : スクリプトで書くコンポーネントの基底クラス (Unity の MonoBehaviour と同じ)
+//
+//   class Player : Component {
+//       float speed = 5.0f;              // 外から見える (private / protected でない) 変数は Inspector に出る
+//       void Start() { }                 // Play 開始時に 1 回
+//       void Update() { }                // 毎フレーム (経過秒は Time::deltaTime。Update(float dt) と書いてもよい)
+//   }
+//
+//   書いておけば呼ばれるメソッド (要らない物は書かなくてよい) :
+//     Start() / Update() / LateUpdate() / OnDestroy()
+//     OnTriggerEnter(GameObject other) / OnTriggerExit(GameObject other)
+//     OnCollisionEnter(GameObject other) / OnCollisionExit(GameObject other)
+//     OnEvent(const string &in name, GameObject sender)
+// ============================================================
+abstract class Component {
+    GameObject gameObject;                                  // このコンポーネントが付いているオブジェクト
+
+    Transform@ transform { get const { return gameObject.transform; } }
+    string name { get const { return gameObject.name; } }
+    string tag { get const { return gameObject.tag; } }
+    bool CompareTag(const string &in value) const { return gameObject.CompareTag(value); }
+
+    // 名前つきのイベントを送る (全部のコンポーネントの OnEvent と、エンジンの TriggerEvent などに届く)
+    void RaiseEvent(const string &in eventName) const { Events::Raise(eventName, gameObject); }
+
+    // 同じオブジェクトのスクリプトのコンポーネント。cast<Health>(GetComponent("Health")) のように使う (無ければ null)
+    ref@ GetComponent(const string &in typeName) const { return gameObject.GetComponent(typeName); }
+
+    // 同じオブジェクトの C++ の動作コンポーネント (MoveAction / TransformAnimation / PlaySound など) を動かす
+    bool ExecuteAction(const string &in label, float value = 1.0f) const { return gameObject.ExecuteAction(label, value); }
+    bool PlayAnimation(const string &in label = "TransformAnimation") const { return gameObject.PlayAnimation(label); }
+    bool StopAnimation(const string &in label = "TransformAnimation") const { return gameObject.StopAnimation(label); }
+    bool PlaySound(const string &in label = "PlaySound") const { return gameObject.PlaySound(label); }
+    bool StopSound(const string &in label = "StopSound") const { return gameObject.StopSound(label); }
+    bool SetSoundVolume(const string &in label = "SoundVolume") const { return gameObject.SetSoundVolume(label); }
+}

@@ -6,8 +6,8 @@
 //     1_Game/<exe の名前>.exe      : Release ビルドの exe (x64/Release/。名前だけ変えてコピー)
 //     1_Game/*.dll                 : exe の隣にある DLL (dxcompiler.dll / dxil.dll など。シェーダーを読むのに要る)
 //     1_Game/resources/            : 画像・モデル・音・シーン・シェーダーなど (使っていない物を除くこともできる)
-//     1_Game/Library/ScriptAssemblies/ : C# スクリプト (ある場合。動かすには、遊ぶ PC に .NET 8 以降が要る)
-//   書き出した resources/ProjectSettings/ProjectSettings.json だけ、最初に開くシーン (Start Scene) をこのウィンドウの指定にする
+//     1_Game/Assets/Scripts/       : スクリプト (*.as)。起動時に exe がコンパイルする (AngelScript は exe に入っているので、他に要る物は無い)
+//   書き出した ProjectSettings.json (ProjectSettings::kFilePath の場所) だけ、最初に開くシーン (Start Scene) をこのウィンドウの指定にする
 //   (プロジェクトの Project Settings は変えない)
 //
 //   スクリーンショット (2_Screenshot) : このウィンドウに画像 (.png / .jpg / .jpeg) をドラッグ＆ドロップして足す。
@@ -64,6 +64,9 @@
 #include "EGGEngine/Editor/EditorPreferences.h"
 #include "EGGEngine/Editor/FileLauncher.h"
 #include "EGGEngine/SceneManager/SceneManager.h"
+#include "EGGEngine/Scripting/ScriptEngine.h"
+#include "EGGEngine/Core/ProjectPaths.h"
+#include "EGGEngine/Editor/ProjectLauncher.h"
 #include "EGGEngine/WindowApp/WindowApp.h"
 
 namespace EGGEngine {
@@ -79,6 +82,11 @@ namespace EGGEngine {
         // ImGui::BeginMainMenuBar() の中で呼ぶ (一番左の「File」メニュー)
         void DrawMenu() {
             if (ImGui::BeginMenu("File")) {
+                // プロジェクト (Unity Hub と同じ : エディタを開き直してランチャーに戻る)
+                ImGui::TextDisabled("プロジェクト : %s", ProjectPaths::ProjectName().c_str());
+                if (ImGui::MenuItem("プロジェクトを開く / 新規作成... (ランチャー)")) ProjectLauncher::RelaunchToLauncher();
+                if (ImGui::MenuItem("プロジェクトのフォルダを開く")) FileLauncher::OpenWithDefaultApp(ProjectPaths::ProjectRoot());
+                ImGui::Separator();
                 if (ImGui::MenuItem("パッケージ化...")) Open();
                 const std::filesystem::path last = LastOutput();
                 ImGui::BeginDisabled(last.empty());
@@ -150,8 +158,8 @@ namespace EGGEngine {
             // ---- 中身 ----
             ImGui::SeparatorText("中身");
             changed |= ImGui::Checkbox("書き出す前に 1_Game の中を空にする", &settings_.cleanFolder);
-            changed |= ImGui::Checkbox("C# スクリプトを含める (Library/ScriptAssemblies)", &settings_.includeScripts);
-            ImGui::SetItemTooltip("C# のコンポーネントを使っているなら必要。遊ぶ PC に .NET 8 以降が無いと C# の部分だけ動きません");
+            changed |= ImGui::Checkbox("スクリプトを含める (Assets/Scripts の *.as)", &settings_.includeScripts);
+            ImGui::SetItemTooltip("スクリプトのコンポーネント (回復薬・ロックオン・時計・Kit の部品など) を使っているなら必要");
             changed |= ImGui::Checkbox("使っていないリソースを除く (+α)", &settings_.excludeUnused);
             ImGui::SetItemTooltip("下の「リソースの仕分け」の「調べる」で、何が書き出されるか確かめられます");
             ImGui::Indent();
@@ -365,9 +373,10 @@ namespace EGGEngine {
             std::error_code ec;
             return std::filesystem::current_path(ec);
         }
+        // エンジンのソリューション (プロジェクトのフォルダではなく、エンジンのフォルダにある)
         static std::filesystem::path SolutionPath() {
             std::error_code ec;
-            for (const auto& e : std::filesystem::directory_iterator(ProjectDir(), ec)) {
+            for (const auto& e : std::filesystem::directory_iterator(ProjectPaths::EngineRoot(), ec)) {
                 if (e.is_regular_file(ec) && Lower(Utf8(e.path().extension())) == ".sln") return e.path();
             }
             return {};
@@ -383,7 +392,7 @@ namespace EGGEngine {
             const std::filesystem::path selfPath(self);
             const std::filesystem::path exeName = selfPath.filename();
             std::filesystem::path sln = SolutionPath();
-            const std::filesystem::path dir = sln.empty() ? ProjectDir() : sln.parent_path();
+            const std::filesystem::path dir = sln.empty() ? ProjectPaths::EngineRoot() : sln.parent_path();
             const std::filesystem::path candidates[] = {
                 selfPath.parent_path().parent_path() / "Release" / exeName,
                 dir / "x64" / "Release" / exeName,
@@ -722,7 +731,8 @@ namespace EGGEngine {
             std::vector<std::string> lowerPaths, exts;
             std::error_code ec;
             const std::filesystem::path root = ProjectDir();
-            for (auto it = std::filesystem::recursive_directory_iterator(root / "resources", ec);
+            // resources の中のエンジンのフォルダ (Shader など) はリンクなので、リンクの先も辿る
+            for (auto it = std::filesystem::recursive_directory_iterator(root / "resources", std::filesystem::directory_options::follow_directory_symlink, ec);
                 it != std::filesystem::recursive_directory_iterator(); it.increment(ec)) {
                 if (ec) break;
                 if (!it->is_regular_file(ec)) continue;
@@ -788,12 +798,62 @@ namespace EGGEngine {
         //   開始シーンから、ボタン (ChangeScene) やコンポーネントに書かれたシーン名を辿って「通るシーン」を集め、
         //   そのシーンが使うファイルだけを「使う」にする
         //     データシーン (*.scene.json) : json の中の "resources/..." と、シーン名の文字
-        //     コードのシーン (SceneManager.cpp の kSceneTable) : そのクラスのソース (.h / .cpp と、#include しているプロジェクトのファイル) の中の文字
-        //     コンポーネント : json の "type" と同じ名前のソース (Assets の .cs / .h / .cpp) の中の文字
+        //     コードのシーン (SceneManager.cpp の kSceneTable) : そのクラスのソース (.h / .cpp と、#include しているプロジェクトのファイル) の中の文字と、
+        //       SceneID::Game のような書き方 (RequestChange(SceneID::Result) など)。#ifdef EGG_EDITOR の中 (エディタだけの物) は見ない
+        //     コンポーネント : json の "type" と同じ名前のソース (Assets の .as / .h / .cpp) の中の文字
         //     モデル : obj → mtllib の mtl → map_Kd などの画像 (obj / mtl の場所からの相対)。gltf は uri
         //   エンジンが使う物 (Shader / engine / transitions / primitives / ai / ProjectSettings.json) は常に「使う」
-        // ソースの中の文字列リテラル ("...") を取り出す (コメントの中は見ない)。#include "..." も一緒に返す
-        static void ScanSourceLiterals(const std::string& text, std::vector<std::string>& literals, std::vector<std::string>& includes) {
+        // Release でコンパイルされない所 (#ifdef EGG_EDITOR の中 / #ifndef EGG_EDITOR の #else 側) を空行にする
+        //   (エディタだけのデバッグ用のシーン切り替え・テクスチャなどを、書き出す物に数えないため)
+        static std::string StripEditorOnly(const std::string& text) {
+            struct Frame { int kind; bool parentSkip; };     // kind : +1 = EGG_EDITOR のときだけ、-1 = EGG_EDITOR でないとき、0 = 関係ない
+            std::vector<Frame> stack;
+            bool skip = false;
+            std::string out;
+            out.reserve(text.size());
+            size_t start = 0;
+            while (start < text.size()) {
+                size_t end = text.find('\n', start);
+                const size_t next = end == std::string::npos ? text.size() : end + 1;
+                const std::string line = text.substr(start, next - start);
+                start = next;
+                size_t p = line.find_first_not_of(" \t");
+                if (p != std::string::npos && line[p] == '#') {
+                    size_t q = line.find_first_not_of(" \t", p + 1);
+                    if (q == std::string::npos) q = line.size();
+                    size_t r = q;
+                    while (r < line.size() && std::isalpha(static_cast<unsigned char>(line[r]))) ++r;
+                    const std::string directive = line.substr(q, r - q);
+                    const std::string rest = line.substr(r);
+                    const bool mentions = rest.find("EGG_EDITOR") != std::string::npos;
+                    if (directive == "if" || directive == "ifdef" || directive == "ifndef") {
+                        int kind = 0;
+                        if (mentions) {
+                            const bool negated = directive == "ifndef" || rest.find('!') != std::string::npos;
+                            kind = negated ? -1 : 1;
+                        }
+                        stack.push_back({ kind, skip });
+                        if (kind == 1) skip = true;
+                    } else if ((directive == "else" || directive == "elif") && !stack.empty()) {
+                        const Frame& f = stack.back();
+                        if (f.kind == 1) skip = f.parentSkip;
+                        else if (f.kind == -1) skip = true;
+                    } else if (directive == "endif" && !stack.empty()) {
+                        skip = stack.back().parentSkip;
+                        stack.pop_back();
+                    }
+                    out += skip && directive != "endif" && directive != "else" && directive != "elif" ? std::string("\n") : line;
+                    continue;
+                }
+                out += skip ? std::string(line.size() > 0 && line.back() == '\n' ? "\n" : "") : line;
+            }
+            return out;
+        }
+        // ソースの中の文字列リテラル ("...") を取り出す (コメントの中・Release でコンパイルされない所は見ない)。#include "..." も一緒に返す
+        //   code : コメントと文字列を除いた残り (SceneID::Game のような書き方を探す用。要らなければ nullptr)
+        static void ScanSourceLiterals(const std::string& source, std::vector<std::string>& literals, std::vector<std::string>& includes,
+            std::string* code = nullptr) {
+            const std::string text = StripEditorOnly(source);
             enum class S { Code, Line, Block, Str, Chr } state = S::Code;
             std::string current;
             bool afterInclude = false;      // 行頭の #include の直後
@@ -811,6 +871,8 @@ namespace EGGEngine {
                         while (j < text.size() && (text[j] == ' ' || text[j] == '\t')) ++j;
                         afterInclude = text.compare(j, 7, "include") == 0;
                     } else if (c == '\n') afterInclude = false;
+                    if (code && state == S::Code) code->push_back(c);
+                    else if (code) code->push_back(' ');
                     break;
                 case S::Line: if (c == '\n') { state = S::Code; afterInclude = false; } break;
                 case S::Block: if (c == '*' && n == '/') { state = S::Code; ++i; } break;
@@ -853,7 +915,7 @@ namespace EGGEngine {
             // resources のファイル一覧 (小文字のパスで引けるように)
             std::vector<Entry> entries;
             std::unordered_map<std::string, size_t> index;     // 小文字のパス → entries の番号
-            for (auto it = fs::recursive_directory_iterator(root / "resources", ec); it != fs::recursive_directory_iterator(); it.increment(ec)) {
+            for (auto it = fs::recursive_directory_iterator(root / "resources", fs::directory_options::follow_directory_symlink, ec); it != fs::recursive_directory_iterator(); it.increment(ec)) {
                 if (ec) break;
                 if (!it->is_regular_file(ec)) continue;
                 Entry e;
@@ -865,6 +927,7 @@ namespace EGGEngine {
 
             // シーンの一覧 : データシーン (名前 → ファイル) と、コードのシーン (名前 → クラス)
             std::map<std::string, std::string> dataScenes, codeScenes;
+            std::map<std::string, std::string> sceneById;      // SceneID の名前 → シーン名
             const std::string kExt = SceneManager::kDataSceneExtension;
             for (const auto& e : entries) {
                 const std::string lower = Lower(e.path);
@@ -875,20 +938,23 @@ namespace EGGEngine {
             }
             {
                 std::vector<char> bytes;
-                if (ReadFileBytes(root / "EGGEngine" / "SceneManager" / "SceneManager.cpp", bytes)) {
+                if (ReadFileBytes(ProjectPaths::EngineRoot() / "EGGEngine" / "SceneManager" / "SceneManager.cpp", bytes)) {
                     const std::string text(bytes.begin(), bytes.end());
-                    static const std::regex kEntry(R"re(\{\s*SceneID::\w+\s*,\s*"([^"]+)"\s*,\s*&\s*MakeScene\s*<\s*(\w+)\s*>\s*\})re");
-                    for (std::sregex_iterator m(text.begin(), text.end(), kEntry), end; m != end; ++m) codeScenes[(*m)[1].str()] = (*m)[2].str();
+                    static const std::regex kEntry(R"re(\{\s*SceneID::(\w+)\s*,\s*"([^"]+)"\s*,\s*&\s*MakeScene\s*<\s*(\w+)\s*>\s*\})re");
+                    for (std::sregex_iterator m(text.begin(), text.end(), kEntry), end; m != end; ++m) {
+                        codeScenes[(*m)[2].str()] = (*m)[3].str();
+                        sceneById[(*m)[1].str()] = (*m)[2].str();      // SceneID::Game → "Game" (コードで SceneID を書いて切り替える物を辿る)
+                    }
                 } else {
                     Log("[注意] SceneManager.cpp を読めませんでした (コードのシーンは辿れません)");
                 }
             }
 
-            // ゲームのソース (Assets と、プロジェクト直下の .h / .cpp / .cs) : 拡張子なしの名前 → ファイル
+            // ゲームのソース (Assets と、プロジェクト直下の .h / .cpp / .as) : 拡張子なしの名前 → ファイル
             std::unordered_map<std::string, std::vector<fs::path>> sources;
             auto addSource = [&](const fs::path& p) {
                 const std::string ext = Lower(Utf8(p.extension()));
-                if (ext == ".h" || ext == ".hpp" || ext == ".cpp" || ext == ".cs") sources[Utf8(p.stem())].push_back(p);
+                if (ext == ".h" || ext == ".hpp" || ext == ".cpp" || ext == ".as") sources[Utf8(p.stem())].push_back(p);
             };
             for (auto it = fs::recursive_directory_iterator(root / "Assets", ec); it != fs::recursive_directory_iterator(); it.increment(ec)) {
                 if (ec) break;
@@ -959,7 +1025,13 @@ namespace EGGEngine {
                 std::vector<char> bytes;
                 if (!ReadFileBytes(file, bytes)) return;
                 std::vector<std::string> literals, includes;
-                ScanSourceLiterals(std::string(bytes.begin(), bytes.end()), literals, includes);
+                std::string code;
+                ScanSourceLiterals(std::string(bytes.begin(), bytes.end()), literals, includes, &code);
+                // SceneID::Game のような書き方 (RequestChange(SceneID::Result) など) で切り替える先
+                static const std::regex kSceneId(R"(SceneID\s*::\s*(\w+))");
+                for (std::sregex_iterator m(code.begin(), code.end(), kSceneId), end; m != end; ++m) {
+                    if (auto s = sceneById.find((*m)[1].str()); s != sceneById.end()) useScene(s->second);
+                }
                 for (const auto& s : literals) {
                     useText(s);
                     // "名前.obj" のようなフォルダの無い名前は resources の直下 (Model::CreateFromOBJ の既定の場所)
@@ -999,10 +1071,11 @@ namespace EGGEngine {
             // エンジン (Editor 以外) のソースに書いてあるファイル (AxisIndicator の originalAxis.obj など。起動時に読む物)
             //   "resources/..." はそのファイル、"名前.obj" のようにフォルダの無い名前は resources の直下 (CreateFromOBJ の既定の場所) として探す。
             //   ファイルがある物だけ (フォルダの指定は見ない)。json は中を辿るとシーンなどへ広がるので含めない (要る json は Shader / engine などのフォルダにある)
-            for (auto it = fs::recursive_directory_iterator(root / "EGGEngine", ec); it != fs::recursive_directory_iterator(); it.increment(ec)) {
+            const fs::path engineRoot = ProjectPaths::EngineRoot();
+            for (auto it = fs::recursive_directory_iterator(engineRoot / "EGGEngine", ec); it != fs::recursive_directory_iterator(); it.increment(ec)) {
                 if (ec) break;
                 if (!it->is_regular_file(ec)) continue;
-                const std::string rel = Lower(Utf8(fs::relative(it->path(), root, ec).generic_u8string()));
+                const std::string rel = Lower(Utf8(fs::relative(it->path(), engineRoot, ec).generic_u8string()));
                 if (rel.find("/editor/") != std::string::npos) continue;            // エディタだけで使う物
                 const std::string ext = Lower(Utf8(it->path().extension()));
                 if (ext != ".h" && ext != ".cpp") continue;
@@ -1195,7 +1268,7 @@ namespace EGGEngine {
             // resources
             int copied = 0, skipped = 0;
             uint64_t bytes = 0;
-            for (auto it = fs::recursive_directory_iterator(root / "resources", ec); it != fs::recursive_directory_iterator(); it.increment(ec)) {
+            for (auto it = fs::recursive_directory_iterator(root / "resources", fs::directory_options::follow_directory_symlink, ec); it != fs::recursive_directory_iterator(); it.increment(ec)) {
                 if (ec) break;
                 if (!it->is_regular_file(ec)) continue;
                 const std::string rel = Utf8(fs::relative(it->path(), root, ec).generic_u8string());
@@ -1220,17 +1293,18 @@ namespace EGGEngine {
             if (!packaged.SaveTo(out / FromUtf8(ProjectSettings::kFilePath))) { Log("[エラー] ProjectSettings.json を書けませんでした"); return false; }
             Log("Start Scene : " + (settings_.startScene.empty() ? std::string("(main.cpp の指定)") : settings_.startScene));
 
-            // C# スクリプト
-            const fs::path scripts = root / "Library" / "ScriptAssemblies";
+            // スクリプト (*.as。exe が起動時にコンパイルする)
+            const fs::path scripts = root / ScriptEngine::kScriptsDir;
             if (settings_.includeScripts && fs::exists(scripts, ec)) {
                 int count = 0;
                 for (auto it = fs::recursive_directory_iterator(scripts, ec); it != fs::recursive_directory_iterator(); it.increment(ec)) {
                     if (ec) break;
-                    if (!it->is_regular_file(ec)) continue;
+                    if (!it->is_regular_file(ec) || Lower(Utf8(it->path().extension())) != ScriptEngine::kExtension) continue;
                     const fs::path rel = fs::relative(it->path(), root, ec);
-                    if (CopyOne(it->path(), out / rel, error)) ++count;
+                    if (!CopyOne(it->path(), out / rel, error)) { Log("[エラー] " + Utf8(rel) + " : " + error); return false; }
+                    ++count;
                 }
-                Log("C# スクリプト : " + std::to_string(count) + " ファイル");
+                Log("スクリプト : " + std::to_string(count) + " ファイル");
             }
 
             // スクリーンショット (1 枚も無ければ 2_Screenshot は作らない)

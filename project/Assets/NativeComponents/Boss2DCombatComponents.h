@@ -220,6 +220,7 @@ namespace EGGEngine {
     //     (UIGauge は画像を切り取って縮めるので、後で画像に差し替えてもそのまま使える)
     //   ・当たると、同じオブジェクトの HunterPlayerController を攻撃してきた相手と反対へ吹き飛ばす
     //   ・"Player.Damaged" / "Player.Defeated" を出す
+    //   ・"Player.HitBy:<当てたオブジェクトの名前>" も出す (どの攻撃に当たったかで音を変える用。例 : "Player.HitBy:Boss Scratch Area")
     class BossFightPlayerHealth : public Component {
     public:
         void Start() override {
@@ -250,6 +251,7 @@ namespace EGGEngine {
             current_ = (std::max)(0.0f, current_ - damage_);
             invulnerabilityLeft_ = invulnerabilityDuration_;
             Raise("Player.Damaged");
+            if (sender.IsValid()) Raise("Player.HitBy:" + sender.GetName());
             if (current_ <= 0.0f) {
                 Raise("Player.Defeated");
                 return;

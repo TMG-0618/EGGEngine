@@ -45,7 +45,7 @@
             0.014000000432133675
         ],
         "enabled": true,
-        "intensity": 1.0,
+        "intensity": 0.9649999737739563,
         "minBrightness": 0.0,
         "mode": 1,
         "shininess": 34.0,
@@ -333,6 +333,38 @@
                 -0.29198530316352844,
                 -3.40895414352417,
                 0.7921535968780518
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "sortOrder": 0,
+                    "type": "UICanvas"
+                }
+            ],
+            "id": 15,
+            "model": "",
+            "name": "UI",
+            "parent": 0,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
             ]
         }
     ],

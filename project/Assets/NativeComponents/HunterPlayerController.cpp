@@ -396,6 +396,7 @@ namespace EGGEngine {
         if (swordNormal_.IsValid() && swordNormal_.IsActive() == enhanced_) swordNormal_.SetActive(!enhanced_);
         if (swordSpirit_.IsValid() && swordSpirit_.IsActive() != enhanced_) swordSpirit_.SetActive(enhanced_);
         UpdateUI();
+        UpdateComboGuide(dt);
     }
 
     void HunterPlayerController::ReadInput(float& moveX, bool& rollPressed, bool& rollHeld) {
@@ -1353,6 +1354,45 @@ namespace EGGEngine {
     }
 
     // ============================================================
+    // ボタンの説明 : 今の技から、Y / B / RT を押したら次に出る技の名前を出す (HunterCombo の NextMove と同じつながり)
+    // ============================================================
+    namespace {
+        // 技の名前 (全角 4 文字にそろえる。UIText は真ん中に置くので、そろえないと文字数で左端がずれる)
+        const char* ComboGuideName(Hunter::Move move) {
+            switch (move) {
+            case Hunter::Move::Vertical1:
+            case Hunter::Move::Vertical2:  return "縦切り　";
+            case Hunter::Move::Vertical3:  return "逆袈裟　";
+            case Hunter::Move::Thrust:     return "突き　　";
+            case Hunter::Move::Rising:     return "切り上げ";
+            case Hunter::Move::SpiritBig:  return "強化一閃";
+            case Hunter::Move::SpiritWeak: return "一閃　　";
+            default:                       return "";
+            }
+        }
+    }
+
+    void HunterPlayerController::UpdateComboGuide(float dt) {
+        if (comboGuideEvent_.empty()) return;
+        // 技の途中ならその技からつながる技。締めの技の後は体勢を戻すまでつながらないので、最初の技を出す
+        const bool chaining = state_ == State::Attack && !Hunter::GetMove(move_).finisher;
+        const Move current = chaining ? move_ : Move::None;
+        const Command commands[3] = { Command::Attack1, Command::Attack2, Command::Attack3 };
+        static const char* const kSuffix[3] = { ".Y:", ".B:", ".RT:" };
+        comboGuideResend_ -= dt;
+        const bool resend = comboGuideResend_ <= 0.0f;     // UIText が後から出てきても文字が入るよう、ときどき出し直す
+        if (resend) comboGuideResend_ = 1.0f;
+        for (int i = 0; i < 3; ++i) {
+            Move next = Hunter::NextMove(current, commands[i], gauge_, enhanced_);
+            if (next == Move::None || std::string(ComboGuideName(next)).empty()) next = Hunter::NextMove(Move::None, commands[i], gauge_, enhanced_);
+            const std::string text = ComboGuideName(next);
+            if (!resend && text == comboGuideText_[i]) continue;
+            comboGuideText_[i] = text;
+            Raise(comboGuideEvent_ + kSuffix[i] + text);
+        }
+    }
+
+    // ============================================================
     // 回復薬 (持っている数・回復量はスクリプトが決める)
     // ============================================================
     void HunterPlayerController::OnEvent(const std::string& name, GameObject) {
@@ -1606,6 +1646,7 @@ namespace EGGEngine {
         v.Float("drinkDuration", drinkDuration_, 0.05f);
         v.Float("drinkMoveScale", drinkMoveScale_, 0.01f);
         v.Float("potionScale", potionScale_, 0.01f);
+        v.String("comboGuideEvent", comboGuideEvent_);
     }
 
     // ============================================================

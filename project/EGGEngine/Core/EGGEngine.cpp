@@ -6,6 +6,11 @@
 #include "EGGEngine/SceneManager/SceneTransition.h"
 #include "EGGEngine/SceneManager/EngineScreens.h"
 #include "EGGEngine/Core/BootSplash.h"
+#include "EGGEngine/Renderer/PBR/MaterialGraphLibrary.h"
+#include "EGGEngine/Core/ProjectPaths.h"
+#ifdef EGG_EDITOR
+#include "EGGEngine/Editor/ProjectLauncher.h"
+#endif
 #include <Windows.h>
 #include <filesystem>
 #include <chrono>
@@ -51,12 +56,27 @@ bool EGGEngine::IsEditorVisible()
 void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) {
 	CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 	SetUnhandledExceptionFilter(ExportDump);
+
+	// エンジンのフォルダ (起動したときの作業フォルダ) を覚える。プロジェクトを開くと作業フォルダはプロジェクトになる
+	ProjectPaths::CaptureEngineRoot();
+	bool useLauncher = false;
+#ifdef EGG_EDITOR
+	// エディタ : 起動の引数 -project "<フォルダ>" があればそのプロジェクト、無ければランチャーで選ぶ (Unity Hub と同じ)
+	{
+		const std::filesystem::path project = ProjectLauncher::ProjectFromCommandLine();
+		std::string error;
+		useLauncher = project.empty() || !ProjectPaths::Open(project, error);
+	}
+#endif
 	std::filesystem::create_directory("logs");
 
 	// 起動画面 (ゲームのウィンドウとは別の小さいウィンドウ)。準備の進み具合をゲージで見せる。
 	// ゲームのウィンドウは、最初のシーンを読み終わるまで隠しておく (SceneManager::Initialize の最後で出る)
-	BootSplash::Begin();
-	BootSplash::SetStage(BootSplash::Stage::Startup, "起動中…");
+	// ランチャーを出すときは、プロジェクトを選んだ後に出す
+	if (!useLauncher) {
+		BootSplash::Begin();
+		BootSplash::SetStage(BootSplash::Stage::Startup, "起動中…");
+	}
 
 	// ウィンドウ
 	WindowApp::GetInstance()->Initialize(title, width, height);
@@ -94,6 +114,21 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 		ImGuiManager::GetInstance()
 #endif
 	);
+
+#ifdef EGG_EDITOR
+	// ランチャー : プロジェクトを選ぶ / 作る。閉じられたら、そのまま終わる
+	if (useLauncher) {
+		if (!ProjectLauncher::Run()) ExitProcess(0);
+		ProjectLauncher::OnProjectOpened();
+		std::filesystem::create_directory("logs");
+		// ここから先の準備 (エディタ・スクリプト・最初のシーン) は起動画面を出して待つ
+		BootSplash::Begin();
+		if (BootSplash::IsActive()) ShowWindow(WindowApp::GetInstance()->GetHwnd(), SW_HIDE);
+		BootSplash::SetStage(BootSplash::Stage::Editor, "エディタを準備中…");
+	} else {
+		ProjectLauncher::OnProjectOpened();
+	}
+#endif
 
 	// 3D の線 (当たり判定の表示など)。DirectXCommon / TextureManager の後
 	LineRenderer::GetInstance()->Initialize();
@@ -224,6 +259,7 @@ void EGGEngine::Finalize() {
 	TileMap::GetInstance()->Finalize();
 	LineRenderer::GetInstance()->Finalize();
 	ModelManager::GetInstance()->Finalize();  // 全モデルを解放 (DirectXCommon::Finalize() より前)
+	MaterialGraphLibrary::Get().Finalize();    // マテリアルグラフの PSO・定数バッファ (コンパイル中なら終わるのを待つ)
 	Model::StaticFinalize();
 	DirectXCommon::GetInstance()->Finalize();
 	WindowApp::GetInstance()->Finalize();

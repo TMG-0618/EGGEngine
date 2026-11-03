@@ -45,6 +45,7 @@ namespace EGGEngine
 		void SetGameViewCamera(Camera* camera);
 
 		void SetDebugCamera(DebugCamera* debugCamera);
+		DebugCamera* GetDebugCamera() const { return debugCamera_; }
 
 		void AddWindow(std::unique_ptr<EditorWindow> window);
 		void RemoveWindow(const std::string& name);

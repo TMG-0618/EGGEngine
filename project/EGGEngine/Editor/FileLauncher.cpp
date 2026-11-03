@@ -52,7 +52,7 @@ namespace FileLauncher {
     }
 
     bool IsTextFile(const fs::path& file) {
-        return HasExtension(file, { ".json", ".cs", ".cpp", ".h", ".hpp", ".c", ".hlsl", ".hlsli", ".txt", ".md", ".ini",
+        return HasExtension(file, { ".json", ".as", ".predefined", ".cs", ".cpp", ".h", ".hpp", ".c", ".hlsl", ".hlsli", ".txt", ".md", ".ini",
                                     ".mtl", ".gltf", ".csproj", ".xml", ".yaml", ".yml" });
     }
 
@@ -67,7 +67,7 @@ namespace FileLauncher {
     }
 
     void OpenInVSCode(const fs::path& file) {
-        // C# スクリプトは Scripts フォルダをワークスペースにする (csproj があるので補完が効く)
+        // スクリプト (*.as) は Scripts フォルダをワークスペースにする (as.predefined があるので補完が効く)
         const std::string generic = file.lexically_normal().generic_string();
         const fs::path workspace = generic.rfind("Assets/Scripts/", 0) == 0 ? fs::path("Assets/Scripts") : fs::path(".");
         ScriptEngine::OpenFileInVSCode(workspace, file);

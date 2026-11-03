@@ -53,6 +53,13 @@ namespace EGGEngine::PBR {
     };
     static_assert(sizeof(EnvironmentConstants) == 176, "PBRCommon.hlsli の EnvironmentConstants と大きさを合わせること");
 
+    // マテリアルグラフのシェーダーの PSO (MaterialGraphLibrary が持つ)。[0] = シーンの画面 (sRGB)、[1] = HDR の描画先
+    //   [ ][ブレンドモード (Model::BlendMode)]。nullptr の所 (まだコンパイルできていないなど) は、いつもの PBR で描く
+    struct CustomPipelines {
+        static constexpr int kMaxBlendModes = 8;
+        ID3D12PipelineState* pipelines[2][kMaxBlendModes] = {};
+    };
+
     // PBR で描くときの、オブジェクトごとの設定 (Model::DrawPBR に渡す)
     struct DrawParams {
         D3D12_GPU_VIRTUAL_ADDRESS material = 0;           // MaterialConstants が入った定数バッファ
@@ -65,6 +72,10 @@ namespace EGGEngine::PBR {
         // Imported meshes may each have their own material and base texture.
         std::vector<D3D12_GPU_VIRTUAL_ADDRESS> meshMaterials;
         std::vector<D3D12_GPU_DESCRIPTOR_HANDLE> meshBaseMaps;
+        // ---- マテリアルグラフ (Material の graph。使わないなら custom = nullptr) ----
+        const CustomPipelines* custom = nullptr;
+        D3D12_GPU_VIRTUAL_ADDRESS customConstants = 0;     // グラフの値 (b6)
+        D3D12_GPU_DESCRIPTOR_HANDLE customMaps[4]{};        // グラフの画像 (t1〜t4。ptr == 0 なら白)
     };
 
     // PBR のルートシグネチャの番号 (0〜5 は Object3D と同じ並び)
@@ -86,6 +97,7 @@ namespace EGGEngine::PBR {
         kRootSpotShadowMaps = 14,   // PS t7 (スポットライトの影)
         kRootPointShadowMaps = 15,  // PS t8 (ポイントライトの影)
         kRootLocalShadow = 16,      // PS b5 (ポイント / スポットの影の設定)
+        kRootGraph = 17,            // PS b6 (マテリアルグラフの値。グラフのシェーダーだけが使う)
     };
 
     // sRGB (エディタの色) → リニア

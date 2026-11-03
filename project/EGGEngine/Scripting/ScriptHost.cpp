@@ -137,9 +137,29 @@ namespace EGGEngine::Scripting {
 
     } // namespace
 
+    std::filesystem::path ScriptHost::BundledDotnetRoot() {
+#ifdef _WIN32
+        std::vector<wchar_t> buffer(32768);
+        const DWORD length = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
+        if (length == 0 || length >= buffer.size()) return std::filesystem::path();
+        return std::filesystem::path(std::wstring(buffer.data(), length)).parent_path() / "dotnet";
+#else
+        std::error_code ec;
+        const std::filesystem::path self = std::filesystem::read_symlink("/proc/self/exe", ec);
+        return ec ? std::filesystem::path() : self.parent_path() / "dotnet";
+#endif
+    }
+
+    std::filesystem::path ScriptHost::FindHostFxrIn(const std::filesystem::path& dotnetRoot) {
+        return FindHostFxr(dotnetRoot);
+    }
+
     std::filesystem::path ScriptHost::FindDotnetRoot() {
         std::error_code ec;
         std::vector<std::filesystem::path> candidates;
+        // パッケージ化で同梱したランタイム (遊ぶ PC に .NET が入っていなくても動くように、一番先に見る)
+        const std::filesystem::path bundled = BundledDotnetRoot();
+        if (!bundled.empty()) candidates.push_back(bundled);
         const std::string env = ReadEnvironment("DOTNET_ROOT");
         if (!env.empty()) candidates.emplace_back(env);
 #ifdef _WIN32

@@ -1,19 +1,23 @@
 {
     "bootScreen": {
+        "accent": [
+            1.0,
+            0.6200000047683716,
+            0.20000000298023224,
+            1.0
+        ],
         "background": [
             0.07000000029802322,
             0.07000000029802322,
             0.09000000357627869,
             1.0
         ],
+        "completeHold": 0.6000000238418579,
         "enabled": true,
-        "fadeIn": 0.5,
         "fadeOut": 0.5,
-        "hold": 1.5,
         "logo": "resources/engine/EGGEngineLogo.png",
-        "logoWidth": 0.6200000047683716,
-        "showInEditor": true,
-        "skippable": true
+        "preScreens": [],
+        "showInEditor": true
     },
     "loadingScreen": {
         "accent": [
@@ -44,7 +48,7 @@
         ],
         "tips": []
     },
-    "startScene": "Title",
-    "startScenePath": "resources/scenes/Title.scene.json",
+    "startScene": "CG3",
+    "startScenePath": "",
     "useStartSceneInEditor": true
 }

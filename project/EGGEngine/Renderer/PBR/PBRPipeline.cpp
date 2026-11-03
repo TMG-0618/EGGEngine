@@ -51,6 +51,7 @@ namespace EGGEngine::PBRPipeline {
                 .AddDescriptorTable(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 7, 1, D3D12_SHADER_VISIBILITY_PIXEL)  // 14 PS t7 : スポットライトの影
                 .AddDescriptorTable(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 8, 1, D3D12_SHADER_VISIBILITY_PIXEL)  // 15 PS t8 : ポイントライトの影
                 .AddCBV(5, D3D12_SHADER_VISIBILITY_PIXEL)    // 16 PS b5 : ポイント / スポットの影
+                .AddCBV(6, D3D12_SHADER_VISIBILITY_PIXEL)    // 17 PS b6 : マテリアルグラフの値 (グラフのシェーダーだけ)
                 .AddStaticSampler(MakeSampler(0, D3D12_TEXTURE_ADDRESS_MODE_WRAP))
                 .AddStaticSampler(MakeSampler(1, D3D12_TEXTURE_ADDRESS_MODE_CLAMP))
                 .AddStaticSampler(ShadowMap::MakeComparisonSampler(2));

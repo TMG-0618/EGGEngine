@@ -5152,7 +5152,7 @@
                         1.0,
                         1.0
                     ],
-                    "height": 548.0,
+                    "height": 333.0,
                     "texture": "resources/AL3_1/Image/Pause/PauseBG.png",
                     "type": "UIImage",
                     "width": 330.0
@@ -5166,7 +5166,7 @@
             "rotate": [
                 0.0,
                 0.0,
-                180.0
+                0.0
             ],
             "scale": [
                 1.0,
@@ -5175,8 +5175,8 @@
             ],
             "tag": "",
             "translate": [
-                176.6595916748047,
-                423.8087158203125,
+                1100.0,
+                360.0,
                 0.0
             ]
         },
@@ -5203,7 +5203,7 @@
                     "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
                     "fontSize": 16.0,
                     "letterSpacing": 0.0,
-                    "lineSpacing": 3.0,
+                    "lineSpacing": 12.0,
                     "motion": "None",
                     "motionSpeed": 1.0,
                     "motionStrength": 8.0,
@@ -5223,7 +5223,7 @@
                     ],
                     "shadowOffsetX": 3.0,
                     "shadowOffsetY": 3.0,
-                    "text": "操作ガイド\nA / D ・ 左スティック : 移動\n方向 + スペース (A) : ローリング\n　スタミナを 25 使う\n止まってスペース : しゃがみ\nU (Y) : 縦斬り → 縦斬り → 逆袈裟\nI (B) : 突き　I > U で切り上げ\nU + I : 切り払い (後ろへ下がる)\nO (RT) : 鬼刃斬り\n　ゲージ 2/3 以上で強化状態\n強化中 O + U : 突進突き\n　O 押しっぱなし + U でも出る\n　当たって飛んだら攻撃で兜割り\n　兜割りで強化状態は終わる\n技の後隙は、次の技か\n　ローリングで切り上げられる\nE (X) : 回復薬を飲む (歩ける)\nQ (LT) : ロックオン\nESC (START) : メニュー",
+                    "text": "同時押しの技\nY + B (U + I) : 切り払い\n　後ろへ下がりながら斬る\n強化中 RT + Y (O + U) : 突進突き\n　当たって飛んだら攻撃で兜割り",
                     "type": "UIText"
                 }
             ],
@@ -5244,8 +5244,8 @@
             ],
             "tag": "",
             "translate": [
-                184.8296356201172,
-                400.319091796875,
+                1100.0,
+                360.0,
                 0.0
             ]
         },
@@ -5315,6 +5315,1707 @@
             "translate": [
                 640.0,
                 682.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "device": "Gamepad",
+                    "key": "None",
+                    "padButton": "None",
+                    "pressScale": 1.0,
+                    "type": "UIInputPrompt"
+                }
+            ],
+            "id": 950,
+            "model": "",
+            "name": "ComboGuide",
+            "parent": 400,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                148.0,
+                588.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        0.9200000166893005
+                    ],
+                    "height": 52.0,
+                    "texture": "resources/AL3_1/Image/Common/UIBG_Circle.png",
+                    "type": "UIImage",
+                    "width": 52.0
+                },
+                {
+                    "device": "Any",
+                    "key": "O",
+                    "padButton": "RT",
+                    "pressScale": 0.8500000238418579,
+                    "type": "UIInputPrompt"
+                }
+            ],
+            "id": 951,
+            "model": "",
+            "name": "Combo_RT",
+            "parent": 950,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                66.0,
+                -140.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 17.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "RT",
+                    "type": "UIText"
+                },
+                {
+                    "device": "Gamepad",
+                    "key": "None",
+                    "padButton": "None",
+                    "pressScale": 0.8500000238418579,
+                    "type": "UIInputPrompt"
+                }
+            ],
+            "id": 952,
+            "model": "",
+            "name": "Combo_RT_Pad",
+            "parent": 951,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Left",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "HUD.Combo.RT",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 20.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "一閃　　",
+                    "type": "UIText"
+                }
+            ],
+            "id": 954,
+            "model": "",
+            "name": "Combo_RT_Label",
+            "parent": 950,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                142.0,
+                -140.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        0.9200000166893005
+                    ],
+                    "height": 52.0,
+                    "texture": "resources/AL3_1/Image/Common/UIBG_Circle.png",
+                    "type": "UIImage",
+                    "width": 52.0
+                },
+                {
+                    "device": "Any",
+                    "key": "U",
+                    "padButton": "Y",
+                    "pressScale": 0.8500000238418579,
+                    "type": "UIInputPrompt"
+                }
+            ],
+            "id": 955,
+            "model": "",
+            "name": "Combo_Y",
+            "parent": 950,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -70.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        0.86,
+                        0.15,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 24.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "Y",
+                    "type": "UIText"
+                },
+                {
+                    "device": "Gamepad",
+                    "key": "None",
+                    "padButton": "None",
+                    "pressScale": 0.8500000238418579,
+                    "type": "UIInputPrompt"
+                }
+            ],
+            "id": 956,
+            "model": "",
+            "name": "Combo_Y_Pad",
+            "parent": 955,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Left",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "HUD.Combo.Y",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 20.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "縦切り　",
+                    "type": "UIText"
+                }
+            ],
+            "id": 958,
+            "model": "",
+            "name": "Combo_Y_Label",
+            "parent": 950,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                76.0,
+                -70.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        0.9200000166893005
+                    ],
+                    "height": 52.0,
+                    "texture": "resources/AL3_1/Image/Common/UIBG_Circle.png",
+                    "type": "UIImage",
+                    "width": 52.0
+                },
+                {
+                    "device": "Any",
+                    "key": "E",
+                    "padButton": "X",
+                    "pressScale": 0.8500000238418579,
+                    "type": "UIInputPrompt"
+                }
+            ],
+            "id": 959,
+            "model": "",
+            "name": "Combo_X",
+            "parent": 950,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                -66.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        0.25,
+                        0.65,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 24.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "X",
+                    "type": "UIText"
+                },
+                {
+                    "device": "Gamepad",
+                    "key": "None",
+                    "padButton": "None",
+                    "pressScale": 0.8500000238418579,
+                    "type": "UIInputPrompt"
+                }
+            ],
+            "id": 960,
+            "model": "",
+            "name": "Combo_X_Pad",
+            "parent": 959,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        0.9200000166893005
+                    ],
+                    "height": 52.0,
+                    "texture": "resources/AL3_1/Image/Common/UIBG_Circle.png",
+                    "type": "UIImage",
+                    "width": 52.0
+                },
+                {
+                    "device": "Any",
+                    "key": "I",
+                    "padButton": "B",
+                    "pressScale": 0.8500000238418579,
+                    "type": "UIInputPrompt"
+                }
+            ],
+            "id": 962,
+            "model": "",
+            "name": "Combo_B",
+            "parent": 950,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                66.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        0.3,
+                        0.3,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 24.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "B",
+                    "type": "UIText"
+                },
+                {
+                    "device": "Gamepad",
+                    "key": "None",
+                    "padButton": "None",
+                    "pressScale": 0.8500000238418579,
+                    "type": "UIInputPrompt"
+                }
+            ],
+            "id": 963,
+            "model": "",
+            "name": "Combo_B_Pad",
+            "parent": 962,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Left",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "HUD.Combo.B",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 20.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "突き　　",
+                    "type": "UIText"
+                }
+            ],
+            "id": 965,
+            "model": "",
+            "name": "Combo_B_Label",
+            "parent": 950,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                142.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        0.9200000166893005
+                    ],
+                    "height": 52.0,
+                    "texture": "resources/AL3_1/Image/Common/UIBG_Circle.png",
+                    "type": "UIImage",
+                    "width": 52.0
+                },
+                {
+                    "device": "Any",
+                    "key": "SPACE",
+                    "padButton": "A",
+                    "pressScale": 0.8500000238418579,
+                    "type": "UIInputPrompt"
+                }
+            ],
+            "id": 966,
+            "model": "",
+            "name": "Combo_A",
+            "parent": 950,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                70.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        0.3,
+                        0.9,
+                        0.4,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 24.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "A",
+                    "type": "UIText"
+                },
+                {
+                    "device": "Gamepad",
+                    "key": "None",
+                    "padButton": "None",
+                    "pressScale": 0.8500000238418579,
+                    "type": "UIInputPrompt"
+                }
+            ],
+            "id": 967,
+            "model": "",
+            "name": "Combo_A_Pad",
+            "parent": 966,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Left",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 20.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "回避　　",
+                    "type": "UIText"
+                }
+            ],
+            "id": 969,
+            "model": "",
+            "name": "Combo_A_Label",
+            "parent": 950,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                76.0,
+                70.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "device": "Keyboard",
+                    "key": "None",
+                    "padButton": "None",
+                    "pressScale": 1.0,
+                    "type": "UIInputPrompt"
+                }
+            ],
+            "id": 970,
+            "model": "",
+            "name": "ComboGuideKeys",
+            "parent": 400,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                60.0,
+                560.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 48.0,
+                    "texture": "resources/AL3_1/Image/Common/KeyBoard_None.png",
+                    "type": "UIImage",
+                    "width": 48.0
+                },
+                {
+                    "device": "Any",
+                    "key": "U",
+                    "padButton": "None",
+                    "pressScale": 0.8500000238418579,
+                    "type": "UIInputPrompt"
+                }
+            ],
+            "id": 971,
+            "model": "",
+            "name": "Key_U",
+            "parent": 970,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -108.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 22.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "U",
+                    "type": "UIText"
+                }
+            ],
+            "id": 972,
+            "model": "",
+            "name": "Key_U_Text",
+            "parent": 971,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Left",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "HUD.Combo.Y",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 20.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "縦切り　",
+                    "type": "UIText"
+                }
+            ],
+            "id": 973,
+            "model": "",
+            "name": "Key_U_Label",
+            "parent": 970,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                76.0,
+                -108.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 48.0,
+                    "texture": "resources/AL3_1/Image/Common/KeyBoard_None.png",
+                    "type": "UIImage",
+                    "width": 48.0
+                },
+                {
+                    "device": "Any",
+                    "key": "I",
+                    "padButton": "None",
+                    "pressScale": 0.8500000238418579,
+                    "type": "UIInputPrompt"
+                }
+            ],
+            "id": 974,
+            "model": "",
+            "name": "Key_I",
+            "parent": 970,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                -54.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 22.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "I",
+                    "type": "UIText"
+                }
+            ],
+            "id": 975,
+            "model": "",
+            "name": "Key_I_Text",
+            "parent": 974,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Left",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "HUD.Combo.B",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 20.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "突き　　",
+                    "type": "UIText"
+                }
+            ],
+            "id": 976,
+            "model": "",
+            "name": "Key_I_Label",
+            "parent": 970,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                76.0,
+                -54.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 48.0,
+                    "texture": "resources/AL3_1/Image/Common/KeyBoard_None.png",
+                    "type": "UIImage",
+                    "width": 48.0
+                },
+                {
+                    "device": "Any",
+                    "key": "O",
+                    "padButton": "None",
+                    "pressScale": 0.8500000238418579,
+                    "type": "UIInputPrompt"
+                }
+            ],
+            "id": 977,
+            "model": "",
+            "name": "Key_O",
+            "parent": 970,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 22.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "O",
+                    "type": "UIText"
+                }
+            ],
+            "id": 978,
+            "model": "",
+            "name": "Key_O_Text",
+            "parent": 977,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Left",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "HUD.Combo.RT",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 20.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "一閃　　",
+                    "type": "UIText"
+                }
+            ],
+            "id": 979,
+            "model": "",
+            "name": "Key_O_Label",
+            "parent": 970,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                76.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "height": 48.0,
+                    "texture": "resources/AL3_1/Image/Common/KeyBoard_None.png",
+                    "type": "UIImage",
+                    "width": 112.0
+                },
+                {
+                    "device": "Any",
+                    "key": "SPACE",
+                    "padButton": "None",
+                    "pressScale": 0.8500000238418579,
+                    "type": "UIInputPrompt"
+                }
+            ],
+            "id": 980,
+            "model": "",
+            "name": "Key_SPACE",
+            "parent": 970,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                32.0,
+                58.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Center",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "",
+                    "fontSize": 15.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "SPACE",
+                    "type": "UIText"
+                }
+            ],
+            "id": 981,
+            "model": "",
+            "name": "Key_SPACE_Text",
+            "parent": 980,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": true,
+            "colliders": [],
+            "components": [
+                {
+                    "align": "Left",
+                    "appear": "None",
+                    "appearInterval": 0.05000000074505806,
+                    "appearLoop": false,
+                    "bindEvent": "",
+                    "bindFormat": "",
+                    "bold": true,
+                    "color": [
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
+                    ],
+                    "font": "Yu Gothic UI",
+                    "fontFile": "resources/AL3_1/Font/Corporate-Mincho-ver3.otf",
+                    "fontSize": 20.0,
+                    "letterSpacing": 0.0,
+                    "lineSpacing": 0.0,
+                    "motion": "None",
+                    "motionSpeed": 1.0,
+                    "motionStrength": 8.0,
+                    "outline": 2.0,
+                    "outlineColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        1.0
+                    ],
+                    "shadow": false,
+                    "shadowColor": [
+                        0.0,
+                        0.0,
+                        0.0,
+                        0.5
+                    ],
+                    "shadowOffsetX": 3.0,
+                    "shadowOffsetY": 3.0,
+                    "text": "回避　　",
+                    "type": "UIText"
+                }
+            ],
+            "id": 982,
+            "model": "",
+            "name": "Key_SPACE_Label",
+            "parent": 970,
+            "receiveShadows": true,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                140.0,
+                58.0,
                 0.0
             ]
         },
@@ -5489,21 +7190,30 @@
                 {
                     "clickEvent": "",
                     "highlightColor": [
-                        1,
-                        1,
-                        1,
-                        1
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
                     ],
-                    "highlightScale": 1.12,
+                    "highlightScale": 1.1200000047683716,
+                    "navDown": 0,
+                    "navLeft": 0,
+                    "navRight": 0,
+                    "navUp": 0,
                     "onClick": "CloseScreen",
                     "scaleSpeed": 14.0,
                     "scene": "",
                     "selectedOnStart": true,
+                    "submitKey": "RETURN",
+                    "submitKey2": "SPACE",
+                    "submitPad": "A",
                     "target": 0,
                     "transition": "None",
                     "type": "UIButton",
                     "useKeys": true,
-                    "useMouse": true
+                    "useMouse": true,
+                    "useStick": true,
+                    "useWASD": true
                 }
             ],
             "id": 713,
@@ -5617,21 +7327,30 @@
                 {
                     "clickEvent": "",
                     "highlightColor": [
-                        1,
-                        1,
-                        1,
-                        1
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
                     ],
-                    "highlightScale": 1.12,
+                    "highlightScale": 1.1200000047683716,
+                    "navDown": 0,
+                    "navLeft": 0,
+                    "navRight": 0,
+                    "navUp": 0,
                     "onClick": "Restart",
                     "scaleSpeed": 14.0,
                     "scene": "",
                     "selectedOnStart": false,
+                    "submitKey": "RETURN",
+                    "submitKey2": "SPACE",
+                    "submitPad": "A",
                     "target": 0,
                     "transition": "Blinds",
                     "type": "UIButton",
                     "useKeys": true,
-                    "useMouse": true
+                    "useMouse": true,
+                    "useStick": true,
+                    "useWASD": true
                 }
             ],
             "id": 715,
@@ -5745,21 +7464,30 @@
                 {
                     "clickEvent": "",
                     "highlightColor": [
-                        1,
-                        1,
-                        1,
-                        1
+                        1.0,
+                        1.0,
+                        1.0,
+                        1.0
                     ],
-                    "highlightScale": 1.12,
+                    "highlightScale": 1.1200000047683716,
+                    "navDown": 0,
+                    "navLeft": 0,
+                    "navRight": 0,
+                    "navUp": 0,
                     "onClick": "ChangeScene",
                     "scaleSpeed": 14.0,
                     "scene": "Title",
                     "selectedOnStart": false,
+                    "submitKey": "RETURN",
+                    "submitKey2": "SPACE",
+                    "submitPad": "A",
                     "target": 0,
                     "transition": "Blinds",
                     "type": "UIButton",
                     "useKeys": true,
-                    "useMouse": true
+                    "useMouse": true,
+                    "useStick": true,
+                    "useWASD": true
                 }
             ],
             "id": 717,
@@ -6375,6 +8103,55 @@
             "id": 904,
             "model": "",
             "name": "SE_Slash",
+            "parent": 900,
+            "receiveShadows": false,
+            "rotate": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "scale": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "tag": "",
+            "translate": [
+                0.0,
+                0.0,
+                0.0
+            ]
+        },
+        {
+            "active": true,
+            "castShadows": false,
+            "colliders": [],
+            "components": [
+                {
+                    "clip": "resources/AL3_1/Sound/SE/rolling.mp3",
+                    "delay": 0.0,
+                    "event": "Hunter.Roll",
+                    "eventFrom": "Any",
+                    "fadeIn": 0.0,
+                    "ifPlaying": "Overlap",
+                    "ignorePause": false,
+                    "keepOnSceneChange": false,
+                    "loop": false,
+                    "otherTag": "",
+                    "pitch": 1.0,
+                    "preview": false,
+                    "randomPitch": 0.05,
+                    "stopOnDestroy": true,
+                    "stopPreview": false,
+                    "tag": "SE_Roll",
+                    "type": "PlaySound",
+                    "volume": 1.0,
+                    "when": "Event"
+                }
+            ],
+            "id": 920,
+            "model": "",
+            "name": "SE_Roll",
             "parent": 900,
             "receiveShadows": false,
             "rotate": [

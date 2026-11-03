@@ -30,9 +30,25 @@ namespace EGGEngine {
         // KamataEngine版に合わせて Camera& を返す
         const Camera& GetCamera() const { return camera_; }
 
+        // ---- シーンのビュー右上の軸 (Blender と同じ) から動かす ----
+        /// <summary>axis (0:+X 1:+Y 2:+Z 3:-X 4:-Y 5:-Z) の方から、今の注視点を見る</summary>
+        void ViewAlong(int axis);
+        /// <summary>注視点を中心に回す (マウスの動いた量)</summary>
+        void ViewOrbit(float deltaX, float deltaY);
+        /// <summary>今見えている絵 (ビュー行列) と同じ位置・向きにする (使い始めに今の視点を引き継ぐ)</summary>
+        void SetFromViewMatrix(const Matrix4x4& view);
+        /// <summary>このカメラでシーンを見ているか (DataScene は F1 で切り替える)</summary>
+        void SetActive(bool active) { active_ = active; }
+        bool IsActive() const { return active_; }
+        /// <summary>このカメラに切り替えてほしい (軸を触ったとき)</summary>
+        void RequestActivate() { activateRequested_ = true; }
+        bool TakeActivateRequest() { const bool r = activateRequested_; activateRequested_ = false; return r; }
+
     private:
         void UpdateDefault();
         void UpdateBlender();
+        /// <summary>translation_ / matRot_ から Camera の行列を作る</summary>
+        void ApplyMatrices();
 
         /// <summary>現在の注視点(pivot)のワールド座標を返す</summary>
         Vector3 ComputePivot() const;
@@ -61,6 +77,8 @@ namespace EGGEngine {
         Matrix4x4 initialMatRot_;
 
         Camera camera_;
+        bool active_ = true;
+        bool activateRequested_ = false;
     };
 
 } // namespace EGGEngine

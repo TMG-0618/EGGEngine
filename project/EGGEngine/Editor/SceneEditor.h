@@ -143,7 +143,11 @@ private:
     std::vector<uint32_t> screenPreview_;   // エディタで表示している画面(UIScreen)
 
     int  gizmoActiveFrame_ = -1000;   // ギズモが反応した最後の ImGui フレーム番号
-    bool pickPending_ = false;        // 左クリック押下中(離したときに選択判定する)
+    bool pickPending_ = false;
+    // シーンのビュー右上の軸 (Blender と同じ。クリックでその向きから見る / ドラッグで回す)
+    bool DrawNavigationGizmo(GameViewWindow& view, bool interactive);
+    bool navPressed_ = false;
+    bool navDragging_ = false;        // 左クリック押下中(離したときに選択判定する)
 
     bool playing_ = false;
     bool paused_ = false;             // 一時停止(⏸)

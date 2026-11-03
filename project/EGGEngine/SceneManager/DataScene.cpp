@@ -46,6 +46,9 @@ namespace EGGEngine {
         // デバッグカメラ : F1 で切り替え(Debug のみ)。有効な間は常にこちらが優先
 #ifdef EGG_EDITOR
         if (Input::GetInstance()->IsKeyTriggered(DIK_F1)) debugCameraActive_ = !debugCameraActive_;
+        // シーンのビュー右上の軸を触ったら、デバッグカメラに切り替える (軸の向きから見る / 回す)
+        if (debugCamera_->TakeActivateRequest()) debugCameraActive_ = true;
+        debugCamera_->SetActive(debugCameraActive_);
         if (debugCameraActive_) {
             debugCamera_->Update();
             camera_->viewMatrix = debugCamera_->GetCamera().GetViewMatrix();

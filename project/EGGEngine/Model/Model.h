@@ -119,6 +119,14 @@ namespace EGGEngine {
 		/// </summary>
 		static ID3D12PipelineState* GetBlendPipelineState(BlendMode mode);
 
+		/// <summary>
+		/// マテリアルグラフ (MaterialGraphLibrary) 用 : 頂点シェーダー・ピクセルシェーダーから、PBR のルートシグネチャで
+		/// ブレンドモード別の PSO を作る (PBR の PSO と同じ設定。hdr = true ならポストプロセスの HDR の描画先用)。
+		/// デバイスしか使わないので、別スレッドから呼んでよい (PBRPipeline::GetRootSignature() は先に作っておくこと)
+		/// </summary>
+		static bool CreatePBRPipelineStates(D3D12_SHADER_BYTECODE vs, D3D12_SHADER_BYTECODE ps, bool hdr,
+			std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, static_cast<size_t>(BlendMode::kCount)>& out, std::string& error);
+
 		// -----------------------------------------------
 		// 静的メソッド (描画前後の共通設定)
 		// -----------------------------------------------

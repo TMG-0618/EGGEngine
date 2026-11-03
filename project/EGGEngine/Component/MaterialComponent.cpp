@@ -62,6 +62,7 @@ namespace EGGEngine {
             ApplyMaterialPreset(s.applyPreset, s);
             s.applyPreset = "-";
         }
+        v.Asset("graph", s.graph, ".matgraph.json");
         v.Color("baseColor", s.baseColor);
         v.Asset("baseMap", s.baseMap, kMapExtensions);
         v.Float("metallic", s.metallic, 0.01f);

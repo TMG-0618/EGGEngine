@@ -16,12 +16,16 @@
 #include "EGGEngine/SceneManager/SceneManager.h"
 #include "EGGEngine/Editor/SceneSwitcher.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
+#include "EGGEngine/Editor/ObjectPaletteWindow.h"
+#include "EGGEngine/Editor/Editor.h"
+#include "EGGEngine/Camera/DebugCamera/DebugCamera.h"
 #include "EGGEngine/Core/GamePause.h"
 #include "EGGEngine/Editor/FileLauncher.h"
 #include "EGGEngine/Editor/PrimitiveWindow.h"
 #include "EGGEngine/Renderer/PBR/Environment.h"
 #include "EGGEngine/Editor/Windows/CharacterEditorWindow/EditorImageCache.h"
 
+#include <unordered_map>
 #include <algorithm>
 #include <cctype>
 #include <functional>
@@ -626,6 +630,120 @@ namespace EGGEngine {
         return bestId;
     }
 
+    // ============================================================
+    // シーンのビュー右上の軸 (Blender と同じ)
+    //   X (赤) / Y (緑) / Z (青) の丸と、反対側の -X / -Y / -Z の丸。今の視点の向きで回って見える
+    //   丸をクリック : その軸の方から注視点を見る (Y なら真上から) / 丸の周りをドラッグ : 注視点を中心に回す
+    //   触るとデバッグカメラ (F1) に切り替わる。マウスが乗っている / 触っている間は true
+    // ============================================================
+    bool SceneEditor::DrawNavigationGizmo(GameViewWindow& view, bool interactive) {
+        Camera* cam = view.GetCamera();
+        if (!cam) return false;
+        const ImVec2 imgMin = view.GetImageMin();
+        const ImVec2 imgSize = view.GetGameViewImageSize();
+        if (imgSize.x < 200.0f || imgSize.y < 200.0f) return false;
+
+        constexpr float kRadius = 42.0f;     // 中心から丸までの長さ
+        constexpr float kBubble = 10.0f;     // 丸の半径
+        const ImVec2 center(imgMin.x + imgSize.x - kRadius - kBubble - 14.0f, imgMin.y + kRadius + kBubble + 30.0f);
+        const Matrix4x4& v = cam->GetViewMatrix();
+
+        struct AxisDraw {
+            int index;          // 0:+X 1:+Y 2:+Z 3:-X 4:-Y 5:-Z
+            ImVec2 pos;
+            float depth;        // 大きいほど奥
+        };
+        static const Vector3 kDirs[6] = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, { -1, 0, 0 }, { 0, -1, 0 }, { 0, 0, -1 } };
+        static const ImU32 kColors[3] = { IM_COL32(232, 64, 82, 255), IM_COL32(132, 196, 40, 255), IM_COL32(52, 132, 232, 255) };
+        static const char* kLabels[6] = { "X", "Y", "Z", "-X", "-Y", "-Z" };
+        AxisDraw axes[6];
+        for (int i = 0; i < 6; ++i) {
+            const Vector3& d = kDirs[i];
+            // ビュー空間での向き (回転だけ)。x : 右、y : 上、z : 奥
+            const float x = d.x * v.m[0][0] + d.y * v.m[1][0] + d.z * v.m[2][0];
+            const float y = d.x * v.m[0][1] + d.y * v.m[1][1] + d.z * v.m[2][1];
+            const float z = d.x * v.m[0][2] + d.y * v.m[1][2] + d.z * v.m[2][2];
+            axes[i] = { i, ImVec2(center.x + x * kRadius, center.y - y * kRadius), z };
+        }
+
+        ImGuiIO& io = ImGui::GetIO();
+        const ImVec2 mouse = io.MousePos;
+        const float dx = mouse.x - center.x, dy = mouse.y - center.y;
+        const bool overArea = interactive && view.IsMouseOverGameImage() &&
+            dx * dx + dy * dy <= (kRadius + kBubble + 6.0f) * (kRadius + kBubble + 6.0f);
+
+        // マウスの下の丸 (手前の物を優先)
+        int hovered = -1;
+        if (overArea && !navDragging_) {
+            float best = 1e9f;
+            for (const AxisDraw& a : axes) {
+                const float ax = mouse.x - a.pos.x, ay = mouse.y - a.pos.y;
+                if (ax * ax + ay * ay <= (kBubble + 2.0f) * (kBubble + 2.0f) && a.depth < best) { best = a.depth; hovered = a.index; }
+            }
+        }
+
+        // ---- 描く (奥から) ----
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        if (overArea || navPressed_) dl->AddCircleFilled(center, kRadius + kBubble + 6.0f, IM_COL32(255, 255, 255, 28), 48);
+        AxisDraw order[6];
+        std::copy(std::begin(axes), std::end(axes), order);
+        std::sort(std::begin(order), std::end(order), [](const AxisDraw& a, const AxisDraw& b) { return a.depth > b.depth; });
+        for (const AxisDraw& a : order) {
+            const bool positive = a.index < 3;
+            const ImU32 color = kColors[a.index % 3];
+            const bool hot = a.index == hovered;
+            if (positive) {
+                dl->AddLine(center, a.pos, color, 2.5f);
+                dl->AddCircleFilled(a.pos, kBubble, color, 24);
+                if (hot) dl->AddCircle(a.pos, kBubble + 1.5f, IM_COL32(255, 255, 255, 230), 24, 2.0f);
+                const ImVec2 size = ImGui::CalcTextSize(kLabels[a.index]);
+                dl->AddText(ImVec2(a.pos.x - size.x * 0.5f, a.pos.y - size.y * 0.5f), IM_COL32(20, 20, 24, 255), kLabels[a.index]);
+            } else {
+                // 反対側は薄い丸 (マウスを乗せると -X などの名前を出す)
+                const ImU32 fill = (color & 0x00FFFFFFu) | (static_cast<ImU32>(hot ? 200 : 90) << IM_COL32_A_SHIFT);
+                dl->AddCircleFilled(a.pos, kBubble, fill, 24);
+                dl->AddCircle(a.pos, kBubble, color, 24, 1.5f);
+                if (hot) {
+                    const ImVec2 size = ImGui::CalcTextSize(kLabels[a.index]);
+                    dl->AddText(ImVec2(a.pos.x - size.x * 0.5f, a.pos.y - size.y * 0.5f), IM_COL32(255, 255, 255, 255), kLabels[a.index]);
+                }
+            }
+        }
+
+        // ---- 操作 ----
+        if (!interactive) {
+            navPressed_ = navDragging_ = false;
+            return false;
+        }
+        DebugCamera* debugCamera = Editor::GetInstance()->GetDebugCamera();
+        auto takeCamera = [&]() {
+            // 今の視点を引き継いでから、デバッグカメラに切り替える
+            if (!debugCamera->IsActive()) debugCamera->SetFromViewMatrix(cam->GetViewMatrix());
+            debugCamera->RequestActivate();
+        };
+        if (overArea && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+            navPressed_ = true;
+            navDragging_ = false;
+        }
+        if (navPressed_ && ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+            const ImVec2 drag = ImGui::GetMouseDragDelta(ImGuiMouseButton_Left, 0.0f);
+            if (drag.x * drag.x + drag.y * drag.y > 9.0f) navDragging_ = true;
+            if (navDragging_ && debugCamera && (io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f)) {
+                takeCamera();
+                debugCamera->ViewOrbit(io.MouseDelta.x * 1.5f, io.MouseDelta.y * 1.5f);
+            }
+        }
+        if (navPressed_ && ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
+            if (!navDragging_ && hovered >= 0 && debugCamera) {
+                takeCamera();
+                debugCamera->ViewAlong(hovered);
+            }
+            navPressed_ = navDragging_ = false;
+        }
+        if (overArea && !navPressed_) ImGui::SetTooltip("%s", hovered >= 0 ? (std::string(kLabels[hovered]) + " の方から見る").c_str() : "ドラッグで回す / 丸をクリックでその向きから見る");
+        return overArea || navPressed_;
+    }
+
     void SceneEditor::DrawGameViewOverlay(GameViewWindow& view) {
         Camera* cam = view.GetCamera();
         if (!data_ || !cam) return;
@@ -660,6 +778,9 @@ namespace EGGEngine {
         if (manager_) manager_->SetEditorFocus(playing_ ? 0 : selected_);
         if (manager_) manager_->SetEditorScreenPreview(playing_ ? std::vector<uint32_t>{} : screenPreview_);
 
+        // 右上の軸 (Blender と同じ)。Play 中は向きを見せるだけ
+        const bool navHot = DrawNavigationGizmo(view, !playing_);
+
         // Play 中はゲーム入力(WASD 等)を優先するため、編集機能(ギズモ・G/R/S・選択・ドロップ)は全部止める
         if (playing_) {
             uiDrag.mode = 0;
@@ -681,6 +802,14 @@ namespace EGGEngine {
                     pos = HitGround(o, d);
                 }
                 selected_ = data_->Add(path, pos);
+            }
+            // Game Objects ウィンドウの部品 (プレイヤー・敵・アイテムなど)。3D は地面 (y = 0)、2D は z = 0 の面に置く
+            if (const ImGuiPayload* p = ImGui::AcceptDragDropPayload(ObjectPaletteWindow::kPayload)) {
+                const std::string preset(static_cast<const char*>(p->Data));
+                const ImVec2 m = ImGui::GetMousePos();
+                Vector3 o, d;
+                const bool hasRay = view.ScreenToWorldRay(ImVec2(m.x - imgMin.x, m.y - imgMin.y), o, d);
+                ObjectPaletteWindow::Spawn(preset, o, d, hasRay);
             }
             // 画像は UI として置く。落とした位置が、そのまま画面上の位置になる
             if (const ImGuiPayload* p = ImGui::AcceptDragDropPayload(ImGuiPropertyVisitor::kTexturePayload)) {
@@ -780,7 +909,7 @@ namespace EGGEngine {
         // 「押した位置からほぼ動かさずに離した」ときだけクリックとみなす。
         // ギズモを掴んだクリックは選択処理に回さない。
         if (view.IsMouseOverGameImage() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)
-            && !gizmoHot && !uiHot && !io.KeyAlt) {
+            && !gizmoHot && !uiHot && !navHot && !io.KeyAlt) {
             pickPending_ = true;
         }
         if (pickPending_ && ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
@@ -1607,15 +1736,38 @@ namespace EGGEngine {
         uint32_t orderTarget = 0;
         DrawOrder orderRequest = DrawOrder::None;
 
+        // 親 → 子の一覧 (ヒエラルキーの順)
+        std::unordered_map<uint32_t, std::vector<const SceneObjectData*>> childrenOf;
+        for (const auto& o : data->objects) {
+            if (o.parentId != 0 && o.parentId != o.id && data->Find(o.parentId)) childrenOf[o.parentId].push_back(&o);
+        }
+        // 選んだ物が閉じた親の中にあるときは、選んだ瞬間だけ親を開いて見せる (シーンのビューで選んだときなど)
+        static uint32_t revealedSelection = 0;
+        const uint32_t selectedId = ed->GetSelected();
+        const bool revealSelection = selectedId != 0 && selectedId != revealedSelection;
+
+        // 子があるオブジェクトは ▶ で開いたり閉じたりできる。子が多い物 (DemoField のマスなど) は最初は閉じておく
         std::function<void(const SceneObjectData&, int)> drawNode = [&](const SceneObjectData& o, int depth) {
             char label[160];
             // 画面(UIScreen)は目印を付ける
             std::snprintf(label, sizeof(label), "%s%s##%u", o.name.c_str(), HasComponentData(o, "UIScreen") ? "  [画面]" : "", o.id);
-            if (depth > 0) ImGui::Indent(14.0f * depth);
+            const auto found = childrenOf.find(o.id);
+            const bool hasChildren = found != childrenOf.end() && !found->second.empty();
+            ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick | ImGuiTreeNodeFlags_SpanAvailWidth |
+                ImGuiTreeNodeFlags_FramePadding;
+            if (!hasChildren) flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen | ImGuiTreeNodeFlags_Bullet;
+            if (o.id == selectedId) flags |= ImGuiTreeNodeFlags_Selected;
+            if (hasChildren) {
+                ImGui::SetNextItemOpen(found->second.size() <= 16, ImGuiCond_Once);
+                if (revealSelection && data->IsDescendant(selectedId, o.id)) ImGui::SetNextItemOpen(true);
+            }
             // 無効(非表示)のオブジェクトは薄く表示する
             const bool dimmed = !data->IsActiveInHierarchy(o);
             if (dimmed) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-            if (ImGui::Selectable(label, o.id == ed->GetSelected())) ed->Select(o.id);
+            ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(2.0f, 1.0f));
+            const bool open = ImGui::TreeNodeEx(label, flags);
+            ImGui::PopStyleVar();
+            if (ImGui::IsItemClicked(ImGuiMouseButton_Left) && !ImGui::IsItemToggledOpen()) ed->Select(o.id);
             if (dimmed) ImGui::PopStyleColor();
             // UI は右クリックで描画順を変えられる
             if (!ed->IsPlaying() && IsUIObject(*data, o) && ImGui::BeginPopupContextItem()) {
@@ -1631,16 +1783,17 @@ namespace EGGEngine {
                 }
                 ImGui::EndDragDropTarget();
             }
-            if (depth > 0) ImGui::Unindent(14.0f * depth);
-            if (depth < 32) {
-                for (const auto& child : data->objects) {
-                    if (child.parentId == o.id) drawNode(child, depth + 1);
+            if (hasChildren && open) {
+                if (depth < 32) {
+                    for (const SceneObjectData* child : found->second) drawNode(*child, depth + 1);
                 }
+                ImGui::TreePop();
             }
             };
         for (const auto& o : data->objects) {
             if (o.parentId == 0 || !data->Find(o.parentId)) drawNode(o, 0);
         }
+        if (revealSelection) revealedSelection = selectedId;
 
         if (orderTarget != 0) ApplyDrawOrder(*data, orderTarget, orderRequest);
 
@@ -2033,7 +2186,7 @@ namespace EGGEngine {
                 auto comp = ComponentRegistry::Get().Create(cd.type);
                 if (!comp) {
                     if (ScriptEngine::GetInstance()->HasScriptFile(cd.type)) {
-                        ImGui::TextDisabled("C# スクリプトがまだ読み込まれていません (コンパイル待ち / エラー)");
+                        ImGui::TextDisabled("スクリプトがまだ読み込まれていません (コンパイルエラー? Console を見てください)");
                     } else {
                         ImGui::TextDisabled("Unknown component type (未登録)");
                     }
@@ -2091,12 +2244,12 @@ namespace EGGEngine {
         ScriptEngine::GetInstance()->DrawInspectorStatus();
         bool openNewScript = false;
         if (ImGui::BeginCombo("##AddComponent", "Add Component...")) {
-            // C# で新しいコンポーネントを書く(Assets/Scripts に .cs を作って VSCode で開く)
-            if (ImGui::Selectable("+ New C# Component...")) openNewScript = true;
+            // スクリプト (AngelScript) で新しいコンポーネントを書く (Assets/Scripts に .as を作って VSCode で開く)
+            if (ImGui::Selectable("+ New Script Component...")) openNewScript = true;
             ImGui::Separator();
             for (const auto& type : ComponentRegistry::Get().Types()) {
                 const bool isScript = ScriptEngine::GetInstance()->IsScriptType(type);
-                const std::string label = isScript ? type + "  (C#)" : type;
+                const std::string label = isScript ? type + "  (Script)" : type;
                 if (!ImGui::Selectable(label.c_str())) continue;
                 ComponentData cd;
                 cd.type = type;
@@ -2117,7 +2270,7 @@ namespace EGGEngine {
         if (openNewScript) ImGui::OpenPopup(ScriptEngine::kNewScriptPopupId);
         std::string createdScript;
         if (ScriptEngine::GetInstance()->DrawNewScriptPopup(createdScript)) {
-            // コンパイルが終わると、このコンポーネントが C# の型として使えるようになる
+            // コンパイルが終わると、このコンポーネントがスクリプトの型として使えるようになる
             ComponentData cd;
             cd.type = createdScript;
             obj->components.push_back(std::move(cd));
@@ -2143,7 +2296,7 @@ namespace EGGEngine {
             if (e == ".png") return "pngImage.png";
             if (e == ".jpg" || e == ".jpeg" || e == ".bmp" || e == ".gif" || e == ".tga" || e == ".dds" || e == ".tif" || e == ".tiff") return "ImageFileImage.png";
             if (e == ".wav" || e == ".mp3" || e == ".m4a" || e == ".aac" || e == ".wma" || e == ".ogg") return "SoundFileImage.png";
-            if (e == ".cs") return "csFileImage.png";
+            if (e == ".cs" || e == ".as") return "csFileImage.png";
             if (e == ".json") return "jsonFileImage.png";
             return "anyFileImage.png";
         }

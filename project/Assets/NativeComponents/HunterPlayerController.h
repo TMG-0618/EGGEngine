@@ -66,6 +66,14 @@
 //         gaugeFill        : max / data = "Hunter Spirit"   (鬼刃ゲージ)
 //         enhancedTimeFill : max / data = "Hunter Enhanced" (強化状態の残り時間。強化中だけ見える)
 //       画像の中でゲージが描かれている横の範囲は、UIGauge の fillStart / fillEnd で合わせる
+//
+//   ■ボタンの説明 (画面左下の操作ガイド)
+//     次にそのボタンを押すと出る技の名前を、comboGuideEvent (初期値 "HUD.Combo") のイベントで出す。
+//       "<comboGuideEvent>.Y:<技の名前>"  (攻撃1。縦斬り 2 回の後は「逆袈裟」、突きの後は「切り上げ」)
+//       "<comboGuideEvent>.B:<技の名前>"  (攻撃2。突きの後は「切り上げ」)
+//       "<comboGuideEvent>.RT:<技の名前>" (攻撃3。鬼刃ゲージが 2/3 以上なら「強化一閃」)
+//     UIText の bindEvent にこの名前を書けば、文字が変わる (変わったときと、1 秒ごとに出し直す)。
+//     名前は左揃えで見えるよう、全角の空白で 4 文字にそろえて出す (UIText は文字の真ん中を位置に置くため)
 // ============================================================
 #include <memory>
 #include <string>
@@ -140,6 +148,7 @@ namespace EGGEngine {
         void UpdateHitbox(float dt);
         void UpdateHurtboxes();
         void UpdateUI();
+        void UpdateComboGuide(float dt);    // 画面左下のボタンの説明 (次に出る技の名前) をイベントで出す
         // ---- 回復薬 ----
         bool StartDrink();
         void UpdateDrink(float dt);
@@ -225,6 +234,8 @@ namespace EGGEngine {
         float drinkDuration_ = 2.0f;        // 取り出してから刀を持ち直すまで (秒)
         float drinkMoveScale_ = 0.45f;      // 飲んでいる間の歩く速さ (moveSpeed に掛ける)
         float potionScale_ = 0.3f;          // 手に持つ瓶の大きさ
+        // ---- 設定 : ボタンの説明 ----
+        std::string comboGuideEvent_ = "HUD.Combo";     // 空なら出さない
 
         // ---- 実行時の状態 ----
         State state_ = State::Ground;
@@ -274,6 +285,9 @@ namespace EGGEngine {
         float rigYaw_ = -90.0f;
 
         // 回復薬
+        // ボタンの説明 (最後に出した文字 : Y / B / RT)
+        std::string comboGuideText_[3];
+        float comboGuideResend_ = 0.0f;
         bool drinking_ = false;
         float drinkTime_ = 0.0f;
         bool drinkGulped_ = false;          // 飲み込んだ ("Hunter.ItemDrink" を出した)

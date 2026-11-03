@@ -44,6 +44,7 @@
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ImportGroup Label="ExtensionSettings">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.props" />
   </ImportGroup>
   <ImportGroup Label="Shared">
   </ImportGroup>
@@ -80,7 +81,7 @@
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <TreatWarningAsError>true</TreatWarningAsError>
-      <AdditionalIncludeDirectories>$(ProjectDir)externals\DirectXTex; $(ProjectDir)externals\assimp\include; $(ProjectDir)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)externals\DirectXTex; $(ProjectDir)externals\assimp\include; $(ProjectDir)externals\angelscript\include; $(ProjectDir)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -107,7 +108,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
-      <AdditionalIncludeDirectories>$(ProjectDir)externals\DirectXTex; $(ProjectDir)externals\assimp\include; $(ProjectDir)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)externals\DirectXTex; $(ProjectDir)externals\assimp\include; $(ProjectDir)externals\angelscript\include; $(ProjectDir)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -133,7 +134,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
-      <AdditionalIncludeDirectories>$(ProjectDir)externals\DirectXTex; $(ProjectDir)externals\assimp\include; $(ProjectDir)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)externals\DirectXTex; $(ProjectDir)externals\assimp\include; $(ProjectDir)externals\angelscript\include; $(ProjectDir)</AdditionalIncludeDirectories>
       <Optimization>Disabled</Optimization>
       <WholeProgramOptimization>false</WholeProgramOptimization>
     </ClCompile>
@@ -158,6 +159,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Core\Random.cpp" />
     <ClCompile Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.cpp" />
     <ClCompile Include="EGGEngine\Editor\BehaviorTreeEditorWindow.cpp" />
+    <ClCompile Include="EGGEngine\Editor\MaterialGraphWindow.cpp" />
     <ClCompile Include="EGGEngine\UI\UIPlatform.cpp" />
     <ClCompile Include="EGGEngine\UI\UINeonLine.cpp" />
     <ClCompile Include="EGGEngine\SceneManager\DataScene.cpp" />
@@ -215,6 +217,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Renderer\PBR\Environment.cpp" />
     <ClCompile Include="EGGEngine\Renderer\PBR\EnvironmentBaker.cpp" />
     <ClCompile Include="EGGEngine\Renderer\PBR\PBRPipeline.cpp" />
+    <ClCompile Include="EGGEngine\Renderer\PBR\MaterialGraph.cpp" />
+    <ClCompile Include="EGGEngine\Renderer\PBR\MaterialGraphLibrary.cpp" />
     <ClCompile Include="EGGEngine\Renderer\Shadow\ShadowMap.cpp" />
     <ClCompile Include="EGGEngine\Renderer\Post\PostProcess.cpp" />
     <ClCompile Include="EGGEngine\Renderer\Intro\LogoIntro3D.cpp" />
@@ -273,7 +277,394 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="externals\imgui\imgui_widgets.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="EGGEngine\Scripting\ScriptHost.cpp" />
+    <ClCompile Include="EGGEngine\Scripting\ScriptBindings.cpp" />
+    <ClCompile Include="EGGEngine\Core\ProjectPaths.cpp" />
+    <ClCompile Include="EGGEngine\Editor\ProjectLauncher.cpp" />
+    <ClCompile Include="EGGEngine\Editor\ObjectPaletteWindow.cpp" />
+    <ClCompile Include="externals\angelscript\source\as_atomic.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_builder.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_bytecode.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_callfunc.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_callfunc_arm.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_callfunc_arm64.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_callfunc_e2k.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_callfunc_mips.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_callfunc_ppc.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_callfunc_ppc_64.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_callfunc_riscv64.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_callfunc_sh4.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_callfunc_x64_gcc.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_callfunc_x64_mingw.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_callfunc_x64_msvc.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_callfunc_x86.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_callfunc_xenon.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_compiler.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_configgroup.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_context.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_datatype.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_gc.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_generic.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_globalproperty.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_memory.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_module.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_objecttype.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_outputbuffer.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_parser.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_restore.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_scriptcode.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_scriptengine.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_scriptfunction.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_scriptnode.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_scriptobject.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_string.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_string_util.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_thread.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_tokenizer.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_typeinfo.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\source\as_variablescope.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\add_on\scriptbuilder\scriptbuilder.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\add_on\scriptarray\scriptarray.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\add_on\scriptstdstring\scriptstdstring.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\add_on\scriptstdstring\scriptstdstring_utils.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\add_on\scripthelper\scripthelper.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\add_on\scripthandle\scripthandle.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClCompile Include="externals\angelscript\add_on\scriptdictionary\scriptdictionary.cpp">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <TreatWarningAsError>false</TreatWarningAsError>
+      <SDLCheck>false</SDLCheck>
+      <ConformanceMode>false</ConformanceMode>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+    <ClInclude Include="EGGEngine\Editor\ObjectPaletteWindow.h" />
+    <ClInclude Include="externals\angelscript\source\as_array.h" />
+    <ClInclude Include="externals\angelscript\source\as_atomic.h" />
+    <ClInclude Include="externals\angelscript\source\as_builder.h" />
+    <ClInclude Include="externals\angelscript\source\as_bytecode.h" />
+    <ClInclude Include="externals\angelscript\source\as_callfunc.h" />
+    <ClInclude Include="externals\angelscript\source\as_compiler.h" />
+    <ClInclude Include="externals\angelscript\source\as_config.h" />
+    <ClInclude Include="externals\angelscript\source\as_configgroup.h" />
+    <ClInclude Include="externals\angelscript\source\as_context.h" />
+    <ClInclude Include="externals\angelscript\source\as_criticalsection.h" />
+    <ClInclude Include="externals\angelscript\source\as_datatype.h" />
+    <ClInclude Include="externals\angelscript\source\as_debug.h" />
+    <ClInclude Include="externals\angelscript\source\as_gc.h" />
+    <ClInclude Include="externals\angelscript\source\as_generic.h" />
+    <ClInclude Include="externals\angelscript\source\as_map.h" />
+    <ClInclude Include="externals\angelscript\source\as_memory.h" />
+    <ClInclude Include="externals\angelscript\source\as_module.h" />
+    <ClInclude Include="externals\angelscript\source\as_namespace.h" />
+    <ClInclude Include="externals\angelscript\source\as_objecttype.h" />
+    <ClInclude Include="externals\angelscript\source\as_outputbuffer.h" />
+    <ClInclude Include="externals\angelscript\source\as_parser.h" />
+    <ClInclude Include="externals\angelscript\source\as_property.h" />
+    <ClInclude Include="externals\angelscript\source\as_restore.h" />
+    <ClInclude Include="externals\angelscript\source\as_scriptcode.h" />
+    <ClInclude Include="externals\angelscript\source\as_scriptengine.h" />
+    <ClInclude Include="externals\angelscript\source\as_scriptfunction.h" />
+    <ClInclude Include="externals\angelscript\source\as_scriptnode.h" />
+    <ClInclude Include="externals\angelscript\source\as_scriptobject.h" />
+    <ClInclude Include="externals\angelscript\source\as_string.h" />
+    <ClInclude Include="externals\angelscript\source\as_string_util.h" />
+    <ClInclude Include="externals\angelscript\source\as_symboltable.h" />
+    <ClInclude Include="externals\angelscript\source\as_texts.h" />
+    <ClInclude Include="externals\angelscript\source\as_thread.h" />
+    <ClInclude Include="externals\angelscript\source\as_tokendef.h" />
+    <ClInclude Include="externals\angelscript\source\as_tokenizer.h" />
+    <ClInclude Include="externals\angelscript\source\as_typeinfo.h" />
+    <ClInclude Include="externals\angelscript\source\as_variablescope.h" />
+    <ClInclude Include="externals\angelscript\add_on\scriptbuilder\scriptbuilder.h" />
+    <ClInclude Include="externals\angelscript\add_on\scriptarray\scriptarray.h" />
+    <ClInclude Include="externals\angelscript\add_on\autowrapper\aswrappedcall.h" />
+    <ClInclude Include="externals\angelscript\add_on\scriptstdstring\scriptstdstring.h" />
+    <ClInclude Include="externals\angelscript\add_on\scripthelper\scripthelper.h" />
+    <ClInclude Include="externals\angelscript\add_on\scripthandle\scripthandle.h" />
+    <ClInclude Include="externals\angelscript\add_on\scriptdictionary\scriptdictionary.h" />
+    <ClInclude Include="externals\angelscript\include\angelscript.h" />
+    <MASM Include="externals\angelscript\source\as_callfunc_x64_msvc_asm.asm" />
+    <None Include="Assets\Scripts\as.predefined" />
     <ClCompile Include="EGGEngine\Scripting\ScriptEngine.cpp" />
     <ClCompile Include="EGGEngine\Scripting\ScriptComponent.cpp" />
     <ClCompile Include="Assets\NativeComponents\GameComponents.cpp" />
@@ -293,6 +684,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Component\Component.cpp" />
     <ClCompile Include="EGGEngine\AI\BehaviorTreeData.cpp" />
     <ClCompile Include="EGGEngine\AI\BehaviorTreeRunner.cpp" />
+    <ClCompile Include="EGGEngine\AI\BehaviorTreeValue.cpp" />
+    <ClCompile Include="EGGEngine\AI\BehaviorTreeWorld.cpp" />
     <ClCompile Include="EGGEngine\Animation\AnimationClip.cpp" />
     <ClCompile Include="EGGEngine\Editor\SceneSwitcher.cpp" />
     <ClCompile Include="EGGEngine\Editor\EditorPreferences.cpp" />
@@ -483,11 +876,15 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Core\Random.h" />
     <ClInclude Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.h" />
     <ClInclude Include="EGGEngine\Editor\BehaviorTreeEditorWindow.h" />
+    <ClInclude Include="EGGEngine\Editor\MaterialGraphWindow.h" />
     <ClInclude Include="EGGEngine\AI\BehaviorTreeData.h" />
     <ClInclude Include="EGGEngine\AI\BehaviorTreeRunner.h" />
-    <ClInclude Include="EGGEngine\Scripting\ScriptInterop.h" />
-    <ClInclude Include="EGGEngine\Scripting\ScriptHost.h" />
-    <ClInclude Include="EGGEngine\Scripting\ScriptProject.h" />
+    <ClInclude Include="EGGEngine\AI\BehaviorTreeValue.h" />
+    <ClInclude Include="EGGEngine\AI\BehaviorTreeWorld.h" />
+    <ClInclude Include="EGGEngine\AI\DifficultyManager.h" />
+    <ClInclude Include="EGGEngine\Scripting\ScriptBindings.h" />
+    <ClInclude Include="EGGEngine\Core\ProjectPaths.h" />
+    <ClInclude Include="EGGEngine\Editor\ProjectLauncher.h" />
     <ClInclude Include="EGGEngine\Scripting\ScriptEngine.h" />
     <ClInclude Include="EGGEngine\Scripting\ScriptComponent.h" />
     <ClInclude Include="EGGEngine\Editor\ScriptConsoleWindow.h" />
@@ -574,6 +971,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Renderer\PBR\Environment.h" />
     <ClInclude Include="EGGEngine\Renderer\PBR\EnvironmentBaker.h" />
     <ClInclude Include="EGGEngine\Renderer\PBR\PBRPipeline.h" />
+    <ClInclude Include="EGGEngine\Renderer\PBR\MaterialGraph.h" />
+    <ClInclude Include="EGGEngine\Renderer\PBR\MaterialGraphLibrary.h" />
     <ClInclude Include="EGGEngine\Renderer\PBR\PBRTypes.h" />
     <ClInclude Include="EGGEngine\Renderer\Shadow\ShadowMap.h" />
     <ClInclude Include="EGGEngine\Renderer\Post\PostProcess.h" />
@@ -637,18 +1036,11 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   </ItemGroup>
   <ItemGroup>
     <None Include="EGGEngine\Shader\Object3d.hlsli" />
-    <None Include="EGGEngine\Scripting\Managed\Bridge.cs" />
-    <None Include="EGGEngine\Scripting\Managed\Component.cs" />
-    <None Include="EGGEngine\Scripting\Managed\EngineServices.cs" />
-    <None Include="EGGEngine\Scripting\Managed\GameObject.cs" />
-    <None Include="EGGEngine\Scripting\Managed\Interop.cs" />
-    <None Include="EGGEngine\Scripting\Managed\MathTypes.cs" />
-    <None Include="EGGEngine\Scripting\Managed\Native.cs" />
-    <None Include="EGGEngine\Scripting\Managed\Audio.cs" />
     <None Include="EGGEngine\Shader\Particle.hlsli" />
     <None Include="resources\Shader\Object3d.hlsli" />
     <None Include="resources\Shader\Particle.hlsli" />
     <None Include="resources\Shader\PBRCommon.hlsli" />
+    <None Include="resources\Shader\PBRLighting.hlsli" />
     <None Include="resources\Shader\Skybox.hlsli" />
     <None Include="resources\Shader\ShadowCommon.hlsli" />
     <None Include="resources\Shader\PostProcess.hlsli" />
@@ -657,5 +1049,6 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
+    <Import Project="$(VCTargetsPath)\BuildCustomizations\masm.targets" />
   </ImportGroup>
 </Project>

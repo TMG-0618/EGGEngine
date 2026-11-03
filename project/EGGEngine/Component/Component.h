@@ -39,6 +39,8 @@ namespace EGGEngine {
         const std::vector<ColliderData>& GetColliders() const { static const std::vector<ColliderData> kEmpty; auto* d = Data(); return d ? d->colliders : kEmpty; }
 
         // 有効フラグ。false の間は描画されず、(RunsWhenInactive でない)コンポーネントは動かず、トリガー判定も受けない
+        void SetTag(const std::string& tag) { if (auto* d = Data()) d->tag = tag; }
+
         bool IsActive() const { auto* d = Data(); return d && d->active; }
         void SetActive(bool active) { if (auto* d = Data()) d->active = active; }
         // 自分と、親・その親… が全部有効か(Play 中に実際に動く / 見えるのはこれが true のとき)
@@ -49,6 +51,14 @@ namespace EGGEngine {
 
         // 親(いなければ無効な持ち手)
         GameObject GetParent() const { auto* d = Data(); return (d && d->parentId != 0) ? GameObject(data_, d->parentId) : GameObject(); }
+
+        // 直接の子 (ヒエラルキーの順)
+        std::vector<GameObject> GetChildren() const {
+            std::vector<GameObject> children;
+            if (!data_ || id_ == 0) return children;
+            for (const auto& o : data_->objects) if (o.parentId == id_ && o.id != id_) children.push_back(GameObject(data_, o.id));
+            return children;
+        }
 
         // 同じシーンから、タグが一致するオブジェクトを全部探す(ヒエラルキーの順)
         std::vector<GameObject> FindAllWithTag(const std::string& tag) const {

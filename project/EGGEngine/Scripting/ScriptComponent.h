@@ -1,20 +1,26 @@
 #pragma once
 // ============================================================
 // ScriptComponent
-//   C# で書かれたコンポーネント1つ分の「C++ 側の代理」。
-//   ComponentRegistry には C# のクラス名で登録され、普通のコンポーネントと同じように
-//   保存・Inspector 表示(public フィールド)・Play 中の Start / Update などが行われる。
+//   AngelScript で書かれたコンポーネント 1 つ分の「C++ 側の代理」。
+//   ComponentRegistry にはスクリプトのクラス名で登録され、普通のコンポーネントと同じように
+//   保存・Inspector 表示 (外から見える変数)・Play 中の Start / Update などが行われる。
 //
-//   フィールドの値は C++ 側で持つ(編集中は C# のインスタンスを作らない)。
-//   Play が始まると C# のインスタンスを作り、値を渡してから Start を呼ぶ。
+//   変数の値は C++ 側で持つ (編集中はスクリプトのインスタンスを作らない)。
+//   Play が始まるとインスタンスを作り、値を入れてから Start を呼ぶ
+//   (別のコンポーネントの GetComponent で先に要るときは、その場で作る。Start はいつも通り呼ばれる)
 // ============================================================
 #include <cstdint>
 #include <string>
 #include <vector>
 #include <externals/nlohmann/json.hpp>
 #include "EGGEngine/Component/Component.h"
+#include "EGGEngine/AI/BehaviorTreeValue.h"
+
+class asIScriptObject;
 
 namespace EGGEngine {
+
+    struct ScriptTypeInfo;
 
     class ScriptComponent : public Component {
     public:
@@ -33,6 +39,17 @@ namespace EGGEngine {
         void OnEvent(const std::string& name, GameObject sender) override;
 
         const std::string& GetScriptClassName() const { return className_; }
+        // typeName のクラス (またはそれを継承したクラス) か
+        bool IsA(const std::string& typeName) const;
+        // スクリプトのインスタンス (Play 中だけ。無ければ作る)。参照は増やさない
+        asIScriptObject* EnsureObject();
+        // インスタンスを OnDestroy を呼ばずに手放す (エンジンの終了時)
+        void DropObject();
+
+        // 変数を名前で読む / 書く (ビヘイビアツリーの GetField / SetField)。
+        //   Play 中はスクリプトのインスタンスの値 (private も、get のプロパティも)、編集中は Inspector の値
+        bool ReadValue(const std::string& name, AI::BTValue& out);
+        bool WriteValue(const std::string& name, const AI::BTValue& value);
 
     private:
         struct Field {
@@ -41,14 +58,16 @@ namespace EGGEngine {
             nlohmann::json value;
         };
 
-        bool HasLiveInstance() const;
+        const ScriptTypeInfo* Type() const;
+        bool HasLiveObject() const;
         void PushFields();
-        void InvokeContact(int32_t kind, GameObject other);
+        void InvokeContact(int kind, GameObject other);
 
         std::string className_;
         std::vector<Field> fields_;
-        int32_t handle_ = 0;
+        asIScriptObject* object_ = nullptr;
         uint32_t generation_ = 0;
+        bool started_ = false;
         bool fieldsDirty_ = true;
     };
 

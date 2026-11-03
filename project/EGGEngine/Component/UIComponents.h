@@ -558,7 +558,8 @@ namespace EGGEngine {
         int lastPercent_ = -1;
     };
 
-    // ---- パッドのボタンの名前("A" / "B" / "X" / "Y" / "Start" / "Back" / "LB" / "RB" / "LeftThumb" / "RightThumb" / "Up" / "Down" / "Left" / "Right") ----
+    // ---- パッドのボタンの名前("A" / "B" / "X" / "Y" / "Start" / "Back" / "LB" / "RB" / "LeftThumb" / "RightThumb" / "Up" / "Down" / "Left" / "Right" / "LT" / "RT") ----
+    //   LT / RT はトリガー(半分より深く押したら押したことにする)
     // 選択肢の一覧("None" を含む)
     const std::vector<std::string>& UIPadButtonNames();
     // 名前のボタンが押されているか / 押された瞬間か("None"・空・知らない名前なら false)

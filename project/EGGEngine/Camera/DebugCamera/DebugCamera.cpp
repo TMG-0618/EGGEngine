@@ -1,4 +1,6 @@
 #include "DebugCamera.h"
+#include <algorithm>
+#include <cmath>
 #include "EGGEngine/Input/Input.h"
 #include "EGGEngine/Editor/Editor.h"
 
@@ -93,6 +95,10 @@ namespace EGGEngine {
             UpdateDefault();
         }
 
+        ApplyMatrices();
+    }
+
+    void DebugCamera::ApplyMatrices() {
         // ワールド行列からビュー行列を計算してCameraに書き込む
         Matrix4x4 matTranslation = Matrix4x4::MakeTranslateMatrix(translation_);
         Matrix4x4 worldMatrix = Matrix4x4::Multiply(matRot_, matTranslation);
@@ -165,6 +171,32 @@ namespace EGGEngine {
     {
         translation_.x += delta.x;
         translation_.y += delta.y;
+    }
+
+    void DebugCamera::ViewAlong(int axis) {
+        static const Vector3 kAxes[6] = { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, { -1, 0, 0 }, { 0, -1, 0 }, { 0, 0, -1 } };
+        const Vector3 pivot = ComputePivot();
+        const Vector3& from = kAxes[(axis % 6 + 6) % 6];
+        // カメラの前 = from の反対。前 (0, 0, 1) を X 回転 → Y 回転した向きが (cos p sin y, -sin p, cos p cos y)
+        const Vector3 forward{ -from.x, -from.y, -from.z };
+        const float yaw = std::atan2(forward.x, forward.z);
+        const float pitch = -std::asin((std::max)(-1.0f, (std::min)(1.0f, forward.y)));
+        matRot_ = Matrix4x4::Multiply(Matrix4x4::MakeRotateXMatrix(pitch), Matrix4x4::MakeRotateYMatrix(yaw));
+        RecalculateTranslationFromPivot(pivot);
+        ApplyMatrices();
+    }
+
+    void DebugCamera::ViewOrbit(float deltaX, float deltaY) {
+        Orbit(deltaX, deltaY);
+        ApplyMatrices();
+    }
+
+    void DebugCamera::SetFromViewMatrix(const Matrix4x4& view) {
+        const Matrix4x4 world = Matrix4x4::Inverse(view);
+        translation_ = Vector3{ world.m[3][0], world.m[3][1], world.m[3][2] };
+        matRot_ = world;
+        matRot_.m[3][0] = matRot_.m[3][1] = matRot_.m[3][2] = 0.0f;
+        ApplyMatrices();
     }
 
     void DebugCamera::Reset() {

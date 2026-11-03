@@ -1,0 +1,162 @@
+{
+  "name": "egg-angelscript",
+  "displayName": "EGGEngine AngelScript",
+  "description": "EGGEngine のスクリプト (*.as) の色付け (型・関数・変数・引数・メンバ変数・数字・括弧)",
+  "version": "1.0.1",
+  "publisher": "eggengine",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:angelscript",
+    "workspaceContains:**/*.as"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "angelscript",
+        "aliases": [
+          "AngelScript",
+          "angelscript"
+        ],
+        "extensions": [
+          ".as"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "angelscript",
+        "scopeName": "source.angelscript",
+        "path": "./syntaxes/angelscript.tmLanguage.json"
+      }
+    ],
+    "configurationDefaults": {
+      "[angelscript]": {
+        "editor.semanticHighlighting.enabled": true,
+        "editor.bracketPairColorization.enabled": true,
+        "editor.guides.bracketPairs": "active"
+      },
+      "editor.semanticTokenColorCustomizations": {
+        "rules": {
+          "namespace:angelscript": "#4EC9B0",
+          "class:angelscript": "#4EC9B0",
+          "struct:angelscript": "#4EC9B0",
+          "interface:angelscript": "#B8D7A3",
+          "enum:angelscript": "#4EC9B0",
+          "type:angelscript": "#4EC9B0",
+          "typeParameter:angelscript": "#4EC9B0",
+          "function:angelscript": "#DCDCAA",
+          "method:angelscript": "#DCDCAA",
+          "variable:angelscript": "#9CDCFE",
+          "parameter:angelscript": "#9A9A9A",
+          "property:angelscript": "#DADADA",
+          "enumMember:angelscript": "#B8D7A3"
+        }
+      },
+      "editor.tokenColorCustomizations": {
+        "textMateRules": [
+          {
+            "scope": [
+              "storage.type.primitive.angelscript",
+              "storage.type.angelscript",
+              "storage.modifier.angelscript",
+              "constant.language.angelscript",
+              "variable.language.this.angelscript",
+              "keyword.operator.word.angelscript"
+            ],
+            "settings": {
+              "foreground": "#569CD6"
+            }
+          },
+          {
+            "scope": "keyword.control.angelscript",
+            "settings": {
+              "foreground": "#D8A0DF"
+            }
+          },
+          {
+            "scope": "keyword.control.directive.angelscript",
+            "settings": {
+              "foreground": "#9B9B9B"
+            }
+          },
+          {
+            "scope": [
+              "string.quoted.double.angelscript",
+              "string.quoted.single.angelscript",
+              "string.quoted.triple.angelscript",
+              "string.quoted.double.include.angelscript"
+            ],
+            "settings": {
+              "foreground": "#D69D85"
+            }
+          },
+          {
+            "scope": "constant.character.escape.angelscript",
+            "settings": {
+              "foreground": "#FFD68F"
+            }
+          },
+          {
+            "scope": [
+              "comment.line.double-slash.angelscript",
+              "comment.block.angelscript"
+            ],
+            "settings": {
+              "foreground": "#57A64A"
+            }
+          },
+          {
+            "scope": "constant.numeric.angelscript",
+            "settings": {
+              "foreground": "#B5CEA8"
+            }
+          },
+          {
+            "scope": "entity.name.function.angelscript",
+            "settings": {
+              "foreground": "#DCDCAA"
+            }
+          },
+          {
+            "scope": "entity.name.type.angelscript",
+            "settings": {
+              "foreground": "#4EC9B0"
+            }
+          },
+          {
+            "scope": [
+              "keyword.operator.angelscript",
+              "punctuation.separator.angelscript"
+            ],
+            "settings": {
+              "foreground": "#B4B4B4"
+            }
+          },
+          {
+            "scope": [
+              "entity.name.tag.attribute.angelscript",
+              "punctuation.definition.attribute.angelscript"
+            ],
+            "settings": {
+              "foreground": "#9B9B9B"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": true
+  }
+}

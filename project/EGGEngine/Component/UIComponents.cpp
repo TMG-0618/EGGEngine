@@ -174,23 +174,35 @@ namespace EGGEngine {
             for (const auto& p : kPadButtons) if (name == p.name) return &p;
             return nullptr;
         }
+        // トリガー (ボタンではなく押し込む量の入力。半分より深く押したら押したことにする)
+        bool IsTriggerName(const std::string& name, bool& right) {
+            if (name == "LT") { right = false; return true; }
+            if (name == "RT") { right = true; return true; }
+            return false;
+        }
     }
 
     const std::vector<std::string>& UIPadButtonNames() {
         static const std::vector<std::string> names = [] {
             std::vector<std::string> list = { "None" };
             for (const auto& p : kPadButtons) list.push_back(p.name);
+            list.push_back("LT");
+            list.push_back("RT");
             return list;
         }();
         return names;
     }
 
     bool IsUIPadButtonDown(const std::string& name) {
+        bool right = false;
+        if (IsTriggerName(name, right)) return Input::GetInstance()->IsTriggerDown(right);
         const PadButtonName* p = FindPadButton(name);
         return p && Input::GetInstance()->IsGamePadButtonDown(p->button);
     }
 
     bool IsUIPadButtonTriggered(const std::string& name) {
+        bool right = false;
+        if (IsTriggerName(name, right)) return Input::GetInstance()->IsTriggerTriggered(right);
         const PadButtonName* p = FindPadButton(name);
         return p && Input::GetInstance()->IsGamePadButtonTriggered(p->button);
     }

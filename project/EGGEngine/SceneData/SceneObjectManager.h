@@ -255,6 +255,9 @@ namespace EGGEngine {
             // ---- 影 (SceneObjectData の castShadows / receiveShadows を Sync で写す) ----
             bool castShadows = true;
             bool receiveShadows = true;
+            // ---- UI の中の 3D (親のどこかに UI があるモデル。SyncUI で毎フレーム決める) ----
+            bool inUI = false;                    // true = 3D のシーンには描かず、UI の順番で UI カメラから描く
+            std::unique_ptr<WorldTransform> uiWt; // UI 空間 (1 = 1 ピクセル、y は上向き) での姿勢
         };
         struct Grave { int framesLeft; std::unique_ptr<Instance> inst; };
 
@@ -327,7 +330,9 @@ namespace EGGEngine {
         static bool SeparateFromCylinder(const WorldCollider& other, const WorldCollider& cylinder, Vector3& normal, float& depth);
 
         // 1 つのオブジェクトのモデルを描く (アニメーションがあればそのポーズで)
-        void DrawInstance(uint32_t id, Instance& inst, const Camera& camera, const Light& light);
+        // worldOverride : 指定すれば inst.wt の代わりにこの姿勢で描く (UI の中の 3D)
+        void DrawInstance(uint32_t id, Instance& inst, const Camera& camera, const Light& light,
+            const WorldTransform* worldOverride = nullptr);
         // 編集中 : ModelAnimator の設定で、アニメーションのプレビューを進める
         void UpdateAnimationPreviews(float dt);
         // inst を描くときのアニメーション (clip 番号と時間)。アニメーションさせないなら false
@@ -416,6 +421,8 @@ namespace EGGEngine {
             Vector2 shadowOffset{ 0.0f, 0.0f };     // 基準解像度のピクセル (拡大率を掛けた後)
             // UINeonLine (光る線) : uiNeonDraws_ の何番目を描くか (-1 = 光る線ではない)
             int neonIndex = -1;
+            // UI の中の 3D モデル (instances_[id] を uiWt と UI カメラで描く)。center / size は画面に映った範囲 (選択用)
+            bool model3D = false;
         };
         // 1 文字ぶんの描画 (位置・大きさは基準解像度のピクセル。動きを足した後の値)
         struct UIGlyphDraw {
@@ -511,7 +518,16 @@ namespace EGGEngine {
         void VisitUI(const SceneData& data, const SceneObjectData& o, const Matrix4x4& parentWorld,
             float parentRotation, const Vector2& parentScale, bool hidden,
             const std::unordered_map<uint32_t, std::vector<const SceneObjectData*>>& children,
-            std::set<UIKey>& alive, int depth);
+            std::set<UIKey>& alive, int depth, bool underUI = false, const Matrix4x4* parent3D = nullptr);
+
+        // ---------------- UI の中の 3D ----------------
+        //   UI 空間 : x は右、y は上 (UI のピクセルの y を反転した物)、z は奥。1 = 基準解像度の 1 ピクセル。
+        //   カメラは画面の真ん中の正面にあり、z = 0 の面がちょうど UI と同じ大きさに映る (奥ほど小さく、遠近感あり)
+        static constexpr float kUI3DFovY = 0.6f;
+        static float UI3DCameraDistance();
+        // UI 空間の点 → 基準解像度のピクセル (カメラの後ろなら false)
+        static bool ProjectUI3D(const Vector3& point, Vector2& out);
+        Camera& UICamera();
 
         // ---------------- ボタンの選択 / 決定(Play 中) ----------------
         struct UIButtonEntry { UIButtonComponent* button = nullptr; const UIElement* element = nullptr; };
@@ -539,6 +555,8 @@ namespace EGGEngine {
         static constexpr float kDefaultUISize = 100.0f;     // 画像の無い UIImage の大きさ(width / height が 0 のとき)
 
         std::vector<UIElement> uiElements_;
+        std::unique_ptr<Camera> uiCamera_;      // UI の中の 3D 用 (最初に使うときに作る)
+        const Light* uiLight_ = nullptr;        // UI の中の 3D に当てるライト (シーンと同じ物。Draw で覚える)
         std::map<UIKey, std::unique_ptr<Sprite>> uiVisuals_;
         std::map<UIKey, UITextTexture> uiTexts_;
         std::vector<UIGlyphDraw> uiGlyphDraws_;                                      // このフレームの文字ごとの描画

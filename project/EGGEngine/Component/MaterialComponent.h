@@ -9,6 +9,10 @@
 //     ・各マップ           : baseMap (色)、metallicRoughnessMap (G = 粗さ、B = 金属。glTF と同じ)、
 //                           normalMap (凹凸)、occlusionMap (くぼみの暗さ、R)、emissionMap (光る所)
 //     ・applyPreset       : 鉄・銀・金・銅・アルミ・クロームなどの値を入れる (入れた後は自由に調整してよい)
+//     ・graph             : マテリアルグラフ (resources/materials/*.matgraph.json)。入れると、ノードで作った質感で描く
+//                           (下地の色・金属・粗さ・発光などはグラフが決める。baseColor はグラフの「モデルの色」ノードに掛かる。
+//                            tiling / offset・specular・environmentReflections と、影を受けるかは、ここの値のまま)。
+//                           エディタの「Material Graph」ウィンドウで、選んでいるオブジェクトのグラフを作る・いじる
 //   環境の映り込み・環境光・露出・トーンマップは、シーンの Environment (Inspector の上の方) で設定する
 //
 //   コードから : material->SetMetallic(1.0f); material->SetRoughness(0.2f); material->SetEmission({1,0.5f,0,1}, 4.0f); など
@@ -24,6 +28,7 @@ namespace EGGEngine {
 
     struct MaterialSettings {
         std::string applyPreset = "-";                  // 選ぶと値を入れて "-" に戻る (保存はしない扱い)
+        std::string graph;                              // マテリアルグラフ (空 = 下の値・マップで描く)
         Vector4 baseColor{ 1.0f, 1.0f, 1.0f, 1.0f };   // sRGB。a = 不透明度 (半透明はモデルのブレンドモードが要る)
         std::string baseMap;                            // 空 = モデル自身のテクスチャ
         float metallic = 0.0f;

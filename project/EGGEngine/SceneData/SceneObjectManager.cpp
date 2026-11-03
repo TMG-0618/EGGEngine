@@ -7,6 +7,7 @@
 #include "EGGEngine/Component/MaterialComponent.h"
 #include "EGGEngine/Model/PrimitiveMesh.h"
 #include "EGGEngine/Renderer/PBR/Environment.h"
+#include "EGGEngine/Renderer/PBR/MaterialGraphLibrary.h"
 #include "EGGEngine/Renderer/Shadow/ShadowMap.h"
 #include "EGGEngine/Renderer/Post/PostProcess.h"
 #include "EGGEngine/TextureManager/TextureManager.h"
@@ -160,6 +161,7 @@ namespace EGGEngine {
         for (auto& [id, inst] : instances_) {
             // 編集中は無効(active=false)のオブジェクトも見えるようにする。Play 中だけ隠す
             if (!inst->model || !(inst->active || !playing_)) continue;
+            if (inst->inUI) continue;       // UI の中の 3D は、UI の順番で描く (DrawUI)
             if (inst->model->IsTransparent()) {
                 const Matrix4x4& m = inst->wt->matWorld_;
                 const float dx = m.m[3][0] - eye.x, dy = m.m[3][1] - eye.y, dz = m.m[3][2] - eye.z;
@@ -195,22 +197,60 @@ namespace EGGEngine {
 
         // UI は、シーンがこの後に描く物(タイルマップ・プレイヤーなど)よりも手前に出したいので、
         // ここでは予約だけして、シーンの Draw が終わった後(EGGEngine::Run)に描く
+        uiLight_ = &light;
         if (!uiElements_.empty()) UIPlatform::QueueDraw([this]() { DrawUI(); });
     }
 
-    void SceneObjectManager::DrawInstance(uint32_t id, Instance& inst, const Camera& camera, const Light& light) {
+    void SceneObjectManager::DrawInstance(uint32_t id, Instance& inst, const Camera& camera, const Light& light,
+        const WorldTransform* worldOverride) {
         // ボーン付きモデルのアニメーション : オブジェクトごとの頂点バッファにポーズを書いてから描く
         const SkinnedModelInstance* skin = PrepareSkin(id, inst);
-        const bool shadows = inst.receiveShadows && syncedData_ && syncedData_->shadows.enabled && ShadowMap::Get().IsEnabled();
+        const WorldTransform& wt = worldOverride ? *worldOverride : *inst.wt;
+        // UI の中の 3D は、シーンの影を受けない (シーンとは別の空間にいるため)
+        const bool shadows = !inst.inUI && inst.receiveShadows && syncedData_ && syncedData_->shadows.enabled && ShadowMap::Get().IsEnabled();
         if (inst.pbr) {
-            inst.model->DrawPBR(*inst.wt, camera, light, inst.pbr->params, skin);   // 影はマテリアルの receiveShadows
+            inst.model->DrawPBR(wt, camera, light, inst.pbr->params, skin);   // 影はマテリアルの receiveShadows
         } else if (shadows) {
-            inst.model->DrawWithShadows(*inst.wt, camera, light, skin);
+            inst.model->DrawWithShadows(wt, camera, light, skin);
         } else if (skin) {
-            inst.model->DrawSkinned(*inst.wt, camera, light, *skin);
+            inst.model->DrawSkinned(wt, camera, light, *skin);
         } else {
-            inst.model->Draw(*inst.wt, camera, light);
+            inst.model->Draw(wt, camera, light);
         }
+    }
+
+    // ============================================================
+    // UI の中の 3D
+    // ============================================================
+    float SceneObjectManager::UI3DCameraDistance() {
+        return UIPlatform::kReferenceHeight * 0.5f / std::tan(kUI3DFovY * 0.5f);
+    }
+
+    bool SceneObjectManager::ProjectUI3D(const Vector3& point, Vector2& out) {
+        const float distance = UI3DCameraDistance();
+        const float depth = point.z + distance;
+        if (depth <= 1.0f) return false;
+        const float k = distance / depth;
+        const float halfW = UIPlatform::kReferenceWidth * 0.5f, halfH = UIPlatform::kReferenceHeight * 0.5f;
+        out.x = halfW + (point.x - halfW) * k;
+        out.y = halfH - (point.y + halfH) * k;
+        return true;
+    }
+
+    Camera& SceneObjectManager::UICamera() {
+        if (!uiCamera_) {
+            uiCamera_ = std::make_unique<Camera>();
+            const float distance = UI3DCameraDistance();
+            uiCamera_->fovY = kUI3DFovY;
+            uiCamera_->aspectRatio = UIPlatform::kReferenceWidth / UIPlatform::kReferenceHeight;
+            uiCamera_->nearZ = 1.0f;
+            uiCamera_->farZ = distance * 10.0f;
+            // 画面の真ん中 (UI 空間の (640, -360)) の正面から +z を見る
+            uiCamera_->translate = Vector3{ UIPlatform::kReferenceWidth * 0.5f, -UIPlatform::kReferenceHeight * 0.5f, -distance };
+            uiCamera_->rotate = Vector3{ 0.0f, 0.0f, 0.0f };
+            uiCamera_->Initialize();
+        }
+        return *uiCamera_;
     }
 
     const SkinnedModelInstance* SceneObjectManager::PrepareSkin(uint32_t id, Instance& inst) {
@@ -238,6 +278,7 @@ namespace EGGEngine {
         for (auto& [id, inst] : instances_) {
             // 見えている物 (編集中は無効の物も見えている) のうち、不透明で「影を落とす」物
             if (!inst->model || !(inst->active || !playing_) || !inst->castShadows) continue;
+            if (inst->inUI) continue;       // UI の中の 3D はシーンに影を落とさない
             if (inst->model->IsTransparent()) continue;
             if (lightPosition) {
                 // ライトの届く範囲の外の物は描かない (モデルを囲む球で大まかに)
@@ -260,6 +301,7 @@ namespace EGGEngine {
     // ============================================================
     void SceneObjectManager::SyncMaterials(const SceneData& data) {
         bool usesPBR = false;
+        bool usesGraph = false;
         for (const auto& o : data.objects) {
             auto it = instances_.find(o.id);
             if (it == instances_.end() || !it->second) continue;
@@ -330,13 +372,23 @@ namespace EGGEngine {
             c.occlusionStrength = s.occlusionStrength;
             c.specular = s.specular;
             c.environmentReflections = s.environmentReflections;
-            c.receiveShadows = o.receiveShadows ? 1.0f : 0.0f;
+            c.receiveShadows = (o.receiveShadows && !inst.inUI) ? 1.0f : 0.0f;   // UI の中の 3D は影を受けない
             c.mapFlags = 0;
             if (pbr.params.normalMap.ptr) c.mapFlags |= PBR::kMapNormal | (s.normalMapFormat == "DirectX" ? PBR::kMapNormalDirectX : 0);
             if (pbr.params.metallicRoughnessMap.ptr) c.mapFlags |= PBR::kMapMetallicRoughness;
             if (pbr.params.occlusionMap.ptr) c.mapFlags |= PBR::kMapOcclusion;
             if (pbr.params.emissionMap.ptr) c.mapFlags |= PBR::kMapEmission;
             *pbr.mapped = c;
+
+            // ---- マテリアルグラフ (graph を選んでいれば、グラフのシェーダー・値・画像で描く) ----
+            MaterialGraphAsset* graph = s.graph.empty() ? nullptr : MaterialGraphLibrary::Get().Acquire(s.graph);
+            if (graph) {
+                usesGraph = true;
+                graph->FillDrawParams(pbr.params);
+            } else {
+                pbr.params.custom = nullptr;
+                pbr.params.customConstants = 0;
+            }
 
             // 読み込んだモデルは、メッシュごとに材質とテクスチャを持つ (OBJ の usemtl / FBX のマテリアル)。
             // 材質が 2 つ以上あるモデルだけ、メッシュごとの定数バッファを作って、シーンの Material の設定と掛け合わせる。
@@ -381,6 +433,9 @@ namespace EGGEngine {
                 if (!pbr.params.baseMap.ptr) pbr.params.meshBaseMaps[i] = inst.model->GetMeshTexture(i);
             }
         }
+
+        // マテリアルグラフ : シェーダーのコンパイル・値・画像 (1 フレームに 1 回だけ動く)
+        if (usesGraph) MaterialGraphLibrary::Get().Update();
 
         // 環境 (映り込み・環境光・スカイボックス) は、使う物があるときだけ作る (2D のゲームなどでは何もしない)
         if (usesPBR || data.environment.background == "Skybox") {
@@ -469,7 +524,28 @@ namespace EGGEngine {
         };
 
         UIPlatform::BeginDraw();
+        bool drawing3D = false;     // UI の中の 3D を続けて描いている途中か
         for (const UIElement& e : uiElements_) {
+            if (e.model3D) {
+                // UI の中の 3D : ここまでに描いた物 (シーン・後ろの UI) より手前に出すため、奥行きを消してから描く。
+                //   続けて並んでいる 3D (同じモデルの親子など) は、同じ奥行きの中で前後を比べる
+                if (!drawing3D) {
+                    UIPlatform::EndDraw();
+                    auto* dx = DirectXCommon::GetInstance();
+                    dx->GetCommandList()->ClearDepthStencilView(dx->GetDSVHandle(), D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
+                    drawing3D = true;
+                }
+                auto it = instances_.find(e.id);
+                if (uiLight_ && it != instances_.end() && it->second && it->second->model && it->second->uiWt) {
+                    DrawInstance(e.id, *it->second, UICamera(), *uiLight_, it->second->uiWt.get());
+                }
+                continue;
+            }
+            if (drawing3D) {
+                // スプライトの描き方に戻す (この後の UI は 3D より手前)
+                UIPlatform::BeginDraw();
+                drawing3D = false;
+            }
             if (e.neonIndex >= 0) {
                 // 光る線 : 専用のシェーダーで描いてから、スプライトの描き方に戻す
                 if (e.neonIndex < static_cast<int>(uiNeonDraws_.size())) UINeonLine::Draw(uiNeonDraws_[e.neonIndex], sx, sy);
@@ -750,6 +826,8 @@ namespace EGGEngine {
         particles_.Clear();
         instances_.clear();
         graveyard_.clear();
+        uiCamera_.reset();
+        uiLight_ = nullptr;
         modelGraveyard_.clear();
         models_.clear();
         syncedData_ = nullptr;
@@ -2075,14 +2153,19 @@ namespace EGGEngine {
         uiGraveyard_.erase(std::remove_if(uiGraveyard_.begin(), uiGraveyard_.end(),
             [](const UIGrave& g) { return g.framesLeft <= 0; }), uiGraveyard_.end());
 
+        // UI の中の 3D の印は毎回付け直す (UI の外へ移したら、普通の 3D に戻る)
+        for (auto& [id, inst] : instances_) if (inst) inst->inUI = false;
+
         // UI が1つも無いシーンでは何もしない
         bool anyUI = !uiVisuals_.empty() || !uiTexts_.empty();
         for (size_t i = 0; i < data.objects.size() && !anyUI; ++i) {
             for (const auto& c : data.objects[i].components) {
-                if (c.type == "UIImage" || c.type == "UIText" || c.type == "UIInputPrompt") { anyUI = true; break; }
+                if (c.type == "UIImage" || c.type == "UIText" || c.type == "UIInputPrompt" || c.type == "UICanvas") { anyUI = true; break; }
             }
         }
         if (!anyUI) return;
+        // 1 フレームの間は同じ UI カメラ (定数バッファ) を使う
+        if (uiCamera_) { uiCamera_->UpdateMatrix(); uiCamera_->TransferMatrix(); }
 
         // 親 → 子の一覧。親のいない(見つからない)オブジェクトが出発点
         std::unordered_map<uint32_t, const SceneObjectData*> byId;
@@ -2295,7 +2378,7 @@ namespace EGGEngine {
     void SceneObjectManager::VisitUI(const SceneData& data, const SceneObjectData& o, const Matrix4x4& parentWorld,
         float parentRotation, const Vector2& parentScale, bool hidden,
         const std::unordered_map<uint32_t, std::vector<const SceneObjectData*>>& children,
-        std::set<UIKey>& alive, int depth) {
+        std::set<UIKey>& alive, int depth, bool underUI, const Matrix4x4* parent3D) {
         if (depth > 64) return;
 
         bool focused = !playing_ && editorFocus_ != 0 &&
@@ -2325,6 +2408,66 @@ namespace EGGEngine {
         }
 
         // ---- 画面(UIScreen): 状況に応じて出る UI のまとまり ----
+        // ---- UI の中の 3D : 親のどこかに UI があり、自分は UI の部品ではないオブジェクト ----
+        //   ・UI の子の 3D (3D のまとまりの一番上) : UI と同じ決め方の位置 (ピクセル) に置く。
+        //     z は translate.z (奥ほど小さく見える)。scale 1 = 1 ピクセル。回転は自分の rotate (+ 親の UI の回転)
+        //   ・その子の 3D : 普通の 3D と同じく「ローカル × 親」
+        //   描く順番は UI と同じヒエラルキー順 (後ろほど手前)。ライトはシーンと同じ物
+        bool hasUIComponent = false;
+        for (const auto& c : o.components) {
+            if (c.type.size() >= 2 && c.type.compare(0, 2, "UI") == 0) { hasUIComponent = true; break; }
+        }
+        Matrix4x4 world3D = Matrix4x4::MakeIdentity();
+        const bool is3D = underUI && !hasUIComponent;
+        if (is3D) {
+            if (parent3D) {
+                world3D = Matrix4x4::Multiply(MakeWorldMatrix(o), *parent3D);
+            } else {
+                const float scaleZ = (std::fabs(parentScale.x) + std::fabs(parentScale.y)) * 0.5f;
+                const Vector3 scale3D{ o.scale.x * parentScale.x * press, o.scale.y * parentScale.y * press, o.scale.z * scaleZ * press };
+                // UI の回転は画面で時計回り (y 下向き) なので、y 上向きの UI 空間では逆向き
+                world3D = Matrix4x4::Multiply(
+                    Matrix4x4::Multiply(Matrix4x4::MakeAffinMatrix(scale3D, ToRadians(o.rotate), Vector3{ 0.0f, 0.0f, 0.0f }),
+                        Matrix4x4::MakeRotateZMatrix(-parentRotation)),
+                    Matrix4x4::MakeTranslateMatrix(Vector3{ position.x, -position.y, o.translate.z }));
+            }
+            auto found = instances_.find(o.id);
+            if (found != instances_.end() && found->second) {
+                Instance& inst = *found->second;
+                inst.inUI = true;
+                if (!inst.uiWt) {
+                    inst.uiWt = std::make_unique<WorldTransform>();
+                    inst.uiWt->Initialize();
+                }
+                inst.uiWt->SetWorldMatrix(world3D);
+                if (!hidden && inst.model) {
+                    // 画面に映った範囲 (モデルの箱の 8 つの角を映した物)。エディタで選ぶとき用
+                    const Vector3& lo = inst.model->GetBoundsMin();
+                    const Vector3& hi = inst.model->GetBoundsMax();
+                    Vector2 minP{ 1e30f, 1e30f }, maxP{ -1e30f, -1e30f };
+                    bool any = false;
+                    for (int corner = 0; corner < 8; ++corner) {
+                        const Vector3 p{ (corner & 1) ? hi.x : lo.x, (corner & 2) ? hi.y : lo.y, (corner & 4) ? hi.z : lo.z };
+                        Vector2 s;
+                        if (!ProjectUI3D(Matrix4x4::Transform(p, world3D), s)) continue;
+                        minP.x = (std::min)(minP.x, s.x); minP.y = (std::min)(minP.y, s.y);
+                        maxP.x = (std::max)(maxP.x, s.x); maxP.y = (std::max)(maxP.y, s.y);
+                        any = true;
+                    }
+                    UIElement element;
+                    element.id = o.id;
+                    element.model3D = true;
+                    if (any) {
+                        element.center = Vector2{ (minP.x + maxP.x) * 0.5f, (minP.y + maxP.y) * 0.5f };
+                        element.size = Vector2{ maxP.x - minP.x, maxP.y - minP.y };
+                    } else {
+                        element.center = Vector2{ position.x, position.y };
+                    }
+                    uiElements_.push_back(element);
+                }
+            }
+        }
+
         UIScreenComponent screen;
         const bool isScreen = ReadUIComponent(o, "UIScreen", screen);
         if (isScreen) {
@@ -2478,7 +2621,8 @@ namespace EGGEngine {
         const auto it = children.find(o.id);
         if (it == children.end()) return;
         for (const SceneObjectData* child : it->second) {
-            VisitUI(data, *child, world, rotation, scale, hidden, children, alive, depth + 1);
+            VisitUI(data, *child, world, rotation, scale, hidden, children, alive, depth + 1,
+                underUI || hasUIComponent, is3D ? &world3D : nullptr);
         }
     }
 

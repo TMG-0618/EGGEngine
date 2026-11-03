@@ -396,6 +396,7 @@ namespace EGGEngine {
         r.Register<FollowCamera>("FollowCamera");
         r.Register<SwitchCamera>("SwitchCamera");
         r.Register<BehaviorTreeAgent>("BehaviorTreeAgent");
+        r.Register<DifficultySetter>("DifficultySetter");
         r.Register<ParticleEmitterComponent>("ParticleEmitter");
         r.Register<ParticleFieldComponent>("ParticleField");
         r.Register<PointLightComponent>("PointLight");

@@ -14,7 +14,11 @@ namespace EGGEngine::Scripting {
 
     class ScriptHost {
     public:
-        // dotnet のインストール先(DOTNET_ROOT → 既定の場所 の順に探す)。見つからなければ空
+        // dotnet のインストール先。見つからなければ空
+        //   探す順 : exe と同じ場所の dotnet フォルダ (パッケージ化で同梱したランタイム) → DOTNET_ROOT → 既定の場所
+        static std::filesystem::path BundledDotnetRoot();       // exe と同じ場所の dotnet フォルダ (あるかどうかは見ない)
+        // 指定した dotnet の場所の host/fxr の中で、一番新しい版の hostfxr (無ければ空)
+        static std::filesystem::path FindHostFxrIn(const std::filesystem::path& dotnetRoot);
         static std::filesystem::path FindDotnetRoot();
         // dotnet 本体の実行ファイル(dotnet.exe)
         static std::filesystem::path DotnetExecutable(const std::filesystem::path& dotnetRoot);

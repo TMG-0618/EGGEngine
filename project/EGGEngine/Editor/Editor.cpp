@@ -19,7 +19,9 @@
 #include "EditorSettingsWindow.h"
 #include "EditorPreferences.h"
 #include"BehaviorTreeEditorWindow.h"
+#include "MaterialGraphWindow.h"
 #include "ScriptConsoleWindow.h"
+#include "ObjectPaletteWindow.h"
 #include "DebugTextWindow.h"
 #include "ParticleEditorWindow.h"
 #include "SceneTransitionEditorWindow.h"
@@ -56,7 +58,9 @@ namespace EGGEngine
         windows_.push_back(std::make_unique<ProjectWindow>());
         windows_.push_back(std::make_unique<AnimationWindow>());
         windows_.push_back(std::make_unique<BehaviorTreeEditorWindow>());
+        windows_.push_back(std::make_unique<MaterialGraphWindow>());
         windows_.push_back(std::make_unique<ScriptConsoleWindow>());
+        windows_.push_back(std::make_unique<ObjectPaletteWindow>());
         windows_.push_back(std::make_unique<DebugTextWindow>());
         windows_.push_back(std::make_unique<ParticleEditorWindow>());
         windows_.push_back(std::make_unique<SceneTransitionEditorWindow>());
@@ -82,6 +86,8 @@ namespace EGGEngine
         SaveCurrentSceneWindowStates(); // 今開いているシーンの状態も保存対象に含める
         SaveWindowStatesToFile();
 #endif
+        // ウィンドウが持っている GPU の資源を、デバイスより先に手放す (ウィンドウ自体は static の Editor と一緒に最後に消える)
+        for (auto& window : windows_) window->Finalize();
     }
 
     void Editor::Update()

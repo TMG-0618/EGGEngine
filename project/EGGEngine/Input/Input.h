@@ -171,6 +171,18 @@ namespace EGGEngine {
 			return padState_.Gamepad.bRightTrigger / 255.0f;
 		}
 
+		// トリガー (LT / RT) をボタンのように扱う : threshold (0〜1) より深く押しているか / 押し込んだ瞬間か
+		bool IsTriggerDown(bool right, float threshold = 0.5f) const {
+			const BYTE now = right ? padState_.Gamepad.bRightTrigger : padState_.Gamepad.bLeftTrigger;
+			return now > threshold * 255.0f;
+		}
+		bool IsTriggerTriggered(bool right, float threshold = 0.5f) const {
+			const float limit = threshold * 255.0f;
+			const BYTE now = right ? padState_.Gamepad.bRightTrigger : padState_.Gamepad.bLeftTrigger;
+			const BYTE before = right ? prePadState_.Gamepad.bRightTrigger : prePadState_.Gamepad.bLeftTrigger;
+			return now > limit && before <= limit;
+		}
+
 		//振動
 		void SetVibration(float left, float right)
 		{

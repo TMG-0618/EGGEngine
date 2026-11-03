@@ -126,11 +126,21 @@ namespace EGGEngine {
     }
 
     bool ImGuiPropertyVisitor::MatchesExtension(const std::string& path, const char* extensions) {
-        std::string ext = std::filesystem::path(path).extension().string();
-        std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        if (ext.empty()) return false;
-        const std::string list = std::string(";") + (extensions ? extensions : "") + ";";
-        return list.find(";" + ext + ";") != std::string::npos;
+        // ファイル名の終わりが、";" で区切ったどれかと同じか (".matgraph.json" のような「.」が 2 つの物も選べるように)
+        std::string lower = path;
+        std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        const std::string list = extensions ? extensions : "";
+        size_t start = 0;
+        while (start <= list.size()) {
+            size_t end = list.find(';', start);
+            if (end == std::string::npos) end = list.size();
+            std::string ext = list.substr(start, end - start);
+            start = end + 1;
+            std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            if (ext.empty() || lower.size() <= ext.size()) continue;
+            if (lower.compare(lower.size() - ext.size(), ext.size(), ext) == 0) return true;
+        }
+        return false;
     }
 
 
