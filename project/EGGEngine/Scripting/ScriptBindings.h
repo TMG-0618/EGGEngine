@@ -156,6 +156,10 @@ namespace EGGEngine::ScriptApi {
         // 変数が無ければ false (value は kind の初期値のまま)
         virtual bool AIGetVariable(uint32_t /*id*/, const std::string& /*key*/, NativeValue& /*value*/) { return false; }
         virtual void AITick(uint32_t /*id*/) {}
+
+        // 演出 : prefab (DamagePopup / HitEffect のひな形) を複製して world に出す。作った物の id (失敗したら 0)
+        virtual uint32_t ShowDamagePopup(uint32_t /*prefab*/, const Vec3& /*world*/, int /*damage*/, bool /*strong*/) { return 0; }
+        virtual uint32_t ShowHitEffect(uint32_t /*prefab*/, const Vec3& /*world*/, float /*angle*/, bool /*strong*/) { return 0; }
     };
 
     // 時間 (ScriptEngine が毎フレーム書く)

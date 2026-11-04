@@ -4,6 +4,7 @@
 #include "EGGEngine/WindowApp/WindowApp.h"
 #include "EGGEngine/Core/BootSplash.h"
 #include <cassert>
+#include <cwctype>
 #include <format>
 
 #ifdef USE_IMGUI
@@ -269,22 +270,55 @@ Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> DirectXCommon::CreateDescriptorHeap
 DirectX::ScratchImage DirectXCommon::LoadTexture(const std::string& filePath, bool srgb) {
 	DirectX::ScratchImage image{};
 	std::wstring filePathW = ConvertString(filePath);
-	// 色の画像は sRGB として読む。
-	// (WIC_FLAGS_FORCE_SRGB は「保存」用のフラグで、読み込みでは効かない。読み込みで sRGB になるのは、
-	//  PNG に sRGB / gAMA の情報が入っているときだけ。情報が無い PNG は WIC_FLAGS_DEFAULT_SRGB で sRGB 扱いにする。
-	//  これが無いと、ガンマが二重に掛かって色が白っぽく明るくなる)
-	// srgb = false : ノーマルマップなど色ではないデータ。sRGB の情報があっても無視して、値をそのまま使う
-	HRESULT hr = DirectX::LoadFromWICFile(filePathW.c_str(),
-		srgb ? DirectX::WIC_FLAGS_DEFAULT_SRGB : DirectX::WIC_FLAGS_IGNORE_SRGB, nullptr, image);
+
+	// 拡張子 (小文字にして比べる)
+	std::wstring extension;
+	if (const size_t dot = filePathW.find_last_of(L'.'); dot != std::wstring::npos) {
+		extension = filePathW.substr(dot);
+		for (wchar_t& c : extension) c = static_cast<wchar_t>(towlower(c));
+	}
+	const bool isDDS = extension == L".dds";
+
+	HRESULT hr = S_OK;
+	if (isDDS) {
+		// DDS : 形式 (BC1〜BC7 の圧縮・sRGB かどうか・ミップマップ) はファイルに入っているので、そのまま読む
+		hr = DirectX::LoadFromDDSFile(filePathW.c_str(), DirectX::DDS_FLAGS_NONE, nullptr, image);
+	} else {
+		// 色の画像は sRGB として読む。
+		// (WIC_FLAGS_FORCE_SRGB は「保存」用のフラグで、読み込みでは効かない。読み込みで sRGB になるのは、
+		//  PNG に sRGB / gAMA の情報が入っているときだけ。情報が無い PNG は WIC_FLAGS_DEFAULT_SRGB で sRGB 扱いにする。
+		//  これが無いと、ガンマが二重に掛かって色が白っぽく明るくなる)
+		// srgb = false : ノーマルマップなど色ではないデータ。sRGB の情報があっても無視して、値をそのまま使う
+		hr = DirectX::LoadFromWICFile(filePathW.c_str(),
+			srgb ? DirectX::WIC_FLAGS_DEFAULT_SRGB : DirectX::WIC_FLAGS_IGNORE_SRGB, nullptr, image);
+	}
+	if (FAILED(hr)) {
+		OutputDebugStringA(("[Texture] 読めませんでした : " + filePath + "\n").c_str());
+	}
 	assert(SUCCEEDED(hr));
 
-	// ミップマップを作る。ただし 1x1 の画像はこれ以上小さくできないので GenerateMipMaps が失敗する
-	// (E_INVALIDARG)。その場合や、何らかの理由で作れなかった場合は、元の画像(ミップ 1 段)をそのまま使う
+	if (isDDS) {
+		// 色かどうかは、PNG と同じ決まりにそろえる (形式は同じで、sRGB の印だけを付け替える。中身はそのまま)
+		//   色 (srgb = true)      : sRGB の印が無い形式 (BC1_UNORM など) は sRGB として扱う
+		//   色ではない (false)    : sRGB の印があっても外す (ノーマルマップが sRGB で書き出されていたとき)
+		const DXGI_FORMAT format = image.GetMetadata().format;
+		const DXGI_FORMAT wanted = srgb ? DirectX::MakeSRGB(format) : DirectX::MakeLinear(format);
+		if (wanted != format) image.OverrideFormat(wanted);
+	}
+
+	// ミップマップを作る。ただし作らないとき :
+	//   ・圧縮された形式 (BC1〜BC7) : DirectXTex は圧縮のままミップマップを作れない。ファイルの物をそのまま使う
+	//   ・ファイルにミップマップが入っている (DDS)
+	//   ・1x1 の画像 (これ以上小さくできないので GenerateMipMaps が失敗する (E_INVALIDARG))
+	// 作れなかった場合も、元の画像 (ミップ 1 段) をそのまま使う
 	const DirectX::TexMetadata& metadata = image.GetMetadata();
+	if (DirectX::IsCompressed(metadata.format) || metadata.mipLevels > 1) {
+		return image;
+	}
 	if (metadata.width > 1 || metadata.height > 1) {
 		DirectX::ScratchImage mipImages{};
 		hr = DirectX::GenerateMipMaps(image.GetImages(), image.GetImageCount(), metadata,
-			srgb ? DirectX::TEX_FILTER_SRGB : DirectX::TEX_FILTER_DEFAULT, 0, mipImages);
+			DirectX::IsSRGB(metadata.format) ? DirectX::TEX_FILTER_SRGB : DirectX::TEX_FILTER_DEFAULT, 0, mipImages);
 		if (SUCCEEDED(hr)) {
 			return mipImages;
 		}

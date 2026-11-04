@@ -152,8 +152,6 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="AL3ActionXY2D.cpp" />
-    <ClCompile Include="CG2ExamScene.cpp" />
     <ClCompile Include="EGGEngine\AxisIndicator\AxisIndicator.cpp" />
     <ClCompile Include="EGGEngine\Collision\Collision.cpp" />
     <ClCompile Include="EGGEngine\Core\Random.cpp" />
@@ -233,7 +231,6 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="externals\ImGuizmo\ImSequencer.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="CG3Scene.cpp" />
     <ClCompile Include="EGGEngine\Audio\Audio.cpp" />
     <ClCompile Include="EGGEngine\Camera\Camera.cpp" />
     <ClCompile Include="EGGEngine\Camera\DebugCamera\DebugCamera.cpp" />
@@ -279,6 +276,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </ClCompile>
     <ClCompile Include="EGGEngine\Scripting\ScriptBindings.cpp" />
     <ClCompile Include="EGGEngine\Core\ProjectPaths.cpp" />
+    <ClCompile Include="EGGEngine\Core\AppIcon.cpp" />
+    <ClCompile Include="EGGEngine\Editor\LauncherPreview.cpp" />
     <ClCompile Include="EGGEngine\Editor\ProjectLauncher.cpp" />
     <ClCompile Include="EGGEngine\Editor\ObjectPaletteWindow.cpp" />
     <ClCompile Include="externals\angelscript\source\as_atomic.cpp">
@@ -668,8 +667,6 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Scripting\ScriptEngine.cpp" />
     <ClCompile Include="EGGEngine\Scripting\ScriptComponent.cpp" />
     <ClCompile Include="Assets\NativeComponents\GameComponents.cpp" />
-    <ClCompile Include="Assets\NativeComponents\MonkeyBoss2D.cpp" />
-    <ClCompile Include="Assets\NativeComponents\HunterPlayerController.cpp" />
     <ClCompile Include="EGGEngine\SceneData\SceneObjectManager.cpp" />
     <ClCompile Include="EGGEngine\SceneData\SceneData.cpp" />
     <ClCompile Include="EGGEngine\Component\BuiltinComponents.cpp" />
@@ -695,11 +692,6 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
       <PreprocessorDefinitions Condition="'$(Configuration)|$(Platform)'=='Development|x64'">_WINDOWS;USE_IMGUI;EGG_EDITOR;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
-    <ClCompile Include="Player.cpp" />
-    <ClCompile Include="Skydome.cpp" />
-    <ClCompile Include="TestScene.cpp" />
-    <ClCompile Include="TRDemoPlayer.cpp" />
-    <ClCompile Include="TRScene.cpp" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="resources\Shader\Blur.PS.hlsl">
@@ -849,29 +841,17 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="AL3ActionXY2D.h" />
-    <ClInclude Include="CG2ExamScene.h" />
     <ClInclude Include="EGGEngine\Animation\AnimationClip.h" />
     <ClInclude Include="EGGEngine\AxisIndicator\AxisIndicator.h" />
     <ClInclude Include="EGGEngine\Camera\CameraIncludeFile.h" />
     <ClInclude Include="EGGEngine\Collision\Collision.h" />
     <ClInclude Include="EGGEngine\Component\AIComponents.h" />
+    <ClInclude Include="EGGEngine\Component\DamagePopup.h" />
+    <ClInclude Include="EGGEngine\Component\HitEffect.h" />
+    <ClInclude Include="EGGEngine\Component\EffectTriggers.h" />
     <ClInclude Include="EGGEngine\Component\BuiltinComponents.h" />
-    <ClInclude Include="Assets\NativeComponents\Action2DPlayerController.h" />
-    <ClInclude Include="Assets\NativeComponents\Boss2DCombatComponents.h" />
-    <ClInclude Include="Assets\NativeComponents\MonkeyBoss2D.h" />
-    <ClInclude Include="Assets\NativeComponents\HunterCombo.h" />
-    <ClInclude Include="Assets\NativeComponents\HunterPlayerController.h" />
-    <ClInclude Include="Assets\NativeComponents\MonsterHealth.h" />
-    <ClInclude Include="Assets\NativeComponents\DamagePopup.h" />
-    <ClInclude Include="Assets\NativeComponents\TrainingDummy.h" />
-    <ClInclude Include="Assets\NativeComponents\ScenePuppet.h" />
-    <ClInclude Include="Assets\NativeComponents\QuestEndDirector.h" />
-    <ClInclude Include="Assets\NativeComponents\HitEffect.h" />
-    <ClInclude Include="Assets\NativeComponents\EffectTriggers.h" />
     <ClInclude Include="EGGEngine\Component\CameraComponents.h" />
     <ClInclude Include="EGGEngine\Component\Component.h" />
-    <ClInclude Include="Assets\NativeComponents\PlayerController.h" />
     <ClInclude Include="EGGEngine\Component\PropertyVisitor.h" />
     <ClInclude Include="EGGEngine\Core\Random.h" />
     <ClInclude Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.h" />
@@ -884,6 +864,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\AI\DifficultyManager.h" />
     <ClInclude Include="EGGEngine\Scripting\ScriptBindings.h" />
     <ClInclude Include="EGGEngine\Core\ProjectPaths.h" />
+    <ClInclude Include="EGGEngine\Core\AppIcon.h" />
+    <ClInclude Include="EGGEngine\Editor\LauncherPreview.h" />
     <ClInclude Include="EGGEngine\Editor\ProjectLauncher.h" />
     <ClInclude Include="EGGEngine\Scripting\ScriptEngine.h" />
     <ClInclude Include="EGGEngine\Scripting\ScriptComponent.h" />
@@ -984,7 +966,6 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="externals\ImGuizmo\ImCurveEdit.h" />
     <ClInclude Include="externals\ImGuizmo\ImGuizmo.h" />
     <ClInclude Include="externals\ImGuizmo\ImSequencer.h" />
-    <ClInclude Include="CG3Scene.h" />
     <ClInclude Include="EGGEngine\Audio\Audio.h" />
     <ClInclude Include="EGGEngine\Camera\Camera.h" />
     <ClInclude Include="EGGEngine\Camera\DebugCamera\DebugCamera.h" />
@@ -1016,12 +997,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="externals\imgui\imstb_rectpack.h" />
     <ClInclude Include="externals\imgui\imstb_textedit.h" />
     <ClInclude Include="externals\imgui\imstb_truetype.h" />
-    <ClInclude Include="Player.h" />
     <ClInclude Include="SceneId.h" />
-    <ClInclude Include="Skydome.h" />
-    <ClInclude Include="TestScene.h" />
-    <ClInclude Include="TRDemoPlayer.h" />
-    <ClInclude Include="TRScene.h" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="externals\imgui\LICENSE.txt" />

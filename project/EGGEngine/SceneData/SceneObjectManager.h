@@ -207,6 +207,8 @@ namespace EGGEngine {
         void SetActiveCamera(int cameraIndex) override;
 
         int GetActiveCameraIndex() const { return activeCamera_ ? activeCamera_->GetCameraIndex() : -1; }
+        // 今のゲーム用カメラのオブジェクト (IEventSink。DamagePopup / HitEffect が画面の位置に直すのに使う)
+        uint32_t GetActiveCameraObject() override { return activeCamera_ ? activeCamera_->owner.GetId() : 0u; }
 
         // Play 中、アクティブな CameraComponent の姿勢・画角を camera に反映して true を返す。
         // カメラが無い / Play 中でない場合は何もせず false(呼び出し側は従来のカメラ処理を続ける)

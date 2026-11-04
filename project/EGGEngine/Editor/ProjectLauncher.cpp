@@ -1,11 +1,14 @@
 #ifdef EGG_EDITOR
 #include "ProjectLauncher.h"
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstring>
 #include <ctime>
 #include <fstream>
+#include <map>
+#include <memory>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -31,6 +34,7 @@
 #include "EGGEngine/Component/PropertyVisitor.h"
 #include "EGGEngine/Model/PrimitiveMesh.h"
 #include "EGGEngine/Core/EGGEngine.h"
+#include "EGGEngine/Editor/LauncherPreview.h"
 
 namespace fs = std::filesystem;
 
@@ -216,7 +220,10 @@ namespace EGGEngine::ProjectLauncher {
             std::string message;
             bool messageIsError = false;
             int selected = -1;
+            int hovered = -1;           // カーソルを合わせている行 (このフレーム)
             bool done = false;
+            // プレビューの画像 (プロジェクトのフォルダごと)
+            std::map<fs::path, std::unique_ptr<LauncherPreview::PreviewImage>> previews;
         };
 
         std::string FormatTime(long long seconds) {
@@ -268,6 +275,56 @@ namespace EGGEngine::ProjectLauncher {
             ImGui::Separator();
         }
 
+        // カーソルを合わせているプロジェクト (無ければ選んでいる物) のプレビュー
+        //   画像 : Project Settings の Preview Image、無ければ Library/LauncherPreview.png
+        //          (Start Scene を Play したときの最初の画面。エディタが自動で撮る)
+        void DrawPreview(State& s, float width, float height) {
+            ImGui::BeginChild("##preview", ImVec2(width, height), ImGuiChildFlags_Borders);
+            const int index = s.hovered >= 0 ? s.hovered : s.selected;
+            if (index < 0 || index >= static_cast<int>(s.recent.size())) {
+                ImGui::TextDisabled("プロジェクトにカーソルを合わせると、");
+                ImGui::TextDisabled("ここに画面が出ます");
+                ImGui::EndChild();
+                return;
+            }
+            const auto& p = s.recent[index];
+            auto& slot = s.previews[p.path];
+            if (!slot) slot = std::make_unique<LauncherPreview::PreviewImage>();
+            const fs::path file = LauncherPreview::FindPreviewFile(p.path);
+            const ImTextureID texture = slot->Get(file);
+
+            const float inner = ImGui::GetContentRegionAvail().x;
+            if (texture) {
+                ImGui::Image(texture, ImVec2(inner, inner / (std::max)(0.1f, slot->Aspect())));
+            } else {
+                // 画像が無いとき : 同じ大きさの枠
+                const ImVec2 start = ImGui::GetCursorScreenPos();
+                const ImVec2 size(inner, inner * 9.0f / 16.0f);
+                ImDrawList* draw = ImGui::GetWindowDrawList();
+                draw->AddRectFilled(start, ImVec2(start.x + size.x, start.y + size.y), IM_COL32(30, 30, 36, 255), 4.0f);
+                const char* text = "プレビューはまだありません";
+                const ImVec2 textSize = ImGui::CalcTextSize(text);
+                draw->AddText(ImVec2(start.x + (size.x - textSize.x) * 0.5f, start.y + (size.y - textSize.y) * 0.5f), IM_COL32(140, 140, 150, 255), text);
+                ImGui::Dummy(size);
+            }
+            ImGui::Spacing();
+            ImGui::SetWindowFontScale(1.3f);
+            ImGui::TextWrapped("%s", p.name.c_str());
+            ImGui::SetWindowFontScale(1.15f);
+            ImGui::TextDisabled("最後に開いた日 : %s", FormatTime(p.lastOpened).c_str());
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextDisabled("%s", ToUtf8(p.path).c_str());
+            ImGui::PopTextWrapPos();
+            if (!texture) {
+                ImGui::Spacing();
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextDisabled("開いて Start Scene を Play すると、ゲーム用カメラの最初の画面が撮られます。"
+                    "Project Settings の Launcher / Icon で画像を選ぶこともできます。");
+                ImGui::PopTextWrapPos();
+            }
+            ImGui::EndChild();
+        }
+
         void DrawProjects(State& s) {
             if (ImGui::Button("新規作成", ImVec2(160.0f, 40.0f))) {
                 s.page = Page::New;
@@ -285,7 +342,12 @@ namespace EGGEngine::ProjectLauncher {
 
             const ImGuiTableFlags flags = ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_ScrollY | ImGuiTableFlags_PadOuterX;
             const float bottom = s.message.empty() ? 0.0f : ImGui::GetTextLineHeightWithSpacing() * 2.0f;
-            if (ImGui::BeginTable("##projects", 3, flags, ImVec2(0.0f, -bottom))) {
+            // 右にプレビュー (ウィンドウが狭いときは小さく)
+            const float avail = ImGui::GetContentRegionAvail().x;
+            const float previewWidth = (std::max)(220.0f, (std::min)(420.0f, avail * 0.34f));
+            const float tableHeight = (std::max)(120.0f, ImGui::GetContentRegionAvail().y - bottom);
+            int hoveredNow = -1;
+            if (ImGui::BeginTable("##projects", 3, flags, ImVec2(avail - previewWidth - ImGui::GetStyle().ItemSpacing.x, tableHeight))) {
                 ImGui::TableSetupColumn("プロジェクト", ImGuiTableColumnFlags_WidthStretch);
                 ImGui::TableSetupColumn("最後に開いた日", ImGuiTableColumnFlags_WidthFixed, 170.0f);
                 ImGui::TableSetupColumn("##actions", ImGuiTableColumnFlags_WidthFixed, 150.0f);
@@ -307,6 +369,7 @@ namespace EGGEngine::ProjectLauncher {
                         s.selected = i;
                         if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) && exists) OpenProject(s, p.path);
                     }
+                    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenOverlappedByItem)) hoveredNow = i;
                     ImGui::SetCursorPos(ImVec2(start.x + 6.0f, start.y + 4.0f));
                     ImGui::SetWindowFontScale(1.25f);
                     ImGui::TextColored(exists ? ImVec4(1, 1, 1, 1) : ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "%s", p.name.c_str());
@@ -333,8 +396,12 @@ namespace EGGEngine::ProjectLauncher {
                     ProjectPaths::RemoveRecent(s.recent[removeIndex].path);
                     s.recent.erase(s.recent.begin() + removeIndex);
                     s.selected = -1;
+                    hoveredNow = -1;
                 }
             }
+            s.hovered = hoveredNow;
+            ImGui::SameLine();
+            DrawPreview(s, previewWidth, tableHeight);
         }
 
         void DrawNew(State& s) {
@@ -504,6 +571,9 @@ namespace EGGEngine::ProjectLauncher {
             imgui->Render();
             renderer->Present();
         }
+        // プレビューの画像を返す (ここから先は、プロジェクトのテクスチャを読む)
+        for (auto& [path, image] : state.previews) if (image) image->Release();
+        state.previews.clear();
         return true;
     }
 

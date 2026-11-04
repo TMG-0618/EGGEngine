@@ -48,7 +48,7 @@
         ],
         "tips": []
     },
-    "startScene": "CG3",
+    "startScene": "",
     "startScenePath": "",
     "useStartSceneInEditor": true
 }

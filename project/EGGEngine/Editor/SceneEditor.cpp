@@ -16,6 +16,7 @@
 #include "EGGEngine/SceneManager/SceneManager.h"
 #include "EGGEngine/Editor/SceneSwitcher.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
+#include "EGGEngine/Component/BuiltinComponents.h"
 #include "EGGEngine/Editor/ObjectPaletteWindow.h"
 #include "EGGEngine/Editor/Editor.h"
 #include "EGGEngine/Camera/DebugCamera/DebugCamera.h"
@@ -2242,30 +2243,117 @@ namespace EGGEngine {
         }
 
         ScriptEngine::GetInstance()->DrawInspectorStatus();
+        // ---- Add Component : 見出し (カメラ / UI / スクリプト …) ごとのメニュー。文字を入れると名前で探す ----
         bool openNewScript = false;
-        if (ImGui::BeginCombo("##AddComponent", "Add Component...")) {
+        std::string addType;
+        if (ImGui::Button("Add Component", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f))) {
+            ImGui::OpenPopup("##AddComponentPopup");
+        }
+        if (ImGui::BeginPopup("##AddComponentPopup")) {
+            static char filter[64] = "";
+            if (ImGui::IsWindowAppearing()) {
+                filter[0] = '\0';
+                ImGui::SetKeyboardFocusHere();
+            }
+            ImGui::SetNextItemWidth(260.0f);
+            ImGui::InputTextWithHint("##addComponentFilter", "検索 (名前の一部)", filter, sizeof(filter));
             // スクリプト (AngelScript) で新しいコンポーネントを書く (Assets/Scripts に .as を作って VSCode で開く)
             if (ImGui::Selectable("+ New Script Component...")) openNewScript = true;
             ImGui::Separator();
+
+            auto lower = [](std::string text) {
+                for (char& c : text) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+                return text;
+            };
+            const std::string needle = lower(filter);
+            ScriptEngine* scripts = ScriptEngine::GetInstance();
+            std::map<std::string, std::vector<std::string>> byCategory;                  // 見出し → コンポーネント
+            std::map<std::string, std::vector<std::string>> scriptsByFolder;             // Assets/Scripts の中のフォルダ → スクリプト
+            std::vector<std::pair<std::string, std::string>> matches;                     // 検索中 : (名前, 見出し)
             for (const auto& type : ComponentRegistry::Get().Types()) {
-                const bool isScript = ScriptEngine::GetInstance()->IsScriptType(type);
-                const std::string label = isScript ? type + "  (Script)" : type;
-                if (!ImGui::Selectable(label.c_str())) continue;
-                ComponentData cd;
-                cd.type = type;
-                if (auto comp = ComponentRegistry::Get().Create(type)) {
-                    JsonWriteVisitor writer;            // コード側の初期値を JSON 化
-                    comp->Reflect(writer);
-                    cd.params = writer.Result();
+                const bool isScript = scripts->IsScriptType(type);
+                std::string category = ComponentRegistry::Get().CategoryOf(type);
+                if (category.empty()) category = isScript ? kScriptCategory : kGameCategory;
+                if (!needle.empty()) {
+                    if (lower(type).find(needle) != std::string::npos || lower(category).find(needle) != std::string::npos) matches.emplace_back(type, category);
+                    continue;
                 }
-                if (type == "CameraComponent") {
-                    cd.params["cameraIndex"] = NextCameraIndex(*data);          // 使われていない番号を自動で振る
-                    cd.params["isStarting"] = !HasStartingCamera(*data);        // シーン最初のカメラは自動で開始カメラにする
+                if (isScript && category == kScriptCategory) {
+                    std::string folder;
+                    if (const ScriptTypeInfo* info = scripts->FindType(type)) {
+                        // info->file は "Assets/Scripts/Kit/Health.as" (UTF-8)。Assets/Scripts の後ろのフォルダを見出しにする
+                        const std::string prefix = std::string(ScriptEngine::kScriptsDir) + "/";
+                        if (info->file.rfind(prefix, 0) == 0) {
+                            const std::string rest = info->file.substr(prefix.size());
+                            const size_t slash = rest.rfind('/');
+                            if (slash != std::string::npos) folder = rest.substr(0, slash);
+                        }
+                    }
+                    scriptsByFolder[folder].push_back(type);
+                } else {
+                    byCategory[category].push_back(type);
                 }
-                obj->components.push_back(std::move(cd));
-                changed = true;
             }
-            ImGui::EndCombo();
+
+            if (!needle.empty()) {
+                if (matches.empty()) ImGui::TextDisabled("見つかりません");
+                for (const auto& [type, category] : matches) {
+                    if (ImGui::Selectable((type + "##find").c_str())) addType = type;
+                    ImGui::SameLine(200.0f);
+                    ImGui::TextDisabled("%s", category.c_str());
+                }
+            } else {
+                // 決まった並び → それ以外の見出し (SetCategory で足された物) の順
+                std::vector<std::string> order = ComponentCategoryOrder();
+                for (const auto& [category, list] : byCategory) {
+                    if (std::find(order.begin(), order.end(), category) == order.end()) order.insert(order.end() - 2, category);
+                }
+                for (const std::string& category : order) {
+                    if (category == kScriptCategory) {
+                        if (scriptsByFolder.empty()) continue;
+                        if (ImGui::BeginMenu(category.c_str())) {
+                            for (const auto& [folder, list] : scriptsByFolder) {
+                                if (folder.empty()) continue;
+                                if (ImGui::BeginMenu(folder.c_str())) {
+                                    for (const auto& type : list) if (ImGui::MenuItem(type.c_str())) addType = type;
+                                    ImGui::EndMenu();
+                                }
+                            }
+                            auto top = scriptsByFolder.find("");
+                            if (top != scriptsByFolder.end()) {
+                                if (scriptsByFolder.size() > 1) ImGui::Separator();
+                                for (const auto& type : top->second) if (ImGui::MenuItem(type.c_str())) addType = type;
+                            }
+                            ImGui::EndMenu();
+                        }
+                        continue;
+                    }
+                    auto it = byCategory.find(category);
+                    if (it == byCategory.end() || it->second.empty()) continue;
+                    if (ImGui::BeginMenu(category.c_str())) {
+                        for (const auto& type : it->second) if (ImGui::MenuItem(type.c_str())) addType = type;
+                        ImGui::EndMenu();
+                    }
+                }
+            }
+            if (openNewScript || !addType.empty()) ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+        }
+        if (!addType.empty()) {
+            const std::string& type = addType;
+            ComponentData cd;
+            cd.type = type;
+            if (auto comp = ComponentRegistry::Get().Create(type)) {
+                JsonWriteVisitor writer;            // コード側の初期値を JSON 化
+                comp->Reflect(writer);
+                cd.params = writer.Result();
+            }
+            if (type == "CameraComponent") {
+                cd.params["cameraIndex"] = NextCameraIndex(*data);          // 使われていない番号を自動で振る
+                cd.params["isStarting"] = !HasStartingCamera(*data);        // シーン最初のカメラは自動で開始カメラにする
+            }
+            obj->components.push_back(std::move(cd));
+            changed = true;
         }
         if (openNewScript) ImGui::OpenPopup(ScriptEngine::kNewScriptPopupId);
         std::string createdScript;

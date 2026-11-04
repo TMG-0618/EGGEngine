@@ -36,6 +36,7 @@
 #endif
 #include <Windows.h>
 #include <ShObjIdl.h>
+#include "EGGEngine/Core/AppIcon.h"
 
 #include <algorithm>
 #include <atomic>
@@ -494,9 +495,9 @@ namespace EGGEngine {
         // ---------------- シーンの選択 ----------------
         bool DrawSceneCombo() {
             bool changed = false;
-            const std::string preview = settings_.startScene.empty() ? std::string("(未設定 : main.cpp の指定)") : settings_.startScene;
+            const std::string preview = settings_.startScene.empty() ? std::string("(未設定 : シーンデータの最初の物)") : settings_.startScene;
             if (ImGui::BeginCombo("シーン", preview.c_str())) {
-                if (ImGui::Selectable("(未設定 : main.cpp の指定)", settings_.startScene.empty())) {
+                if (ImGui::Selectable("(未設定 : シーンデータの最初の物)", settings_.startScene.empty())) {
                     settings_.startScene.clear(); settings_.startScenePath.clear(); changed = true;
                 }
                 ImGui::Separator();
@@ -1258,6 +1259,16 @@ namespace EGGEngine {
             // exe (名前を変えて) と DLL
             if (!CopyOne(exe, out / FromUtf8(ExeFileName()), error)) { Log("[エラー] exe をコピーできませんでした : " + error); return false; }
             Log("exe : " + ExeFileName());
+            // exe のアイコン (Project Settings の App Icon)。エクスプローラーとタスクバーに出る
+            if (const std::string& icon = ProjectSettings::Get().appIcon; !icon.empty()) {
+                if (!fs::is_regular_file(root / FromUtf8(icon), ec)) {
+                    Log("[注意] アイコンの画像がありません : " + icon);
+                } else if (AppIcon::WriteToExe(out / FromUtf8(ExeFileName()), Utf8(root / FromUtf8(icon)), error)) {
+                    Log("アイコン : " + icon + " (エクスプローラーで古いアイコンのままなら、少し待つか、別の名前のフォルダで見てください)");
+                } else {
+                    Log("[注意] exe にアイコンを付けられませんでした : " + error);
+                }
+            }
             int dlls = 0;
             for (const auto& e : fs::directory_iterator(exe.parent_path(), ec)) {
                 if (!e.is_regular_file(ec) || Lower(Utf8(e.path().extension())) != ".dll") continue;
@@ -1291,7 +1302,7 @@ namespace EGGEngine {
             packaged.startScene = settings_.startScene;
             packaged.startScenePath = settings_.startScenePath;
             if (!packaged.SaveTo(out / FromUtf8(ProjectSettings::kFilePath))) { Log("[エラー] ProjectSettings.json を書けませんでした"); return false; }
-            Log("Start Scene : " + (settings_.startScene.empty() ? std::string("(main.cpp の指定)") : settings_.startScene));
+            Log("Start Scene : " + (settings_.startScene.empty() ? std::string("(シーンデータの最初の物)") : settings_.startScene));
 
             // スクリプト (*.as。exe が起動時にコンパイルする)
             const fs::path scripts = root / ScriptEngine::kScriptsDir;

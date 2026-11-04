@@ -8,6 +8,8 @@
 //                       UIText の値に gaugeName を選ぶと数字 (%d) が出る
 //  ・スクリプトから : Health@ h = cast<Health>(obj.GetComponent("Health")); h.Damage(1, gameObject); h.Heal(1);
 //  ・イベント "Heal:<量>" を受け取ると回復する (sender がこのオブジェクトのときだけ。HP 回復アイテム用)
+//  ・damagePopup : ダメージの数字のひな形 (UICanvas の子の、UIText + DamagePopup の非表示のオブジェクト)。
+//                  選ぶと、ダメージを受けるたびに頭の上 (popupHeight) に数字が出る
 // ============================================================================
 class Health : Component {
     [Header("体力")]
@@ -25,6 +27,8 @@ class Health : Component {
     float hitShake = 0.15f;                     // ダメージで震える大きさ (拡大率。0 で震えない)
     [Asset(".wav;.mp3;.ogg")] string hitSound = "";
     [Asset(".wav;.mp3;.ogg")] string deathSound = "";
+    GameObject damagePopup;                     // ダメージの数字のひな形 (空なら出さない)
+    float popupHeight = 1.0f;                   // 数字を出す高さ (このオブジェクトの位置から上へ)
 
     [Header("UI")]
     string gaugeName = "";                      // UIGauge / UIText に出す名前 (例 : Player HP)
@@ -58,6 +62,7 @@ class Health : Component {
         hp = Mathf::Max(0, hp - amount);
         ShowHp();
         if (hitSound != "") Audio::Play(hitSound);
+        if (damagePopup) Effects::ShowDamage(damagePopup, transform.position + Vector3(0.0f, popupHeight, 0.0f), amount);
         RaiseEvent(name + ".Damaged");
         if (hp <= 0) {
             Die();

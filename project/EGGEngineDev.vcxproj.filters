@@ -4,9 +4,6 @@
     <Filter Include="imgui">
       <UniqueIdentifier>{8226f4ec-efe4-47cb-b559-30044ec76f19}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Game">
-      <UniqueIdentifier>{133bce07-fc3a-4105-b131-1393d99ceeb7}</UniqueIdentifier>
-    </Filter>
     <Filter Include="EGGEngine">
       <UniqueIdentifier>{537f2fb3-d33a-440a-969b-769733af89ba}</UniqueIdentifier>
     </Filter>
@@ -217,24 +214,6 @@
     <Filter Include="Scene">
       <UniqueIdentifier>{6c9d418e-19d7-4305-827b-070746499ffc}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Scene\CG3">
-      <UniqueIdentifier>{88dfffcd-c37a-4152-9bfe-563881140ee1}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Scene\TR">
-      <UniqueIdentifier>{e6ba66a7-9450-439d-885b-c792069952ab}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Scene\CG2Exam3">
-      <UniqueIdentifier>{a24e747c-a46c-4c8b-95ff-533213568f24}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Scene\TestScene">
-      <UniqueIdentifier>{ffeeb8a7-575e-4ac3-8109-25dfef4f549f}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Game\Skydome">
-      <UniqueIdentifier>{307db049-3b93-4f6a-b848-2cb8714f293e}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Game\Player">
-      <UniqueIdentifier>{1091c22b-46e1-470b-b9d5-b1db5fb528e7}</UniqueIdentifier>
-    </Filter>
     <Filter Include="EGGEngine\SceneData">
       <UniqueIdentifier>{4f050503-6f56-428f-8df3-c780080d4432}</UniqueIdentifier>
     </Filter>
@@ -243,9 +222,6 @@
     </Filter>
     <Filter Include="EGGEngine\Scripting">
       <UniqueIdentifier>{368ab371-3dbb-4d15-89de-ddbd1949980b}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="EGGEngine\Scripting\Managed">
-      <UniqueIdentifier>{240f887c-4043-453f-b13a-32a63f7f4a23}</UniqueIdentifier>
     </Filter>
     <Filter Include="Assets">
       <UniqueIdentifier>{517911ef-8d9b-4149-9e8a-b76cf1ace9a5}</UniqueIdentifier>
@@ -264,9 +240,6 @@
     </Filter>
     <Filter Include="EGGEngine\Animation">
       <UniqueIdentifier>{b76096e9-5b14-4a43-acd9-5dbbd1f358f1}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Scene\AL3ActionXY2D">
-      <UniqueIdentifier>{8aa89b99-58f8-449e-9a03-fcb3aaacae6a}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -368,6 +341,12 @@
     </ClCompile>
     <ClCompile Include="EGGEngine\Scripting\ScriptBindings.cpp">
       <Filter>EGGEngine\Scripting</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Core\AppIcon.cpp">
+      <Filter>EGGEngine\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\LauncherPreview.cpp">
+      <Filter>EGGEngine\Editor</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Core\ProjectPaths.cpp">
       <Filter>EGGEngine\Core</Filter>
@@ -675,12 +654,6 @@
     <ClCompile Include="Assets\NativeComponents\GameComponents.cpp">
       <Filter>Assets\NativeComponents</Filter>
     </ClCompile>
-    <ClCompile Include="Assets\NativeComponents\MonkeyBoss2D.cpp">
-      <Filter>Assets\NativeComponents</Filter>
-    </ClCompile>
-    <ClCompile Include="Assets\NativeComponents\HunterPlayerController.cpp">
-      <Filter>Assets\NativeComponents</Filter>
-    </ClCompile>
     <ClCompile Include="EGGEngine\SceneData\SceneObjectManager.cpp">
       <Filter>EGGEngine\SceneData</Filter>
     </ClCompile>
@@ -742,20 +715,11 @@
       <Filter>EGGEngine\Editor</Filter>
     </ClCompile>
     <ClCompile Include="main.cpp" />
-    <ClCompile Include="CG3Scene.cpp">
-      <Filter>Scene\CG3</Filter>
-    </ClCompile>
     <ClCompile Include="EGGEngine\TextureManager\TextureManager.cpp">
       <Filter>EGGEngine\TextureManager</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\AxisIndicator\AxisIndicator.cpp">
       <Filter>EGGEngine\AxisIndicator</Filter>
-    </ClCompile>
-    <ClCompile Include="Skydome.cpp">
-      <Filter>Game\Skydome</Filter>
-    </ClCompile>
-    <ClCompile Include="TRScene.cpp">
-      <Filter>Scene\TR</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\RenderTexture\RenderTexture.cpp">
       <Filter>EGGEngine\RenderTexture</Filter>
@@ -811,9 +775,6 @@
     <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\TimelineEditor.cpp">
       <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
     </ClCompile>
-    <ClCompile Include="CG2ExamScene.cpp">
-      <Filter>Scene\CG2Exam3</Filter>
-    </ClCompile>
     <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp">
       <Filter>EGGEngine\Posteffect</Filter>
     </ClCompile>
@@ -829,9 +790,6 @@
     <ClCompile Include="EGGEngine\FightCharacter\FightCharacter.cpp">
       <Filter>EGGEngine\FightCharacter</Filter>
     </ClCompile>
-    <ClCompile Include="TRDemoPlayer.cpp">
-      <Filter>Scene\TR</Filter>
-    </ClCompile>
     <ClCompile Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.cpp">
       <Filter>EGGEngine\HitBoxDebugRenderer</Filter>
     </ClCompile>
@@ -840,9 +798,6 @@
     </ClCompile>
     <ClCompile Include="EGGEngine\Editor\TileMapEditorWindow.cpp">
       <Filter>EGGEngine\Editor</Filter>
-    </ClCompile>
-    <ClCompile Include="TestScene.cpp">
-      <Filter>Scene\TestScene</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.cpp">
       <Filter>EGGEngine\DirectXCommon\RootSignatureBuilder</Filter>
@@ -925,9 +880,6 @@
     <ClCompile Include="EGGEngine\Time\Time.cpp">
       <Filter>EGGEngine\Time</Filter>
     </ClCompile>
-    <ClCompile Include="Player.cpp">
-      <Filter>Game\Player</Filter>
-    </ClCompile>
     <ClCompile Include="EGGEngine\Editor\SceneEditor.cpp">
       <Filter>EGGEngine\Editor</Filter>
     </ClCompile>
@@ -957,9 +909,6 @@
     </ClCompile>
     <ClCompile Include="EGGEngine\Editor\MaterialGraphWindow.cpp">
       <Filter>EGGEngine\Editor</Filter>
-    </ClCompile>
-    <ClCompile Include="AL3ActionXY2D.cpp">
-      <Filter>Scene\AL3ActionXY2D</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1157,17 +1106,11 @@
     <ClInclude Include="SceneId.h">
       <Filter>Scene</Filter>
     </ClInclude>
-    <ClInclude Include="CG3Scene.h">
-      <Filter>Scene\CG3</Filter>
-    </ClInclude>
     <ClInclude Include="EGGEngine\TextureManager\TextureManager.h">
       <Filter>EGGEngine\TextureManager</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\AxisIndicator\AxisIndicator.h">
       <Filter>EGGEngine\AxisIndicator</Filter>
-    </ClInclude>
-    <ClInclude Include="Skydome.h">
-      <Filter>Game\Skydome</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Camera\CameraIncludeFile.h">
       <Filter>EGGEngine\Camera</Filter>
@@ -1180,9 +1123,6 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\Math\MathIncludeFile.h">
       <Filter>EGGEngine\Math</Filter>
-    </ClInclude>
-    <ClInclude Include="TRScene.h">
-      <Filter>Scene\TR</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\RenderTexture\RenderTexture.h">
       <Filter>EGGEngine\RenderTexture</Filter>
@@ -1262,9 +1202,6 @@
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterDataUtility.h">
       <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
     </ClInclude>
-    <ClInclude Include="CG2ExamScene.h">
-      <Filter>Scene\CG2Exam3</Filter>
-    </ClInclude>
     <ClInclude Include="EGGEngine\PostEffect\PostEffect.h">
       <Filter>EGGEngine\Posteffect</Filter>
     </ClInclude>
@@ -1283,9 +1220,6 @@
     <ClInclude Include="EGGEngine\FightCharacter\FightCharacter.h">
       <Filter>EGGEngine\FightCharacter</Filter>
     </ClInclude>
-    <ClInclude Include="TRDemoPlayer.h">
-      <Filter>Scene\TR</Filter>
-    </ClInclude>
     <ClInclude Include="EGGEngine\FightCharacter\NumpadDirection.h">
       <Filter>EGGEngine\FightCharacter</Filter>
     </ClInclude>
@@ -1297,9 +1231,6 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\Editor\TileMapEditorWindow.h">
       <Filter>EGGEngine\Editor</Filter>
-    </ClInclude>
-    <ClInclude Include="TestScene.h">
-      <Filter>Scene\TestScene</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\DirectXCommon\RootSignatureBuilder\RootSignatureBuilder.h">
       <Filter>EGGEngine\DirectXCommon\RootSignatureBuilder</Filter>
@@ -1394,9 +1325,6 @@
     <ClInclude Include="EGGEngine\Time\Time.h">
       <Filter>EGGEngine\Time</Filter>
     </ClInclude>
-    <ClInclude Include="Player.h">
-      <Filter>Game\Player</Filter>
-    </ClInclude>
     <ClInclude Include="EGGEngine\SceneData\SceneData.h">
       <Filter>EGGEngine\SceneData</Filter>
     </ClInclude>
@@ -1414,9 +1342,6 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\Component.h">
       <Filter>EGGEngine\Component</Filter>
-    </ClInclude>
-    <ClInclude Include="Assets\NativeComponents\PlayerController.h">
-      <Filter>Assets\NativeComponents</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\PropertyVisitor.h">
       <Filter>EGGEngine\Component</Filter>
@@ -1465,6 +1390,12 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\Scripting\ScriptBindings.h">
       <Filter>EGGEngine\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Core\AppIcon.h">
+      <Filter>EGGEngine\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\LauncherPreview.h">
+      <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Core\ProjectPaths.h">
       <Filter>EGGEngine\Core</Filter>
@@ -1523,53 +1454,23 @@
     <ClInclude Include="EGGEngine\Component\AIComponents.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
-    <ClInclude Include="EGGEngine\Component\BuiltinComponents.h">
+    <ClInclude Include="EGGEngine\Component\DamagePopup.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
-    <ClInclude Include="Assets\NativeComponents\Action2DPlayerController.h">
-      <Filter>Assets\NativeComponents</Filter>
+    <ClInclude Include="EGGEngine\Component\HitEffect.h">
+      <Filter>EGGEngine\Component</Filter>
     </ClInclude>
-    <ClInclude Include="Assets\NativeComponents\Boss2DCombatComponents.h">
-      <Filter>Assets\NativeComponents</Filter>
+    <ClInclude Include="EGGEngine\Component\EffectTriggers.h">
+      <Filter>EGGEngine\Component</Filter>
     </ClInclude>
-    <ClInclude Include="Assets\NativeComponents\MonkeyBoss2D.h">
-      <Filter>Assets\NativeComponents</Filter>
-    </ClInclude>
-    <ClInclude Include="Assets\NativeComponents\HunterCombo.h">
-      <Filter>Assets\NativeComponents</Filter>
-    </ClInclude>
-    <ClInclude Include="Assets\NativeComponents\HunterPlayerController.h">
-      <Filter>Assets\NativeComponents</Filter>
-    </ClInclude>
-    <ClInclude Include="Assets\NativeComponents\MonsterHealth.h">
-      <Filter>Assets\NativeComponents</Filter>
-    </ClInclude>
-    <ClInclude Include="Assets\NativeComponents\DamagePopup.h">
-      <Filter>Assets\NativeComponents</Filter>
-    </ClInclude>
-    <ClInclude Include="Assets\NativeComponents\TrainingDummy.h">
-      <Filter>Assets\NativeComponents</Filter>
-    </ClInclude>
-    <ClInclude Include="Assets\NativeComponents\ScenePuppet.h">
-      <Filter>Assets\NativeComponents</Filter>
-    </ClInclude>
-    <ClInclude Include="Assets\NativeComponents\QuestEndDirector.h">
-      <Filter>Assets\NativeComponents</Filter>
-    </ClInclude>
-    <ClInclude Include="Assets\NativeComponents\HitEffect.h">
-      <Filter>Assets\NativeComponents</Filter>
-    </ClInclude>
-    <ClInclude Include="Assets\NativeComponents\EffectTriggers.h">
-      <Filter>Assets\NativeComponents</Filter>
+    <ClInclude Include="EGGEngine\Component\BuiltinComponents.h">
+      <Filter>EGGEngine\Component</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\CameraComponents.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\SceneData\SceneMath.h">
       <Filter>EGGEngine\SceneData</Filter>
-    </ClInclude>
-    <ClInclude Include="AL3ActionXY2D.h">
-      <Filter>Scene\AL3ActionXY2D</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -17,6 +17,9 @@
 #include "EGGEngine/Component/UIComponents.h"
 #include "EGGEngine/Component/AudioComponents.h"
 #include "EGGEngine/Component/UINeonLineComponent.h"
+#include "EGGEngine/Component/DamagePopup.h"
+#include "EGGEngine/Component/HitEffect.h"
+#include "EGGEngine/Component/EffectTriggers.h"
 
 // 組み込みコンポーネントの実装。クラスはこのファイルの中だけで使う(外からは登録名で作られる)
 namespace EGGEngine {
@@ -403,10 +406,42 @@ namespace EGGEngine {
         r.Register<SpotLightComponent>("SpotLight");
         r.Register<MaterialComponent>("Material");
         r.Register<ModelAnimatorComponent>("ModelAnimator");
+        // 演出 (どのゲームでも使える物)
+        r.Register<ImpactWave>("ImpactWave");
+        r.Register<ParticleBurstTrigger>("ParticleBurstTrigger");
+        r.Register<HitEffect>("HitEffect");
+        r.Register<HitFlashPart>("HitFlashPart");
+        r.Register<DamagePopup>("DamagePopup");
         RegisterUIComponents();
         RegisterAudioComponents();
         RegisterNeonLineComponents();
         // ゲーム固有の C++ コンポーネントは Assets/NativeComponents/GameComponents.cpp で登録している
+
+        // ---- Add Component の見出し ----
+        struct Entry { const char* category; std::vector<const char*> types; };
+        static const Entry kCategories[] = {
+            { "カメラ",         { "CameraComponent", "FollowCamera", "SwitchCamera" } },
+            { "描画・ライト",   { "Material", "PointLight", "SpotLight" } },
+            { "物理",           { "Rigidbody" } },
+            { "アニメーション", { "TransformAnimation", "ModelAnimator", "Joint", "IK" } },
+            { "入力・動作",     { "KeyInput", "MoveAction", "RotateAction" } },
+            { "イベント",       { "TriggerEvent", "Respawnable" } },
+            { "AI",             { "BehaviorTreeAgent", "DifficultySetter" } },
+            { "エフェクト",     { "ParticleEmitter", "ParticleField", "ParticleBurstTrigger", "ImpactWave", "HitEffect", "HitFlashPart", "DamagePopup" } },
+            { "オーディオ",     { "PlaySound", "StopSound", "SoundVolume" } },
+            { "UI",             { "UICanvas", "UIImage", "UIText", "UIButton", "UIGauge", "UISlider", "UIScreen", "UIInputPrompt", "UINeonLine" } },
+        };
+        for (const auto& e : kCategories) {
+            for (const char* type : e.types) r.SetCategory(type, e.category);
+        }
+    }
+
+    const std::vector<std::string>& ComponentCategoryOrder() {
+        static const std::vector<std::string> order = {
+            "カメラ", "描画・ライト", "物理", "アニメーション", "入力・動作", "イベント", "AI", "エフェクト", "オーディオ", "UI",
+            kScriptCategory, kGameCategory,
+        };
+        return order;
     }
 
 } // namespace EGGEngine

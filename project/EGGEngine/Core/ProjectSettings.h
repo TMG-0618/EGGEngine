@@ -4,12 +4,17 @@
 //   (前の置き場所 resources/ProjectSettings.json しか無ければ、そちらを読む。保存は新しい場所)
 //   エディタのメニューバー「Project」→「Project Settings...」で編集する。Release でも読み込む。
 //
-//   startScene             : exe / Release ビルドで最初に開くシーンの名前(空 = 未設定。main.cpp の指定を使う)
+//   startScene             : exe / Release ビルドで最初に開くシーンの名前(空 = 未設定。シーンデータの最初の物を開く)
 //   startScenePath         : startScene がデータシーン(*.scene.json)の場合のファイル
 //   useStartSceneInEditor  : true なら、エディタ(Debug ビルド)の起動時も startScene から始める
 //   bootScreen             : 起動画面 (別ウィンドウ) の設定 (BootSplash.h)
 //     preScreens           : エンブレム (卵 / 3D ロゴ) の前に出す画面 (最大 3 つ。「このゲームはキーボード・パッドで遊べます」など)
 //   loadingScreen          : ローディング画面の設定      (EngineScreens.h)
+//   launcherPreviewImage   : ランチャーでこのプロジェクトにカーソルを合わせたときの画像 (resources 以下。空 = 自動)
+//                            自動 : Start Scene を Play したときの最初の画面 (ゲーム用カメラの最初の位置・向き) を
+//                            kAutoPreviewPath に撮っておく (LauncherPreview.h)
+//   appIcon                : exe とウィンドウのアイコンにする画像 (.png / .ico / .jpg。正方形がよい。空 = Windows の既定)
+//                            ウィンドウ : 起動時に付ける (AppIcon.h)。exe のファイル : パッケージ化のときに書き込む
 // ============================================================
 #include <filesystem>
 #include <fstream>
@@ -198,9 +203,13 @@ namespace EGGEngine {
         static constexpr const char* kFilePath = "resources/ProjectSettings/ProjectSettings.json";
         static constexpr const char* kOldFilePath = "resources/ProjectSettings.json";     // 前の置き場所
 
+        static constexpr const char* kAutoPreviewPath = "Library/LauncherPreview.png";     // 自動のプレビュー (人それぞれ。git に上げない)
+
         std::string startScene;
         std::string startScenePath;
         bool useStartSceneInEditor = false;
+        std::string launcherPreviewImage;
+        std::string appIcon;
         BootScreenSettings bootScreen;
         LoadingScreenSettings loadingScreen;
 
@@ -224,6 +233,8 @@ namespace EGGEngine {
             };
             readString("startScene", settings.startScene);
             readString("startScenePath", settings.startScenePath);
+            readString("launcherPreviewImage", settings.launcherPreviewImage);
+            readString("appIcon", settings.appIcon);
             const auto it = root.find("useStartSceneInEditor");
             if (it != root.end() && it->is_boolean()) settings.useStartSceneInEditor = it->get<bool>();
 
@@ -288,6 +299,8 @@ namespace EGGEngine {
             root["startScene"] = startScene;
             root["startScenePath"] = startScenePath;
             root["useStartSceneInEditor"] = useStartSceneInEditor;
+            root["launcherPreviewImage"] = launcherPreviewImage;
+            root["appIcon"] = appIcon;
             auto color = [](const float* c) { return nlohmann::json::array({ c[0], c[1], c[2], c[3] }); };
             {
                 const BootScreenSettings& s = bootScreen;

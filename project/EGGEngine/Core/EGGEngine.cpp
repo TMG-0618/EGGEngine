@@ -8,8 +8,10 @@
 #include "EGGEngine/Core/BootSplash.h"
 #include "EGGEngine/Renderer/PBR/MaterialGraphLibrary.h"
 #include "EGGEngine/Core/ProjectPaths.h"
+#include "EGGEngine/Core/AppIcon.h"
 #ifdef EGG_EDITOR
 #include "EGGEngine/Editor/ProjectLauncher.h"
+#include "EGGEngine/Editor/LauncherPreview.h"
 #endif
 #include <Windows.h>
 #include <filesystem>
@@ -80,6 +82,10 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 
 	// ウィンドウ
 	WindowApp::GetInstance()->Initialize(title, width, height);
+#ifndef EGG_EDITOR
+	// ゲーム (exe) : ウィンドウのアイコン (exe に書き込んだアイコン / Project Settings の appIcon)
+	AppIcon::ApplyFromSettings(WindowApp::GetInstance()->GetHwnd());
+#endif
 
 	// DirectX (ここでシェーダーをコンパイルする)
 	BootSplash::SetStage(BootSplash::Stage::Graphics, "シェーダーをコンパイル中…");
@@ -159,6 +165,8 @@ bool EGGEngine::Update()
 
 #ifdef EGG_EDITOR
 	Editor::GetInstance()->Update();
+	// ランチャーのプレビュー : Start Scene を Play したときの最初の画面を撮る (前のフレームの描画が終わった後のここで)
+	LauncherPreview::Tick();
 #endif
 
 	auto* window = WindowApp::GetInstance();

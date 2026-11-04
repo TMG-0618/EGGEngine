@@ -25,7 +25,7 @@ namespace EGGEngine {
         // 画像の無い UIImage(単色の四角)に使う白いテクスチャ
         constexpr const char* kWhiteTexturePath = "resources/primitives/white.png";
         // UIImage で選べる画像の拡張子(; 区切り)
-        constexpr const char* kImageExtensions = ".png;.jpg;.jpeg;.bmp";
+        constexpr const char* kImageExtensions = ".png;.jpg;.jpeg;.bmp;.dds";
         // UIText で選べるフォントファイルの拡張子(; 区切り)
         constexpr const char* kFontExtensions = ".ttf;.otf;.ttc";
 

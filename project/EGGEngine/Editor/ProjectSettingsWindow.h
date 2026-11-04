@@ -4,11 +4,14 @@
 //   ・Start Scene : exe / Release ビルドで最初に開くシーンを選ぶ
 //                   (コードのシーンと、Project ウィンドウで作ったデータシーンの両方から選べる)
 //   ・Boot Screen の「エンブレム前の演出」: 起動演出の前に出す画面 (最大 3 つ) を「Boot Pre-Screens」ウィンドウで作る
+//   ・Launcher / Icon : ランチャーで出すプレビューの画像 (空 = Start Scene を Play したときの最初の画面を自動で撮る) と、
+//                       exe・ウィンドウのアイコン (exe にはパッケージ化のときに書き込む)
 //   変更はその場で resources/ProjectSettings/ProjectSettings.json に保存される。
 //   実際に使われるのは起動時(SceneManager::InitializeWithProjectSettings)。
 // ============================================================
 #ifdef EGG_EDITOR
 
+#include <algorithm>
 #include <cstdio>
 #include <string>
 #include <vector>
@@ -21,6 +24,8 @@
 #include "EGGEngine/Core/BootSplash.h"
 #include "EGGEngine/Component/PropertyVisitor.h"
 #include "EGGEngine/UI/UIPlatform.h"
+#include "EGGEngine/Editor/LauncherPreview.h"
+#include "EGGEngine/Core/ProjectPaths.h"
 
 namespace EGGEngine {
 
@@ -312,19 +317,20 @@ namespace EGGEngine {
                     if (!path.empty()) ImGui::TextDisabled("%s", path.c_str());
                 } else {
                     ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.3f, 1.0f),
-                        "このシーンが見つかりません。起動時は main.cpp で指定したシーンが開きます。");
+                        "このシーンが見つかりません。起動時はシーンデータの最初の物 (DemoScene があればそれ) が開きます。");
                 }
             } else {
-                ImGui::TextDisabled("未設定のときは、main.cpp で指定したシーンが開きます。");
+                ImGui::TextDisabled("未設定のときは、シーンデータの最初の物 (DemoScene があればそれ) が開きます。");
             }
 
             ImGui::Spacing();
             changed |= ImGui::Checkbox("エディタ (Debug ビルド) の起動時も Start Scene から始める", &settings.useStartSceneInEditor);
-            ImGui::TextDisabled("オフのときは、エディタは main.cpp で指定したシーンから始まります。");
+            ImGui::TextDisabled("オフのときは、エディタはシーンデータの最初の物 (DemoScene があればそれ) から始まります。");
 
             ImGui::Spacing();
             changed |= DrawBootScreen(settings.bootScreen);
             changed |= DrawLoadingScreen(settings.loadingScreen);
+            changed |= DrawLauncherAndIcon(settings);
 
             if (changed) saveFailed_ = !settings.Save();
             ImGui::Separator();
@@ -336,6 +342,65 @@ namespace EGGEngine {
 
     private:
         static constexpr const char* kUnsetLabel = "(未設定)";
+
+        // ランチャーのプレビューと、exe / ウィンドウのアイコン
+        static bool DrawLauncherAndIcon(ProjectSettings& s) {
+            if (!ImGui::CollapsingHeader("Launcher / Icon (ランチャーのプレビュー・アイコン)", ImGuiTreeNodeFlags_DefaultOpen)) return false;
+            bool changed = false;
+            static LauncherPreview::PreviewImage previewImage;
+            static LauncherPreview::PreviewImage iconImage;
+
+            ImGui::TextUnformatted("ランチャーのプレビュー");
+            ImGui::TextDisabled("ランチャーでこのプロジェクトにカーソルを合わせたときに出す画像");
+            ImGuiPropertyVisitor picker;
+            picker.Asset("Preview Image", s.launcherPreviewImage, UIPlatform::kImageExtensions);
+            changed |= picker.Changed();
+            if (s.launcherPreviewImage.empty()) {
+                ImGui::TextWrapped("空のとき (自動) : Start Scene を Play すると、ゲーム用カメラの最初の位置・向きから見た画面を %s に撮ります。",
+                    ProjectSettings::kAutoPreviewPath);
+            }
+            if (ImGui::Button("今の Game View を撮って、プレビューにする")) {
+                LauncherPreview::Request(LauncherPreview::kManualPreviewPath);
+                s.launcherPreviewImage = LauncherPreview::kManualPreviewPath;
+                changed = true;
+            }
+            ImGui::SetItemTooltip("今 Game View に映っている画面を %s に保存して、それを使います (git に上がるので、チームの人のランチャーにも出ます)",
+                LauncherPreview::kManualPreviewPath);
+            if (!s.launcherPreviewImage.empty()) {
+                ImGui::SameLine();
+                if (ImGui::Button("自動に戻す")) { s.launcherPreviewImage.clear(); changed = true; }
+            }
+            if (!LauncherPreview::LastMessage().empty()) ImGui::TextDisabled("%s", LauncherPreview::LastMessage().c_str());
+            {
+                const std::filesystem::path file = LauncherPreview::FindPreviewFile(ProjectPaths::ProjectRoot());
+                const ImTextureID texture = previewImage.Get(file);
+                if (texture) {
+                    const float width = (std::min)(ImGui::GetContentRegionAvail().x, 320.0f);
+                    ImGui::Image(texture, ImVec2(width, width / previewImage.Aspect()));
+                } else {
+                    ImGui::TextDisabled("(まだプレビューがありません)");
+                }
+            }
+
+            ImGui::Spacing();
+            ImGui::TextUnformatted("アイコン");
+            ImGui::TextDisabled("exe とウィンドウのアイコン (.png / .ico / .jpg。正方形がよい。256 x 256 以上がおすすめ)");
+            ImGuiPropertyVisitor iconPicker;
+            iconPicker.Asset("App Icon", s.appIcon, ".png;.ico;.jpg;.jpeg;.bmp");
+            changed |= iconPicker.Changed();
+            if (!s.appIcon.empty()) {
+                const ImTextureID texture = iconImage.Get(ProjectPaths::FromUtf8(s.appIcon));
+                if (texture) {
+                    ImGui::Image(texture, ImVec2(64.0f, 64.0f));
+                    ImGui::SameLine();
+                    ImGui::Image(texture, ImVec2(32.0f, 32.0f));
+                    ImGui::SameLine();
+                    ImGui::Image(texture, ImVec2(16.0f, 16.0f));
+                }
+                ImGui::TextDisabled("exe のファイルには、パッケージ化のときに書き込みます。ゲームのウィンドウにも付きます");
+            }
+            return changed;
+        }
 
         // 起動画面 (ロゴ)
         static bool DrawBootScreen(BootScreenSettings& s) {

@@ -357,6 +357,19 @@ namespace EGGEngine::ScriptApi {
         bool InButton(int m) { return B().GetPadButton(m, 0); }
         bool InButtonDown(int m) { return B().GetPadButton(m, 1); }
         bool InButtonUp(int m) { return B().GetPadButton(m, 2); }
+        // InputPattern (0 = Press 押している間 / 1 = Trigger 押した瞬間 / 2 = Release 離した瞬間) で 1 つにまとめた版
+        int Pattern(int p) { return (p < 0 || p > 2) ? 0 : p; }
+        bool InGetKeyP(int k, int p) { return B().GetKey(k, Pattern(p)); }
+        bool InMouseP(int b, int p) { return B().GetMouseButton(b, Pattern(p)); }
+        bool InButtonP(int m, int p) { return B().GetPadButton(m, Pattern(p)); }
+
+        // ---- 演出 (Effects::) ----
+        ObjectRef FxShowDamage(ObjectRef prefab, const Vec3& world, int damage, bool strong) {
+            return ObjectRef{ prefab.id ? B().ShowDamagePopup(prefab.id, world, damage, strong) : 0u };
+        }
+        ObjectRef FxShowHit(ObjectRef prefab, const Vec3& world, float angle, bool strong) {
+            return ObjectRef{ prefab.id ? B().ShowHitEffect(prefab.id, world, angle, strong) : 0u };
+        }
         Vec2 InLeftStick() { return V2(B().GetPadAxis(0), B().GetPadAxis(1)); }
         Vec2 InRightStick() { return V2(B().GetPadAxis(2), B().GetPadAxis(3)); }
         float InLeftTrigger() { return B().GetPadAxis(4); }
@@ -553,6 +566,12 @@ namespace EGGEngine::ScriptApi {
                 { "A", 0x1000 }, { "B", 0x2000 }, { "X", 0x4000 }, { "Y", 0x8000 },
             };
             for (const auto& [name, value] : kButtons) r.EnumValue("GamePadButton", name, value);
+
+            // 入力の調べ方 : Input::GetKey(KeyCode::Space, InputPattern::Trigger) など
+            r.Enum("InputPattern");
+            r.EnumValue("InputPattern", "Press", 0);     // 押している間
+            r.EnumValue("InputPattern", "Trigger", 1);   // 押した瞬間
+            r.EnumValue("InputPattern", "Release", 2);   // 離した瞬間
         }
 
         constexpr asQWORD kVec3Flags = asOBJ_VALUE | asOBJ_POD | asOBJ_APP_CLASS | asOBJ_APP_CLASS_ALLFLOATS;
@@ -828,6 +847,9 @@ namespace EGGEngine::ScriptApi {
             r.Global("bool GetKey(KeyCode key)", asFUNCTION(InGetKey));
             r.Global("bool GetKeyDown(KeyCode key)", asFUNCTION(InGetKeyDown));
             r.Global("bool GetKeyUp(KeyCode key)", asFUNCTION(InGetKeyUp));
+            r.Global("bool GetKey(KeyCode key, InputPattern pattern)", asFUNCTION(InGetKeyP));
+            r.Global("bool GetMouseButton(int button, InputPattern pattern)", asFUNCTION(InMouseP));
+            r.Global("bool GetButton(GamePadButton button, InputPattern pattern)", asFUNCTION(InButtonP));
             r.Global("bool GetMouseButton(int button)", asFUNCTION(InMouse));
             r.Global("bool GetMouseButtonDown(int button)", asFUNCTION(InMouseDown));
             r.Global("bool GetMouseButtonUp(int button)", asFUNCTION(InMouseUp));
@@ -915,6 +937,12 @@ namespace EGGEngine::ScriptApi {
             r.Global("void SetDifficulty(const string &in name)", asFUNCTION(DiffSet));
             r.Global("int GetDifficultyIndex()", asFUNCTION(DiffIndex));
             r.Global("array<string>@ GetDifficultyNames()", asFUNCTION(DiffNames));
+            r.Namespace("");
+
+            // 演出 : ひな形 (非表示の DamagePopup / HitEffect のオブジェクト) を複製して、world の位置に出す
+            r.Namespace("Effects");
+            r.Global("GameObject ShowDamage(GameObject prefab, const Vector3 &in world, int damage, bool strong = false)", asFUNCTION(FxShowDamage));
+            r.Global("GameObject ShowHit(GameObject prefab, const Vector3 &in world, float angle = 0.0f, bool strong = false)", asFUNCTION(FxShowHit));
             r.Namespace("");
 
             // ビヘイビアツリー (agent = BehaviorTreeAgent が付いているオブジェクト。ふつうは gameObject)

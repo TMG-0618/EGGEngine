@@ -158,6 +158,9 @@ namespace EGGEngine {
         // オブジェクトのモデルの色 (テクスチャに掛ける。a = 濃さ) を変える。エフェクトを薄くして消すときなど。
         // ※モデルは modelPath ごとに 1 つなので、同じ modelPath のオブジェクトは全部同じ色になる
         virtual void SetModelColor(uint32_t /*objectId*/, const Vector4& /*color*/) {}
+
+        // 今のゲーム用カメラ (CameraComponent) が付いているオブジェクトの id (無ければ 0)。画面の位置に直す演出に使う
+        virtual uint32_t GetActiveCameraObject() { return 0; }
     };
 
     // ============================================================
@@ -247,10 +250,18 @@ namespace EGGEngine {
 
         const std::vector<std::string>& Types() const { return order_; }
 
+        // Add Component の見出し ("カメラ" "UI" など)。決めていなければ空
+        void SetCategory(const std::string& type, const std::string& category) { categories_[type] = category; }
+        std::string CategoryOf(const std::string& type) const {
+            auto it = categories_.find(type);
+            return it != categories_.end() ? it->second : std::string();
+        }
+
     private:
         std::map<std::string, std::function<std::unique_ptr<Component>()>> factories_;
         std::map<std::string, bool> isAction_;
         std::vector<std::string> order_;
+        std::map<std::string, std::string> categories_;
     };
 
 

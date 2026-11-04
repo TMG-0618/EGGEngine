@@ -12,7 +12,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
         1280,
         720);
 
-    SceneManager::GetInstance()->InitializeWithProjectSettings(SceneID::Action2DXY);
+    // 最初のシーン : Project Settings の Start Scene (無ければ resources のシーンデータの最初の物)
+    SceneManager::GetInstance()->InitializeWithProjectSettings(SceneID::Data);
 
     while (!EGGEngine::Update())
     {

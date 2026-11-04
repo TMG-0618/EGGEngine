@@ -6,7 +6,7 @@ namespace EGGEngine {
 
     namespace {
         // マップに使える画像 (TextureManager が WIC で読める形式)
-        constexpr const char* kMapExtensions = ".png;.jpg;.jpeg;.bmp";
+        constexpr const char* kMapExtensions = ".png;.jpg;.jpeg;.bmp;.dds";
 
         // リニアの値 → sRGB (プリセットは測った反射率 = リニアで持ち、エディタの色 = sRGB に直して入れる)
         float LinearToSrgb(float c) {

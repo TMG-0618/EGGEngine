@@ -16,10 +16,15 @@ namespace EGGEngine {
         void Initialize(SceneID initialScene, const std::string& dataScenePath = std::string());
 
         // Project Settings(resources/ProjectSettings/ProjectSettings.json)の Start Scene から起動する。
-        //   Release ビルド(exe) : Start Scene が設定されていればそれ。未設定 / 見つからなければ fallbackScene
-        //   Debug ビルド(エディタ): 設定で「エディタの起動時も Start Scene から始める」がオンのときだけ Start Scene。
-        //                          それ以外は fallbackScene(作業中のシーンを直接開けるように)
+        //   Release ビルド(exe) : Start Scene が設定されていればそれ
+        //   Debug ビルド(エディタ): 設定で「エディタの起動時も Start Scene から始める」がオンのときだけ Start Scene
+        //   使わない / 見つからないときは、resources のシーンデータ (*.scene.json) の名前順で最初の物 (DemoScene があればそれ)。
+        //   シーンデータが 1 つも無ければ空のシーン。fallbackScene は互換のため残している (SceneID::Data を渡す)
         void InitializeWithProjectSettings(SceneID fallbackScene);
+
+        // 最初に開くシーンのファイル。useStartScene なら Project Settings の Start Scene、
+        // 使わない / 見つからないときはシーンデータの最初の物 (DemoScene があればそれ)。シーンデータが無ければ空
+        static std::string StartScenePath(bool useStartScene = true);
 
         // Update冒頭で切り替えチェック → 現シーンのUpdate呼び出し
         void Update(float time);
@@ -65,13 +70,13 @@ namespace EGGEngine {
         const std::string& GetDataScenePath() const { return currentDataPath_; }
 
         // ---- ゲーム中(UI のボタンなど)からの切り替え ----
-        // コードで作ったシーン(SceneManager.cpp の kSceneTable)の名前の一覧
+        // コードで作ったシーンの名前の一覧。シーンは全部シーンデータになったので、いつも空 (互換のため残している)
         static std::vector<std::string> GetCodeSceneNames();
-        // 名前からシーンを探す。コードのシーン → pathHint のデータシーン(ファイルがあれば) → 同じ名前のデータシーン の順。
+        // 名前からシーンを探す。pathHint のデータシーン(ファイルがあれば) → 同じ名前のデータシーン の順。
         // 見つかれば true(データシーンなら outId = SceneID::Data、outPath = ファイル)
         static bool ResolveScene(const std::string& name, const std::string& pathHint, SceneID& outId, std::string& outPath);
         // 切り替え先にできるシーンの名前の一覧。Inspector の選択肢に使う
-        // (シーン表(SceneManager.cpp の kSceneTable)に書いた名前 + データシーンの名前)
+        // (データシーンの名前)
         static std::vector<std::string> GetSceneNames();
         // 名前でシーンを切り替える。コンポーネントの Update / イベントの途中から呼んでも安全(次フレーム先頭で処理)。
         // エディタ表示中は Scene メニューと同じ手順(Play 停止 → 未保存なら確認)を通る。

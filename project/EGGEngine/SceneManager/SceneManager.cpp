@@ -20,40 +20,12 @@
 #include "EGGEngine/Editor/SceneEditor.h"
 #endif
 
-// ---- シーンのインクルードはここにまとめる ----
-#include "CG3Scene.h"
-#include "TRScene.h"
-#include"CG2ExamScene.h"
-#include"TestScene.h"
-#include"AL3ActionXY2D.h"
-// --------------------------------------------
-
 using namespace EGGEngine;
 
 namespace EGGEngine { bool IsEditorVisible(); }   // EGGEngine.cpp (F12 でエディタを隠しているか)
 
-namespace {
-
-    // ── シーン表 ──────────────────────────────────────────────
-    // ファクトリ(CreateScene)とエディタの「Scene」メニューの両方がこの表を使う。
-    // 新しいシーンを追加したら、include と、この表に1行足すだけ。
-    struct SceneEntry {
-        SceneID id;
-        const char* name;                       // エディタのメニューに出す名前
-        std::unique_ptr<IScene>(*create)();
-    };
-
-    template <class T>
-    std::unique_ptr<IScene> MakeScene() { return std::make_unique<T>(); }
-
-    const SceneEntry kSceneTable[] = {
-        { SceneID::CG3,   "CG3",   &MakeScene<CG3Scene> },
-        { SceneID::CG2Exam,   "CG2Exam",   &MakeScene<CG2ExamScene> },
-        { SceneID::Test,   "Test",   &MakeScene<TestScene> },
-        { SceneID::Action2DXY,   "Action2DXY",   &MakeScene<AL3ActionXY2D> },
-    };
-
-} // namespace
+// シーンは全部シーンデータ (resources 以下の *.scene.json) から読む (DataScene)。
+// コードで書いたシーン (IScene を継承したクラス) の表は無くした
 
 SceneManager* SceneManager::GetInstance() {
     static SceneManager instance;
@@ -66,25 +38,31 @@ void SceneManager::InitializeWithProjectSettings(SceneID fallbackScene) {
 #ifdef EGG_EDITOR
     useStartScene = useStartScene && settings.useStartSceneInEditor;
 #endif
-    SceneID id = fallbackScene;
-    std::string dataScenePath;
-    if (useStartScene && !ResolveScene(settings.startScene, settings.startScenePath, id, dataScenePath)) {
+    (void)fallbackScene;
+    Initialize(SceneID::Data, StartScenePath(useStartScene));
+}
+
+std::string SceneManager::StartScenePath(bool useStartScene) {
+    const ProjectSettings& settings = ProjectSettings::Get();
+    if (useStartScene && !settings.startScene.empty()) {
+        SceneID id = SceneID::None;
+        std::string path;
+        if (ResolveScene(settings.startScene, settings.startScenePath, id, path)) return path;
         std::printf("[SceneManager] start scene not found: %s\n", settings.startScene.c_str());
-        id = fallbackScene;
-        dataScenePath.clear();
     }
-    Initialize(id, dataScenePath);
+    // Start Scene を使わない / 見つからない : シーンデータの最初の物 (DemoScene があればそれ)。無ければ空 (空のシーン)
+    const auto scenes = GetDataScenes(true);
+    for (const auto& scene : scenes) {
+        if (scene.name == "DemoScene") return scene.path;
+    }
+    return scenes.empty() ? std::string() : scenes.front().path;
 }
 
 void SceneManager::Initialize(SceneID initialScene, const std::string& dataScenePath) {
 #ifdef EGG_EDITOR
-    // エディタ(メニューバー)にシーン一覧と切り替え要求の呼び出し先を渡す
-    std::vector<SceneSwitcher::SceneInfo> list;
-    for (const auto& entry : kSceneTable) {
-        list.push_back({ entry.id, entry.name });
-    }
+    // エディタ(メニューバー)に切り替え要求の呼び出し先を渡す (コードのシーンは無いので、一覧は空。データシーンは SceneSwitcher が探す)
     SceneSwitcher::GetInstance()->SetScenes(
-        std::move(list),
+        std::vector<SceneSwitcher::SceneInfo>(),
         [](SceneID id, const std::string& dataScenePath) { SceneManager::GetInstance()->CommitChange(id, dataScenePath); });
 #endif
 
@@ -209,9 +187,7 @@ void SceneManager::CommitChange(SceneID id, const std::string& dataScenePath) {
 }
 
 std::vector<std::string> SceneManager::GetCodeSceneNames() {
-    std::vector<std::string> names;
-    for (const auto& entry : kSceneTable) names.push_back(entry.name);
-    return names;
+    return std::vector<std::string>();      // コードのシーンは無い (互換のため残している)
 }
 
 std::vector<std::string> SceneManager::GetSceneNames() {
@@ -229,16 +205,7 @@ bool SceneManager::ResolveScene(const std::string& name, const std::string& path
         return true;
     }
     if (name.empty()) return false;
-    // コードで作ったシーン(シーン表)を先に探し、無ければデータシーンから名前で探す
-    if (pathHint.empty()) {
-        for (const auto& entry : kSceneTable) {
-            if (name == entry.name) {
-                outId = entry.id;
-                outPath.clear();
-                return true;
-            }
-        }
-    }
+    // データシーンから名前で探す
     for (const auto& scene : GetDataScenes(true)) {
         if (name == scene.name) {
             outId = SceneID::Data;
@@ -359,11 +326,7 @@ std::string SceneManager::CreateDataScene(const std::string& directory, const st
 }
 
 // ── シーンのファクトリ ────────────────────────────────────
-// 上の kSceneTable から探して生成する
-std::unique_ptr<IScene> SceneManager::CreateScene(SceneID id) {
-    if (id == SceneID::Data) return std::make_unique<DataScene>();
-    for (const auto& entry : kSceneTable) {
-        if (entry.id == id) return entry.create();
-    }
-    return nullptr;
+// シーンは全部 DataScene (シーンデータを読んで動かす)
+std::unique_ptr<IScene> SceneManager::CreateScene(SceneID /*id*/) {
+    return std::make_unique<DataScene>();
 }

@@ -30,6 +30,8 @@
 #include "EGGEngine/Component/PropertyVisitor.h"
 #include "EGGEngine/AI/DifficultyManager.h"
 #include "EGGEngine/Component/AIComponents.h"
+#include "EGGEngine/Component/DamagePopup.h"
+#include "EGGEngine/Component/HitEffect.h"
 #include "EGGEngine/Input/Input.h"
 #include "EGGEngine/SceneManager/SceneManager.h"
 #include "EGGEngine/Audio/Audio.h"
@@ -329,6 +331,33 @@ namespace EGGEngine {
             }
             void SetModelColor(uint32_t id, const ScriptApi::Color& c) override {
                 if (g_context.valid && g_context.events) g_context.events->SetModelColor(id, Vector4{ c.r, c.g, c.b, c.a });
+            }
+
+            // ---- 演出 (Effects::) ----
+            template <class T>
+            T* SpawnEffect(uint32_t prefab, const Vec3& world, const char* typeName) {
+                if (!g_context.valid || !g_context.events) return nullptr;
+                const GameObject created = g_context.events->Instantiate(prefab, ToVector(world));
+                if (!created.IsValid()) return nullptr;
+                const std::vector<Component*>* list = g_context.events->GetComponents(created.GetId());
+                if (list) {
+                    for (Component* c : *list) if (auto* typed = dynamic_cast<T*>(c)) return typed;
+                }
+                AddWarning("[Effects] " + ObjectOf(prefab).GetName() + " に " + typeName + " が付いていません");
+                return nullptr;
+            }
+            void AddWarning(const std::string& text) { ScriptEngine::GetInstance()->AddLog(1, text); }
+            uint32_t ShowDamagePopup(uint32_t prefab, const Vec3& world, int damage, bool strong) override {
+                DamagePopup* popup = SpawnEffect<DamagePopup>(prefab, world, "DamagePopup");
+                if (!popup) return 0;
+                popup->Setup(ToVector(world), 0, damage, strong);
+                return popup->owner.GetId();
+            }
+            uint32_t ShowHitEffect(uint32_t prefab, const Vec3& world, float angle, bool strong) override {
+                HitEffect* effect = SpawnEffect<HitEffect>(prefab, world, "HitEffect");
+                if (!effect) return 0;
+                effect->Setup(ToVector(world), 0, angle, strong);
+                return effect->owner.GetId();
             }
 
             // ---- ビヘイビアツリー (AI::) ----
