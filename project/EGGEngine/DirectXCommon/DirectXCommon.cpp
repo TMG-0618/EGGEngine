@@ -377,7 +377,8 @@ Microsoft::WRL::ComPtr<ID3D12Resource> DirectXCommon::CreateDepthStencilTextureR
 	desc.Height = height;
 	desc.MipLevels = 1;
 	desc.DepthOrArraySize = 1;
-	desc.Format = DXGI_FORMAT_D24_UNORM_S8_UINT;
+	// 型なし (R24G8) で作る : 書くときは D24_UNORM_S8_UINT の DSV、読むとき (ポストエフェクトの奥行き) は R24_UNORM_X8 の SRV
+	desc.Format = DXGI_FORMAT_R24G8_TYPELESS;
 	desc.SampleDesc.Count = 1;
 	desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
 	desc.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;

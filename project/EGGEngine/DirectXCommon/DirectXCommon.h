@@ -178,6 +178,8 @@ public:
 
 	/// <summary>DSV ヒープ先頭の CPU ハンドルを返す（PostEffect が深度バッファを共用するため）</summary>
 	D3D12_CPU_DESCRIPTOR_HANDLE GetDSVHandle() const;
+	/// <summary>深度バッファ (状態はいつも DEPTH_WRITE。型なしの R24G8 なので、R24_UNORM_X8 の SRV で読める。大きさを変えると作り直す)</summary>
+	ID3D12Resource* GetDepthStencilResource() const { return depthStencilResource_.Get(); }
 
 
 	// リークチェッカー (デストラクタで動作)

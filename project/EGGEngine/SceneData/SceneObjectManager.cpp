@@ -10,6 +10,8 @@
 #include "EGGEngine/Renderer/PBR/MaterialGraphLibrary.h"
 #include "EGGEngine/Renderer/Shadow/ShadowMap.h"
 #include "EGGEngine/Renderer/Post/PostProcess.h"
+#include "EGGEngine/Renderer/Post/PostEffectLibrary.h"
+#include "EGGEngine/Renderer/Post/ScreenEffects.h"
 #include "EGGEngine/TextureManager/TextureManager.h"
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include <chrono>
@@ -126,6 +128,7 @@ namespace EGGEngine {
         }
 
         SyncMaterials(data);
+        SyncPostEffects(data);
         SyncUI(data);
     }
 
@@ -185,6 +188,10 @@ namespace EGGEngine {
 
         // パーティクル (半透明なので、モデルの後に描く)
         particles_.Draw(camera);
+
+        // ポストエフェクト (PostEffect コンポーネント) : 半透明の物・パーティクルまで描いた画面に掛ける。UI には掛けない
+        //   (半透明の物と同じく予約して、UI より先に描く)
+        if (!postEffects_.empty()) UIPlatform::QueueDraw([this, &camera]() { RenderPostEffects(camera); });
 
         // 当たり判定の表示 (線は EGGEngine::Run が、シーンを描き終わった後にまとめて描く)
         LineRenderer::GetInstance()->SetCamera(camera);
@@ -293,6 +300,93 @@ namespace EGGEngine {
                 if (Vector3::Length(d) - radius > range) continue;
             }
             inst->model->DrawShadowCaster(*inst->wt, viewProjection, PrepareSkin(id, *inst));
+        }
+    }
+
+    // ============================================================
+    // ポストエフェクト
+    // ============================================================
+    void SceneObjectManager::SyncPostEffects(const SceneData& data) {
+        postEffects_.clear();
+        for (const auto& o : data.objects) {
+            int index = 0;      // このオブジェクトの何番目の PostEffect か (Play 中の実体と合わせる)
+            for (const ComponentData& cd : o.components) {
+                if (cd.type != "PostEffect") continue;
+                const int nth = index++;
+                if (!data.IsActiveInHierarchy(o)) continue;
+                // Play 中は実行中のコンポーネントの値 (スクリプトから変えられる)、編集中はシーンデータの値
+                PostEffectSettings settings;
+                const PostEffectComponent* live = nullptr;
+                if (playing_) {
+                    auto group = groups_.find(o.id);
+                    if (group != groups_.end()) {
+                        int k = 0;
+                        for (Component* component : group->second) {
+                            if (auto* typed = dynamic_cast<PostEffectComponent*>(component)) {
+                                if (k++ == nth) { live = typed; break; }
+                            }
+                        }
+                    }
+                }
+                settings = live ? live->Settings() : ReadPostEffectSettings(cd.params);
+                if (!settings.enabled || settings.graph.empty() || settings.intensity <= 0.0f) continue;
+                PostEffectAsset* asset = PostEffectLibrary::Get().Acquire(settings.graph);
+                if (!asset) continue;
+                postEffects_.push_back({ o.id, settings, asset });
+            }
+        }
+        if (postEffects_.empty()) return;
+        // 掛ける順番 (order の小さい順。同じならシーンの並び順)
+        std::stable_sort(postEffects_.begin(), postEffects_.end(),
+            [](const PostEffectEntry& a, const PostEffectEntry& b) { return a.settings.order < b.settings.order; });
+        PostEffectLibrary::Get().Update();      // グラフのシェーダー・画像 (更新中に。1 フレームに 1 回だけ動く)
+    }
+
+    void SceneObjectManager::RenderPostEffects(const Camera& camera) {
+        std::vector<ScreenEffects::Request> requests;
+        requests.reserve(postEffects_.size());
+        for (const PostEffectEntry& e : postEffects_) {
+            ScreenEffects::Request r;
+            r.asset = e.asset;
+            r.intensity = e.settings.intensity;
+            r.params[0] = e.settings.paramA;
+            r.params[1] = e.settings.paramB;
+            r.params[2] = e.settings.paramC;
+            r.params[3] = e.settings.paramD;
+            if (e.settings.IsObjectScope()) {
+                const uint32_t id = e.objectId;
+                const bool children = e.settings.includeChildren;
+                r.drawMask = [this, id, children](D3D12_GPU_VIRTUAL_ADDRESS viewProjection, ID3D12PipelineState* pipeline) {
+                    DrawPostEffectMask(id, children, viewProjection, pipeline);
+                };
+            }
+            requests.push_back(std::move(r));
+        }
+        ScreenEffects::Get().Render(requests, camera);
+    }
+
+    void SceneObjectManager::DrawPostEffectMask(uint32_t id, bool includeChildren, D3D12_GPU_VIRTUAL_ADDRESS viewProjection, ID3D12PipelineState* pipeline) {
+        auto drawOne = [&](uint32_t objectId) {
+            auto it = instances_.find(objectId);
+            if (it == instances_.end() || !it->second) return;
+            Instance& inst = *it->second;
+            // 見えている物 (編集中は無効の物も見えている) だけ。UI の中の 3D はシーンとは別の空間なので入れない
+            if (!inst.model || !(inst.active || !playing_) || inst.inUI) return;
+            inst.model->DrawSilhouette(*inst.wt, viewProjection, pipeline, PrepareSkin(objectId, inst));
+        };
+        drawOne(id);
+        if (!includeChildren || !syncedData_) return;
+        // 子孫 (親をたどって id に着く物)
+        std::vector<uint32_t> parents{ id };
+        std::set<uint32_t> visited{ id };
+        while (!parents.empty()) {
+            const uint32_t parent = parents.back();
+            parents.pop_back();
+            for (const auto& o : syncedData_->objects) {
+                if (o.parentId != parent || !visited.insert(o.id).second) continue;
+                drawOne(o.id);
+                parents.push_back(o.id);
+            }
         }
     }
 
@@ -831,6 +925,7 @@ namespace EGGEngine {
         modelGraveyard_.clear();
         models_.clear();
         syncedData_ = nullptr;
+        postEffects_.clear();
 
         // UI: 文字のテクスチャは自分で作った物なので返す(画像ファイルのテクスチャは共有なのでそのまま)
         for (auto& [key, text] : uiTexts_) {

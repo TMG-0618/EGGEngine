@@ -124,7 +124,16 @@ namespace EGGEngine::ProjectPaths {
 
     void CaptureEngineRoot() {
         std::error_code ec;
-        if (g_engineRoot.empty()) g_engineRoot = fs::current_path(ec);
+        if (!g_engineRoot.empty()) return;
+        // ショートカットなどから起動して、作業フォルダが exe の場所でないとき : exe の隣にエンジンの物 (resources/Shader) があれば、そこへ移る
+        //   (配布したエディタ = Editor/EGGEngine.exe の隣に resources がある形)
+        if (!fs::exists(fs::current_path(ec) / "resources" / "Shader", ec)) {
+            wchar_t self[MAX_PATH] = {};
+            GetModuleFileNameW(nullptr, self, MAX_PATH);
+            const fs::path exeDir = fs::path(self).parent_path();
+            if (fs::exists(exeDir / "resources" / "Shader", ec)) fs::current_path(exeDir, ec);
+        }
+        g_engineRoot = fs::current_path(ec);
     }
 
     const fs::path& EngineRoot() {

@@ -797,6 +797,24 @@ namespace EGGEngine {
 		}
 	}
 
+	void Model::DrawSilhouette(const WorldTransform& worldTransform, D3D12_GPU_VIRTUAL_ADDRESS viewProjection,
+		ID3D12PipelineState* pipeline, const SkinnedModelInstance* skinned)
+	{
+		assert((!skinned || skinned->GetModel() == this) && "この Model から作った SkinnedModelInstance を渡すこと");
+		if (!pipeline || viewProjection == 0) return;
+		auto  cmd = DirectXCommon::GetInstance()->GetCommandList();
+		cmd->SetGraphicsRootSignature(ShadowMap::Get().GetCasterRootSignature());
+		cmd->SetPipelineState(pipeline);
+		cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+		cmd->SetGraphicsRootConstantBufferView(0, PrepareWorldBuffer(worldTransform));
+		cmd->SetGraphicsRootConstantBufferView(1, viewProjection);
+		for (size_t i = 0; i < modelData_.meshes.size(); ++i) {
+			const D3D12_VERTEX_BUFFER_VIEW* view = skinned ? skinned->GetView(i) : nullptr;
+			cmd->IASetVertexBuffers(0, 1, view ? view : &vertexBufferViews_[i]);
+			cmd->DrawInstanced(UINT(modelData_.meshes[i].vertices.size()), 1, 0, 0);
+		}
+	}
+
 	void Model::DrawSkinned(const WorldTransform& worldTransform, const Camera& camera,
 		const Light& light, const SkinnedModelInstance& instance)
 	{

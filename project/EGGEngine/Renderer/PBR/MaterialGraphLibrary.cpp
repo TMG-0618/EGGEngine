@@ -81,6 +81,10 @@ namespace EGGEngine {
             generateError_ = "読み込めませんでした : " + path_ + (error.empty() ? std::string() : " (" + error + ")");
             return false;
         }
+        if (graph.domain != MaterialGraph::Domain::Material) {
+            generateError_ = "マテリアルグラフではありません (ポストエフェクトのグラフです) : " + path_;
+            return false;
+        }
         graph_ = std::move(graph);
         unsaved_ = false;
         fileTime_ = std::filesystem::last_write_time(path_, ec);
@@ -283,6 +287,15 @@ namespace EGGEngine {
         return files;
     }
 
+    void MaterialGraphLibrary::Remove(const std::string& rawPath) {
+        const std::string path = std::filesystem::path(rawPath).generic_string();
+        auto it = assets_.find(path);
+        if (it == assets_.end()) return;
+        if (it->second->future_.valid()) it->second->future_.wait();
+        retiredAssets_.push_back({ DirectXCommon::GetInstance()->GetFrameCount(), std::move(it->second) });
+        assets_.erase(it);
+    }
+
     void MaterialGraphLibrary::Retire(std::array<Microsoft::WRL::ComPtr<ID3D12PipelineState>, PBR::CustomPipelines::kMaxBlendModes>(&pipelines)[2], uint64_t frame) {
         Grave grave;
         grave.frame = frame;
@@ -308,6 +321,8 @@ namespace EGGEngine {
         for (auto& [path, asset] : assets_) asset->Update(time, frame);
         // 差し替えた古い PSO : 2 フレームたてば GPU は使い終わっている (毎フレーム GPU の終わりを待っている)
         graves_.erase(std::remove_if(graves_.begin(), graves_.end(), [frame](const Grave& g) { return frame >= g.frame + 2; }), graves_.end());
+        retiredAssets_.erase(std::remove_if(retiredAssets_.begin(), retiredAssets_.end(),
+            [frame](const RetiredAsset& r) { return frame >= r.frame + 2; }), retiredAssets_.end());
     }
 
     void MaterialGraphLibrary::Finalize() {
@@ -315,6 +330,7 @@ namespace EGGEngine {
             if (asset->future_.valid()) asset->future_.wait();
         }
         assets_.clear();
+        retiredAssets_.clear();
         graves_.clear();
         {
             std::lock_guard<std::mutex> lock(gVertexMutex);

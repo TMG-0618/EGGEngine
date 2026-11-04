@@ -844,6 +844,9 @@
     <ClCompile Include="EGGEngine\Component\MaterialComponent.cpp">
       <Filter>EGGEngine\Component</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Component\PostEffectComponent.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Renderer\PBR\Environment.cpp">
       <Filter>EGGEngine\Renderer\PBR</Filter>
     </ClCompile>
@@ -863,6 +866,12 @@
       <Filter>EGGEngine\Renderer\Shadow</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Renderer\Post\PostProcess.cpp">
+      <Filter>EGGEngine\Renderer\Post</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Renderer\Post\PostEffectLibrary.cpp">
+      <Filter>EGGEngine\Renderer\Post</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Renderer\Post\ScreenEffects.cpp">
       <Filter>EGGEngine\Renderer\Post</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Renderer\Intro\LogoIntro3D.cpp">
@@ -961,6 +970,9 @@
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
     <FxCompile Include="resources\Shader\PostResolve.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\PostEffectMask.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
     <FxCompile Include="resources\Shader\LogoIntroFullscreen.VS.hlsl">
@@ -1286,6 +1298,9 @@
     <ClInclude Include="EGGEngine\Component\MaterialComponent.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\Component\PostEffectComponent.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Renderer\PBR\Environment.h">
       <Filter>EGGEngine\Renderer\PBR</Filter>
     </ClInclude>
@@ -1301,6 +1316,9 @@
     <ClInclude Include="EGGEngine\Renderer\PBR\MaterialGraphLibrary.h">
       <Filter>EGGEngine\Renderer\PBR</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\Renderer\PBR\GraphAsset.h">
+      <Filter>EGGEngine\Renderer\PBR</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Renderer\PBR\PBRTypes.h">
       <Filter>EGGEngine\Renderer\PBR</Filter>
     </ClInclude>
@@ -1308,6 +1326,12 @@
       <Filter>EGGEngine\Renderer\Shadow</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Renderer\Post\PostProcess.h">
+      <Filter>EGGEngine\Renderer\Post</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Renderer\Post\PostEffectLibrary.h">
+      <Filter>EGGEngine\Renderer\Post</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Renderer\Post\ScreenEffects.h">
       <Filter>EGGEngine\Renderer\Post</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Renderer\Intro\LogoIntro3D.h">
@@ -1383,6 +1407,15 @@
       <Filter>EGGEngine\Core</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Editor\PackageWindow.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\EditorExportWindow.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\UnsavedChangesDialog.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\ExternalChangeDialog.h">
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Editor\ProjectSettingsWindow.h">
@@ -1504,6 +1537,9 @@
       <Filter>EGGEngine\Shader</Filter>
     </None>
     <None Include="resources\Shader\PostProcess.hlsli">
+      <Filter>EGGEngine\Shader</Filter>
+    </None>
+    <None Include="resources\Shader\PostEffectGraph.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
     <None Include="resources\Shader\LogoIntro.hlsli">

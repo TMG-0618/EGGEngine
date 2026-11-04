@@ -26,6 +26,11 @@ namespace FileLauncher {
     void OpenWithDefaultApp(const std::filesystem::path& file);
     // エクスプローラーで、そのファイルを選んだ状態で開く
     void ShowInExplorer(const std::filesystem::path& file);
+    // ファイルを Windows のごみ箱へ移す (ごみ箱から元に戻せる)。失敗したら false で、error に理由
+    bool MoveToRecycleBin(const std::filesystem::path& file, std::string& error);
+    // フォルダを Visual Studio で開く (フォルダを開く形。git のリポジトリを作る・コミットするのに使う)。
+    // Visual Studio が見つからなければ false で、error に理由
+    bool OpenFolderInVisualStudio(const std::filesystem::path& folder, std::string& error);
 
 } // namespace FileLauncher
 } // namespace EGGEngine

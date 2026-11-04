@@ -7,6 +7,8 @@
 #include "EGGEngine/SceneManager/EngineScreens.h"
 #include "EGGEngine/Core/BootSplash.h"
 #include "EGGEngine/Renderer/PBR/MaterialGraphLibrary.h"
+#include "EGGEngine/Renderer/Post/PostEffectLibrary.h"
+#include "EGGEngine/Renderer/Post/ScreenEffects.h"
 #include "EGGEngine/Core/ProjectPaths.h"
 #include "EGGEngine/Core/AppIcon.h"
 #ifdef EGG_EDITOR
@@ -85,6 +87,9 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 #ifndef EGG_EDITOR
 	// ゲーム (exe) : ウィンドウのアイコン (exe に書き込んだアイコン / Project Settings の appIcon)
 	AppIcon::ApplyFromSettings(WindowApp::GetInstance()->GetHwnd());
+#else
+	// エディタ : EGGEngine のエンブレム
+	AppIcon::ApplyEditorIcon(WindowApp::GetInstance()->GetHwnd());
 #endif
 
 	// DirectX (ここでシェーダーをコンパイルする)
@@ -268,6 +273,8 @@ void EGGEngine::Finalize() {
 	LineRenderer::GetInstance()->Finalize();
 	ModelManager::GetInstance()->Finalize();  // 全モデルを解放 (DirectXCommon::Finalize() より前)
 	MaterialGraphLibrary::Get().Finalize();    // マテリアルグラフの PSO・定数バッファ (コンパイル中なら終わるのを待つ)
+	PostEffectLibrary::Get().Finalize();      // ポストエフェクトグラフの PSO (コンパイル中なら終わるのを待つ)
+	ScreenEffects::Get().Finalize();          // ポストエフェクトの画像・定数・深度の SRV
 	Model::StaticFinalize();
 	DirectXCommon::GetInstance()->Finalize();
 	WindowApp::GetInstance()->Finalize();

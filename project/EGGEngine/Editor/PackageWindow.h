@@ -64,6 +64,8 @@
 #include "EGGEngine/Core/ProjectSettings.h"
 #include "EGGEngine/Editor/EditorPreferences.h"
 #include "EGGEngine/Editor/FileLauncher.h"
+#include "EGGEngine/Editor/EditorExportWindow.h"
+#include "EGGEngine/Editor/UnsavedChangesDialog.h"
 #include "EGGEngine/SceneManager/SceneManager.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
 #include "EGGEngine/Core/ProjectPaths.h"
@@ -85,14 +87,29 @@ namespace EGGEngine {
             if (ImGui::BeginMenu("File")) {
                 // プロジェクト (Unity Hub と同じ : エディタを開き直してランチャーに戻る)
                 ImGui::TextDisabled("プロジェクト : %s", ProjectPaths::ProjectName().c_str());
-                if (ImGui::MenuItem("プロジェクトを開く / 新規作成... (ランチャー)")) ProjectLauncher::RelaunchToLauncher();
+                if (ImGui::MenuItem("プロジェクトを開く / 新規作成... (ランチャー)")) {
+                    // 保存していない変更があれば、先に確認する
+                    UnsavedChangesDialog::GetInstance()->Request([]() { ProjectLauncher::RelaunchToLauncher(); });
+                }
                 if (ImGui::MenuItem("プロジェクトのフォルダを開く")) FileLauncher::OpenWithDefaultApp(ProjectPaths::ProjectRoot());
+                if (ImGui::MenuItem("Visual Studio で開く (git)")) {
+                    std::string error;
+                    menuError_ = FileLauncher::OpenFolderInVisualStudio(ProjectPaths::ProjectRoot(), error) ? std::string() : error;
+                }
+                ImGui::SetItemTooltip("このプロジェクトのフォルダを Visual Studio で開きます。\n"
+                    "メニューの「Git」→「Git リポジトリの作成」で、このプロジェクトだけを GitHub に上げられます");
+                if (!menuError_.empty()) ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.3f, 1.0f), "%s", menuError_.c_str());
                 ImGui::Separator();
                 if (ImGui::MenuItem("パッケージ化...")) Open();
                 const std::filesystem::path last = LastOutput();
                 ImGui::BeginDisabled(last.empty());
                 if (ImGui::MenuItem("書き出したフォルダを開く")) FileLauncher::OpenWithDefaultApp(last);
                 ImGui::EndDisabled();
+                // エンジンのソースがある所 (EGGEngineDev) だけ : チームに配るエディタを書き出す
+                if (EditorExportWindow::Available()) {
+                    ImGui::Separator();
+                    if (ImGui::MenuItem("エディタを配布用に書き出す...")) EditorExportWindow::GetInstance()->Open();
+                }
                 ImGui::EndMenu();
             }
         }
@@ -1230,7 +1247,12 @@ namespace EGGEngine {
             namespace fs = std::filesystem;
             std::error_code ec;
             const fs::path root = ProjectDir();
-            if (settings_.buildRelease && !BuildRelease()) return false;
+            if (settings_.buildRelease && SolutionPath().empty()) {
+                // 配布したエディタ (エンジンのソースが無い) : 一緒に入っている Release の exe をそのまま使う
+                Log("エンジンのソースが無いので、ビルドせずに、エディタと一緒に入っている Release の exe で書き出します");
+            } else if (settings_.buildRelease && !BuildRelease()) {
+                return false;
+            }
 
             const fs::path exe = ReleaseExePath();
             if (!fs::exists(exe, ec)) { Log("[エラー] Release の exe がありません : " + Utf8(exe)); return false; }
@@ -1540,6 +1562,7 @@ namespace EGGEngine {
             Log("zip : " + Utf8(zipPath.filename()) + " (" + std::to_string(records.size()) + " ファイル)");
             return true;
         }
+        std::string menuError_;                 // File メニューの「Visual Studio で開く」が失敗したときの理由
         std::atomic<bool> picking_{ false };    // フォルダを選ぶダイアログを開いている
         std::string pickedFolder_;
         bool pickedReady_ = false;

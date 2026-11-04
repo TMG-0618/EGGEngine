@@ -15,15 +15,19 @@
 
 #include "EGGEngine/Camera/Camera.h"
 #include "EGGEngine/Component/MaterialComponent.h"
+#include "EGGEngine/Component/PostEffectComponent.h"
 #include "EGGEngine/Component/PropertyVisitor.h"
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include "EGGEngine/Editor/SceneEditor.h"
+#include "EGGEngine/Editor/FileLauncher.h"
 #include "EGGEngine/Light/Light.h"
 #include "EGGEngine/Model/Model.h"
 #include "EGGEngine/Model/PrimitiveMesh.h"
 #include "EGGEngine/Renderer/PBR/Environment.h"
 #include "EGGEngine/Renderer/PBR/MaterialGraphLibrary.h"
 #include "EGGEngine/Renderer/PBR/PBRTypes.h"
+#include "EGGEngine/Renderer/Post/PostEffectLibrary.h"
+#include "EGGEngine/Renderer/Post/ScreenEffects.h"
 #include "EGGEngine/Renderer/Shadow/ShadowMap.h"
 #include "EGGEngine/SceneData/SceneData.h"
 #include "EGGEngine/WorldTransform/WorldTransform.h"
@@ -50,11 +54,15 @@ namespace EGGEngine {
 
         ImU32 HeaderColor(const MG::NodeDef& def) {
             const std::string category = def.category;
-            if (def.kind == MG::Kind::Output) return IM_COL32(150, 70, 60, 255);
+            if (def.kind == MG::Kind::Output || def.kind == MG::Kind::PostOutput) return IM_COL32(150, 70, 60, 255);
             if (category == "入力") return IM_COL32(55, 110, 160, 255);
+            if (category == "画面") return IM_COL32(40, 130, 140, 255);
+            if (category == "エフェクト") return IM_COL32(115, 75, 150, 255);
             if (category == "計算") return IM_COL32(70, 120, 80, 255);
             return IM_COL32(130, 95, 45, 255);
         }
+
+        bool IsOutputKind(MG::Kind kind) { return kind == MG::Kind::Output || kind == MG::Kind::PostOutput; }
 
         // 入力 / 出力の丸の色 (形 : 1 = 灰、2 = 緑、3 = 黄、4 = 桃、合わせる = 白)
         ImU32 PinColor(int dim) {
@@ -285,8 +293,118 @@ namespace EGGEngine {
     // ============================================================
     // 初期化
     // ============================================================
-    MaterialGraphWindow::MaterialGraphWindow() {
+    MaterialGraphWindow::MaterialGraphWindow(MaterialGraph::Domain domain) : domain_(domain) {
         isOpen_ = false;    // メニューの「Window」から開く
+    }
+
+    // ============================================================
+    // グラフのファイルを消す
+    // ============================================================
+    namespace {
+        bool EndsWith(const std::string& text, const char* suffix) {
+            const std::string s = suffix;
+            return text.size() > s.size() && text.compare(text.size() - s.size(), s.size(), s) == 0;
+        }
+    } // namespace
+
+    bool MaterialGraphWindow::IsGraphFile(const std::string& path) {
+        const std::string generic = std::filesystem::path(path).lexically_normal().generic_string();
+        return EndsWith(generic, MG::kFileExtension) || EndsWith(generic, MG::kPostFileExtension);
+    }
+
+    int MaterialGraphWindow::CountGraphUses(const std::string& path) {
+        SceneEditor* editor = SceneEditor::GetInstance();
+        if (!editor->HasScene()) return 0;
+        const std::string generic = std::filesystem::path(path).lexically_normal().generic_string();
+        int count = 0;
+        for (const SceneObjectData& o : editor->GetData()->objects) {
+            for (const ComponentData& cd : o.components) {
+                if (cd.type != "Material" && cd.type != "PostEffect") continue;
+                const auto it = cd.params.find("graph");
+                if (it != cd.params.end() && it->is_string() && std::filesystem::path(it->get<std::string>()).lexically_normal().generic_string() == generic) ++count;
+            }
+        }
+        return count;
+    }
+
+    bool MaterialGraphWindow::DeleteGraphFile(const std::string& path, std::string& error) {
+        const std::string generic = std::filesystem::path(path).lexically_normal().generic_string();
+        if (!IsGraphFile(generic)) { error = "グラフのファイルではありません : " + generic; return false; }
+        // ごみ箱へ (失敗したら何も変えない)
+        if (!FileLauncher::MoveToRecycleBin(generic, error)) return false;
+        // 読み込んでいたグラフを手放す (GPU が使い終わるまで少し待ってから消える)
+        if (EndsWith(generic, MG::kPostFileExtension)) PostEffectLibrary::Get().Remove(generic);
+        else MaterialGraphLibrary::Get().Remove(generic);
+        // 今のシーンで使っていれば外す (ほかのシーンは、開いたときにグラフが無いので掛からない)
+        SceneEditor* editor = SceneEditor::GetInstance();
+        if (editor->HasScene()) {
+            SceneData* data = editor->GetData();
+            for (SceneObjectData& o : data->objects) {
+                for (ComponentData& cd : o.components) {
+                    if (cd.type != "Material" && cd.type != "PostEffect") continue;
+                    const auto it = cd.params.find("graph");
+                    if (it == cd.params.end() || !it->is_string()) continue;
+                    if (std::filesystem::path(it->get<std::string>()).lexically_normal().generic_string() != generic) continue;
+                    cd.params["graph"] = std::string();
+                    data->dirty = true;
+                }
+            }
+        }
+        return true;
+    }
+
+    bool MaterialGraphWindow::DrawDeleteGraphPopup(const char* popupId, const std::string& path, std::string& error) {
+        bool deleted = false;
+        if (!ImGui::BeginPopupModal(popupId, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return false;
+        ImGui::Text("%s", path.c_str());
+        ImGui::Text("このグラフのファイルを、Windows のごみ箱へ移します (ごみ箱から戻せます)。");
+        const int uses = CountGraphUses(path);
+        if (uses > 0) {
+            ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.35f, 1.0f), "今のシーンの %d 個の Material / PostEffect で使っています。それらの graph は空になります。", uses);
+        }
+        ImGui::TextDisabled("ほかのシーンで使っている物は、そのシーンを開いたときにグラフが無いので、掛からなくなります。");
+        if (!error.empty()) ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.3f, 1.0f), "%s", error.c_str());
+        ImGui::Separator();
+        if (ImGui::Button("ごみ箱へ移す")) {
+            error.clear();
+            if (DeleteGraphFile(path, error)) {
+                deleted = true;
+                ImGui::CloseCurrentPopup();
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("やめる")) {
+            error.clear();
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+        return deleted;
+    }
+
+    void MaterialGraphWindow::DropIfRemoved() {
+        if (!asset_) return;
+        // 消された (ライブラリから手放された) グラフは、もう Acquire で同じ物が返らない
+        if (AcquireAsset(assetPath_) == asset_) return;
+        asset_ = nullptr;
+        assetPath_.clear();
+        followedGraph_.clear();
+        selectedNode_ = selectedLink_ = draggingNode_ = 0;
+        linking_ = false;
+        saveTimer_ = -1.0f;
+    }
+
+    GraphAsset* MaterialGraphWindow::AcquireAsset(const std::string& path) const {
+        if (IsPost()) return PostEffectLibrary::Get().Acquire(path);
+        return MaterialGraphLibrary::Get().Acquire(path);
+    }
+
+    GraphAsset* MaterialGraphWindow::CreateAsset(const std::string& path) const {
+        if (IsPost()) return PostEffectLibrary::Get().Create(path);
+        return MaterialGraphLibrary::Get().Create(path);
+    }
+
+    std::vector<std::string> MaterialGraphWindow::ListAssetFiles() const {
+        return IsPost() ? PostEffectLibrary::ListFiles() : MaterialGraphLibrary::ListFiles();
     }
 
     MaterialGraphWindow::~MaterialGraphWindow() = default;
@@ -303,6 +421,16 @@ namespace EGGEngine {
     // 更新 (描画コマンドを積む前)
     // ============================================================
     void MaterialGraphWindow::Update() {
+        DropIfRemoved();
+        if (IsPost()) {
+            FollowSelection();
+            PostEffectLibrary::Get().Update();
+            if (saveTimer_ >= 0.0f) {
+                saveTimer_ -= ImGui::GetIO().DeltaTime;
+                if (saveTimer_ < 0.0f && asset_ && asset_->HasUnsavedChanges()) asset_->Save();
+            }
+            return;
+        }
         // プレビューの準備 (モデルの画像の読み込みがあるので、更新中に)
         if (!preview_) {
             preview_ = std::make_unique<Preview>();
@@ -338,15 +466,15 @@ namespace EGGEngine {
         if (!graph.empty() && graph != assetPath_) OpenAsset(graph);
     }
 
-    std::string MaterialGraphWindow::SelectedGraphPath(bool* hasMaterial) const {
-        if (hasMaterial) *hasMaterial = false;
+    std::string MaterialGraphWindow::SelectedGraphPath(bool* hasComponent) const {
+        if (hasComponent) *hasComponent = false;
         SceneEditor* editor = SceneEditor::GetInstance();
         if (!editor->HasScene()) return std::string();
         const SceneObjectData* o = editor->GetData()->Find(editor->GetSelected());
         if (!o) return std::string();
         for (const ComponentData& cd : o->components) {
-            if (cd.type != "Material") continue;
-            if (hasMaterial) *hasMaterial = true;
+            if (cd.type != ComponentType()) continue;
+            if (hasComponent) *hasComponent = true;
             if (cd.params.contains("graph") && cd.params["graph"].is_string()) return cd.params["graph"].get<std::string>();
             return std::string();
         }
@@ -356,7 +484,7 @@ namespace EGGEngine {
     void MaterialGraphWindow::OpenAsset(const std::string& path) {
         // 前のグラフをいじっていて、まだ書いていなければ書く
         if (asset_ && asset_->HasUnsavedChanges() && autoSave_) asset_->Save();
-        asset_ = MaterialGraphLibrary::Get().Acquire(path);
+        asset_ = AcquireAsset(path);
         assetPath_ = asset_ ? asset_->GetPath() : std::string();
         selectedNode_ = selectedLink_ = draggingNode_ = 0;
         linking_ = false;
@@ -364,7 +492,7 @@ namespace EGGEngine {
         saveTimer_ = -1.0f;
     }
 
-    void MaterialGraphWindow::AssignToSelected(const std::string& path) {
+    void MaterialGraphWindow::AssignToSelected(const std::string& path, bool objectScope) {
         SceneEditor* editor = SceneEditor::GetInstance();
         if (!editor->HasScene()) return;
         SceneData* data = editor->GetData();
@@ -372,12 +500,23 @@ namespace EGGEngine {
         if (!o) return;
         bool found = false;
         for (ComponentData& cd : o->components) {
-            if (cd.type != "Material") continue;
+            if (cd.type != ComponentType()) continue;
             cd.params["graph"] = path;
             found = true;
             break;
         }
-        if (!found) {
+        if (!found && IsPost()) {
+            // PostEffect が無ければ足す (初期値 + graph + 掛ける範囲)
+            PostEffectSettings settings;
+            settings.graph = path;
+            settings.scope = objectScope ? "Object" : "Screen";
+            JsonWriteVisitor writer;
+            ReflectPostEffectSettings(writer, settings);
+            ComponentData cd;
+            cd.type = "PostEffect";
+            cd.params = writer.Result();
+            o->components.push_back(cd);
+        } else if (!found) {
             // Material が無ければ足す (初期値 + graph)
             MaterialSettings settings;
             settings.graph = path;
@@ -394,13 +533,14 @@ namespace EGGEngine {
     }
 
     std::string MaterialGraphWindow::NewGraphPath(const std::string& baseName) const {
-        const std::string base = std::string(MG::kFolder) + "/" + SafeName(baseName);
+        const std::string base = std::string(MG::Folder(domain_)) + "/" + SafeName(baseName);
+        const std::string extension = MG::FileExtension(domain_);
         std::error_code ec;
-        std::string path = base + MG::kFileExtension;
+        std::string path = base + extension;
         for (int i = 1; std::filesystem::exists(path, ec); ++i) {
             char suffix[16];
             std::snprintf(suffix, sizeof(suffix), "_%03d", i);
-            path = base + suffix + MG::kFileExtension;
+            path = base + suffix + extension;
         }
         return path;
     }
@@ -417,6 +557,7 @@ namespace EGGEngine {
     void MaterialGraphWindow::Draw() {
         ImGui::SetNextWindowSize(ImVec2(1100.0f, 640.0f), ImGuiCond_FirstUseEver);
         if (!ImGui::Begin(GetName(), &isOpen_)) { ImGui::End(); return; }
+        DropIfRemoved();
 
         ImGuiIO& io = ImGui::GetIO();
         if (asset_ && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S, false)) {
@@ -438,7 +579,8 @@ namespace EGGEngine {
     // 左のパネル
     // ============================================================
     void MaterialGraphWindow::DrawSidePanel() {
-        DrawPreview();
+        if (IsPost()) DrawPostPreview();
+        else DrawPreview();
         ImGui::Spacing();
         DrawAssetSection();
         ImGui::Spacing();
@@ -451,7 +593,7 @@ namespace EGGEngine {
             return;
         }
         if (previewSpin_) previewYaw_ = std::fmod(previewYaw_ + ImGui::GetIO().DeltaTime * 25.0f, 360.0f);
-        preview_->Render(previewShape_, previewYaw_, previewPitch_, asset_);
+        preview_->Render(previewShape_, previewYaw_, previewPitch_, static_cast<const MaterialGraphAsset*>(asset_));
 
         const float x = (ImGui::GetContentRegionAvail().x - kPreviewSize) * 0.5f;
         if (x > 0.0f) ImGui::SetCursorPosX(ImGui::GetCursorPosX() + x);
@@ -472,25 +614,77 @@ namespace EGGEngine {
         }
     }
 
+    // ポストエフェクト : 今の画面 (エフェクトを掛ける前) に、このグラフを画面全体として掛けた物
+    void MaterialGraphWindow::DrawPostPreview() {
+        auto* asset = static_cast<PostEffectAsset*>(asset_);
+        uint32_t sourceW = 16, sourceH = 9;
+        ScreenEffects::Get().GetSourceSize(sourceW, sourceH);
+        const float width = (std::max)(ImGui::GetContentRegionAvail().x, 64.0f);
+        const float height = width * static_cast<float>((std::max)(sourceH, 1u)) / static_cast<float>((std::max)(sourceW, 1u));
+        if (!asset) {
+            ImGui::TextDisabled("グラフを開くと、ここに今の画面に掛けた物が出ます");
+            return;
+        }
+        if (!asset->IsReady()) {
+            ImGui::TextDisabled("シェーダーを作っています…");
+            return;
+        }
+        // 選んでいるオブジェクトの PostEffect に、このグラフが付いていれば、その強さ・パラメータで
+        float intensity = 1.0f;
+        float params[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        SceneEditor* editor = SceneEditor::GetInstance();
+        if (const SceneObjectData* o = editor->HasScene() ? editor->GetData()->Find(editor->GetSelected()) : nullptr) {
+            for (const ComponentData& cd : o->components) {
+                if (cd.type != "PostEffect") continue;
+                const PostEffectSettings s = ReadPostEffectSettings(cd.params);
+                if (std::filesystem::path(s.graph).generic_string() != assetPath_) continue;
+                intensity = s.intensity;
+                params[0] = s.paramA; params[1] = s.paramB; params[2] = s.paramC; params[3] = s.paramD;
+                break;
+            }
+        }
+        const uint32_t w = static_cast<uint32_t>(width), h = (std::max)(static_cast<uint32_t>(height), 1u);
+        const D3D12_GPU_DESCRIPTOR_HANDLE image = ScreenEffects::Get().RenderPreview(asset, intensity, params, w, h);
+        if (image.ptr == 0) {
+            ImGui::TextDisabled("プレビューを出せません");
+            return;
+        }
+        ImGui::Image(static_cast<ImTextureID>(image.ptr), ImVec2(static_cast<float>(w), static_cast<float>(h)));
+        ImGui::TextDisabled("画面全体に掛けたときの見た目 (マスクは 1)");
+    }
+
     void MaterialGraphWindow::DrawAssetSection() {
         ImGui::SeparatorText("グラフ");
         SceneEditor* editor = SceneEditor::GetInstance();
         const SceneObjectData* selected = editor->HasScene() ? editor->GetData()->Find(editor->GetSelected()) : nullptr;
-        bool hasMaterial = false;
-        const std::string selectedGraph = SelectedGraphPath(&hasMaterial);
+        bool hasComponent = false;
+        const std::string selectedGraph = SelectedGraphPath(&hasComponent);
 
         // ---- 選んでいるオブジェクト ----
         if (selected) {
             ImGui::Text("選んでいる物 : %s", selected->name.c_str());
-            if (selected->modelPath.empty()) ImGui::TextDisabled("(モデルが無いので、マテリアルは見えません)");
+            if (!IsPost() && selected->modelPath.empty()) ImGui::TextDisabled("(モデルが無いので、マテリアルは見えません)");
             if (selectedGraph.empty()) {
-                ImGui::TextDisabled(hasMaterial ? "Material にグラフがありません" : "Material が付いていません");
-                if (ImGui::Button("新しいグラフを作って付ける", ImVec2(-FLT_MIN, 0.0f))) {
-                    const std::string path = NewGraphPath(selected->name);
-                    if (MaterialGraphLibrary::Get().Create(path)) AssignToSelected(path);
+                if (IsPost()) {
+                    ImGui::TextDisabled(hasComponent ? "PostEffect にグラフがありません" : "PostEffect が付いていません");
+                    // 画面全体 (Screen) / このオブジェクトだけ (Object)
+                    if (ImGui::Button("新しいグラフ : 画面全体に付ける", ImVec2(-FLT_MIN, 0.0f))) {
+                        const std::string path = NewGraphPath(selected->name);
+                        if (CreateAsset(path)) AssignToSelected(path, false);
+                    }
+                    if (ImGui::Button("新しいグラフ : この物だけに付ける", ImVec2(-FLT_MIN, 0.0f))) {
+                        const std::string path = NewGraphPath(selected->name);
+                        if (CreateAsset(path)) AssignToSelected(path, true);
+                    }
+                } else {
+                    ImGui::TextDisabled(hasComponent ? "Material にグラフがありません" : "Material が付いていません");
+                    if (ImGui::Button("新しいグラフを作って付ける", ImVec2(-FLT_MIN, 0.0f))) {
+                        const std::string path = NewGraphPath(selected->name);
+                        if (CreateAsset(path)) AssignToSelected(path);
+                    }
                 }
                 if (ImGui::BeginCombo("##assignExisting", "今あるグラフを付ける…")) {
-                    if (ImGui::IsWindowAppearing()) files_ = MaterialGraphLibrary::ListFiles();
+                    if (ImGui::IsWindowAppearing()) files_ = ListAssetFiles();
                     for (const std::string& file : files_) {
                         if (ImGui::Selectable(file.c_str())) AssignToSelected(file);
                     }
@@ -514,12 +708,20 @@ namespace EGGEngine {
         const std::string label = asset_ ? std::filesystem::path(assetPath_).filename().string() + (asset_->HasUnsavedChanges() ? " *" : "") : std::string("(開いていません)");
         ImGui::SetNextItemWidth(-FLT_MIN);
         if (ImGui::BeginCombo("##openGraph", label.c_str())) {
-            if (ImGui::IsWindowAppearing()) files_ = MaterialGraphLibrary::ListFiles();
+            if (ImGui::IsWindowAppearing()) files_ = ListAssetFiles();
             for (const std::string& file : files_) {
                 if (ImGui::Selectable(file.c_str(), file == assetPath_)) OpenAsset(file);
             }
-            if (files_.empty()) ImGui::TextDisabled("(resources/materials にグラフがありません)");
+            if (files_.empty()) ImGui::TextDisabled("(%s にグラフがありません)", MG::Folder(domain_));
             ImGui::EndCombo();
+        }
+        if (IsPost()) {
+            // どのオブジェクトにも付けずに、新しいグラフだけ作る
+            if (ImGui::Button("新しいグラフを作る")) {
+                const std::string path = NewGraphPath("PostEffect");
+                if (CreateAsset(path)) OpenAsset(path);
+            }
+            ImGui::SameLine();
         }
         if (!asset_) return;
         if (ImGui::Button("保存 (Ctrl+S)")) asset_->Save();
@@ -531,6 +733,17 @@ namespace EGGEngine {
         ImGui::SameLine();
         ImGui::Checkbox("すぐ保存", &autoSave_);
         ImGui::SetItemTooltip("いじった後、少したったら自動でファイルに書きます");
+        ImGui::SameLine();
+        if (ImGui::Button("消す…")) {
+            deletePath_ = assetPath_;
+            deleteError_.clear();
+            ImGui::OpenPopup("グラフを消す###mgDeleteGraph");
+        }
+        ImGui::SetItemTooltip("このグラフのファイルをごみ箱へ移します (使っている物からは外します)");
+        if (DrawDeleteGraphPopup("グラフを消す###mgDeleteGraph", deletePath_, deleteError_)) {
+            DropIfRemoved();
+            return;
+        }
 
         // ---- 状態 ----
         if (!asset_->GetError().empty()) {
@@ -599,8 +812,8 @@ namespace EGGEngine {
         MG::Graph& graph = asset_->GetGraph();
         MG::Node* node = selectedNode_ ? graph.Find(selectedNode_) : nullptr;
         if (!node) {
-            // 何も選んでいないとき : マテリアル出力 (ノード無しで、色・金属・粗さ・発光をいじれる)
-            for (MG::Node& n : graph.nodes) if (n.kind == MG::Kind::Output) { node = &n; break; }
+            // 何も選んでいないとき : 出力ノード (マテリアルなら、ノード無しで色・金属・粗さ・発光をいじれる)
+            for (MG::Node& n : graph.nodes) if (IsOutputKind(n.kind)) { node = &n; break; }
         }
         if (!node) return;
         const MG::NodeDef& def = MG::GetDef(node->kind);
@@ -622,7 +835,9 @@ namespace EGGEngine {
                 ImGui::TextDisabled("%s : つながっています", pin.name);
                 continue;
             }
-            if (pin.flags & MG::kPinDefaultUV) { ImGui::TextDisabled("%s : モデルの UV", pin.name); continue; }
+            if (pin.flags & MG::kPinDefaultUV) { ImGui::TextDisabled(IsPost() ? "%s : 画面の UV" : "%s : モデルの UV", pin.name); continue; }
+            if (pin.flags & MG::kPinDefaultScreen) { ImGui::TextDisabled("%s : (その場所の画面の色)", pin.name); continue; }
+            if (pin.flags & MG::kPinDefaultMask) { ImGui::TextDisabled("%s : (マスク。Screen なら 1)", pin.name); continue; }
             if (pin.flags & MG::kPinOnlyConnected) { ImGui::TextDisabled("%s : (つないだときだけ使う)", pin.name); continue; }
             changed |= DrawInputValue(*node, i);
         }
@@ -735,7 +950,7 @@ namespace EGGEngine {
             Edited();
         } else if (selectedNode_ != 0) {
             const MG::Node* node = graph.Find(selectedNode_);
-            if (node && node->kind != MG::Kind::Output) {
+            if (node && !IsOutputKind(node->kind)) {
                 graph.RemoveNode(selectedNode_);
                 selectedNode_ = 0;
                 Edited();
@@ -748,6 +963,8 @@ namespace EGGEngine {
         const MG::NodeDef& def = MG::GetDef(node.kind);
         const MG::PinDef& pin = def.inputs[input];
         if (pin.flags & MG::kPinDefaultUV) return "(UV)";
+        if (pin.flags & MG::kPinDefaultScreen) return "(画面)";
+        if (pin.flags & MG::kPinDefaultMask) return "(マスク)";
         if (pin.flags & MG::kPinOnlyConnected) return "";
         if (pin.flags & MG::kPinColor) return "";      // 色は四角で出す
         const auto& v = node.inputs[input];
@@ -804,7 +1021,7 @@ namespace EGGEngine {
             dl->AddText(font, small, ImVec2(x, y), linked ? IM_COL32(235, 235, 245, 255) : IM_COL32(175, 175, 190, 255), pin.name);
             if (linked) continue;
             x += font->CalcTextSizeA(small, FLT_MAX, 0.0f, pin.name).x + 6.0f * zoom_;
-            if (pin.flags & MG::kPinColor) {
+            if ((pin.flags & MG::kPinColor) && !(pin.flags & MG::kPinDefaultScreen)) {
                 const auto& v = node.inputs[i];
                 const ImU32 swatch = IM_COL32(static_cast<int>((std::clamp)(v[0], 0.0f, 1.0f) * 255.0f), static_cast<int>((std::clamp)(v[1], 0.0f, 1.0f) * 255.0f),
                     static_cast<int>((std::clamp)(v[2], 0.0f, 1.0f) * 255.0f), 255);
@@ -871,7 +1088,8 @@ namespace EGGEngine {
         dl->AddRectFilled(canvasMin_, canvasMax_, IM_COL32(24, 24, 29, 255));
         if (!asset_) {
             dl->AddText(ImVec2(canvasMin_.x + 16.0f, canvasMin_.y + 16.0f), IM_COL32(170, 170, 185, 255),
-                "オブジェクトを選んで、左の「新しいグラフを作って付ける」か、グラフを開いてください");
+                IsPost() ? "オブジェクトを選んで、左の「新しいグラフ : 画面全体に付ける / この物だけに付ける」か、グラフを開いてください"
+                         : "オブジェクトを選んで、左の「新しいグラフを作って付ける」か、グラフを開いてください");
             dl->PopClipRect();
             return;
         }
@@ -1021,7 +1239,7 @@ namespace EGGEngine {
         if (ImGui::BeginPopup("##mgContext")) {
             if (contextNode_ != 0) {
                 const MG::Node* n = graph.Find(contextNode_);
-                if (n && n->kind != MG::Kind::Output) {
+                if (n && !IsOutputKind(n->kind)) {
                     if (ImGui::MenuItem("複製")) {
                         MG::Node copy = *n;
                         const uint32_t id = graph.AddNode(copy.kind, copy.x + 30.0f, copy.y + 30.0f);
@@ -1036,18 +1254,18 @@ namespace EGGEngine {
                     }
                     if (ImGui::MenuItem("消す", "Delete")) DeleteSelection();
                 } else {
-                    ImGui::TextDisabled("マテリアル出力は消せません");
+                    ImGui::TextDisabled("出力ノードは消せません");
                 }
             } else if (contextLink_ != 0) {
                 if (ImGui::MenuItem("線を消す", "Delete")) DeleteSelection();
             } else {
                 ImGui::TextDisabled("ノードを足す");
                 ImGui::Separator();
-                for (const char* category : { "入力", "計算", "ベクトル・UV" }) {
+                for (const char* category : MG::Categories(domain_)) {
                     if (!ImGui::BeginMenu(category)) continue;
                     for (MG::Kind kind : MG::AddableKinds()) {
                         const MG::NodeDef& def = MG::GetDef(kind);
-                        if (std::string(def.category) != category) continue;
+                        if (std::string(def.category) != category || !MG::InDomain(kind, domain_)) continue;
                         if (ImGui::MenuItem(def.label)) {
                             const uint32_t id = graph.AddNode(kind, contextPos_.x - kNodeW * 0.5f, contextPos_.y - kHeaderH * 0.5f);
                             selectedNode_ = id;

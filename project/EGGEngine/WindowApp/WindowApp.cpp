@@ -56,6 +56,11 @@ LRESULT CALLBACK WindowApp::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARA
 	}
 #endif
 	switch (msg) {
+	case WM_CLOSE:
+		// 閉じてよいか聞く (だめなら閉じない。閉じてよいなら DefWindowProc がウィンドウを壊して WM_DESTROY が来る)
+		if (auto* w = GetInstance(); w && w->onCloseRequested_ && !w->onCloseRequested_()) return 0;
+		break;
+
 	case WM_DESTROY:
 		PostQuitMessage(0);
 		return 0;

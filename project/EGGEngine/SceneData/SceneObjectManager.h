@@ -50,6 +50,11 @@
 #include "EGGEngine/UI/UIPlatform.h"
 #include "EGGEngine/UI/UINeonLine.h"
 #include "EGGEngine/Component/UINeonLineComponent.h"
+#include "EGGEngine/Component/PostEffectComponent.h"
+
+namespace EGGEngine {
+    class PostEffectAsset;
+}
 
 namespace EGGEngine {
 
@@ -475,6 +480,14 @@ namespace EGGEngine {
         // 使う物があれば環境 (Environment) も更新する。Sync の中 (描画コマンドを積む前) で呼ぶ
         void SyncMaterials(const SceneData& data);
 
+        // ---------------- ポストエフェクト ----------------
+        // PostEffect コンポーネントを集めて (順番に並べて)、グラフを読み込む。Sync の中 (描画コマンドを積む前) で呼ぶ
+        void SyncPostEffects(const SceneData& data);
+        // 集めたエフェクトを、シーンの画面に掛ける (半透明の物の後、UI の前に予約して呼ぶ)
+        void RenderPostEffects(const Camera& camera);
+        // Object の PostEffect のマスク : id のオブジェクト (と子孫) の形を描く
+        void DrawPostEffectMask(uint32_t id, bool includeChildren, D3D12_GPU_VIRTUAL_ADDRESS viewProjection, ID3D12PipelineState* pipeline);
+
         // ---------------- 影 ----------------
         // アニメーション中なら、そのポーズに頂点を動かして返す (アニメーションしていなければ nullptr)
         const SkinnedModelInstance* PrepareSkin(uint32_t id, Instance& inst);
@@ -592,6 +605,14 @@ namespace EGGEngine {
         uint32_t uiDragSlider_ = 0;     // マウスでドラッグ中のシークバー(UISlider)のオブジェクト(0 = なし)
 
         std::unordered_map<uint32_t, std::unique_ptr<Instance>> instances_;
+
+        // このフレームに掛けるポストエフェクト (SyncPostEffects が作る)
+        struct PostEffectEntry {
+            uint32_t objectId = 0;
+            PostEffectSettings settings;
+            PostEffectAsset* asset = nullptr;
+        };
+        std::vector<PostEffectEntry> postEffects_;
 
         ParticleSystem particles_;     // パーティクルの動き・描画
         std::unordered_map<std::string, std::unique_ptr<Model>> models_;   // パス単位で共有

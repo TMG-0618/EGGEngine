@@ -2,6 +2,7 @@
 #include "EGGEngine/Component/ParticleComponents.h"
 #include "EGGEngine/Component/LightComponents.h"
 #include "EGGEngine/Component/MaterialComponent.h"
+#include "EGGEngine/Component/PostEffectComponent.h"
 #include "EGGEngine/Component/ModelAnimatorComponent.h"
 #include <algorithm>
 #include <cmath>
@@ -405,6 +406,7 @@ namespace EGGEngine {
         r.Register<PointLightComponent>("PointLight");
         r.Register<SpotLightComponent>("SpotLight");
         r.Register<MaterialComponent>("Material");
+        r.Register<PostEffectComponent>("PostEffect");
         r.Register<ModelAnimatorComponent>("ModelAnimator");
         // 演出 (どのゲームでも使える物)
         r.Register<ImpactWave>("ImpactWave");
@@ -421,7 +423,7 @@ namespace EGGEngine {
         struct Entry { const char* category; std::vector<const char*> types; };
         static const Entry kCategories[] = {
             { "カメラ",         { "CameraComponent", "FollowCamera", "SwitchCamera" } },
-            { "描画・ライト",   { "Material", "PointLight", "SpotLight" } },
+            { "描画・ライト",   { "Material", "PostEffect", "PointLight", "SpotLight" } },
             { "物理",           { "Rigidbody" } },
             { "アニメーション", { "TransformAnimation", "ModelAnimator", "Joint", "IK" } },
             { "入力・動作",     { "KeyInput", "MoveAction", "RotateAction" } },

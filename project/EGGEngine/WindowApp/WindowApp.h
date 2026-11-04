@@ -60,6 +60,10 @@ public:
 	// 最後にファイルが落とされた位置 (ウィンドウの中の座標。コールバックの中で、どこに落とされたかを見る用)
 	POINT GetLastDropPoint() const { return lastDropPoint_; }
 
+	// × ボタン・Alt+F4 で閉じる前に呼ぶ。false を返すと閉じない (エディタの「保存していない変更」の確認用)
+	using CloseRequestCallback = std::function<bool()>;
+	void SetCloseRequestCallback(CloseRequestCallback cb) { onCloseRequested_ = std::move(cb); }
+
 
 private:
 	static LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
@@ -72,5 +76,6 @@ private:
 	bool resized_ = false;
 
 	DropFilesCallback onDropFiles_;
+	CloseRequestCallback onCloseRequested_;
 	POINT lastDropPoint_{ 0, 0 };
 };

@@ -37,8 +37,8 @@ namespace EGGEngine {
 
 #if defined(EGG_EDITOR)
     void SceneSwitcher::DrawMenu() {
-        if (scenes_.empty()) return;
-
+        // Scene : このプロジェクトのシーン (resources の *.scene.json) を選んで切り替える。
+        //   保存していない変更があれば、切り替える前に聞く (DrawPopup)
         if (ImGui::BeginMenu("Scene")) {
             for (const auto& s : scenes_) {
                 const bool isCurrent = (s.id == current_);
@@ -47,17 +47,20 @@ namespace EGGEngine {
                 }
             }
             // データシーン(Project ウィンドウの「+」→ Scene で作ったもの)
-            const std::vector<SceneManager::DataSceneInfo> dataScenes = SceneManager::GetDataScenes();
-            if (!dataScenes.empty()) {
-                ImGui::Separator();
-                for (const auto& s : dataScenes) {
-                    const bool isCurrent = (current_ == SceneID::Data && s.path == currentPath_);
-                    ImGui::PushID(s.path.c_str());
-                    if (ImGui::MenuItem(s.name.c_str(), nullptr, isCurrent) && !isCurrent) {
-                        Request(SceneID::Data, s.path);
-                    }
-                    ImGui::PopID();
+            const std::vector<SceneManager::DataSceneInfo> dataScenes = SceneManager::GetDataScenes(ImGui::IsWindowAppearing());
+            if (!scenes_.empty() && !dataScenes.empty()) ImGui::Separator();
+            for (const auto& s : dataScenes) {
+                const bool isCurrent = (current_ == SceneID::Data && s.path == currentPath_);
+                ImGui::PushID(s.path.c_str());
+                if (ImGui::MenuItem(s.name.c_str(), nullptr, isCurrent) && !isCurrent) {
+                    Request(SceneID::Data, s.path);
                 }
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", s.path.c_str());
+                ImGui::PopID();
+            }
+            if (scenes_.empty() && dataScenes.empty()) {
+                ImGui::TextDisabled("このプロジェクトにシーンがありません");
+                ImGui::TextDisabled("(Project ウィンドウの「+」→ Scene で作れます)");
             }
             ImGui::Separator();
             if (ImGui::MenuItem("Reload Current Scene")) Request(current_, currentPath_);

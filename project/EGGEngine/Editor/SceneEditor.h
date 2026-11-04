@@ -29,6 +29,17 @@ public:
     void ClearScene();
     bool HasScene() const { return data_ != nullptr; }
     bool HasUnsavedChanges() const { return data_ != nullptr && data_->dirty; }
+    // 保存していない編集があるか (Play 中は、Play を始める前の状態で見る。Play 中の変化は Stop で戻るので数えない)
+    // 開いているシーンのファイル (空ならファイルが無いシーン)
+    const std::string& GetSavePath() const { return savePath_; }
+    // 開いた・保存したときのファイルの更新時刻 (外 (git の Pull・ブランチの切り替え) で書き換わったかを見る用)
+    std::filesystem::file_time_type GetKnownFileTime() const { return knownFileTime_; }
+    void RememberFileTime() {
+        std::error_code ec;
+        knownFileTime_ = savePath_.empty() ? std::filesystem::file_time_type{} : std::filesystem::last_write_time(savePath_, ec);
+        if (ec) knownFileTime_ = std::filesystem::file_time_type{};
+    }
+    bool HasUnsavedEdits() const { return data_ != nullptr && (playing_ ? snapshot_.dirty : data_->dirty); }
 
     SceneData* GetData() const { return data_; }
     SceneObjectManager* GetManager() const { return manager_; }
@@ -139,6 +150,7 @@ private:
     SceneData* data_ = nullptr;
     SceneObjectManager* manager_ = nullptr;
     std::string savePath_;
+    std::filesystem::file_time_type knownFileTime_{};
     uint32_t selected_ = 0;
     std::vector<uint32_t> screenPreview_;   // エディタで表示している画面(UIScreen)
 
@@ -218,6 +230,11 @@ private:
     float iconSize_ = 20.0f;            // アイコンの大きさ。大きくすると (40 以上) 並べて表示する
     bool needRefresh_ = true;
     uint32_t importSerial_ = 0;
+
+    // 右クリック →「グラフを消す」の確認 (マテリアルグラフ / ポストエフェクトグラフのファイル)
+    bool openDeleteGraphPopup_ = false;
+    std::string deleteGraphPath_;
+    std::string deleteGraphError_;
 
     // 「+」→ Scene の名前入力
     bool openNewScenePopup_ = false;

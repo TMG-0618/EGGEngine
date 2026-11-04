@@ -132,7 +132,46 @@ namespace EGGEngine::ProjectLauncher {
             "\r\n"
             "# スクリプトの自動生成 (開いたときにエンジンが作る)\r\n"
             "Assets/Scripts/as.predefined\r\n"
-            "Assets/Scripts/EGGEngine/\r\n";
+            "Assets/Scripts/EGGEngine/\r\n"
+            "Assets/Scripts/.vscode/\r\n"
+            "\r\n"
+            "# Visual Studio / VSCode が作る物 (開いている間はロックされていて、git に入れられない)\r\n"
+            ".vs/\r\n"
+            ".vscode/\r\n"
+            "*.user\r\n"
+            "*.suo\r\n"
+            "\r\n"
+            "# パッケージ化の出力 (exe・zip。大きいので上げない)\r\n"
+            "Package/\r\n";
+
+        // 前の版のエンジンで作ったプロジェクトの .gitignore に、足りない行を足す (開くたびに調べる。.gitignore が無ければ何もしない)
+        void EnsureGitIgnore(const fs::path& folder) {
+            const fs::path path = folder / ".gitignore";
+            std::error_code ec;
+            if (!fs::is_regular_file(path, ec)) return;
+            std::ifstream in(path, std::ios::binary);
+            std::string current((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            in.close();
+            std::vector<std::string> lines;
+            {
+                std::string line;
+                for (char c : current) {
+                    if (c == '\n') { if (!line.empty() && line.back() == '\r') line.pop_back(); lines.push_back(line); line.clear(); }
+                    else line.push_back(c);
+                }
+                if (!line.empty()) lines.push_back(line);
+            }
+            std::string missing;
+            static const char* const kRequired[] = { "Assets/Scripts/.vscode/", ".vs/", ".vscode/", "*.user", "*.suo", "Package/" };
+            for (const char* required : kRequired) {
+                if (std::find(lines.begin(), lines.end(), std::string(required)) == lines.end()) missing += std::string(required) + "\r\n";
+            }
+            if (missing.empty()) return;
+            std::ofstream out(path, std::ios::binary | std::ios::app);
+            if (!out) return;
+            if (!current.empty() && current.back() != '\n') out << "\r\n";
+            out << "\r\n# エンジンが足した物 (Visual Studio / VSCode が作る物・パッケージ化の出力)\r\n" << missing;
+        }
 
         ComponentData MakeComponent(const char* type, const nlohmann::json& overrides) {
             ComponentData cd;
@@ -155,6 +194,9 @@ namespace EGGEngine::ProjectLauncher {
             return PrimitiveMesh::ToPath(spec);
         }
 
+        // 市松模様 (2 x 2 マス) のテクスチャ。エンジンの primitives (プロジェクトにはリンクでつながる) にある
+        constexpr const char* kCheckerTexture = "resources/primitives/Checker.png";
+
         // DemoScene : スカイボックス・真上から真下へのライト・真ん中の Cube・-Z の斜め上から見るカメラ・市松模様の DemoField
         bool WriteDemoScene(const std::string& path) {
             SceneData scene;
@@ -163,27 +205,26 @@ namespace EGGEngine::ProjectLauncher {
             scene.lighting.intensity = 1.0f;
             scene.environment.background = "Skybox";
 
-            // DemoField : 8 x 8 マス (1 マス 2 x 0.5 x 2)。上の面が y = 0
+            // DemoField : 1 つのオブジェクト (16 x 0.5 x 16 の Box)。上の面が y = 0。
+            //   市松模様はテクスチャ (resources/primitives/Checker.png = 2 x 2 マス) を 4 x 4 回くり返して 8 x 8 マスにする
+            //   (前はマスを 64 個のオブジェクトにしていたが、ほかのコンポーネントからオブジェクトを選ぶときに邪魔なので 1 つにした)
             constexpr int kTiles = 8;
             constexpr float kTile = 2.0f;
             constexpr float kThickness = 0.5f;
-            const uint32_t field = scene.AddNamed("DemoField", "", Vector3(0.0f, 0.0f, 0.0f));
-            if (SceneObjectData* o = scene.Find(field)) {
+            PrimitiveMesh::Spec field = PrimitiveMesh::MakeDefault("Box");
+            field.values["width"] = kTile * kTiles;
+            field.values["height"] = kThickness;
+            field.values["depth"] = kTile * kTiles;
+            field.material.texture = kCheckerTexture;
+            field.material.uvScale[0] = kTiles * 0.5f;
+            field.material.uvScale[1] = kTiles * 0.5f;
+            const uint32_t fieldId = scene.AddNamed("DemoField", PrimitiveMesh::ToPath(field), Vector3(0.0f, -kThickness * 0.5f, 0.0f));
+            if (SceneObjectData* o = scene.Find(fieldId)) {
                 ColliderData c;
                 c.type = "AABB";
-                c.center = Vector3(0.0f, -kThickness * 0.5f, 0.0f);
+                c.center = Vector3(0.0f, 0.0f, 0.0f);
                 c.size = Vector3(kTile * kTiles, kThickness, kTile * kTiles);
                 o->colliders.push_back(c);
-            }
-            const std::string light = BoxPath(0.86f, 0.86f, 0.88f);
-            const std::string dark = BoxPath(0.66f, 0.66f, 0.69f);
-            const float start = -kTile * (kTiles - 1) * 0.5f;
-            for (int z = 0; z < kTiles; ++z) {
-                for (int x = 0; x < kTiles; ++x) {
-                    const Vector3 position(start + kTile * x, -kThickness * 0.5f, start + kTile * z);
-                    const uint32_t tile = scene.AddNamed("Tile", ((x + z) % 2 == 0) ? light : dark, position, field);
-                    if (SceneObjectData* o = scene.Find(tile)) o->scale = Vector3(kTile, kThickness, kTile);
-                }
             }
 
             // 真ん中の Cube (何も付けていない)
@@ -239,7 +280,9 @@ namespace EGGEngine::ProjectLauncher {
         void Refresh(State& s) {
             s.recent = ProjectPaths::LoadRecent();
             // 初めて起動したとき : エンジンのフォルダ自身も、プロジェクトとして並べる
-            if (s.recent.empty() && ProjectPaths::LooksLikeProject(ProjectPaths::EngineRoot())) {
+            //   (配布したエディタのフォルダはプロジェクトではないので並べない : EGGProject.json がある所だけ)
+            std::error_code ec;
+            if (s.recent.empty() && std::filesystem::exists(ProjectPaths::EngineRoot() / ProjectPaths::kProjectFile, ec)) {
                 ProjectPaths::RecentProject p;
                 p.path = ProjectPaths::EngineRoot();
                 p.name = ProjectPaths::ReadProjectName(p.path);
@@ -524,6 +567,7 @@ namespace EGGEngine::ProjectLauncher {
         }
         CopyFolder(engine / "Assets" / "Scripts" / "Kit", folder / "Assets" / "Scripts" / "Kit");
         CopyFolder(engine / "resources" / "transitions", folder / "resources" / "transitions");
+        CopyFolder(engine / "resources" / "posteffects", folder / "resources" / "posteffects");   // ポストエフェクトのプリセット (グレースケール・ぼかしなど)
         WriteText(folder / ".gitignore", kGitIgnore);
         nlohmann::json project;
         project["name"] = name;
@@ -578,6 +622,8 @@ namespace EGGEngine::ProjectLauncher {
     }
 
     void OnProjectOpened() {
+        // .gitignore に足りない行 (.vs/ など) があれば足す
+        EnsureGitIgnore(ProjectPaths::ProjectRoot());
         // プロジェクトの設定を読み直す (ランチャーの間はエンジンのフォルダの物だった)
         ProjectSettings::Get() = ProjectSettings::Load();
         EditorPreferences::EnsureDirectory();

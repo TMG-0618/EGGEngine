@@ -22,6 +22,7 @@
 #include "EGGEngine/Camera/DebugCamera/DebugCamera.h"
 #include "EGGEngine/Core/GamePause.h"
 #include "EGGEngine/Editor/FileLauncher.h"
+#include "EGGEngine/Editor/MaterialGraphWindow.h"
 #include "EGGEngine/Editor/PrimitiveWindow.h"
 #include "EGGEngine/Renderer/PBR/Environment.h"
 #include "EGGEngine/Editor/Windows/CharacterEditorWindow/EditorImageCache.h"
@@ -291,6 +292,7 @@ namespace EGGEngine {
         if (hasRestoreData_ && data_ && restorePath_ == savePath_) *data_ = restoreData_;
         hasRestoreData_ = false;
         restoreData_ = SceneData{};
+        RememberFileTime();
     }
 
     void SceneEditor::ClearScene() {
@@ -306,6 +308,7 @@ namespace EGGEngine {
         if (playing_) return;   // Play 中の動いた後のデータを保存しない
         EndAnimPreview();       // プレビュー中のアニメ姿勢ではなく、元のポーズを保存する
         if (data_ && !savePath_.empty()) data_->SaveToFile(savePath_);
+        RememberFileTime();     // 自分で保存した物は「外で書き換わった」と思わない
     }
 
     void SceneEditor::Play() {
@@ -2472,6 +2475,15 @@ namespace EGGEngine {
             if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
         }
+        // 右クリック →「グラフを消す」: 確認してからごみ箱へ
+        if (openDeleteGraphPopup_) {
+            ImGui::OpenPopup("グラフを消す###projectDeleteGraph");
+            openDeleteGraphPopup_ = false;
+        }
+        if (MaterialGraphWindow::DrawDeleteGraphPopup("グラフを消す###projectDeleteGraph", deleteGraphPath_, deleteGraphError_)) {
+            if (selected_ == deleteGraphPath_) selected_.clear();
+            needRefresh_ = true;
+        }
         ImGui::SameLine();
 
         const bool atRoot = current_.lexically_normal() == root_.lexically_normal();
@@ -2630,6 +2642,14 @@ namespace EGGEngine {
             if (ImGui::MenuItem("Open in VSCode")) FileLauncher::OpenInVSCode(e.path);
             if (FileLauncher::IsPhotoFile(e.path) && ImGui::MenuItem("Open in Photos")) FileLauncher::OpenInPhotos(e.path);
             if (ImGui::MenuItem("Open with Default App")) FileLauncher::OpenWithDefaultApp(e.path);
+            if (MaterialGraphWindow::IsGraphFile(path)) {
+                ImGui::Separator();
+                if (ImGui::MenuItem("グラフを消す (ごみ箱へ)…")) {
+                    deleteGraphPath_ = path;
+                    deleteGraphError_.clear();
+                    openDeleteGraphPopup_ = true;   // 確認のダイアログは、このメニューを閉じた後に出す
+                }
+            }
         }
         ImGui::Separator();
         if (ImGui::MenuItem("Show in Explorer")) FileLauncher::ShowInExplorer(e.path);

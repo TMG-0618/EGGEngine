@@ -32,4 +32,11 @@ namespace EGGEngine::AppIcon {
     // exe に書き込むアイコンの番号 (RT_GROUP_ICON の名前)
     constexpr WORD kIconGroupId = 1;
 
+    // エディタ (エンジン本体) のアイコン : EGGEngine のエンブレム (エンジンのフォルダの中の画像)
+    constexpr const char* kEditorIconPath = "resources/engine/logo/EGGEngineIcon.png";
+
+    // エディタのウィンドウのアイコン (exe に書き込んであればそれ、無ければ kEditorIconPath)。
+    // プロジェクトを開く前 (作業フォルダがエンジンのフォルダの間) に呼ぶ
+    void ApplyEditorIcon(HWND hwnd);
+
 } // namespace EGGEngine::AppIcon

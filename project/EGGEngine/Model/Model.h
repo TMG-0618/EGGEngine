@@ -233,6 +233,15 @@ namespace EGGEngine {
 			D3D12_GPU_VIRTUAL_ADDRESS lightViewProjection,
 			const SkinnedModelInstance* skinned = nullptr);
 
+		/// <summary>
+		/// 形だけを、渡したパイプライン (ShadowMap の影を落とす物と同じルートシグネチャ : VS b0 ワールド、b1 ビュー × プロジェクション) で描く。
+		/// ポストエフェクトのマスク (付けたオブジェクトが映っている所) に使う。描画先・奥行きは呼ぶ側が決める
+		/// </summary>
+		void DrawSilhouette(const WorldTransform& worldTransform,
+			D3D12_GPU_VIRTUAL_ADDRESS viewProjection,
+			ID3D12PipelineState* pipeline,
+			const SkinnedModelInstance* skinned = nullptr);
+
 		//ゲッター/セッター
 		const D3D12_VERTEX_BUFFER_VIEW& GetVertexBufferView(size_t index) const { return vertexBufferViews_[index]; }
 		UINT GetVertexCount(size_t index) const { return UINT(modelData_.meshes[index].vertices.size()); }

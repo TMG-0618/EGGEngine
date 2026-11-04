@@ -195,6 +195,25 @@ namespace EGGEngine::AppIcon {
         if (!image.empty() && fs::is_regular_file(ProjectPaths::FromUtf8(image), ec)) ApplyToWindow(hwnd, image);
     }
 
+    void ApplyEditorIcon(HWND hwnd) {
+        if (!hwnd) return;
+        // 配布したエディタ : 書き出すときに exe に書き込んだエンブレム
+        HINSTANCE instance = GetModuleHandleW(nullptr);
+        if (FindResourceW(instance, MAKEINTRESOURCEW(kIconGroupId), RT_GROUP_ICON)) {
+            int bigSize = 64, smallSize = 16;
+            IconSizes(hwnd, bigSize, smallSize);
+            HICON bigIcon = static_cast<HICON>(LoadImageW(instance, MAKEINTRESOURCEW(kIconGroupId), IMAGE_ICON, bigSize, bigSize, 0));
+            HICON smallIcon = static_cast<HICON>(LoadImageW(instance, MAKEINTRESOURCEW(kIconGroupId), IMAGE_ICON, smallSize, smallSize, 0));
+            if (bigIcon || smallIcon) {
+                SetIcons(hwnd, bigIcon, smallIcon);
+                return;
+            }
+        }
+        // Visual Studio でビルドしたエディタ : エンジンのフォルダの画像から
+        std::error_code ec;
+        if (fs::is_regular_file(kEditorIconPath, ec)) ApplyToWindow(hwnd, kEditorIconPath);
+    }
+
     bool WriteToExe(const fs::path& exe, const std::string& imagePath, std::string& error) {
         // 裏のスレッドから呼ばれる (パッケージ化) ので、WIC を使う前に COM を用意する
         const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);

@@ -24,29 +24,30 @@
 #include <wrl.h>
 #include <d3d12.h>
 
+#include "EGGEngine/Renderer/PBR/GraphAsset.h"
 #include "EGGEngine/Renderer/PBR/MaterialGraph.h"
 #include "EGGEngine/Renderer/PBR/PBRTypes.h"
 
 namespace EGGEngine {
 
-    class MaterialGraphAsset {
+    class MaterialGraphAsset final : public GraphAsset {
     public:
-        const std::string& GetPath() const { return path_; }
+        const std::string& GetPath() const override { return path_; }
 
         // ---- グラフ (エディタはこれを直接いじる。いじったら MarkEdited) ----
-        MaterialGraph::Graph& GetGraph() { return graph_; }
-        const MaterialGraph::Graph& GetGraph() const { return graph_; }
-        void MarkEdited() { unsaved_ = true; }
-        bool HasUnsavedChanges() const { return unsaved_; }
-        bool Save();                        // ファイルに書く
-        bool Reload();                      // ファイルから読み直す (いじった物は捨てる)
+        MaterialGraph::Graph& GetGraph() override { return graph_; }
+        const MaterialGraph::Graph& GetGraph() const override { return graph_; }
+        void MarkEdited() override { unsaved_ = true; }
+        bool HasUnsavedChanges() const override { return unsaved_; }
+        bool Save() override;               // ファイルに書く
+        bool Reload() override;             // ファイルから読み直す (いじった物は捨てる)
 
         // ---- 状態 ----
         bool IsReady() const { return compiledHash_ != 0; }            // グラフのシェーダーで描ける
-        bool IsCompiling() const { return compiling_; }
-        bool IsUpToDate() const { return generated_.ok && generated_.hash == compiledHash_; }
+        bool IsCompiling() const override { return compiling_; }
+        bool IsUpToDate() const override { return generated_.ok && generated_.hash == compiledHash_; }
         // 直近のエラー (グラフが作れない・コンパイルできない・画像が無い)。無ければ空
-        const std::string& GetError() const { return error_; }
+        const std::string& GetError() const override { return error_; }
         const MaterialGraph::Generated& GetGenerated() const { return generated_; }
 
         // ---- 描画 ----
@@ -105,6 +106,8 @@ namespace EGGEngine {
         MaterialGraphAsset* Create(const std::string& path);
         // resources/materials の中のグラフのファイル
         static std::vector<std::string> ListFiles();
+        // path のグラフを手放す (ファイルを消すとき)。GPU が使い終わるまで (2 フレーム) 待ってから本当に消す
+        void Remove(const std::string& path);
 
         // 毎フレーム (更新中に) 呼ぶ。1 フレームに 2 回目以降は何もしない
         void Update();
@@ -123,6 +126,8 @@ namespace EGGEngine {
 
         std::map<std::string, std::unique_ptr<MaterialGraphAsset>> assets_;
         std::vector<Grave> graves_;     // 差し替えた古い PSO (GPU が使い終わるまで待ってから消す)
+        struct RetiredAsset { uint64_t frame; std::unique_ptr<MaterialGraphAsset> asset; };
+        std::vector<RetiredAsset> retiredAssets_;   // Remove したグラフ (定数バッファ・PSO を GPU が使い終わるまで持つ)
         uint64_t lastFrame_ = UINT64_MAX;
         bool started_ = false;
         std::chrono::steady_clock::time_point start_{};

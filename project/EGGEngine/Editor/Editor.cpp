@@ -25,6 +25,8 @@
 #include "DebugTextWindow.h"
 #include "ParticleEditorWindow.h"
 #include "SceneTransitionEditorWindow.h"
+#include "UnsavedChangesDialog.h"
+#include "ExternalChangeDialog.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
 #include "EGGEngine/SceneData/SceneObjectManager.h"
 
@@ -48,6 +50,13 @@ namespace EGGEngine
         renderTexture_ = &renderTexture;
 
 #ifdef EGG_EDITOR
+        // × ボタン・Alt+F4 : 保存していない変更があれば、閉じる前に確認する (閉じてよいと決まったら RequestQuit で終わる)
+        WindowApp::GetInstance()->SetCloseRequestCallback([]() {
+            if (!UnsavedChangesDialog::HasUnsaved()) return true;
+            UnsavedChangesDialog::GetInstance()->Request([]() { WindowApp::GetInstance()->RequestQuit(); });
+            return false;
+        });
+
         auto gameView = std::make_unique<GameViewWindow>();
         gameViewWindow_ = gameView.get();
         RegisterGameTexture();
@@ -59,6 +68,7 @@ namespace EGGEngine
         windows_.push_back(std::make_unique<AnimationWindow>());
         windows_.push_back(std::make_unique<BehaviorTreeEditorWindow>());
         windows_.push_back(std::make_unique<MaterialGraphWindow>());
+        windows_.push_back(std::make_unique<MaterialGraphWindow>(MaterialGraph::Domain::PostEffect));   // Post Effect Graph
         windows_.push_back(std::make_unique<ScriptConsoleWindow>());
         windows_.push_back(std::make_unique<ObjectPaletteWindow>());
         windows_.push_back(std::make_unique<DebugTextWindow>());
@@ -164,8 +174,11 @@ namespace EGGEngine
         SceneSwitcher::GetInstance()->DrawPopup();
         ProjectSettingsWindow::GetInstance()->Draw();
         PackageWindow::GetInstance()->Draw();
+        EditorExportWindow::GetInstance()->Draw();
         PrimitiveWindow::GetInstance()->Draw();
         EditorSettingsWindow::GetInstance()->Draw();
+        UnsavedChangesDialog::GetInstance()->Draw();
+        ExternalChangeDialog::GetInstance()->Draw();
 #endif
     }
 
