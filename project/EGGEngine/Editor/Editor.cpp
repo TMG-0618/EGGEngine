@@ -27,6 +27,7 @@
 #include "SceneTransitionEditorWindow.h"
 #include "UnsavedChangesDialog.h"
 #include "ExternalChangeDialog.h"
+#include "EditorBackdrop.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
 #include "EGGEngine/SceneData/SceneObjectManager.h"
 
@@ -179,6 +180,7 @@ namespace EGGEngine
         EditorSettingsWindow::GetInstance()->Draw();
         UnsavedChangesDialog::GetInstance()->Draw();
         ExternalChangeDialog::GetInstance()->Draw();
+        EditorBackdrop::Draw();     // ウィンドウの後ろ (何も置いていない所) のロゴ
 #endif
     }
 

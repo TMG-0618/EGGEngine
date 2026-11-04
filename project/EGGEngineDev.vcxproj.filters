@@ -1418,6 +1418,9 @@
     <ClInclude Include="EGGEngine\Editor\ExternalChangeDialog.h">
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\EditorBackdrop.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Editor\ProjectSettingsWindow.h">
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>

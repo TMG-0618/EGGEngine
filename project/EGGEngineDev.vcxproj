@@ -893,6 +893,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Editor\EditorExportWindow.h" />
     <ClInclude Include="EGGEngine\Editor\UnsavedChangesDialog.h" />
     <ClInclude Include="EGGEngine\Editor\ExternalChangeDialog.h" />
+    <ClInclude Include="EGGEngine\Editor\EditorBackdrop.h" />
     <ClInclude Include="EGGEngine\Editor\ProjectSettingsWindow.h" />
     <ClInclude Include="EGGEngine\Editor\SceneEditor.h" />
     <ClInclude Include="EGGEngine\Editor\FileLauncher.h" />
