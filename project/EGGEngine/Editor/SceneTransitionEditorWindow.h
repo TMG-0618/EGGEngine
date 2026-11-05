@@ -4,12 +4,14 @@
 //   左: 遷移の一覧(作る / 複製 / 消す)
 //   右: 設定と、ゲーム画面でのプレビュー(再生・ループ・止めた絵で確かめる)
 //   設定を変えると自動で保存する(resources/transitions/<名前>.transition.json)
+//   Ctrl+Z / Ctrl+Y : 設定を元に戻す / やり直す (選んでいる遷移ごと。別の遷移を選ぶと消える)
 // ============================================================
 #ifdef EGG_EDITOR
 #include <string>
 #include <vector>
 
 #include "EGGEngine/Editor/EditorWindow.h"
+#include "EGGEngine/Editor/EditHistory.h"
 #include "EGGEngine/SceneManager/SceneTransition.h"
 
 namespace EGGEngine {
@@ -34,6 +36,8 @@ namespace EGGEngine {
         TransitionData data_;
         bool dirty_ = false;
         char renameBuffer_[64] = "";
+        EditHistory<TransitionData> history_;
+        void UndoRedo(bool redo);
 
         // プレビュー
         enum class PreviewMode { None, Playing, Frozen };

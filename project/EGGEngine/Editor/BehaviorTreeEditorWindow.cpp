@@ -6,6 +6,7 @@
 #include "EGGEngine/Component/AIComponents.h"
 
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -149,6 +150,9 @@ namespace EGGEngine {
         dirty_ = false;
         selectedNode_ = selectedLink_ = selectedDataLink_ = draggingNode_ = 0;
         linking_ = dataLinking_ = false;
+        selection_.clear();
+        range_.Cancel();
+        history_.Reset();
         lastTrace_.clear();
         dryLines_.clear();
         dryValues_.clear();
@@ -164,6 +168,9 @@ namespace EGGEngine {
         assetName_ = name;
         selectedNode_ = selectedLink_ = selectedDataLink_ = draggingNode_ = 0;
         linking_ = dataLinking_ = false;
+        selection_.clear();
+        range_.Cancel();
+        history_.Reset();
         lastTrace_.clear();
         dryLines_.clear();
         dryValues_.clear();
@@ -210,6 +217,7 @@ namespace EGGEngine {
             && ImGui::IsKeyPressed(ImGuiKey_S, false)) {
             SaveAsset();
         }
+        HandleShortcuts();
 
         ImGui::BeginChild("##btSide", ImVec2(320.0f, 0.0f), true);
         DrawSidePanel();
@@ -223,6 +231,9 @@ namespace EGGEngine {
         ImGui::EndChild();
 
         DrawUnsavedPopup();
+        // 元に戻すの記録 (操作が終わって落ち着いたときに、前と比べる)
+        const bool busy = linking_ || dataLinking_ || draggingNode_ != 0 || range_.IsDragging() || EditHistoryInput::PointerBusy();
+        history_.Track(asset_, [](const AI::BTAsset& a) { return a.ToJson().dump(); }, busy);
         ImGui::End();
     }
 
@@ -584,6 +595,12 @@ namespace EGGEngine {
     void BehaviorTreeEditorWindow::DrawInspectorSection() {
         if (!ImGui::CollapsingHeader("Selected", ImGuiTreeNodeFlags_DefaultOpen)) return;
 
+        // ---------- いくつか選んでいる ----------
+        if (selection_.size() > 1) {
+            ImGui::Text("%d nodes selected", static_cast<int>(selection_.size()));
+            ImGui::TextDisabled("ドラッグでまとめて動かす / Delete で消す / Ctrl+C でコピー");
+            return;
+        }
         // ---------- 選択ノード ----------
         if (AI::BTNode* n = asset_.FindNode(selectedNode_)) {
             ImGui::Text("Type: %s   (id %u)", AI::ToString(n->type), n->id);
@@ -1206,14 +1223,168 @@ namespace EGGEngine {
         } else if (selectedLink_ != 0) {
             asset_.RemoveLink(selectedLink_);
             dirty_ = true;
-        } else if (selectedNode_ != 0) {
-            const AI::BTNode* n = asset_.FindNode(selectedNode_);
-            if (n && n->type != AI::NodeType::Root) {
-                asset_.RemoveNode(selectedNode_);
-                dirty_ = true;
+        } else {
+            std::vector<uint32_t> victims = selection_;
+            if (victims.empty() && selectedNode_ != 0) victims.push_back(selectedNode_);
+            for (uint32_t id : victims) {
+                const AI::BTNode* n = asset_.FindNode(id);
+                if (n && n->type != AI::NodeType::Root) {
+                    asset_.RemoveNode(id);
+                    dirty_ = true;
+                }
             }
         }
         selectedNode_ = selectedLink_ = selectedDataLink_ = draggingNode_ = 0;
+        selection_.clear();
+    }
+
+    // ============================================================
+    // いくつも選ぶ・元に戻す / やり直す・コピー / 貼り付け
+    // ============================================================
+    namespace {
+        struct TreeClipboard {
+            std::vector<AI::BTNode> nodes;
+            std::vector<AI::BTLink> links;          // コピーしたノード同士のツリーの線
+            std::vector<AI::BTDataLink> dataLinks;  // コピーしたノード同士の値の線
+        };
+        TreeClipboard& Clipboard() {
+            static TreeClipboard clipboard;     // 別のツリーにも貼れる
+            return clipboard;
+        }
+        std::string TreeKey(const AI::BTAsset& asset) { return asset.ToJson().dump(); }
+    }
+
+    bool BehaviorTreeEditorWindow::IsSelected(uint32_t id) const {
+        return std::find(selection_.begin(), selection_.end(), id) != selection_.end();
+    }
+
+    void BehaviorTreeEditorWindow::SelectOnly(uint32_t id) {
+        selection_.assign(1, id);
+        selectedNode_ = id;
+        selectedLink_ = selectedDataLink_ = 0;
+    }
+
+    void BehaviorTreeEditorWindow::ClearSelection() {
+        selection_.clear();
+        selectedNode_ = selectedLink_ = selectedDataLink_ = 0;
+    }
+
+    void BehaviorTreeEditorWindow::SelectInRect(const ImVec2& mn, const ImVec2& mx, bool add) {
+        if (!add) selection_.clear();
+        selectedLink_ = selectedDataLink_ = 0;
+        for (const AI::BTNode& n : asset_.nodes) {
+            ImVec2 a, b;
+            NodeRect(n, a, b);
+            if (CanvasRangeSelect::Overlaps(mn, mx, ToCanvas(a), ToCanvas(b)) && !IsSelected(n.id)) selection_.push_back(n.id);
+        }
+        selectedNode_ = selection_.size() == 1 ? selection_.front() : 0;
+    }
+
+    void BehaviorTreeEditorWindow::SelectAll() {
+        selection_.clear();
+        for (const AI::BTNode& n : asset_.nodes) selection_.push_back(n.id);
+        selectedNode_ = selection_.size() == 1 ? selection_.front() : 0;
+        selectedLink_ = selectedDataLink_ = 0;
+    }
+
+    void BehaviorTreeEditorWindow::HandleShortcuts() {
+        ImGuiIO& io = ImGui::GetIO();
+        if (!io.KeyCtrl || io.WantTextInput || !ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows)) return;
+        if (linking_ || dataLinking_ || draggingNode_ != 0) return;
+        if (ImGui::IsKeyPressed(ImGuiKey_Z, true)) { if (io.KeyShift) Redo(); else Undo(); }
+        else if (ImGui::IsKeyPressed(ImGuiKey_Y, true)) Redo();
+        else if (ImGui::IsKeyPressed(ImGuiKey_C, false)) CopySelection();
+        else if (ImGui::IsKeyPressed(ImGuiKey_V, false)) PasteClipboard();
+        else if (ImGui::IsKeyPressed(ImGuiKey_A, false)) SelectAll();
+    }
+
+    void BehaviorTreeEditorWindow::AfterHistoryApplied() {
+        selection_.erase(std::remove_if(selection_.begin(), selection_.end(),
+            [this](uint32_t id) { return asset_.FindNode(id) == nullptr; }), selection_.end());
+        selectedNode_ = selection_.size() == 1 ? selection_.front() : 0;
+        selectedLink_ = selectedDataLink_ = 0;
+        dirty_ = true;
+    }
+
+    void BehaviorTreeEditorWindow::Undo() {
+        const std::string name = asset_.name;
+        if (!history_.Undo(asset_, TreeKey)) return;
+        asset_.name = name;
+        AfterHistoryApplied();
+    }
+
+    void BehaviorTreeEditorWindow::Redo() {
+        const std::string name = asset_.name;
+        if (!history_.Redo(asset_, TreeKey)) return;
+        asset_.name = name;
+        AfterHistoryApplied();
+    }
+
+    void BehaviorTreeEditorWindow::CopySelection() {
+        TreeClipboard copied;
+        for (uint32_t id : selection_) {
+            const AI::BTNode* n = asset_.FindNode(id);
+            if (n && n->type != AI::NodeType::Root) copied.nodes.push_back(*n);   // Root は 1 つだけなので写さない
+        }
+        if (copied.nodes.empty()) return;
+        auto inCopy = [&copied](uint32_t id) {
+            for (const AI::BTNode& n : copied.nodes) if (n.id == id) return true;
+            return false;
+        };
+        for (const AI::BTLink& l : asset_.links) if (inCopy(l.from) && inCopy(l.to)) copied.links.push_back(l);
+        for (const AI::BTDataLink& l : asset_.dataLinks) if (inCopy(l.from) && inCopy(l.to)) copied.dataLinks.push_back(l);
+        Clipboard() = std::move(copied);
+    }
+
+    void BehaviorTreeEditorWindow::PasteClipboard() {
+        const TreeClipboard& clip = Clipboard();
+        if (clip.nodes.empty()) return;
+        // 貼る場所 : マウスがキャンバスの上なら、そこにまとまりの左上を。外なら元の所から少しずらす
+        float minX = FLT_MAX, minY = FLT_MAX;
+        for (const AI::BTNode& n : clip.nodes) { minX = (std::min)(minX, n.x); minY = (std::min)(minY, n.y); }
+        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        float dx = 30.0f, dy = 30.0f;
+        if (mouse.x >= canvasMin_.x && mouse.y >= canvasMin_.y && mouse.x < canvasMax_.x && mouse.y < canvasMax_.y) {
+            const ImVec2 c = ToCanvas(mouse);
+            dx = c.x - minX;
+            dy = c.y - minY;
+        }
+        std::map<uint32_t, uint32_t> newIds;
+        selection_.clear();
+        for (const AI::BTNode& n : clip.nodes) {
+            const uint32_t id = asset_.AddNode(n.type, n.name, n.x + dx, n.y + dy);
+            if (AI::BTNode* added = asset_.FindNode(id)) {
+                AI::BTNode copy = n;
+                copy.id = id;
+                copy.x = n.x + dx;
+                copy.y = n.y + dy;
+                *added = std::move(copy);
+            }
+            newIds[n.id] = id;
+            selection_.push_back(id);
+        }
+        // ツリーの線 (親から子へ。重み・分岐の条件も写す)
+        for (const AI::BTLink& l : clip.links) {
+            const auto from = newIds.find(l.from), to = newIds.find(l.to);
+            if (from == newIds.end() || to == newIds.end() || !asset_.Connect(from->second, to->second)) continue;
+            for (AI::BTLink& added : asset_.links) {
+                if (added.from != from->second || added.to != to->second) continue;
+                const uint32_t id = added.id;
+                added = l;
+                added.id = id;
+                added.from = from->second;
+                added.to = to->second;
+                break;
+            }
+        }
+        // 値の線
+        for (const AI::BTDataLink& l : clip.dataLinks) {
+            const auto from = newIds.find(l.from), to = newIds.find(l.to);
+            if (from != newIds.end() && to != newIds.end()) asset_.ConnectData(from->second, to->second, l.port);
+        }
+        selectedNode_ = selection_.size() == 1 ? selection_.front() : 0;
+        selectedLink_ = selectedDataLink_ = 0;
+        dirty_ = true;
     }
 
     void BehaviorTreeEditorWindow::AddNodeAt(AI::NodeType type, const std::string& op, const ImVec2& canvasPos) {
@@ -1222,8 +1393,7 @@ namespace EGGEngine {
         if (!op.empty()) {
             if (AI::BTNode* n = asset_.FindNode(id)) n->op = op;
         }
-        selectedNode_ = id;
-        selectedLink_ = selectedDataLink_ = 0;
+        SelectOnly(id);
         dirty_ = true;
     }
 
@@ -1302,7 +1472,7 @@ namespace EGGEngine {
         NodeRect(n, mn, mx);
         const bool isValue = AI::IsValueNode(n.type);
         const float rounding = (isValue ? 9.0f : 6.0f) * zoom_;
-        const bool selected = (n.id == selectedNode_);
+        const bool selected = (n.id == selectedNode_) || IsSelected(n.id);
         const auto& trace = ShownTrace();
         const bool traced = std::find(trace.begin(), trace.end(), n.id) != trace.end();
         const auto* errors = ShownErrors();
@@ -1412,50 +1582,79 @@ namespace EGGEngine {
 
         // ---------------- 左クリック ----------------
         //   ツリーの出力ピン → 接続開始 / 値の出力ピン → 値の接続開始 / つながった入力ピン → つなぎ直し
-        //   ノード → 選択とドラッグ / リンク → 選択
+        //   ノード → 選択とドラッグ (Ctrl : 選ぶ / 外す) / リンク → 選択
+        //   空き → ドラッグで四角の範囲選択   Shift + クリック → 範囲の角を止める (次のクリックまでを選ぶ)
         if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !io.KeyAlt) {
             uint32_t portNode = 0;
             std::string portKey;
-            if (const uint32_t pin = HitOutputPin(mouse)) {
+            ImVec2 rangeMin, rangeMax;
+            const bool anchor = range_.HasAnchor();
+            if (!anchor && HitOutputPin(mouse) != 0) {
+                const uint32_t pin = HitOutputPin(mouse);
                 linking_ = true;
                 linkFrom_ = pin;
-                selectedNode_ = pin;
-                selectedLink_ = selectedDataLink_ = 0;
-            } else if (const uint32_t vpin = HitValueOutPin(mouse)) {
+                SelectOnly(pin);
+            } else if (!anchor && HitValueOutPin(mouse) != 0) {
+                const uint32_t vpin = HitValueOutPin(mouse);
                 dataLinking_ = true;
                 dataFrom_ = vpin;
-                selectedNode_ = vpin;
-                selectedLink_ = selectedDataLink_ = 0;
-            } else if (HitInputPort(mouse, portNode, portKey) && asset_.DataLinkTo(portNode, portKey)) {
+                SelectOnly(vpin);
+            } else if (!anchor && HitInputPort(mouse, portNode, portKey) && asset_.DataLinkTo(portNode, portKey)) {
                 // つながっている入力ピン : 外して、元のノードからドラッグしている状態にする
                 const AI::BTDataLink* d = asset_.DataLinkTo(portNode, portKey);
                 dataLinking_ = true;
                 dataFrom_ = d->from;
                 asset_.RemoveDataLink(d->id);
                 dirty_ = true;
-                selectedNode_ = selectedLink_ = selectedDataLink_ = 0;
+                ClearSelection();
+            } else if (io.KeyShift || anchor) {
+                // 範囲の角 : 1 回目は止めるだけ、2 回目でその四角のノードを選ぶ (Ctrl も押していれば足す)
+                if (range_.Click(ToCanvas(mouse), rangeMin, rangeMax)) SelectInRect(rangeMin, rangeMax, io.KeyCtrl);
             } else if (const uint32_t node = HitNode(mouse)) {
-                selectedNode_ = node;
-                selectedLink_ = selectedDataLink_ = 0;
-                draggingNode_ = node;
-                const AI::BTNode* n = asset_.FindNode(node);
-                const ImVec2 c = ToCanvas(mouse);
-                dragOffset_ = ImVec2(c.x - n->x, c.y - n->y);
+                if (io.KeyCtrl) {
+                    if (IsSelected(node)) selection_.erase(std::find(selection_.begin(), selection_.end(), node));
+                    else selection_.push_back(node);
+                    selectedNode_ = selection_.size() == 1 ? selection_.front() : (IsSelected(node) ? node : 0);
+                    selectedLink_ = selectedDataLink_ = 0;
+                } else {
+                    if (!IsSelected(node)) SelectOnly(node);
+                    else { selectedNode_ = node; selectedLink_ = selectedDataLink_ = 0; }
+                    draggingNode_ = node;
+                    const AI::BTNode* n = asset_.FindNode(node);
+                    const ImVec2 c = ToCanvas(mouse);
+                    dragOffset_ = ImVec2(c.x - n->x, c.y - n->y);
+                    dragOrigins_.clear();
+                    for (uint32_t id : selection_) {
+                        const AI::BTNode* sn = asset_.FindNode(id);
+                        dragOrigins_.push_back(sn ? ImVec2(sn->x, sn->y) : ImVec2(0, 0));
+                    }
+                }
             } else if (const uint32_t link = HitLink(mouse)) {
+                selection_.clear();
                 selectedLink_ = link;
                 selectedNode_ = selectedDataLink_ = 0;
             } else if (const uint32_t dlink = HitDataLink(mouse)) {
+                selection_.clear();
                 selectedDataLink_ = dlink;
                 selectedNode_ = selectedLink_ = 0;
             } else {
-                selectedNode_ = selectedLink_ = selectedDataLink_ = 0;
+                if (!io.KeyCtrl) ClearSelection();
+                range_.BeginDrag(ToCanvas(mouse));
             }
         }
 
-        // ---------------- ノードのドラッグ移動 ----------------
+        // ---------------- 四角の範囲選択 (ドラッグを離したとき) ----------------
+        {
+            ImVec2 rangeMin, rangeMax;
+            if (range_.UpdateDrag(ToCanvas(mouse), rangeMin, rangeMax)) SelectInRect(rangeMin, rangeMax, io.KeyCtrl);
+        }
+
+        // ---------------- ノードのドラッグ移動 (選んでいる物をまとめて) ----------------
         if (draggingNode_ != 0) {
             if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
-                if (AI::BTNode* n = asset_.FindNode(draggingNode_)) {
+                const auto it = std::find(selection_.begin(), selection_.end(), draggingNode_);
+                if (asset_.FindNode(draggingNode_) && it != selection_.end() && dragOrigins_.size() == selection_.size()) {
+                    const ImVec2 origin = dragOrigins_[static_cast<size_t>(it - selection_.begin())];
                     const ImVec2 c = ToCanvas(mouse);
                     float nx = c.x - dragOffset_.x;
                     float ny = c.y - dragOffset_.y;
@@ -1463,7 +1662,13 @@ namespace EGGEngine {
                         nx = std::round(nx / 20.0f) * 20.0f;
                         ny = std::round(ny / 20.0f) * 20.0f;
                     }
-                    if (nx != n->x || ny != n->y) { n->x = nx; n->y = ny; dirty_ = true; }
+                    const float dx = nx - origin.x, dy = ny - origin.y;
+                    for (size_t i = 0; i < selection_.size(); ++i) {
+                        AI::BTNode* n = asset_.FindNode(selection_[i]);
+                        if (!n) continue;
+                        const float x = dragOrigins_[i].x + dx, y = dragOrigins_[i].y + dy;
+                        if (x != n->x || y != n->y) { n->x = x; n->y = y; dirty_ = true; }
+                    }
                 }
             } else {
                 draggingNode_ = 0;
@@ -1506,9 +1711,9 @@ namespace EGGEngine {
             contextLink_ = contextNode_ ? 0 : HitLink(mouse);
             const uint32_t contextData = (contextNode_ || contextLink_) ? 0 : HitDataLink(mouse);
             selectedDataLink_ = 0;
-            if (contextNode_) { selectedNode_ = contextNode_; selectedLink_ = 0; }
-            else if (contextLink_) { selectedLink_ = contextLink_; selectedNode_ = 0; }
-            else if (contextData) { selectedDataLink_ = contextData; selectedNode_ = selectedLink_ = 0; }
+            if (contextNode_) { if (!IsSelected(contextNode_)) SelectOnly(contextNode_); }
+            else if (contextLink_) { selection_.clear(); selectedLink_ = contextLink_; selectedNode_ = 0; }
+            else if (contextData) { selection_.clear(); selectedDataLink_ = contextData; selectedNode_ = selectedLink_ = 0; }
             ImGui::OpenPopup("##btContext");
         }
 
@@ -1534,6 +1739,7 @@ namespace EGGEngine {
         for (const auto& l : asset_.dataLinks) DrawDataLink(dl, l);
         for (const auto& l : asset_.links) DrawLink(dl, l);
         for (const auto& n : asset_.nodes) DrawNode(dl, n);
+        range_.Draw(dl, [this](const ImVec2& p) { return ToScreen(p); }, ToCanvas(mouse));
 
         // 接続中は、出力ピンからマウスまで仮の線を引く
         if (linking_) {
@@ -1554,7 +1760,7 @@ namespace EGGEngine {
 
         // 操作ヒント
         dl->AddText(ImVec2(canvasMin_.x + 8.0f, canvasMax_.y - 20.0f), IM_COL32(150, 150, 165, 180),
-            "Right-click: add node   Blue pin -> white pin: tree   Yellow pin -> yellow input: value   Delete: remove   MMB / Alt+drag: pan   Wheel: zoom");
+            "Right-click: add   Blue -> white pin: tree   Yellow -> yellow: value   Drag / Shift+click: select range   Ctrl+Z/Y: undo/redo   Ctrl+C/V: copy/paste   MMB / Alt+drag: pan");
         if (LiveAgent()) {
             dl->AddText(ImVec2(canvasMin_.x + 8.0f, canvasMin_.y + 6.0f), IM_COL32(120, 230, 140, 230), "LIVE");
         }
@@ -1564,7 +1770,8 @@ namespace EGGEngine {
         if (ImGui::BeginPopup("##btContext")) {
             if (contextNode_ != 0) {
                 const AI::BTNode* n = asset_.FindNode(contextNode_);
-                if (n && n->type != AI::NodeType::Root && ImGui::MenuItem("Delete Node")) DeleteSelection();
+                if (n && n->type != AI::NodeType::Root && ImGui::MenuItem("Copy", "Ctrl+C")) CopySelection();
+                if (n && n->type != AI::NodeType::Root && ImGui::MenuItem(selection_.size() > 1 ? "Delete Selected" : "Delete Node", "Delete")) DeleteSelection();
                 if (n && AI::HasInput(n->type) && ImGui::MenuItem("Disconnect From Parent")) {
                     if (const AI::BTLink* p = asset_.ParentLink(contextNode_)) { asset_.RemoveLink(p->id); dirty_ = true; }
                 }
@@ -1579,6 +1786,7 @@ namespace EGGEngine {
             } else if (selectedDataLink_ != 0) {
                 if (ImGui::MenuItem("Delete Value Link")) DeleteSelection();
             } else {
+                if (!Clipboard().nodes.empty() && ImGui::MenuItem("Paste", "Ctrl+V")) PasteClipboard();
                 DrawAddNodeMenu();
             }
             ImGui::EndPopup();

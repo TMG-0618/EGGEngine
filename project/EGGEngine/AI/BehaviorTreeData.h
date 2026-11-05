@@ -461,6 +461,8 @@ namespace EGGEngine::AI {
         bool FeedsInto(uint32_t node, uint32_t target) const;
 
         // ---------------- JSON ----------------
+        // 保存するときと同じ JSON (エディタの「元に戻す」で、変わったかを比べるのにも使う)
+        nlohmann::json ToJson() const;
         bool SaveToFile(const std::string& path) const;
 
         bool LoadFromFile(const std::string& path);

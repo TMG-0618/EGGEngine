@@ -61,7 +61,28 @@ namespace EGGEngine {
         selected_ = name;
         data_ = loaded;
         dirty_ = false;
+        history_.Reset();
         std::snprintf(renameBuffer_, sizeof(renameBuffer_), "%s", name.c_str());
+        Restart();
+    }
+
+    namespace {
+        // 元に戻すで比べる用 : 設定を文字にする
+        std::string TransitionKey(const TransitionData& d) {
+            char text[512];
+            std::snprintf(text, sizeof(text), "%s|%g,%g,%g,%g|%g,%g,%g|%d|%g|%g,%g|",
+                d.type.c_str(), d.color.x, d.color.y, d.color.z, d.color.w, d.outTime, d.holdTime, d.inTime,
+                d.count, d.stagger, d.centerX, d.centerY);
+            return std::string(text) + d.image + "|" + d.direction + "|" + d.easing + "|" + d.inMode;
+        }
+    }
+
+    void SceneTransitionEditorWindow::UndoRedo(bool redo) {
+        const std::string name = data_.name;
+        const bool applied = redo ? history_.Redo(data_, TransitionKey) : history_.Undo(data_, TransitionKey);
+        if (!applied) return;
+        data_.name = name;
+        dirty_ = true;      // 下で保存する
         Restart();
     }
 
@@ -108,6 +129,16 @@ namespace EGGEngine {
             DrawUsage();
         }
         ImGui::EndChild();
+
+        // 元に戻す / やり直す (このウィンドウを選んでいて、文字を打っていないとき)
+        if (!selected_.empty()) {
+            ImGuiIO& io = ImGui::GetIO();
+            if (io.KeyCtrl && !io.WantTextInput && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows)) {
+                if (ImGui::IsKeyPressed(ImGuiKey_Z, true)) UndoRedo(io.KeyShift);
+                else if (ImGui::IsKeyPressed(ImGuiKey_Y, true)) UndoRedo(true);
+            }
+            history_.Track(data_, TransitionKey, EditHistoryInput::PointerBusy());
+        }
 
         // 編集し終わったら(ドラッグ中でなければ)保存する
         if (dirty_ && !ImGui::IsAnyItemActive()) {

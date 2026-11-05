@@ -160,6 +160,41 @@ namespace EGGEngine {
         return created;
     }
 
+    std::vector<SceneObjectData> SceneData::CopyTree(uint32_t id) const {
+        std::vector<SceneObjectData> tree;
+        const SceneObjectData* root = Find(id);
+        if (!root) return tree;
+        tree.push_back(*root);
+        for (size_t i = 0; i < tree.size() && i < 4096; ++i) {
+            for (const auto& o : objects) {
+                if (o.parentId == tree[i].id && o.id != tree[i].id) tree.push_back(o);
+            }
+        }
+        return tree;
+    }
+
+    std::vector<uint32_t> SceneData::PasteTree(const std::vector<SceneObjectData>& tree, uint32_t parentId) {
+        std::vector<uint32_t> created;
+        if (tree.empty()) return created;
+        std::vector<SceneObjectData> copies = tree;
+        for (size_t i = 0; i < copies.size(); ++i) {
+            const uint32_t newId = nextId_++;
+            // 子が指している親 (コピー元の id) を、新しい id に付け替える
+            for (size_t c = i + 1; c < copies.size(); ++c) {
+                if (tree[c].parentId == tree[i].id) copies[c].parentId = newId;
+            }
+            copies[i].id = newId;
+        }
+        copies.front().parentId = Find(parentId) ? parentId : 0;
+        copies.front().name = MakeUniqueName(copies.front().name);
+        for (auto& copy : copies) {
+            created.push_back(copy.id);
+            objects.push_back(std::move(copy));
+        }
+        dirty = true;
+        return created;
+    }
+
     SceneObjectData* SceneData::Find(uint32_t id) {
         for (auto& o : objects) if (o.id == id) return &o;
         return nullptr;
@@ -170,7 +205,7 @@ namespace EGGEngine {
         return nullptr;
     }
 
-    bool SceneData::SaveToFile(const std::string& path) {
+    nlohmann::json SceneData::ToJson() const {
         using json = nlohmann::json;
         json root;
         root["version"] = 1;
@@ -272,7 +307,11 @@ namespace EGGEngine {
                 { "castShadows", o.castShadows },
                 { "receiveShadows", o.receiveShadows } });
         }
+        return root;
+    }
 
+    bool SceneData::SaveToFile(const std::string& path) {
+        const nlohmann::json root = ToJson();
         std::filesystem::path p(path);
         std::error_code ec;
         if (p.has_parent_path()) std::filesystem::create_directories(p.parent_path(), ec);

@@ -263,7 +263,7 @@ namespace EGGEngine::AI {
         return true;
     }
 
-    bool BTAsset::SaveToFile(const std::string& path) const {
+    nlohmann::json BTAsset::ToJson() const {
         using json = nlohmann::json;
         json root;
         root["version"] = 2;
@@ -312,7 +312,11 @@ namespace EGGEngine::AI {
         for (const auto& l : dataLinks) {
             root["dataLinks"].push_back({ { "id", l.id }, { "from", l.from }, { "to", l.to }, { "port", l.port } });
         }
+        return root;
+    }
 
+    bool BTAsset::SaveToFile(const std::string& path) const {
+        const nlohmann::json root = ToJson();
         std::filesystem::path p(path);
         std::error_code ec;
         if (p.has_parent_path()) std::filesystem::create_directories(p.parent_path(), ec);

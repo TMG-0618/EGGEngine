@@ -389,6 +389,7 @@ namespace EGGEngine {
         assetPath_.clear();
         followedGraph_.clear();
         selectedNode_ = selectedLink_ = draggingNode_ = 0;
+        selection_.clear();
         linking_ = false;
         saveTimer_ = -1.0f;
     }
@@ -487,6 +488,8 @@ namespace EGGEngine {
         asset_ = AcquireAsset(path);
         assetPath_ = asset_ ? asset_->GetPath() : std::string();
         selectedNode_ = selectedLink_ = draggingNode_ = 0;
+        selection_.clear();
+        range_.Cancel();
         linking_ = false;
         centerRequested_ = true;
         saveTimer_ = -1.0f;
@@ -563,6 +566,12 @@ namespace EGGEngine {
         if (asset_ && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S, false)) {
             asset_->Save();
         }
+        // 開いているグラフが変わったら、元に戻すの履歴を消す
+        if (assetPath_ != historyPath_) {
+            history_.Reset();
+            historyPath_ = assetPath_;
+        }
+        HandleShortcuts();
 
         ImGui::BeginChild("##mgSide", ImVec2(kSidePanelW, 0.0f), ImGuiChildFlags_Borders);
         DrawSidePanel();
@@ -572,6 +581,7 @@ namespace EGGEngine {
             ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
         DrawCanvas();
         ImGui::EndChild();
+        TrackHistory();
         ImGui::End();
     }
 
@@ -711,39 +721,72 @@ namespace EGGEngine {
             if (ImGui::IsWindowAppearing()) files_ = ListAssetFiles();
             for (const std::string& file : files_) {
                 if (ImGui::Selectable(file.c_str(), file == assetPath_)) OpenAsset(file);
+                // 右クリック : 開かずに消す
+                if (ImGui::BeginPopupContextItem()) {
+                    if (ImGui::MenuItem("このグラフを消す…")) {
+                        deletePath_ = file;
+                        deleteError_.clear();
+                        deleteRequested_ = true;
+                        ImGui::CloseCurrentPopup();
+                    }
+                    ImGui::EndPopup();
+                }
             }
             if (files_.empty()) ImGui::TextDisabled("(%s にグラフがありません)", MG::Folder(domain_));
+            else ImGui::TextDisabled("右クリック : 消す");
             ImGui::EndCombo();
         }
+        if (deleteRequested_) {
+            deleteRequested_ = false;
+            ImGui::OpenPopup("グラフを消す###mgDeleteGraph");
+        }
+        if (DrawDeleteGraphPopup("グラフを消す###mgDeleteGraph", deletePath_, deleteError_)) {
+            files_ = ListAssetFiles();
+            DropIfRemoved();
+            if (!asset_) return;
+        }
+
+        // ボタンを並べる (幅が足りなければ次の行へ)
+        bool firstInRow = true;
+        auto place = [&firstInRow](const char* label, bool checkbox = false) {
+            const ImGuiStyle& style = ImGui::GetStyle();
+            float width = ImGui::CalcTextSize(label, nullptr, true).x + style.FramePadding.x * 2.0f;
+            if (checkbox) width += ImGui::GetFrameHeight() + style.ItemInnerSpacing.x - style.FramePadding.x * 2.0f;
+            if (!firstInRow) {
+                ImGui::SameLine();
+                if (ImGui::GetContentRegionAvail().x < width) ImGui::NewLine();
+            }
+            firstInRow = false;
+        };
         if (IsPost()) {
             // どのオブジェクトにも付けずに、新しいグラフだけ作る
+            place("新しいグラフを作る");
             if (ImGui::Button("新しいグラフを作る")) {
                 const std::string path = NewGraphPath("PostEffect");
                 if (CreateAsset(path)) OpenAsset(path);
             }
-            ImGui::SameLine();
         }
         if (!asset_) return;
+        place("保存 (Ctrl+S)");
         if (ImGui::Button("保存 (Ctrl+S)")) asset_->Save();
-        ImGui::SameLine();
+        place("読み直す");
         if (ImGui::Button("読み直す")) {
             asset_->Reload();
-            selectedNode_ = selectedLink_ = 0;
+            ClearSelection();
         }
-        ImGui::SameLine();
+        place("すぐ保存", true);
         ImGui::Checkbox("すぐ保存", &autoSave_);
         ImGui::SetItemTooltip("いじった後、少したったら自動でファイルに書きます");
-        ImGui::SameLine();
+        place("消す…");
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.18f, 0.16f, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.70f, 0.24f, 0.20f, 1.0f));
         if (ImGui::Button("消す…")) {
             deletePath_ = assetPath_;
             deleteError_.clear();
-            ImGui::OpenPopup("グラフを消す###mgDeleteGraph");
+            deleteRequested_ = true;    // 次のフレームで確認を出す (上の確認と同じ所で開く)
         }
-        ImGui::SetItemTooltip("このグラフのファイルをごみ箱へ移します (使っている物からは外します)");
-        if (DrawDeleteGraphPopup("グラフを消す###mgDeleteGraph", deletePath_, deleteError_)) {
-            DropIfRemoved();
-            return;
-        }
+        ImGui::PopStyleColor(2);
+        ImGui::SetItemTooltip("開いているグラフのファイルをごみ箱へ移します (使っている物からは外します)。\nほかのグラフは、上の一覧で右クリック");
 
         // ---- 状態 ----
         if (!asset_->GetError().empty()) {
@@ -810,6 +853,12 @@ namespace EGGEngine {
     void MaterialGraphWindow::DrawNodeInspector() {
         if (!asset_) return;
         MG::Graph& graph = asset_->GetGraph();
+        if (selection_.size() > 1) {
+            ImGui::SeparatorText("いくつか選んでいます");
+            ImGui::TextDisabled("%d 個のノード (値は 1 つだけ選んだときに出ます)", static_cast<int>(selection_.size()));
+            ImGui::TextDisabled("ドラッグでまとめて動かす / Delete で消す / Ctrl+C でコピー");
+            return;
+        }
         MG::Node* node = selectedNode_ ? graph.Find(selectedNode_) : nullptr;
         if (!node) {
             // 何も選んでいないとき : 出力ノード (マテリアルなら、ノード無しで色・金属・粗さ・発光をいじれる)
@@ -948,14 +997,159 @@ namespace EGGEngine {
             graph.RemoveLink(selectedLink_);
             selectedLink_ = 0;
             Edited();
-        } else if (selectedNode_ != 0) {
-            const MG::Node* node = graph.Find(selectedNode_);
-            if (node && !IsOutputKind(node->kind)) {
-                graph.RemoveNode(selectedNode_);
-                selectedNode_ = 0;
-                Edited();
+        } else if (!selection_.empty()) {
+            bool removed = false;
+            for (uint32_t id : selection_) {
+                const MG::Node* node = graph.Find(id);
+                if (node && !IsOutputKind(node->kind)) { graph.RemoveNode(id); removed = true; }
             }
+            ClearSelection();
+            if (removed) Edited();
         }
+    }
+
+    // ============================================================
+    // いくつも選ぶ・元に戻す / やり直す・コピー / 貼り付け
+    // ============================================================
+    namespace {
+        // コピーしたノード (グラフの種類ごと。別のグラフにも貼れる)
+        struct GraphClipboard {
+            std::vector<MG::Node> nodes;
+            std::vector<MG::Link> links;    // コピーしたノード同士の線
+        };
+        GraphClipboard& Clipboard(MG::Domain domain) {
+            static GraphClipboard clipboards[2];
+            return clipboards[domain == MG::Domain::PostEffect ? 1 : 0];
+        }
+        std::string GraphKey(const MG::Graph& graph) { return graph.ToJson().dump(); }
+    }
+
+    bool MaterialGraphWindow::IsSelected(uint32_t id) const {
+        return std::find(selection_.begin(), selection_.end(), id) != selection_.end();
+    }
+
+    void MaterialGraphWindow::SelectOnly(uint32_t id) {
+        selection_.assign(1, id);
+        selectedNode_ = id;
+        selectedLink_ = 0;
+    }
+
+    void MaterialGraphWindow::ClearSelection() {
+        selection_.clear();
+        selectedNode_ = selectedLink_ = 0;
+    }
+
+    void MaterialGraphWindow::SelectInRect(const ImVec2& mn, const ImVec2& mx, bool add) {
+        if (!asset_) return;
+        if (!add) selection_.clear();
+        selectedLink_ = 0;
+        for (const MG::Node& n : asset_->GetGraph().nodes) {
+            ImVec2 a, b;
+            NodeRect(n, a, b);
+            if (CanvasRangeSelect::Overlaps(mn, mx, ToCanvas(a), ToCanvas(b)) && !IsSelected(n.id)) selection_.push_back(n.id);
+        }
+        selectedNode_ = selection_.size() == 1 ? selection_.front() : 0;
+    }
+
+    void MaterialGraphWindow::SelectAll() {
+        if (!asset_) return;
+        selection_.clear();
+        for (const MG::Node& n : asset_->GetGraph().nodes) selection_.push_back(n.id);
+        selectedNode_ = selection_.size() == 1 ? selection_.front() : 0;
+        selectedLink_ = 0;
+    }
+
+    void MaterialGraphWindow::HandleShortcuts() {
+        if (!asset_) return;
+        ImGuiIO& io = ImGui::GetIO();
+        if (!io.KeyCtrl || io.WantTextInput || !ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows)) return;
+        if (linking_ || draggingNode_ != 0) return;
+        if (ImGui::IsKeyPressed(ImGuiKey_Z, true)) { if (io.KeyShift) Redo(); else Undo(); }
+        else if (ImGui::IsKeyPressed(ImGuiKey_Y, true)) Redo();
+        else if (ImGui::IsKeyPressed(ImGuiKey_C, false)) CopySelection();
+        else if (ImGui::IsKeyPressed(ImGuiKey_V, false)) PasteClipboard();
+        else if (ImGui::IsKeyPressed(ImGuiKey_A, false)) SelectAll();
+    }
+
+    void MaterialGraphWindow::TrackHistory() {
+        if (!asset_) return;
+        const bool busy = linking_ || draggingNode_ != 0 || range_.IsDragging() || EditHistoryInput::PointerBusy();
+        history_.Track(asset_->GetGraph(), GraphKey, busy);
+    }
+
+    void MaterialGraphWindow::Undo() {
+        if (!asset_ || !history_.Undo(asset_->GetGraph(), GraphKey)) return;
+        selection_.erase(std::remove_if(selection_.begin(), selection_.end(),
+            [this](uint32_t id) { return asset_->GetGraph().Find(id) == nullptr; }), selection_.end());
+        selectedNode_ = selection_.size() == 1 ? selection_.front() : 0;
+        selectedLink_ = 0;
+        Edited();
+    }
+
+    void MaterialGraphWindow::Redo() {
+        if (!asset_ || !history_.Redo(asset_->GetGraph(), GraphKey)) return;
+        selection_.erase(std::remove_if(selection_.begin(), selection_.end(),
+            [this](uint32_t id) { return asset_->GetGraph().Find(id) == nullptr; }), selection_.end());
+        selectedNode_ = selection_.size() == 1 ? selection_.front() : 0;
+        selectedLink_ = 0;
+        Edited();
+    }
+
+    void MaterialGraphWindow::CopySelection() {
+        if (!asset_) return;
+        const MG::Graph& graph = asset_->GetGraph();
+        GraphClipboard copied;
+        for (uint32_t id : selection_) {
+            const MG::Node* n = graph.Find(id);
+            if (n && !IsOutputKind(n->kind)) copied.nodes.push_back(*n);    // 出力ノードは 1 つだけなので写さない
+        }
+        if (copied.nodes.empty()) return;
+        auto inCopy = [&copied](uint32_t id) {
+            for (const MG::Node& n : copied.nodes) if (n.id == id) return true;
+            return false;
+        };
+        for (const MG::Link& l : graph.links) {
+            if (inCopy(l.fromNode) && inCopy(l.toNode)) copied.links.push_back(l);
+        }
+        Clipboard(domain_) = std::move(copied);
+    }
+
+    void MaterialGraphWindow::PasteClipboard() {
+        if (!asset_) return;
+        const GraphClipboard& clip = Clipboard(domain_);
+        if (clip.nodes.empty()) return;
+        MG::Graph& graph = asset_->GetGraph();
+        // 貼る場所 : マウスがキャンバスの上なら、そこにまとまりの左上を。外なら元の所から少しずらす
+        float minX = FLT_MAX, minY = FLT_MAX;
+        for (const MG::Node& n : clip.nodes) { minX = (std::min)(minX, n.x); minY = (std::min)(minY, n.y); }
+        const ImVec2 mouse = ImGui::GetIO().MousePos;
+        float dx = 30.0f, dy = 30.0f;
+        if (mouse.x >= canvasMin_.x && mouse.y >= canvasMin_.y && mouse.x < canvasMax_.x && mouse.y < canvasMax_.y) {
+            const ImVec2 c = ToCanvas(mouse);
+            dx = c.x - minX;
+            dy = c.y - minY;
+        }
+        std::map<uint32_t, uint32_t> newIds;
+        selection_.clear();
+        for (const MG::Node& n : clip.nodes) {
+            if (!MG::InDomain(n.kind, domain_)) continue;
+            const uint32_t id = graph.AddNode(n.kind, n.x + dx, n.y + dy);
+            if (MG::Node* added = graph.Find(id)) {
+                added->inputs = n.inputs;
+                added->value = n.value;
+                added->texture = n.texture;
+                added->textureMode = n.textureMode;
+            }
+            newIds[n.id] = id;
+            selection_.push_back(id);
+        }
+        for (const MG::Link& l : clip.links) {
+            const auto from = newIds.find(l.fromNode), to = newIds.find(l.toNode);
+            if (from != newIds.end() && to != newIds.end()) graph.Connect(from->second, l.fromPin, to->second, l.toPin);
+        }
+        selectedNode_ = selection_.size() == 1 ? selection_.front() : 0;
+        selectedLink_ = 0;
+        Edited();
     }
 
     // つないでいない入力の値 (ノードの上に出す)
@@ -999,7 +1193,7 @@ namespace EGGEngine {
         ImVec2 mn, mx;
         NodeRect(node, mn, mx);
         const float rounding = 6.0f * zoom_;
-        const bool selected = node.id == selectedNode_;
+        const bool selected = IsSelected(node.id) || node.id == selectedNode_;
 
         dl->AddRectFilled(mn, mx, IM_COL32(36, 36, 44, 245), rounding);
         dl->AddRectFilled(mn, ImVec2(mx.x, mn.y + kHeaderH * zoom_), HeaderColor(def), rounding, ImDrawFlags_RoundCornersTop);
@@ -1121,15 +1315,18 @@ namespace EGGEngine {
         }
 
         // ---- 左クリック : 出力の丸 → つなぐ / 入力の丸 → つなぐ (つながっていれば外してつなぎ直す) / ノード → 選んで動かす / 線 → 選ぶ ----
+        //   空いている所 : ドラッグで四角の範囲選択   Shift + クリック : 範囲の角を止める (次のクリックまでを選ぶ)
+        //   Ctrl + クリック (ノード) : 選ぶ / 外す
         if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !io.KeyAlt) {
             uint32_t pinNode = 0;
             int pin = 0;
-            if (HitOutputPin(mouse, pinNode, pin)) {
+            ImVec2 rangeMin, rangeMax;
+            if (!range_.HasAnchor() && HitOutputPin(mouse, pinNode, pin)) {
                 linking_ = true;
                 linkFromOutput_ = true;
                 linkNode_ = pinNode;
                 linkPin_ = pin;
-            } else if (HitInputPin(mouse, pinNode, pin)) {
+            } else if (!range_.HasAnchor() && HitInputPin(mouse, pinNode, pin)) {
                 linking_ = true;
                 if (const MG::Link* existing = graph.LinkInto(pinNode, pin)) {
                     // つながっている入力 : 線を外して、元の出力からつなぎ直す
@@ -1143,29 +1340,65 @@ namespace EGGEngine {
                     linkNode_ = pinNode;
                     linkPin_ = pin;
                 }
+            } else if (io.KeyShift || range_.HasAnchor()) {
+                // 範囲の角 : 1 回目は止めるだけ、2 回目でその四角のノードを選ぶ (Ctrl も押していれば足す)
+                if (range_.Click(ToCanvas(mouse), rangeMin, rangeMax)) SelectInRect(rangeMin, rangeMax, io.KeyCtrl);
             } else if (const uint32_t node = HitNode(mouse)) {
-                selectedNode_ = node;
-                selectedLink_ = 0;
-                draggingNode_ = node;
-                const MG::Node* n = graph.Find(node);
-                const ImVec2 c = ToCanvas(mouse);
-                dragOffset_ = ImVec2(c.x - n->x, c.y - n->y);
+                if (io.KeyCtrl) {
+                    // 選ぶ / 外す (動かさない)
+                    if (IsSelected(node)) selection_.erase(std::find(selection_.begin(), selection_.end(), node));
+                    else selection_.push_back(node);
+                    selectedNode_ = selection_.size() == 1 ? selection_.front() : (IsSelected(node) ? node : 0);
+                    selectedLink_ = 0;
+                } else {
+                    if (!IsSelected(node)) SelectOnly(node);
+                    else { selectedNode_ = node; selectedLink_ = 0; }
+                    // 選んでいるノードをまとめて動かす
+                    draggingNode_ = node;
+                    const MG::Node* n = graph.Find(node);
+                    const ImVec2 c = ToCanvas(mouse);
+                    dragOffset_ = ImVec2(c.x - n->x, c.y - n->y);
+                    dragOrigins_.clear();
+                    for (uint32_t id : selection_) {
+                        const MG::Node* s = graph.Find(id);
+                        dragOrigins_.push_back(s ? ImVec2(s->x, s->y) : ImVec2(0, 0));
+                    }
+                }
             } else if (const uint32_t link = HitLink(mouse)) {
+                selection_.clear();
                 selectedLink_ = link;
                 selectedNode_ = 0;
             } else {
-                selectedNode_ = selectedLink_ = 0;
+                if (!io.KeyCtrl) ClearSelection();
+                range_.BeginDrag(ToCanvas(mouse));
             }
         }
 
-        // ---- ノードを動かす ----
+        // ---- 四角の範囲選択 (ドラッグを離したとき) ----
+        {
+            ImVec2 rangeMin, rangeMax;
+            if (range_.UpdateDrag(ToCanvas(mouse), rangeMin, rangeMax)) SelectInRect(rangeMin, rangeMax, io.KeyCtrl);
+        }
+
+        // ---- ノードを動かす (選んでいる物をまとめて) ----
         if (draggingNode_ != 0) {
             if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
-                if (MG::Node* n = graph.Find(draggingNode_)) {
+                const MG::Node* dragged = graph.Find(draggingNode_);
+                const auto it = std::find(selection_.begin(), selection_.end(), draggingNode_);
+                if (dragged && it != selection_.end() && dragOrigins_.size() == selection_.size()) {
+                    const ImVec2 origin = dragOrigins_[static_cast<size_t>(it - selection_.begin())];
                     const ImVec2 c = ToCanvas(mouse);
                     float nx = c.x - dragOffset_.x, ny = c.y - dragOffset_.y;
                     if (io.KeyCtrl) { nx = std::round(nx / 20.0f) * 20.0f; ny = std::round(ny / 20.0f) * 20.0f; }
-                    if (nx != n->x || ny != n->y) { n->x = nx; n->y = ny; Edited(); }
+                    const float dx = nx - origin.x, dy = ny - origin.y;
+                    bool moved = false;
+                    for (size_t i = 0; i < selection_.size(); ++i) {
+                        MG::Node* n = graph.Find(selection_[i]);
+                        if (!n) continue;
+                        const float x = dragOrigins_[i].x + dx, y = dragOrigins_[i].y + dy;
+                        if (x != n->x || y != n->y) { n->x = x; n->y = y; moved = true; }
+                    }
+                    if (moved) Edited();
                 }
             } else {
                 draggingNode_ = 0;
@@ -1189,8 +1422,8 @@ namespace EGGEngine {
             contextPos_ = ToCanvas(mouse);
             contextNode_ = HitNode(mouse);
             contextLink_ = contextNode_ ? 0 : HitLink(mouse);
-            if (contextNode_) { selectedNode_ = contextNode_; selectedLink_ = 0; }
-            else if (contextLink_) { selectedLink_ = contextLink_; selectedNode_ = 0; }
+            if (contextNode_) { if (!IsSelected(contextNode_)) SelectOnly(contextNode_); }
+            else if (contextLink_) { selection_.clear(); selectedLink_ = contextLink_; selectedNode_ = 0; }
             ImGui::OpenPopup("##mgContext");
         }
 
@@ -1210,6 +1443,7 @@ namespace EGGEngine {
 
         for (const MG::Link& l : graph.links) DrawLink(dl, l);
         for (const MG::Node& n : graph.nodes) DrawNode(dl, n);
+        range_.Draw(dl, [this](const ImVec2& p) { return ToScreen(p); }, ToCanvas(mouse));
 
         // つないでいる途中 : 丸からマウスまで仮の線
         if (linking_) {
@@ -1222,7 +1456,7 @@ namespace EGGEngine {
         }
 
         dl->AddText(ImVec2(canvasMin_.x + 8.0f, canvasMax_.y - 20.0f), IM_COL32(150, 150, 165, 180),
-            "右クリック : ノードを足す   丸から丸へドラッグ : つなぐ   Delete : 消す   中ボタン / Alt+ドラッグ : 動かす   ホイール : 拡大縮小");
+            "右クリック : ノードを足す   丸から丸へ : つなぐ   ドラッグ / Shift+クリック : 範囲選択   Ctrl+Z / Y : 戻す / やり直す   Ctrl+C / V : コピー / 貼り付け   中ボタン / Alt+ドラッグ : 動かす");
         dl->PopClipRect();
 
         // ノードの説明 (ヘッダーにマウスを乗せたとき)
@@ -1249,16 +1483,18 @@ namespace EGGEngine {
                             added->texture = copy.texture;
                             added->textureMode = copy.textureMode;
                         }
-                        selectedNode_ = id;
+                        SelectOnly(id);
                         Edited();
                     }
-                    if (ImGui::MenuItem("消す", "Delete")) DeleteSelection();
+                    if (ImGui::MenuItem("コピー", "Ctrl+C")) CopySelection();
+                    if (ImGui::MenuItem(selection_.size() > 1 ? "選んでいる物を消す" : "消す", "Delete")) DeleteSelection();
                 } else {
                     ImGui::TextDisabled("出力ノードは消せません");
                 }
             } else if (contextLink_ != 0) {
                 if (ImGui::MenuItem("線を消す", "Delete")) DeleteSelection();
             } else {
+                if (!Clipboard(domain_).nodes.empty() && ImGui::MenuItem("貼り付け", "Ctrl+V")) PasteClipboard();
                 ImGui::TextDisabled("ノードを足す");
                 ImGui::Separator();
                 for (const char* category : MG::Categories(domain_)) {
@@ -1268,8 +1504,7 @@ namespace EGGEngine {
                         if (std::string(def.category) != category || !MG::InDomain(kind, domain_)) continue;
                         if (ImGui::MenuItem(def.label)) {
                             const uint32_t id = graph.AddNode(kind, contextPos_.x - kNodeW * 0.5f, contextPos_.y - kHeaderH * 0.5f);
-                            selectedNode_ = id;
-                            selectedLink_ = 0;
+                            SelectOnly(id);
                             Edited();
                         }
                         if (ImGui::IsItemHovered() && def.help) ImGui::SetTooltip("%s", def.help);

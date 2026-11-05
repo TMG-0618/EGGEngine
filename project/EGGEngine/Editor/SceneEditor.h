@@ -2,6 +2,7 @@
 #ifdef EGG_EDITOR
 
 #include <cstdint>
+#include <deque>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -29,7 +30,6 @@ public:
     void ClearScene();
     bool HasScene() const { return data_ != nullptr; }
     bool HasUnsavedChanges() const { return data_ != nullptr && data_->dirty; }
-    // 保存していない編集があるか (Play 中は、Play を始める前の状態で見る。Play 中の変化は Stop で戻るので数えない)
     // 開いているシーンのファイル (空ならファイルが無いシーン)
     const std::string& GetSavePath() const { return savePath_; }
     // 開いた・保存したときのファイルの更新時刻 (外 (git の Pull・ブランチの切り替え) で書き換わったかを見る用)
@@ -39,6 +39,7 @@ public:
         knownFileTime_ = savePath_.empty() ? std::filesystem::file_time_type{} : std::filesystem::last_write_time(savePath_, ec);
         if (ec) knownFileTime_ = std::filesystem::file_time_type{};
     }
+    // 保存していない編集があるか (Play 中は、Play を始める前の状態で見る。Play 中の変化は Stop で戻るので数えない)
     bool HasUnsavedEdits() const { return data_ != nullptr && (playing_ ? snapshot_.dirty : data_->dirty); }
 
     SceneData* GetData() const { return data_; }
@@ -50,6 +51,19 @@ public:
     void Save();
     void DeleteSelected();
     void DuplicateSelected();
+
+    // ---- 元に戻す / やり直す (Ctrl+Z / Ctrl+Y)・コピー / 貼り付け (Ctrl+C / Ctrl+V) ----
+    //   シーンの中身 (オブジェクト・コンポーネントの値・ライトなど) の変化を、操作 1 回 (ドラッグなら離したとき) ずつ覚える。
+    //   シーンを開き直す・切り替えると、覚えた物は消える。Play 中は使えない (コピーだけはできる)
+    void UpdateEditHistory();           // 毎フレーム (Editor::DrawMenuBar) : 変化を覚える・ショートカット
+    bool Undo();
+    bool Redo();
+    bool CanUndo() const { return !playing_ && !undo_.empty(); }
+    bool CanRedo() const { return !playing_ && !redo_.empty(); }
+    void CopySelected();                // 選んでいるオブジェクト (と子) を覚える
+    void Paste();                       // 覚えた物を、同じ位置・同じ親に出して選ぶ
+    bool HasClipboard() const { return !clipboard_.empty(); }
+    bool CanPaste() const { return !playing_ && data_ != nullptr && !clipboard_.empty(); }
 
     // ---- オブジェクトの追加(ヒエラルキーの「+」や、画像のドロップから呼ぶ) ----
     // 追加したオブジェクトは選択状態になる。名前が被ったら末尾に 001, 002 … が付く。
@@ -151,6 +165,23 @@ private:
     SceneObjectManager* manager_ = nullptr;
     std::string savePath_;
     std::filesystem::file_time_type knownFileTime_{};
+
+    // 元に戻す / やり直す
+    struct HistoryState {
+        SceneData data;
+        std::string json;               // 比べる用 (保存する JSON と同じ)
+    };
+    void ResetHistory();
+    void ApplyHistory(const HistoryState& state);
+    HistoryState historyCurrent_;       // 今の状態 (最後に覚えた物)
+    std::deque<HistoryState> undo_;
+    std::vector<HistoryState> redo_;
+    bool historyNeedsBaseline_ = true;  // シーンを開いた直後 : 次に落ち着いたときの状態を、最初の状態にする
+    bool historyPending_ = false;       // 操作があった (落ち着いたら変わったかを見る)
+    static constexpr size_t kMaxHistory = 100;
+    // コピーした物 (シーンを切り替えても残る)
+    std::vector<SceneObjectData> clipboard_;
+    std::string clipboardScene_;        // コピーしたシーンのファイル
     uint32_t selected_ = 0;
     std::vector<uint32_t> screenPreview_;   // エディタで表示している画面(UIScreen)
 

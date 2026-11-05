@@ -130,6 +130,23 @@ namespace EGGEngine
         {
             // File : パッケージ化 (Release の exe とリソースを 1_Game フォルダに書き出す)
             PackageWindow::GetInstance()->DrawMenu();
+
+            // Edit : 元に戻す / やり直す・コピー / 貼り付け (シーンの中身)
+            if (ImGui::BeginMenu("Edit"))
+            {
+                SceneEditor* scene = SceneEditor::GetInstance();
+                const bool selected = scene->HasScene() && scene->GetSelected() != 0;
+                const bool editable = scene->HasScene() && !scene->IsPlaying();
+                if (ImGui::MenuItem("元に戻す", "Ctrl+Z", false, scene->CanUndo())) scene->Undo();
+                if (ImGui::MenuItem("やり直す", "Ctrl+Y", false, scene->CanRedo())) scene->Redo();
+                ImGui::Separator();
+                if (ImGui::MenuItem("コピー", "Ctrl+C", false, selected)) scene->CopySelected();
+                if (ImGui::MenuItem("貼り付け", "Ctrl+V", false, scene->CanPaste())) scene->Paste();
+                if (ImGui::MenuItem("複製", "Shift+D", false, selected && editable)) scene->DuplicateSelected();
+                if (ImGui::MenuItem("削除", "X / Delete", false, selected && editable)) scene->DeleteSelected();
+                ImGui::EndMenu();
+            }
+
             SceneSwitcher::GetInstance()->DrawMenu();
 
             if (ImGui::BeginMenu("Windows"))
@@ -181,6 +198,7 @@ namespace EGGEngine
         UnsavedChangesDialog::GetInstance()->Draw();
         ExternalChangeDialog::GetInstance()->Draw();
         EditorBackdrop::Draw();     // ウィンドウの後ろ (何も置いていない所) のロゴ
+        SceneEditor::GetInstance()->UpdateEditHistory();   // 元に戻す / やり直すの記録・Ctrl+Z / Y / C / V
 #endif
     }
 

@@ -10,6 +10,9 @@
 //       (つながっている入力ピンをドラッグすると、つなぎ直し / 外す)
 //     ・右クリック(空き) : ノード追加 (ツリー / 値)   右クリック(ノード / リンク) : 削除など
 //     ・Delete : 選択中のノード / リンク / 値のリンクを削除
+//     ・空いている所を左ドラッグ : 四角で囲んだノードを選ぶ   Shift + クリック : 範囲の角を止める → 次のクリックまでを選ぶ
+//     ・Ctrl + クリック : ノードを選ぶ / 外す (いくつも選べる。選んだ物はまとめて動かす・消す)
+//     ・Ctrl+Z / Ctrl+Y : 元に戻す / やり直す   Ctrl+C / Ctrl+V : コピー / 貼り付け (マウスの所へ)   Ctrl+A : 全部選ぶ
 //     ・リンク上のラベル : 重み(選ばれる確率)と、IfIntent / IfDifficulty / IfValue の分岐条件
 //     ・値ノードの下の行 : 最後に計算した値 (Dry Run の Tick Once、または Play 中の Live)
 //
@@ -24,6 +27,7 @@
 #include <vector>
 
 #include "EditorWindow.h"
+#include "EditHistory.h"
 #include "externals/imgui/imgui.h"
 #include "EGGEngine/AI/BehaviorTreeData.h"
 #include "EGGEngine/AI/BehaviorTreeRunner.h"
@@ -93,6 +97,18 @@ namespace EGGEngine {
         std::string LinkLabel(const AI::BTLink& l) const;
         std::string NodeSummary(const AI::BTNode& n) const;
         void DeleteSelection();
+        // ---- いくつも選ぶ・元に戻す・コピー ----
+        bool IsSelected(uint32_t id) const;
+        void SelectOnly(uint32_t id);
+        void ClearSelection();
+        void SelectInRect(const ImVec2& mn, const ImVec2& mx, bool add);
+        void SelectAll();
+        void HandleShortcuts();
+        void CopySelection();
+        void PasteClipboard();
+        void Undo();
+        void Redo();
+        void AfterHistoryApplied();
         void AddNodeAt(AI::NodeType type, const std::string& op, const ImVec2& canvasPos);
         void DrawAddNodeMenu();
         std::string ValueText(uint32_t nodeId) const;        // 表示する値 (Live か Dry Run)。無ければ空
@@ -128,6 +144,10 @@ namespace EGGEngine {
         uint32_t selectedDataLink_ = 0;
         uint32_t draggingNode_ = 0;
         ImVec2 dragOffset_{ 0, 0 };
+        std::vector<uint32_t> selection_;           // 選んでいるノード (いくつでも。selectedNode_ はその中の、左に設定を出す 1 つ)
+        std::vector<ImVec2> dragOrigins_;           // まとめて動かす : 動かし始めたときの selection_ の位置
+        CanvasRangeSelect range_;
+        EditHistory<AI::BTAsset> history_;
         bool linking_ = false;
         uint32_t linkFrom_ = 0;
         bool dataLinking_ = false;      // 値ノードの出力からドラッグ中

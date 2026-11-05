@@ -11,6 +11,9 @@
 //       つながっている入力の丸をドラッグ : 線を外して、つなぎ直す
 //       右クリック (空き) : ノードを足す   右クリック (ノード / 線) : 消す・複製
 //       Delete : 選んでいるノード / 線を消す   中ボタン / Alt + 左ドラッグ : 動かす   ホイール : 拡大縮小
+//       空いている所を左ドラッグ : 四角で囲んだノードを選ぶ   Shift + クリック : 範囲の角を止める → 次のクリックまでを選ぶ
+//       Ctrl + クリック : ノードを選ぶ / 外す (いくつも選べる)   選んだノードは、まとめて動かす・消す
+//       Ctrl+Z / Ctrl+Y : 元に戻す / やり直す   Ctrl+C / Ctrl+V : コピー / 貼り付け (マウスの所へ)   Ctrl+A : 全部選ぶ
 //   ・いじった物はすぐシーンに出る (同じグラフを使っているオブジェクト全部)。「すぐ保存」がオンなら、少し待ってファイルに書く
 //
 //   同じウィンドウで、ポストエフェクトグラフ (メニューの「Window」→「Post Effect Graph」) も作る・いじる (domain が PostEffect)
@@ -27,6 +30,7 @@
 #include <vector>
 
 #include "EditorWindow.h"
+#include "EditHistory.h"
 #include "externals/imgui/imgui.h"
 #include "EGGEngine/Renderer/PBR/MaterialGraph.h"
 
@@ -96,6 +100,18 @@ namespace EGGEngine {
         uint32_t HitNode(const ImVec2& mouse) const;
         uint32_t HitLink(const ImVec2& mouse) const;
         void DeleteSelection();
+        // ---- いくつも選ぶ・元に戻す・コピー ----
+        bool IsSelected(uint32_t id) const;
+        void SelectOnly(uint32_t id);
+        void ClearSelection();
+        void SelectInRect(const ImVec2& mn, const ImVec2& mx, bool add);
+        void SelectAll();
+        void HandleShortcuts();
+        void CopySelection();
+        void PasteClipboard();
+        void Undo();
+        void Redo();
+        void TrackHistory();
         std::string InputValueText(const MaterialGraph::Node& node, int input) const;
 
         MaterialGraph::Domain domain_ = MaterialGraph::Domain::Material;
@@ -108,6 +124,7 @@ namespace EGGEngine {
         bool autoSave_ = true;
         std::string deletePath_;        // 消す確認をしているグラフ
         std::string deleteError_;
+        bool deleteRequested_ = false;  // 一覧の右クリックから「消す」を選んだ (一覧を閉じてから確認を出す)
         float saveTimer_ = -1.0f;
 
         // キャンバス
@@ -119,6 +136,11 @@ namespace EGGEngine {
         uint32_t selectedLink_ = 0;
         uint32_t draggingNode_ = 0;
         ImVec2 dragOffset_{ 0, 0 };
+        std::vector<uint32_t> selection_;           // 選んでいるノード (いくつでも。selectedNode_ はその中の、右に値を出す 1 つ)
+        std::vector<ImVec2> dragOrigins_;           // まとめて動かす : 動かし始めたときの selection_ の位置
+        CanvasRangeSelect range_;
+        EditHistory<MaterialGraph::Graph> history_;
+        std::string historyPath_;                   // 履歴を取っているグラフ (変わったら履歴を消す)
         bool linking_ = false;
         bool linkFromOutput_ = true;
         uint32_t linkNode_ = 0;

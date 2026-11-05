@@ -200,7 +200,16 @@ namespace EGGEngine {
         SceneObjectData* Find(uint32_t id);
         const SceneObjectData* Find(uint32_t id) const;
 
+        // コピー・貼り付け用 : id のオブジェクトと子孫を、そのまま (id も元のまま) 取り出す。先頭が id の物
+        std::vector<SceneObjectData> CopyTree(uint32_t id) const;
+        // CopyTree で取り出した物を、新しい id で足す (位置・回転・コンポーネントは同じ)。
+        //   先頭の物の親は parentId (このシーンに無ければ親なし)、名前は重ならないように 001, 002 … を付ける。
+        //   戻り値は新しい id の一覧 (先頭が貼り付けた物のルート)
+        std::vector<uint32_t> PasteTree(const std::vector<SceneObjectData>& tree, uint32_t parentId);
+
         // -------------------- JSON --------------------
+        // 保存するときと同じ JSON (元に戻す / やり直すで、変わったかを比べるのにも使う)
+        nlohmann::json ToJson() const;
         bool SaveToFile(const std::string& path);
 
         // ファイルが無い/壊れている場合は false(空シーンのまま)

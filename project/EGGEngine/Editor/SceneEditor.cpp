@@ -1,6 +1,7 @@
 #ifdef EGG_EDITOR
 
 #include "SceneEditor.h"
+#include "externals/imgui/imgui_internal.h"
 #include "EGGEngine/Audio/Audio.h"
 #include "EGGEngine/Editor/ParticleEditorWindow.h"
 #include "EGGEngine/SceneData/SceneObjectManager.h"
@@ -283,6 +284,9 @@ namespace EGGEngine {
     }
 
     void SceneEditor::SetScene(SceneData* data, SceneObjectManager* manager, const std::string& savePath) {
+        // Stop でシーンを作り直しただけ (同じシーンの続き) なら、元に戻す / やり直すの履歴を残す
+        const bool continuing = hasRestoreData_ && restorePath_ == savePath;
+        if (!continuing) ResetHistory();
         data_ = data;
         manager_ = manager;
         savePath_ = savePath;
@@ -421,6 +425,131 @@ namespace EGGEngine {
             hasRestoreData_ = true;
             SceneSwitcher::GetInstance()->ReloadCurrent();
         }
+    }
+
+    // ============================================================
+    // 元に戻す / やり直す・コピー / 貼り付け
+    // ============================================================
+    namespace {
+        // ショートカットを受け付けるウィンドウ (シーンを編集するウィンドウ。何も選んでいないときも)
+        //   マテリアルグラフ・アニメーションなど、自分の中身を持つウィンドウでは、シーンを戻さない
+        bool SceneShortcutWindowFocused() {
+            ImGuiContext* context = ImGui::GetCurrentContext();
+            if (!context || !context->NavWindow) return true;
+            const ImGuiWindow* window = context->NavWindow->RootWindow ? context->NavWindow->RootWindow : context->NavWindow;
+            const std::string name(window->Name, std::strcspn(window->Name, "#"));
+            return name.empty() || name == "Game View" || name == "Hierarchy" || name == "Inspector" || name == "Game Objects"
+                || name == "Particles" || name == "Animation";      // パーティクル・アニメーションの値はシーンの中にある
+        }
+    }
+
+    void SceneEditor::ResetHistory() {
+        undo_.clear();
+        redo_.clear();
+        historyCurrent_ = HistoryState{};
+        historyNeedsBaseline_ = true;
+        historyPending_ = false;
+    }
+
+    void SceneEditor::ApplyHistory(const HistoryState& state) {
+        EndAnimPreview();
+        *data_ = state.data;
+        data_->dirty = true;            // ファイルとは違うかもしれないので、保存していない扱いにする
+        if (!data_->Find(selected_)) selected_ = 0;
+    }
+
+    void SceneEditor::UpdateEditHistory() {
+        ImGuiIO& io = ImGui::GetIO();
+
+        // ---- 変化を覚える : 操作 (キー・マウスのボタンを離した) があって、落ち着いたときに、前と比べる ----
+        if (data_ && !playing_) {
+            for (int key = ImGuiKey_NamedKey_BEGIN; key < ImGuiKey_NamedKey_END && !historyPending_; ++key) {
+                if (ImGui::IsKeyReleased(static_cast<ImGuiKey>(key))) historyPending_ = true;
+            }
+            const bool busy = ImGui::IsAnyItemActive() || ImGuizmo::IsUsing() || previewId_ != 0 ||
+                ImGui::IsMouseDown(ImGuiMouseButton_Left) || ImGui::IsMouseDown(ImGuiMouseButton_Right) || ImGui::IsMouseDown(ImGuiMouseButton_Middle);
+            if (!busy && (historyPending_ || historyNeedsBaseline_)) {
+                std::string json = data_->ToJson().dump();
+                if (historyNeedsBaseline_) {
+                    historyCurrent_ = HistoryState{ *data_, std::move(json) };
+                    historyNeedsBaseline_ = false;
+                } else if (json != historyCurrent_.json) {
+                    undo_.push_back(std::move(historyCurrent_));
+                    if (undo_.size() > kMaxHistory) undo_.pop_front();
+                    redo_.clear();
+                    historyCurrent_ = HistoryState{ *data_, std::move(json) };
+                }
+                historyPending_ = false;
+            }
+        }
+
+        // ---- ショートカット (文字を打っている間は、文字の欄の Ctrl+Z などを優先する) ----
+        if (!io.KeyCtrl || io.WantTextInput || !SceneShortcutWindowFocused()) return;
+        if (ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel)) return;
+        if (ImGui::IsKeyPressed(ImGuiKey_Z, true)) {
+            if (io.KeyShift) Redo(); else Undo();
+        } else if (ImGui::IsKeyPressed(ImGuiKey_Y, true)) {
+            Redo();
+        } else if (ImGui::IsKeyPressed(ImGuiKey_C, false)) {
+            CopySelected();
+        } else if (ImGui::IsKeyPressed(ImGuiKey_V, false)) {
+            Paste();
+        }
+    }
+
+    bool SceneEditor::Undo() {
+        if (playing_ || !data_ || historyNeedsBaseline_) return false;
+        // まだ覚えていない変化があれば、先に覚える (それを戻す)
+        std::string json = data_->ToJson().dump();
+        if (json != historyCurrent_.json) {
+            undo_.push_back(std::move(historyCurrent_));
+            if (undo_.size() > kMaxHistory) undo_.pop_front();
+            redo_.clear();
+            historyCurrent_ = HistoryState{ *data_, std::move(json) };
+        }
+        if (undo_.empty()) return false;
+        redo_.push_back(std::move(historyCurrent_));
+        historyCurrent_ = std::move(undo_.back());
+        undo_.pop_back();
+        ApplyHistory(historyCurrent_);
+        historyPending_ = false;
+        return true;
+    }
+
+    bool SceneEditor::Redo() {
+        if (playing_ || !data_ || redo_.empty()) return false;
+        // 戻した後に何か変えていたら、やり直しはできない (その変化を覚えて、やり直しを捨てる)
+        std::string json = data_->ToJson().dump();
+        if (json != historyCurrent_.json) {
+            undo_.push_back(std::move(historyCurrent_));
+            if (undo_.size() > kMaxHistory) undo_.pop_front();
+            redo_.clear();
+            historyCurrent_ = HistoryState{ *data_, std::move(json) };
+            return false;
+        }
+        undo_.push_back(std::move(historyCurrent_));
+        historyCurrent_ = std::move(redo_.back());
+        redo_.pop_back();
+        ApplyHistory(historyCurrent_);
+        historyPending_ = false;
+        return true;
+    }
+
+    void SceneEditor::CopySelected() {
+        if (!data_ || selected_ == 0) return;
+        std::vector<SceneObjectData> tree = data_->CopyTree(selected_);
+        if (tree.empty()) return;
+        clipboard_ = std::move(tree);
+        clipboardScene_ = savePath_;
+    }
+
+    void SceneEditor::Paste() {
+        if (!CanPaste()) return;
+        EndAnimPreview();
+        // 同じシーンなら、コピーした物と同じ親の下に出す (違うシーンでは、親の id が別の物を指すので親なし)
+        const uint32_t parentId = clipboardScene_ == savePath_ ? clipboard_.front().parentId : 0;
+        const std::vector<uint32_t> created = data_->PasteTree(clipboard_, parentId);
+        if (!created.empty()) selected_ = created.front();
     }
 
     void SceneEditor::DeleteSelected() {
