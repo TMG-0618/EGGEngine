@@ -78,7 +78,8 @@ struct DirectionalLight
     int32_t specularMode;
     float shininess;
     int32_t pointLightCount;
-    float32_t3 padding;
+    float voxelLightSize;               // シーン全体のドットのライト (0 = 普通)
+    float32_t2 padding;
     PointLight pointLights[kMaxPointLights];
     int32_t spotLightCount;
     float32_t3 padding2;
@@ -229,6 +230,8 @@ float32_t2 PBRMaterialUV(VertexShaderOutput input)
 PixelShaderOutput ShadePBR(VertexShaderOutput input, PBRSurface surface, float32_t2 uv)
 {
     CameraOcclusionClip(gCamera, input.worldPosition, input.position);
+    // ドットのライト (シーン全体のボクセルの設定) : ライト・影を、ドットのマスごとに当てる
+    input.worldPosition = VoxelLightPosition(gDirectionalLight.voxelLightSize, input.worldPosition, input.normal);
     if (surface.alpha <= 0.0f)
     {
         discard;

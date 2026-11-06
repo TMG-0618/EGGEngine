@@ -3,6 +3,10 @@
 #include "EGGEngine/LineRenderer/LineRenderer.h"
 #include "EGGEngine/Renderer/Post/CameraSilhouette.h"
 #include "EGGEngine/Renderer/Renderer.h"
+#include "EGGEngine/Model/Voxelizer.h"
+#include "EGGEngine/Core/ProjectPaths.h"
+#include "EGGEngine/DebugLog/DebugLog.h"
+#include "EGGEngine/Component/VoxelizeComponent.h"
 #include "EGGEngine/Component/JointComponent.h"
 #include "EGGEngine/Component/LightComponents.h"
 #include "EGGEngine/Component/ModelAnimatorComponent.h"
@@ -66,10 +70,56 @@ namespace EGGEngine {
                 inst->wt = std::make_unique<WorldTransform>();
                 inst->wt->Initialize();
             }
-            if (!inst->model || inst->loadedPath != o.modelPath) {
-                inst->model = GetOrLoadModel(o.modelPath);   // 失敗時 nullptr(毎フレーム再試行)
-                inst->loadedPath = o.modelPath;
-                inst->applied = false;
+            // Voxelize が付いていれば、立方体のドットに作り直したモデル ("voxel:...")
+            std::string wantedPath = o.modelPath;
+            if (!o.modelPath.empty()) {
+                bool own = false;
+                for (const ComponentData& cd : o.components) {
+                    if (cd.type == "Voxelize") { wantedPath = Voxelizer::MakePath(o.modelPath, Voxelize::Read(cd.params)); own = true; break; }
+                }
+                // シーン全体のボクセル : Voxelize の無い物も、ワールドの大きさ voxelSize のドットにする
+                //   (モデルの中の長さに直す。ボーン付き・UI の中の物はそのまま)
+                if (!own && data.lighting.voxelEnabled && !inst->inUI) {
+                    const auto base = models_.find(o.modelPath);
+                    const bool skinned = base != models_.end() && base->second && base->second->GetSkin();
+                    if (!skinned) {
+                        const Matrix4x4 world = ComputeWorldMatrix(data, o);
+                        float scale = 0.0f;
+                        for (int row = 0; row < 3; ++row) {
+                            scale = (std::max)(scale, std::sqrt(world.m[row][0] * world.m[row][0] + world.m[row][1] * world.m[row][1] + world.m[row][2] * world.m[row][2]));
+                        }
+                        if (scale > 1e-4f) {
+                            Voxelizer::Settings settings;
+                            // 拡大が少し違うだけで作り直さないよう、有効数字 3 桁にそろえる
+                            const float local = data.lighting.voxelSize / scale;
+                            const float digits = std::pow(10.0f, std::floor(std::log10(local)) - 2.0f);
+                            settings.voxelSize = std::round(local / digits) * digits;
+                            settings.threshold = data.lighting.voxelThreshold;
+                            settings.dotLighting = false;       // ライトはシーン全体の設定 (ワールドのマス) で
+                            wantedPath = Voxelizer::MakePath(o.modelPath, settings);
+                        }
+                    }
+                }
+            }
+            if (!inst->model || inst->loadedPath != wantedPath) {
+                // ドットの作り直しは重いので、設定をいじっている間 (値が変わり続けている間) は前のモデルのまま待つ
+                bool load = true;
+                if (inst->model && Voxelizer::IsVoxelPath(wantedPath) && models_.find(wantedPath) == models_.end()) {
+                    const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+                    if (inst->pendingPath != wantedPath) {
+                        inst->pendingPath = wantedPath;
+                        inst->pendingSince = now;
+                        load = false;
+                    } else {
+                        load = now - inst->pendingSince > 0.35;
+                    }
+                }
+                if (load) {
+                    inst->model = GetOrLoadModel(wantedPath);   // 失敗時 nullptr(毎フレーム再試行)
+                    inst->loadedPath = wantedPath;
+                    inst->pendingPath.clear();
+                    inst->applied = false;
+                }
             }
             inst->castShadows = o.castShadows;
             inst->receiveShadows = o.receiveShadows;
@@ -149,6 +199,8 @@ namespace EGGEngine {
             light.SetMinBrightness(syncedData_->lighting.minBrightness);
             light.SetSpecularMode(static_cast<SpecularMode>((std::clamp)(syncedData_->lighting.specularMode, 0, 2)));
             light.SetShininess(syncedData_->lighting.shininess);
+            // シーン全体のボクセル : ライト・影をドットのマスごとに
+            light.SetVoxelLightSize(syncedData_->lighting.voxelEnabled && syncedData_->lighting.voxelLighting ? syncedData_->lighting.voxelSize : 0.0f);
             ApplyPointLights(light);
             ApplySpotLights(light);
             // 影 : まず、影を落とす物を光から見た奥行きとして描く (この後の描画で、それを見て暗くする)
@@ -211,6 +263,8 @@ namespace EGGEngine {
         if (!playing_) particles_.DrawDebug();
         if (!playing_) DrawPointLightGizmos();
         if (!playing_) DrawCameraAreaGizmos();
+        if (!playing_) DrawEmptyMarkers();
+        if (!playing_) DrawCameraFrustums(camera.aspectRatio);
         if (!playing_) DrawSpotLightGizmos();
 
         // UI は、シーンがこの後に描く物(タイルマップ・プレイヤーなど)よりも手前に出したいので、
@@ -1025,6 +1079,77 @@ namespace EGGEngine {
         }
     }
 
+    bool SceneObjectManager::GetInstanceBounds(uint32_t id, Vector3& outMin, Vector3& outMax) const {
+        const auto it = instances_.find(id);
+        if (it == instances_.end() || !it->second || !it->second->model) return false;
+        outMin = it->second->model->GetBoundsMin();
+        outMax = it->second->model->GetBoundsMax();
+        return true;
+    }
+
+    void SceneObjectManager::DrawCameraFrustums(float aspect) {
+        if (!syncedData_) return;
+        LineRenderer* lines = LineRenderer::GetInstance();
+        if (aspect <= 0.01f) aspect = 16.0f / 9.0f;
+        for (const auto& o : syncedData_->objects) {
+            const ComponentData* cam = nullptr;
+            for (const ComponentData& cd : o.components) if (cd.type == "CameraComponent") { cam = &cd; break; }
+            if (!cam) continue;
+            const float fov = cam->params.value("fov", 45.0f) * kDegToRad;     // 縦の画角
+            const float nearZ = (std::max)(cam->params.value("nearZ", 0.1f), 0.001f);
+            const float farZ = cam->params.value("farZ", 1000.0f);
+            const bool selected = o.id == editorFocus_;
+            // 線を引く奥行き : 選んでいる物は長く (far が近ければ far まで)
+            const float depth = (std::min)(farZ, selected ? 15.0f : 6.0f);
+            const bool starting = cam->params.value("isStarting", false);
+            const Vector4 color = selected ? Vector4{ 1.0f, 0.95f, 0.55f, 1.0f } : (starting ? Vector4{ 1.0f, 0.9f, 0.5f, 0.6f } : Vector4{ 0.85f, 0.85f, 0.85f, 0.45f });
+            const float thickness = selected ? 2.0f : 1.2f;
+            const Matrix4x4 m = StripScale(ComputeWorldMatrix(*syncedData_, o));
+            const float tanY = std::tan(fov * 0.5f), tanX = tanY * aspect;
+            // 画面の真ん中の位置 (screenCenter) で、四角すいの向きが少しずれる
+            const float cx = (cam->params.value("screenCenterX", 0.5f) - 0.5f) * 2.0f;
+            const float cy = (cam->params.value("screenCenterY", 0.5f) - 0.5f) * 2.0f;
+            auto corner = [&](float d, float sx, float sy) {
+                return Matrix4x4::Transform(Vector3{ (sx - cx) * tanX * d, (sy + cy) * tanY * d, d }, m);
+            };
+            const Vector3 eye = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, m);
+            const Vector3 n[4] = { corner(nearZ, -1, -1), corner(nearZ, 1, -1), corner(nearZ, 1, 1), corner(nearZ, -1, 1) };
+            const Vector3 f[4] = { corner(depth, -1, -1), corner(depth, 1, -1), corner(depth, 1, 1), corner(depth, -1, 1) };
+            for (int i = 0; i < 4; ++i) {
+                lines->AddLine(n[i], n[(i + 1) % 4], color, thickness);
+                lines->AddLine(f[i], f[(i + 1) % 4], color, thickness);
+                lines->AddLine(eye, f[i], color, thickness);
+            }
+            // 上の向き (奥の四角の上に三角)
+            const Vector3 top = corner(depth, 0.0f, 1.25f);
+            lines->AddLine(f[3], top, color, thickness);
+            lines->AddLine(top, f[2], color, thickness);
+        }
+    }
+
+    void SceneObjectManager::DrawEmptyMarkers() {
+        if (!syncedData_) return;
+        LineRenderer* lines = LineRenderer::GetInstance();
+        auto isUI = [this](const SceneObjectData& o) {
+            for (const SceneObjectData* p = &o; p; p = p->parentId ? syncedData_->Find(p->parentId) : nullptr) {
+                for (const ComponentData& cd : p->components) if (cd.type.rfind("UI", 0) == 0) return true;
+            }
+            return false;
+        };
+        for (const auto& o : syncedData_->objects) {
+            if (!o.modelPath.empty() || isUI(o)) continue;
+            const Vector3 p = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, ComputeWorldMatrix(*syncedData_, o));
+            const bool selected = o.id == editorFocus_;
+            const float r = selected ? 0.3f : 0.2f;
+            const float t = selected ? 2.5f : 1.5f;
+            // 小さな 3 本の軸 (X 赤・Y 緑・Z 青) と、まわりの丸
+            lines->AddLine(p - Vector3{ r, 0.0f, 0.0f }, p + Vector3{ r, 0.0f, 0.0f }, Vector4{ 1.0f, 0.4f, 0.4f, selected ? 1.0f : 0.7f }, t);
+            lines->AddLine(p - Vector3{ 0.0f, r, 0.0f }, p + Vector3{ 0.0f, r, 0.0f }, Vector4{ 0.5f, 1.0f, 0.4f, selected ? 1.0f : 0.7f }, t);
+            lines->AddLine(p - Vector3{ 0.0f, 0.0f, r }, p + Vector3{ 0.0f, 0.0f, r }, Vector4{ 0.4f, 0.6f, 1.0f, selected ? 1.0f : 0.7f }, t);
+            lines->AddSphere(p, r * 0.6f, Vector4{ 1.0f, 1.0f, 1.0f, selected ? 0.9f : 0.45f }, t, 12);
+        }
+    }
+
     bool SceneObjectManager::GetTreeBounds(uint32_t rootId, Vector3& outMin, Vector3& outMax) {
         bool any = false;
         for (auto& [id, instPtr] : instances_) {
@@ -1502,6 +1627,54 @@ namespace EGGEngine {
         if (path.empty()) return nullptr;      // モデル無し(カメラや判定だけのオブジェクト)
         auto it = models_.find(path);
         if (it != models_.end()) return it->second.get();
+
+        // ドット (voxel:<設定>|<元のパス>) : 元のモデルを、立方体の集まりに作り直す (Voxelize コンポーネント)
+        if (Voxelizer::IsVoxelPath(path)) {
+            std::string inner;
+            Voxelizer::Settings settings;
+            if (!Voxelizer::ParsePath(path, inner, settings)) return nullptr;
+            Voxelizer::Source source;
+            ModelData primitiveData;
+            bool lighting = true;
+            std::string cacheKey = path;
+            if (PrimitiveMesh::IsPrimitivePath(inner)) {
+                PrimitiveMesh::Spec spec;
+                if (!PrimitiveMesh::Parse(inner, spec)) return nullptr;
+                primitiveData = PrimitiveMesh::BuildModelData(spec);
+                source.data = &primitiveData;
+                source.color = Vector4{ spec.material.color[0], spec.material.color[1], spec.material.color[2], spec.material.color[3] };
+                source.uvScale = Vector2{ spec.material.uvScale[0], spec.material.uvScale[1] };
+                source.uvOffset = Vector2{ spec.material.uvOffset[0], spec.material.uvOffset[1] };
+                lighting = spec.material.lighting;
+            } else {
+                Model* base = GetOrLoadModel(inner);
+                if (!base) return nullptr;
+                if (base->GetSkin()) return base;       // ボーン付きは作り直さない (そのまま描く)
+                source.data = &base->GetModelData();
+                source.root = base->GetRootMatrix();
+            }
+            // 色の画像の名前 : 設定 + テクスチャの更新時刻 (画像を描き直したら作り直す)
+            for (const MeshData& mesh : source.data->meshes) {
+                std::error_code ec;
+                const auto time = std::filesystem::last_write_time(ProjectPaths::FromUtf8(mesh.material.textureFilePath), ec);
+                if (!ec) cacheKey += "|" + std::to_string(static_cast<long long>(time.time_since_epoch().count()));
+            }
+            ModelData voxels;
+            std::string error;
+            const auto start = std::chrono::steady_clock::now();
+            if (!Voxelizer::Build(source, settings, cacheKey, voxels, &error)) {
+                DebugLog::Warning("[Voxelize] {} : {}", inner, error);
+                return GetOrLoadModel(inner);      // 作り直せなかったら、元のモデルのまま
+            }
+            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+            DebugLog::Log("[Voxelize] {} : {} vertices ({:.0f} ms)", inner, voxels.meshes.empty() ? 0 : voxels.meshes[0].vertices.size(), ms);
+            auto model = Model::CreateFromModelData(voxels, path);
+            model->SetLightingEnabled(lighting);
+            if (settings.dotLighting) model->SetVoxelLightSize(settings.voxelSize);    // ライト・影もドットのマスごとに (拡大 1 のとき)
+            Model* raw = model.get();
+            models_[path] = std::move(model);
+            return raw;
+        }
 
         // プリミティブ (primitive:<形>?<設定>) : ファイルの代わりに、設定から形を作る
         if (PrimitiveMesh::IsPrimitivePath(path)) {

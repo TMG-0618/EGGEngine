@@ -217,7 +217,9 @@ namespace EGGEngine {
             { "mode", lighting.mode },
             { "minBrightness", lighting.minBrightness },
             { "specularMode", lighting.specularMode },
-            { "shininess", lighting.shininess }
+            { "shininess", lighting.shininess },
+            { "voxel", { { "enabled", lighting.voxelEnabled }, { "size", lighting.voxelSize },
+                         { "threshold", lighting.voxelThreshold }, { "lighting", lighting.voxelLighting } } }
         };
         root["environment"] = {
             { "source", environment.source },
@@ -348,6 +350,13 @@ namespace EGGEngine {
             lighting.minBrightness = (std::clamp)(lj.value("minBrightness", lighting.minBrightness), 0.0f, 1.0f);
             lighting.specularMode = (std::clamp)(lj.value("specularMode", lighting.specularMode), 0, 2);
             lighting.shininess = (std::max)(lj.value("shininess", lighting.shininess), 1.0f);
+            if (lj.contains("voxel") && lj["voxel"].is_object()) {
+                const auto& vj = lj["voxel"];
+                lighting.voxelEnabled = vj.value("enabled", lighting.voxelEnabled);
+                lighting.voxelSize = (std::max)(vj.value("size", lighting.voxelSize), 0.01f);
+                lighting.voxelThreshold = (std::clamp)(vj.value("threshold", lighting.voxelThreshold), 0.0f, 1.0f);
+                lighting.voxelLighting = vj.value("lighting", lighting.voxelLighting);
+            }
         }
 
         if (root.contains("environment") && root["environment"].is_object()) {

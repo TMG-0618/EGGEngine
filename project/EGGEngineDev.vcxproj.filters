@@ -648,6 +648,9 @@
     <ClCompile Include="EGGEngine\Scripting\ScriptEngine.cpp">
       <Filter>EGGEngine\Scripting</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Scripting\AIGuide.cpp">
+      <Filter>EGGEngine\Scripting</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Scripting\ScriptComponent.cpp">
       <Filter>EGGEngine\Scripting</Filter>
     </ClCompile>
@@ -849,6 +852,9 @@
     </ClCompile>
     <ClCompile Include="EGGEngine\Component\CameraRigComponents.cpp">
       <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Model\Voxelizer.cpp">
+      <Filter>EGGEngine\Model</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Renderer\PBR\Environment.cpp">
       <Filter>EGGEngine\Renderer\PBR</Filter>
@@ -1313,6 +1319,12 @@
     <ClInclude Include="EGGEngine\Component\CameraRigComponents.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\Component\VoxelizeComponent.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Model\Voxelizer.h">
+      <Filter>EGGEngine\Model</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Renderer\PBR\Environment.h">
       <Filter>EGGEngine\Renderer\PBR</Filter>
     </ClInclude>
@@ -1458,6 +1470,9 @@
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Scripting\ScriptEngine.h">
+      <Filter>EGGEngine\Scripting</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Scripting\AIGuide.h">
       <Filter>EGGEngine\Scripting</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Scripting\ScriptComponent.h">

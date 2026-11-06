@@ -101,6 +101,8 @@ namespace EGGEngine {
         void SetSpecularMode(SpecularMode mode) { data_->specularMode = static_cast<int32_t>(mode); }
         /// <summary>標準の光沢度。マテリアルの shininess が 0 以下のモデルはこれを使う (大きいほど鋭いハイライト)</summary>
         void SetShininess(float shininess) { data_->shininess = shininess < 1.0f ? 1.0f : shininess; }
+        // ライト・影を、この大きさ (ワールドの長さ) のドットのマスごとに当てる (シーンのボクセルの設定)。0 で普通
+        void SetVoxelLightSize(float size) { data_->voxelLightSize = size < 0.0f ? 0.0f : size; }
         // -----------------------------------------------
         // ポイントライト (最大 kMaxPointLights 個。平行光源と同じ定数バッファに入れて送る)
         // -----------------------------------------------
@@ -148,7 +150,8 @@ namespace EGGEngine {
             float   shininess = 32.0f;    // 標準の光沢度 (SetShininess)
             // ---- ポイントライト (シェーダ側の PointLight と 1:1。1 個 48byte) ----
             int32_t pointLightCount = 0;
-            float   padding[3] = {};
+            float   voxelLightSize = 0.0f;    // シーン全体のドットのライト (SetVoxelLightSize)。0 = 普通
+            float   padding[2] = {};
             struct PointLightData {
                 Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
                 Vector3 position = { 0.0f, 0.0f, 0.0f };

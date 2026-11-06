@@ -232,6 +232,8 @@ namespace EGGEngine {
 
         // モデルのローカルAABB(ピック・コライダー自動フィット用)
         bool GetLocalBounds(const std::string& modelPath, Vector3& outMin, Vector3& outMax) const;
+        // そのオブジェクトが今描いているモデル (Voxelize で作り直した物も) の外枠。モデルが無ければ false
+        bool GetInstanceBounds(uint32_t id, Vector3& outMin, Vector3& outMax) const;
 
         // モデルのローカル座標のレイで、モデルの面の上の点を求める (ジョイントのアンカーをエディタで動かす用)。
         // 面に当たればその点、当たらなければ (nearestIfMiss のとき) レイに一番近い面の上の点
@@ -243,6 +245,8 @@ namespace EGGEngine {
             Model* model = nullptr;
             std::unique_ptr<WorldTransform> wt;
             std::string loadedPath;
+            std::string pendingPath;                  // Voxelize の設定をいじっている途中 : 手が止まるまで作り直さない
+            double pendingSince = 0.0;
             SceneObjectData last;
             bool applied = false;
             WorldTransform* parentWt = nullptr;   // 現在設定している親
@@ -353,6 +357,8 @@ namespace EGGEngine {
         // 当たり判定の表示 (Draw から呼ぶ)
         void DrawColliderGizmos();
         void DrawCameraAreaGizmos();        // CameraArea の範囲・カメラの位置・レール (編集中のみ)
+        void DrawCameraFrustums(float aspect);  // CameraComponent の画角 (見える範囲の四角すい。編集中のみ)
+        void DrawEmptyMarkers();            // モデルの無い物 (エンプティ・ライト・カメラ) の印 (編集中のみ。クリックで選べる所)
         void DrawCameraSilhouette(const Camera& camera);   // CameraRig の silhouette : 追う相手の隠れた所
         bool IsInTree(uint32_t id, uint32_t rootId) const;
         // シーンの PointLight コンポーネントを集めて、ライトのポイントライトに入れる (最大 Light::kMaxPointLights 個)

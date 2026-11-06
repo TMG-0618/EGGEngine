@@ -194,6 +194,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Component\MaterialComponent.cpp" />
     <ClCompile Include="EGGEngine\Component\PostEffectComponent.cpp" />
     <ClCompile Include="EGGEngine\Component\CameraRigComponents.cpp" />
+    <ClCompile Include="EGGEngine\Model\Voxelizer.cpp" />
     <ClCompile Include="EGGEngine\Component\ModelAnimatorComponent.cpp" />
     <ClCompile Include="EGGEngine\Editor\ParticleEditorWindow.cpp" />
     <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp" />
@@ -670,6 +671,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <MASM Include="externals\angelscript\source\as_callfunc_x64_msvc_asm.asm" />
     <None Include="Assets\Scripts\as.predefined" />
     <ClCompile Include="EGGEngine\Scripting\ScriptEngine.cpp" />
+    <ClCompile Include="EGGEngine\Scripting\AIGuide.cpp" />
     <ClCompile Include="EGGEngine\Scripting\ScriptComponent.cpp" />
     <ClCompile Include="Assets\NativeComponents\GameComponents.cpp" />
     <ClCompile Include="EGGEngine\SceneData\SceneObjectManager.cpp" />
@@ -883,6 +885,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Editor\LauncherPreview.h" />
     <ClInclude Include="EGGEngine\Editor\ProjectLauncher.h" />
     <ClInclude Include="EGGEngine\Scripting\ScriptEngine.h" />
+    <ClInclude Include="EGGEngine\Scripting\AIGuide.h" />
     <ClInclude Include="EGGEngine\Scripting\ScriptComponent.h" />
     <ClInclude Include="EGGEngine\Editor\ScriptConsoleWindow.h" />
     <ClInclude Include="EGGEngine\Editor\DebugTextWindow.h" />
@@ -943,6 +946,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Component\MaterialComponent.h" />
     <ClInclude Include="EGGEngine\Component\PostEffectComponent.h" />
     <ClInclude Include="EGGEngine\Component\CameraRigComponents.h" />
+    <ClInclude Include="EGGEngine\Component\VoxelizeComponent.h" />
+    <ClInclude Include="EGGEngine\Model\Voxelizer.h" />
     <ClInclude Include="EGGEngine\Component\ModelAnimatorComponent.h" />
     <ClInclude Include="EGGEngine\Editor\ParticleEditorWindow.h" />
     <ClInclude Include="EGGEngine\PostEffect\PostEffect.h" />

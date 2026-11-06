@@ -5,6 +5,7 @@
 #include "EGGEngine/Component/PostEffectComponent.h"
 #include "EGGEngine/Component/ModelAnimatorComponent.h"
 #include "EGGEngine/Component/CameraRigComponents.h"
+#include "EGGEngine/Component/VoxelizeComponent.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -402,6 +403,7 @@ namespace EGGEngine {
         r.Register<SwitchCamera>("SwitchCamera");
         r.Register<CameraRig>("CameraRig");
         r.Register<CameraArea>("CameraArea");
+        r.Register<Voxelize>("Voxelize");
         r.Register<BehaviorTreeAgent>("BehaviorTreeAgent");
         r.Register<DifficultySetter>("DifficultySetter");
         r.Register<ParticleEmitterComponent>("ParticleEmitter");
@@ -426,7 +428,7 @@ namespace EGGEngine {
         struct Entry { const char* category; std::vector<const char*> types; };
         static const Entry kCategories[] = {
             { "カメラ",         { "CameraComponent", "CameraRig", "CameraArea", "FollowCamera", "SwitchCamera" } },
-            { "描画・ライト",   { "Material", "PostEffect", "PointLight", "SpotLight" } },
+            { "描画・ライト",   { "Material", "PostEffect", "Voxelize", "PointLight", "SpotLight" } },
             { "物理",           { "Rigidbody" } },
             { "アニメーション", { "TransformAnimation", "ModelAnimator", "Joint", "IK" } },
             { "入力・動作",     { "KeyInput", "MoveAction", "RotateAction" } },

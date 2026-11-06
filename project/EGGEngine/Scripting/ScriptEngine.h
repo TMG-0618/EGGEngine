@@ -21,6 +21,7 @@
 
 #include "EGGEngine/Component/Component.h"
 #include "EGGEngine/AI/BehaviorTreeValue.h"
+#include "EGGEngine/Scripting/AIGuide.h"
 
 class asIScriptEngine;
 class asIScriptModule;
@@ -154,6 +155,19 @@ namespace EGGEngine {
         // ---- エディタ UI ----
         static constexpr const char* kNewScriptPopupId = "New Script Component";
         void DrawMenu();                                // メインメニューの「Scripts」
+        // AI アシスタント向けの説明 (AGENTS.md / CLAUDE.md / .github/copilot-instructions.md) をプロジェクトの直下に作る
+        void WriteAIGuide();
+        // AI に聞く用の文章 (説明 + API の全部 + 選択中のオブジェクトのスクリプト + エラー) をクリップボードへ
+        void CopyAIPrompt();
+        // AI に渡す材料 (AI に聞く用にコピー・AI アシスタントのウィンドウで使う)
+        struct AIContext {
+            std::string guide;                          // AGENTS.md と同じ中身 (AI_NOTES.md・AI_MEMORY.md も入る)
+            std::string predefined;                     // API の全部 (as.predefined)
+            std::string selectedObject;                 // 選択中のオブジェクトの名前 (無ければ空)
+            std::vector<AIGuide::ChatFile> scripts;     // 選択中のオブジェクトのスクリプト + エラーの出ているスクリプト
+            std::vector<std::string> errors;            // コンパイルエラー + Console の最近のエラー
+        };
+        AIContext CollectAIContext();
         void DrawInspectorStatus();                     // Inspector に出す一行 (エラー / Play 後に反映)
         // New Component のダイアログ。作られたら true (createdName にクラス名)
         bool DrawNewScriptPopup(std::string& createdName);
@@ -173,6 +187,7 @@ namespace EGGEngine {
         uint64_t ScanSignature(bool& anyScript) const;
         bool IsEditorPlaying() const;
         void WritePredefinedFile();
+        std::string BuildAIGuideText();                 // AGENTS.md などの中身
         asIScriptContext* Prepare(asIScriptObject* object, asIScriptFunction* function);
         void Execute(asIScriptContext* context, const char* what);
 
@@ -182,6 +197,9 @@ namespace EGGEngine {
         int moduleCounter_ = 0;
 
         std::map<std::string, ScriptTypeInfo> types_;
+        // AI 向けの説明に載せる C++ のコンポーネント (GenerateIncludes で集める) : 型名, 見出し, 動作か, 値 ("float speed" など)
+        struct NativeComponentSummary { std::string type, category; bool isAction = false; std::vector<std::pair<std::string, std::string>> fields; };
+        std::vector<NativeComponentSummary> nativeComponents_;
         std::map<std::string, std::string> includes_;      // #include "EGGEngine/<名前>" の中身 (名前 → スクリプト)
         std::vector<std::string> registered_;
         std::set<ScriptComponent*> live_;

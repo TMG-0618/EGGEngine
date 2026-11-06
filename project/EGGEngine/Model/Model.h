@@ -266,6 +266,8 @@ namespace EGGEngine {
 		void SetLightingEnabled(bool enabled);
 		/// <summary>光沢度 (フォンの鏡面反射の鋭さ。大きいほど小さく鋭いハイライト)。0 = シーンのライトの標準の光沢度を使う</summary>
 		void SetShininess(float shininess);
+		/// <summary>ライト・影を、この大きさ (ワールドの長さ) のドットのマスごとに当てる。0 で普通 (Voxelize が使う)</summary>
+		void SetVoxelLightSize(float size);
 		/// <summary>鏡面反射色 (ハイライトの色)。既定は白</summary>
 		void SetSpecularColor(const Vector3& color);
 

@@ -38,6 +38,24 @@ float32_t CameraOcclusionHash(float32_t3 cell)
     return frac(sin(dot(cell, float32_t3(12.9898f, 78.233f, 37.719f))) * 43758.5453f);
 }
 
+// ドットのライト : p を、size のマス (ワールドの格子) の、法線の向きの面の真ん中にする。size が 0 なら p のまま
+//   マスの中のピクセルは全部同じ位置でライト・影を計算するので、明るさ・影の形がドットになる
+float32_t3 VoxelLightPosition(float32_t size, float32_t3 p, float32_t3 normal)
+{
+    if (size <= 0.0f)
+    {
+        return p;
+    }
+    float32_t3 n = normalize(normal);
+    float32_t3 inside = p - n * (size * 0.5f);                  // 面の少し内側 = そのマスの中
+    float32_t3 center = (floor(inside / size) + 0.5f) * size;   // マスの真ん中
+    // 面の真ん中 (法線が一番強い軸の向きに、マスの半分だけ出す)
+    float32_t3 a = abs(n);
+    float32_t3 axis = (a.x >= a.y && a.x >= a.z) ? float32_t3(sign(n.x), 0.0f, 0.0f)
+                    : (a.y >= a.z) ? float32_t3(0.0f, sign(n.y), 0.0f) : float32_t3(0.0f, 0.0f, sign(n.z));
+    return center + axis * (size * 0.5f);
+}
+
 void CameraOcclusionClip(Camera camera, float32_t3 worldPosition, float32_t4 svPosition)
 {
     if (camera.occFlags == 0u)

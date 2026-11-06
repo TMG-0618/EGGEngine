@@ -802,9 +802,34 @@ namespace EGGEngine {
         if (!data_ || !manager_) return 0;
         float best = FLT_MAX;
         uint32_t bestId = 0;
+        // モデルの無い物 (エンプティ・ライト・カメラ・CameraArea など) : 位置の印のまわりの球で選ぶ。
+        //   印は小さいので、モデルより優先する (モデルの中に置いたエンプティも選べる)
+        float bestMarker = FLT_MAX;
+        uint32_t bestMarkerId = 0;
+        const float rayLength = std::sqrt(rayDir.x * rayDir.x + rayDir.y * rayDir.y + rayDir.z * rayDir.z);
+        for (const auto& obj : data_->objects) {
+            if (!obj.modelPath.empty() || IsUIObject(*data_, obj) || rayLength < 1e-6f) continue;
+            const Matrix4x4 world = ComputeWorldMatrix(*data_, obj);
+            const Vector3 p{ world.m[3][0], world.m[3][1], world.m[3][2] };
+            const Vector3 d = rayDir / rayLength;
+            const Vector3 w = p - rayOrigin;
+            const float along = w.x * d.x + w.y * d.y + w.z * d.z;
+            if (along <= 0.0f) continue;
+            const Vector3 closest = rayOrigin + d * along;
+            const Vector3 off = p - closest;
+            const float distance = std::sqrt(off.x * off.x + off.y * off.y + off.z * off.z);
+            const float radius = (std::max)(0.25f, along * 0.03f);    // 遠くでも、画面で同じくらいの大きさ
+            if (distance <= radius && along < bestMarker) {
+                bestMarker = along;
+                bestMarkerId = obj.id;
+            }
+        }
+        if (bestMarkerId != 0) return bestMarkerId;
+
         for (const auto& obj : data_->objects) {
             Vector3 bmin, bmax;
-            if (!manager_->GetLocalBounds(obj.modelPath, bmin, bmax)) continue;
+            // 今描いているモデル (Voxelize で作り直した物も) の外枠。無ければファイルのモデル
+            if (!manager_->GetInstanceBounds(obj.id, bmin, bmax) && !manager_->GetLocalBounds(obj.modelPath, bmin, bmax)) continue;
 
             // レイをオブジェクトのローカル空間へ。方向を正規化しないので t はワールドと同じ尺度
             Matrix4x4 inv = Matrix4x4::Inverse(ComputeWorldMatrix(*data_, obj));
@@ -2131,6 +2156,21 @@ namespace EGGEngine {
             ImGui::EndDisabled();
             if (Vector3::Length(data->lighting.direction) <= 0.001f) {
                 ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.2f, 1.0f), "Direction cannot be zero; a default direction is used.");
+            }
+            // ボクセル (シーン全体) : 全部のモデルを立方体のドットにして、ライト・影もドットにする
+            if (ImGui::CollapsingHeader("Voxel (シーン全体をドットに)")) {
+                lightingChanged |= ImGui::Checkbox("全部のモデルをドットにする", &data->lighting.voxelEnabled);
+                ImGui::BeginDisabled(!data->lighting.voxelEnabled);
+                if (ImGui::DragFloat("ドットの大きさ", &data->lighting.voxelSize, 0.005f, 0.02f, 4.0f, "%.3f")) {
+                    data->lighting.voxelSize = (std::max)(data->lighting.voxelSize, 0.01f);
+                    lightingChanged = true;
+                }
+                lightingChanged |= ImGui::SliderFloat("しきい値", &data->lighting.voxelThreshold, 0.0f, 1.0f);
+                lightingChanged |= ImGui::Checkbox("ライト・影もドットにする", &data->lighting.voxelLighting);
+                ImGui::EndDisabled();
+                ImGui::TextDisabled("ドットの大きさはワールドの長さ。Voxelize の付いた物はそちらの設定で作る");
+                ImGui::TextDisabled("ボーン付き (アニメーション) と UI の中の物は、形はそのまま (ライトだけドット)");
+                ImGui::TextDisabled("いじった後、手を止めて少したってから作り直します (Console に時間)");
             }
             if (lightingChanged) data->dirty = true;
 

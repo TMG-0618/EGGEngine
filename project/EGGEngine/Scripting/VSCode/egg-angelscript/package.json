@@ -1,8 +1,8 @@
 {
   "name": "egg-angelscript",
   "displayName": "EGGEngine AngelScript",
-  "description": "EGGEngine のスクリプト (*.as) の色付け (型・関数・変数・引数・メンバ変数・数字・括弧)",
-  "version": "1.0.1",
+  "description": "EGGEngine のスクリプト (*.as) の色付けと補完 (KeyCode:: や transform. の後ろの候補・引数のヒント・説明)",
+  "version": "1.1.0",
   "publisher": "eggengine",
   "license": "MIT",
   "engines": {
@@ -17,6 +17,22 @@
     "workspaceContains:**/*.as"
   ],
   "contributes": {
+    "configuration": {
+      "title": "EGGEngine AngelScript",
+      "properties": {
+        "eggAngelscript.completion": {
+          "type": "string",
+          "enum": ["auto", "on", "off"],
+          "enumDescriptions": [
+            "AngelScript Language Server (angel-lsp) が入っていなければ出す",
+            "いつも出す",
+            "出さない (色付けとホバーだけ)"
+          ],
+          "default": "auto",
+          "description": "補完の候補と引数のヒントを出すか"
+        }
+      }
+    },
     "languages": [
       {
         "id": "angelscript",

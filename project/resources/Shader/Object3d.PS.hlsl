@@ -4,6 +4,7 @@ struct Material
 {
     float32_t4 color;
     int32_t enableLighting;
+    float voxelLightSize;       // 0 より大きいと、ライト・影をこの大きさのドットのマスごとに当てる (Voxelize)
     float32_t4x4 uvTransform;
     float shininess;            // 光沢度 (大きいほど鋭いハイライト)。0 以下ならライトの shininess を使う
     float32_t3 specularColor;   // 物体の鏡面反射色 (ハイライトの色)
@@ -50,7 +51,8 @@ struct DirectionalLight
     int32_t specularMode; // 鏡面反射 0:なし, 1:フォン (Phong), 2:ブリン・フォン (Blinn-Phong)
     float shininess;      // 標準の光沢度 (マテリアルの shininess が 0 以下のときに使う)
     int32_t pointLightCount;            // 使うポイントライトの数
-    float32_t3 padding;
+    float voxelLightSize;               // シーン全体のドットのライト (0 = 普通)
+    float32_t2 padding;
     PointLight pointLights[kMaxPointLights];
     int32_t spotLightCount;             // 使うスポットライトの数
     float32_t3 padding2;
@@ -125,6 +127,9 @@ float PointLightFactor(PointLight light, float distance)
 PixelShaderOutput main(VertexShaderOutput input)
 {
     CameraOcclusionClip(gCamera, input.worldPosition, input.position);
+    // ドットのライト : ライト・影を当てる位置を、ドットのマスの面の真ん中にする (マスの中は同じ明るさ)
+    input.worldPosition = VoxelLightPosition(gMaterial.voxelLightSize > 0.0f ? gMaterial.voxelLightSize : gDirectionalLight.voxelLightSize,
+        input.worldPosition, input.normal);
     float4 transformedUV = mul(float4(input.texcoord, 0.0f, 1.0f), gMaterial.uvTransform);
 
     float4 textureColor = gTexture.Sample(gSampler, transformedUV.xy);

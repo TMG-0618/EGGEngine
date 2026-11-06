@@ -24,6 +24,7 @@
 #include "externals/angelscript/add_on/scriptbuilder/scriptbuilder.h"
 
 #include "EGGEngine/Scripting/ScriptBindings.h"
+#include "EGGEngine/Scripting/AIGuide.h"
 #include "EGGEngine/Core/ProjectPaths.h"
 #include "EGGEngine/Scripting/ScriptComponent.h"
 #include "EGGEngine/Component/RigidbodyComponent.h"
@@ -637,9 +638,9 @@ namespace EGGEngine {
 
         void PrepareVSCodeWorkspace(const fs::path& folder);
 
-        // ---- VSCode の色付けの拡張機能 (EGGEngine/Scripting/VSCode/egg-angelscript.vsix) ----
-        constexpr const wchar_t* kExtensionFolder = L"eggengine.egg-angelscript-1.0.1";
-        constexpr const char* kExtensionVersion = "1.0.1";
+        // ---- VSCode の色付け・補完の拡張機能 (EGGEngine/Scripting/VSCode/egg-angelscript.vsix) ----
+        constexpr const wchar_t* kExtensionFolder = L"eggengine.egg-angelscript-1.1.0";
+        constexpr const char* kExtensionVersion = "1.1.0";
         constexpr const char* kExtensionSource = "EGGEngine/Scripting/VSCode/egg-angelscript";
 
         bool ReadText(const fs::path& path, std::string& out);
@@ -713,8 +714,8 @@ namespace EGGEngine {
             std::string error;
             const int installed = EnsureVSCodeExtension(error);
             if (installed == 1) {
-                ScriptEngine::GetInstance()->AddLog(1, "[Script] VSCode に色付けの拡張機能 (EGGEngine AngelScript) を入れました。"
-                    "VSCode が開いたままなら、一度閉じて開き直すと色が付きます");
+                ScriptEngine::GetInstance()->AddLog(1, "[Script] VSCode に色付け・補完の拡張機能 (EGGEngine AngelScript) を入れました。"
+                    "VSCode が開いたままなら、一度閉じて開き直すと使えます");
             } else if (installed < 0) {
                 ScriptEngine::GetInstance()->AddLog(1, "[Script] VSCode に色付けの拡張機能を入れられませんでした : " + error +
                     " (EGGEngine/Scripting/VSCode/egg-angelscript.vsix を VSCode の「VSIX からのインストール」で入れてください)");
@@ -1004,6 +1005,9 @@ namespace EGGEngine {
         bool anyScript = false;
         lastSignature_ = ScanSignature(anyScript);
         Compile();
+#ifdef EGG_EDITOR
+        WriteAIGuide();
+#endif
     }
 
     bool ScriptEngine::EnsureEngine() {
@@ -1183,6 +1187,7 @@ namespace EGGEngine {
     void ScriptEngine::GenerateIncludes() {
         includes_.clear();
         includes_["Difficulty.as"] = ScriptApi::kDifficultyInclude;
+        nativeComponents_.clear();
 
         // C++ のコンポーネント 1 つにつき 1 つ (スクリプトのコンポーネントは除く)
         std::string all =
@@ -1205,6 +1210,22 @@ namespace EGGEngine {
             SchemaVisitor schema;
             component->Reflect(schema);
             includes_[type + kExtension] = ScriptApi::MakeComponentInclude(type, registry.IsAction(type), schema.fields);
+            // AI 向けの説明用 (スクリプトでの型の名前にして覚えておく)
+            NativeComponentSummary summary{ type, registry.CategoryOf(type), registry.IsAction(type), {} };
+            for (const ScriptApi::NativeField& f : schema.fields) {
+                const char* scriptType = "float";
+                switch (f.kind) {
+                case ScriptApi::NativeValue::Float: scriptType = "float"; break;
+                case ScriptApi::NativeValue::Int: scriptType = f.isKey ? "KeyCode" : "int"; break;
+                case ScriptApi::NativeValue::Bool: scriptType = "bool"; break;
+                case ScriptApi::NativeValue::String: scriptType = "string"; break;
+                case ScriptApi::NativeValue::Vector3: scriptType = "Vector3"; break;
+                case ScriptApi::NativeValue::Color: scriptType = "Color"; break;
+                case ScriptApi::NativeValue::Object: scriptType = "GameObject"; break;
+                }
+                if (!f.name.empty()) summary.fields.emplace_back(scriptType, f.name);
+            }
+            nativeComponents_.push_back(std::move(summary));
             all += "#include \"" + type + kExtension + "\"\n";
         }
         includes_["All.as"] = all;
@@ -1892,9 +1913,115 @@ namespace EGGEngine {
         if (ImGui::MenuItem("Recompile")) RequestCompile();
         if (ImGui::MenuItem("Open Scripts Folder (VSCode)")) OpenScriptsFolder();
         ImGui::Separator();
+        if (ImGui::MenuItem("AI に聞く用にコピー")) CopyAIPrompt();
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("エンジンの説明 + 使える API + 選択中のオブジェクトのスクリプト + エラー を\n"
+                "クリップボードにコピーします。ChatGPT / Gemini / Claude などのチャットに貼って、下に質問を書いてください");
+        }
+        if (ImGui::MenuItem("AI 用の説明ファイルを作り直す")) WriteAIGuide();
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("AGENTS.md / CLAUDE.md / .github/copilot-instructions.md (Copilot・Claude Code・Cursor などが自動で読む)\n"
+                "チームのメモは AI_NOTES.md に書くと、最後に付け足されます");
+        }
+        ImGui::Separator();
         ImGui::TextDisabled("%s", StatusText().c_str());
-        ImGui::TextDisabled("VSCode の補完 : 拡張機能「AngelScript Language Server」(sashi0034.angel-lsp)");
+        ImGui::TextDisabled("VSCode の色付け・補完 : 拡張機能「EGGEngine AngelScript」(VSCode で開くときに自動で入ります)");
         ImGui::EndMenu();
+    }
+
+    // ============================================================
+    // AI アシスタント向け
+    // ============================================================
+    std::string ScriptEngine::BuildAIGuideText() {
+        AIGuide::GuideInput input;
+        for (const NativeComponentSummary& c : nativeComponents_) {
+            AIGuide::ComponentInfo info;
+            info.type = c.type;
+            info.category = c.category;
+            info.isAction = c.isAction;
+            for (const auto& [type, name] : c.fields) info.fields.push_back({ type, name });
+            input.components.push_back(std::move(info));
+        }
+        for (const fs::path& file : ListScripts()) {
+            std::string text;
+            ReadText(file, text);
+            AIGuide::ScriptInfo info{ ToUtf8(file), AIGuide::SummaryOf(text) };
+            std::replace(info.path.begin(), info.path.end(), '\\', '/');
+            const bool kit = info.path.find("/Kit/") != std::string::npos;
+            (kit ? input.kitScripts : input.userScripts).push_back(std::move(info));
+        }
+        return AIGuide::BuildGuide(input);
+    }
+
+    void ScriptEngine::WriteAIGuide() {
+        std::error_code ec;
+        if (!fs::exists(kScriptsDir, ec)) return;      // プロジェクトでない (Assets/Scripts が無い) 所には作らない
+        std::vector<std::string> messages;
+        AIGuide::WriteGuideFiles(BuildAIGuideText(), messages);
+        for (const std::string& m : messages) AddLog(0, m);
+    }
+
+    ScriptEngine::AIContext ScriptEngine::CollectAIContext() {
+        AIContext context;
+        context.guide = BuildAIGuideText();
+        std::string& predefined = context.predefined;
+        if (engine_) {
+            std::ostringstream out;
+            ScriptApi::WritePredefined(engine_, out);
+            predefined = out.str();
+        }
+
+        // 選択中のオブジェクトに付いているスクリプト
+        std::vector<AIGuide::ChatFile>& scripts = context.scripts;
+        std::set<std::string> added;
+        auto addFile = [&](const std::string& path) {
+            std::string key = path;
+            std::replace(key.begin(), key.end(), '\\', '/');
+            if (key.empty() || !added.insert(key).second) return;
+            std::string text;
+            if (ReadText(ProjectPaths::FromUtf8(path), text)) scripts.push_back({ key, text });
+        };
+        std::string& selectedName = context.selectedObject;
+        if (SceneEditor* editor = SceneEditor::GetInstance(); editor && editor->HasScene() && editor->GetSelected() != 0) {
+            if (const SceneObjectData* object = editor->GetData()->Find(editor->GetSelected())) {
+                selectedName = object->name;
+                for (const ComponentData& c : object->components) {
+                    if (const ScriptTypeInfo* info = FindType(c.type)) addFile(info->file);
+                }
+            }
+        }
+
+        // エラー (コンパイルエラー + Console の最近のエラー)。エラーの出ているスクリプトも付ける
+        std::vector<std::string>& errors = context.errors;
+        errors = lastErrors_;
+        const std::vector<LogEntry> logs = GetLogs();
+        std::vector<std::string> recent;
+        for (auto it = logs.rbegin(); it != logs.rend() && recent.size() < 20; ++it) {
+            if (it->level < 2) continue;
+            if (it->text.rfind("[Script] コンパイルエラー", 0) == 0) continue;
+            if (std::find(errors.begin(), errors.end(), it->text) != errors.end()) continue;
+            recent.push_back(it->text);
+        }
+        errors.insert(errors.end(), recent.rbegin(), recent.rend());
+        for (const std::string& e : errors) {
+            const size_t start = e.find(kScriptsDir);
+            if (start == std::string::npos) continue;
+            const size_t end = e.find(kExtension, start);
+            if (end == std::string::npos) continue;
+            const std::string path = e.substr(start, end + std::strlen(kExtension) - start);
+            if (path.find("/EGGEngine/") == std::string::npos) addFile(path);
+        }
+        return context;
+    }
+
+    void ScriptEngine::CopyAIPrompt() {
+        const AIContext context = CollectAIContext();
+        const std::vector<AIGuide::ChatFile>& scripts = context.scripts;
+        const std::vector<std::string>& errors = context.errors;
+        const std::string text = AIGuide::BuildChatText(context.guide, context.predefined, scripts, errors, context.selectedObject);
+        ImGui::SetClipboardText(text.c_str());
+        AddLog(0, "[AI] AI に聞く用の文章をコピーしました (" + std::to_string(text.size() / 1024) + " KB、スクリプト " +
+            std::to_string(scripts.size()) + " 個、エラー " + std::to_string(errors.size()) + " 件)。チャットに貼って、一番下に質問を書いてください");
     }
 
     void ScriptEngine::DrawInspectorStatus() {

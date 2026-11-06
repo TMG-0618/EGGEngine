@@ -1306,6 +1306,12 @@ namespace EGGEngine {
 		for (auto& mesh : meshMaterials_) if (mesh.data) mesh.data->shininess = materialData_->shininess;
 	}
 
+	void Model::SetVoxelLightSize(float size) {
+		assert(materialData_);
+		materialData_->voxelLightSize = size < 0.0f ? 0.0f : size;
+		for (auto& mesh : meshMaterials_) if (mesh.data) mesh.data->voxelLightSize = materialData_->voxelLightSize;
+	}
+
 	void Model::SetSpecularColor(const Vector3& color) {
 		assert(materialData_);
 		materialData_->specularColor = color;

@@ -50,6 +50,12 @@ namespace EGGEngine {
         int specularMode = 0;
         // 標準の光沢度 (大きいほど小さく鋭いハイライト)。マテリアルで光沢度を決めていないモデルはこれを使う
         float shininess = 32.0f;
+        // ---- ボクセル (シーン全体) : 全部のモデルを立方体のドットにして、ライト・影もドットのマスごとにする ----
+        //   (Voxelize コンポーネントの付いた物はそちらの設定。ボーン付き・UI の中の物は形はそのまま (ライトだけドットになる))
+        bool voxelEnabled = false;
+        float voxelSize = 0.25f;                // ドットの大きさ (ワールドの長さ)
+        float voxelThreshold = 0.4f;
+        bool voxelLighting = true;              // ライト・影もドットのマスごとに当てる
     };
 
     // 環境 (IBL)・背景・画作り。PBR マテリアル (Material コンポーネント) を付けた物の見た目に使う。

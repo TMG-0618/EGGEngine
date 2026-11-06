@@ -27,7 +27,8 @@ struct VertexData {
 struct Material {
 	Vector4   color = { 1.0f, 1.0f, 1.0f, 1.0f };
 	int32_t   enableLighting = true;
-	float     padding[3] = {};
+	float     voxelLightSize = 0.0f;                    // 0 より大きいと、ライト・影をこの大きさのドットのマスごとに当てる (Voxelize)
+	float     padding[2] = {};
 	Matrix4x4 uvTransform = {};
 	float     shininess = 0.0f;                         // 光沢度。0 以下ならライトの標準の光沢度を使う
 	Vector3   specularColor = { 1.0f, 1.0f, 1.0f };     // 鏡面反射色 (ハイライトの色)
