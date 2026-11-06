@@ -7,11 +7,30 @@
 
 namespace EGGEngine {
 
+    // カメラと追う相手の間の物を透かす・粒子にする値 (CameraRig が決めて、モデルのピクセルシェーダーが見る。
+    //   resources/Shader/CameraOcclusion.hlsli と同じ並び)。flags が 0 なら何もしない
+    struct CameraOcclusionGpu {
+        static constexpr uint32_t kMaxBoxes = 8;
+        static constexpr uint32_t kCutout = 1u;     // 相手の周りを透かす
+        static constexpr uint32_t kDissolve = 2u;   // boxes の中を粒子にする
+        Vector3 target{ 0.0f, 0.0f, 0.0f };         // 追う相手 (見る所) のワールド座標
+        uint32_t flags = 0;
+        float cutoutRadius = 0.0f;                  // 相手のそばでの透かす半径 (m)
+        float cutoutStrength = 0.0f;                // 0〜1
+        float dissolveCell = 10.0f;                 // 粒の間隔 (画面のピクセル。1080p のとき)
+        uint32_t boxCount = 0;
+        Matrix4x4 boxes[kMaxBoxes]{};               // ワールド → 箱の中 (-1〜1)
+        float amounts[kMaxBoxes]{};                 // 0〜1 (1 = 全部消える)
+        float screenHeight = 1080.0f;               // 描いている画面の高さ (粒の間隔を合わせる)
+        float padding[3]{};
+    };
+
     // 定数バッファ用データ構造体（カメラ専用）
     struct ConstBufferDataCamera {
         Matrix4x4 viewProjection; // ビュー×プロジェクション変換行列
         Vector3 worldPosition;    // カメラ (視点) のワールド座標。PS で鏡面反射の計算に使う
         float padding;
+        CameraOcclusionGpu occlusion;
     };
 
     class Camera {
@@ -42,6 +61,9 @@ namespace EGGEngine {
         /// 眼鏡を通して見ている場合は effectiveVision = visionValue + correctionValue で計算される。
         /// </summary>
         float visionValue = 1.0f;
+
+        /// <summary>カメラと追う相手の間の物を透かす・粒子にする値 (Play 中に SceneObjectManager::ApplyActiveCamera が入れる)。TransferMatrix で送る</summary>
+        CameraOcclusionGpu occlusion{};
 
         // -----------------------------------------------
         // 行列

@@ -193,6 +193,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Component\LightComponents.cpp" />
     <ClCompile Include="EGGEngine\Component\MaterialComponent.cpp" />
     <ClCompile Include="EGGEngine\Component\PostEffectComponent.cpp" />
+    <ClCompile Include="EGGEngine\Component\CameraRigComponents.cpp" />
     <ClCompile Include="EGGEngine\Component\ModelAnimatorComponent.cpp" />
     <ClCompile Include="EGGEngine\Editor\ParticleEditorWindow.cpp" />
     <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp" />
@@ -222,6 +223,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Renderer\Post\PostProcess.cpp" />
     <ClCompile Include="EGGEngine\Renderer\Post\PostEffectLibrary.cpp" />
     <ClCompile Include="EGGEngine\Renderer\Post\ScreenEffects.cpp" />
+    <ClCompile Include="EGGEngine\Renderer\Post\CameraSilhouette.cpp" />
     <ClCompile Include="EGGEngine\Renderer\Intro\LogoIntro3D.cpp" />
     <ClCompile Include="EGGEngine\RenderTexture\RenderTexture.cpp" />
     <ClCompile Include="EGGEngine\SceneManager\SceneManager.cpp" />
@@ -797,6 +799,11 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </FxCompile>
+    <FxCompile Include="resources\Shader\CameraSilhouette.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
     <FxCompile Include="resources\Shader\LogoIntroFullscreen.VS.hlsl">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
@@ -935,6 +942,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Component\LightComponents.h" />
     <ClInclude Include="EGGEngine\Component\MaterialComponent.h" />
     <ClInclude Include="EGGEngine\Component\PostEffectComponent.h" />
+    <ClInclude Include="EGGEngine\Component\CameraRigComponents.h" />
     <ClInclude Include="EGGEngine\Component\ModelAnimatorComponent.h" />
     <ClInclude Include="EGGEngine\Editor\ParticleEditorWindow.h" />
     <ClInclude Include="EGGEngine\PostEffect\PostEffect.h" />
@@ -975,6 +983,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Renderer\Post\PostProcess.h" />
     <ClInclude Include="EGGEngine\Renderer\Post\PostEffectLibrary.h" />
     <ClInclude Include="EGGEngine\Renderer\Post\ScreenEffects.h" />
+    <ClInclude Include="EGGEngine\Renderer\Post\CameraSilhouette.h" />
     <ClInclude Include="EGGEngine\Renderer\Intro\LogoIntro3D.h" />
     <ClInclude Include="EGGEngine\RenderTexture\RenderTexture.h" />
     <ClInclude Include="EGGEngine\SceneManager\IScene.h" />
@@ -1038,6 +1047,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <None Include="resources\Shader\ShadowCommon.hlsli" />
     <None Include="resources\Shader\PostProcess.hlsli" />
     <None Include="resources\Shader\PostEffectGraph.hlsli" />
+    <None Include="resources\Shader\CameraOcclusion.hlsli" />
     <None Include="resources\Shader\LogoIntro.hlsli" />
     <None Include="resources\Shader\UINeonLine.hlsli" />
   </ItemGroup>

@@ -32,6 +32,10 @@ namespace EGGEngine::ProjectLauncher {
     // エディタを開き直して、ランチャーに戻る
     void RelaunchToLauncher();
 
+    // 新しいプロジェクトの DemoScene と同じ物 (スカイボックス・ライト・Cube・カメラ・市松模様の DemoField) を path に書く。
+    // Project ウィンドウの「新しいシーン」もこれを使う
+    bool WriteDemoScene(const std::string& path);
+
 } // namespace EGGEngine::ProjectLauncher
 
 #endif

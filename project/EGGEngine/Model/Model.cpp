@@ -800,14 +800,22 @@ namespace EGGEngine {
 	void Model::DrawSilhouette(const WorldTransform& worldTransform, D3D12_GPU_VIRTUAL_ADDRESS viewProjection,
 		ID3D12PipelineState* pipeline, const SkinnedModelInstance* skinned)
 	{
+		DrawSilhouette(worldTransform, viewProjection, pipeline, skinned, nullptr, 0);
+	}
+
+	void Model::DrawSilhouette(const WorldTransform& worldTransform, D3D12_GPU_VIRTUAL_ADDRESS viewProjection,
+		ID3D12PipelineState* pipeline, const SkinnedModelInstance* skinned,
+		ID3D12RootSignature* rootSignature, D3D12_GPU_VIRTUAL_ADDRESS pixelConstants)
+	{
 		assert((!skinned || skinned->GetModel() == this) && "この Model から作った SkinnedModelInstance を渡すこと");
 		if (!pipeline || viewProjection == 0) return;
 		auto  cmd = DirectXCommon::GetInstance()->GetCommandList();
-		cmd->SetGraphicsRootSignature(ShadowMap::Get().GetCasterRootSignature());
+		cmd->SetGraphicsRootSignature(rootSignature ? rootSignature : ShadowMap::Get().GetCasterRootSignature());
 		cmd->SetPipelineState(pipeline);
 		cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 		cmd->SetGraphicsRootConstantBufferView(0, PrepareWorldBuffer(worldTransform));
 		cmd->SetGraphicsRootConstantBufferView(1, viewProjection);
+		if (rootSignature && pixelConstants != 0) cmd->SetGraphicsRootConstantBufferView(2, pixelConstants);
 		for (size_t i = 0; i < modelData_.meshes.size(); ++i) {
 			const D3D12_VERTEX_BUFFER_VIEW* view = skinned ? skinned->GetView(i) : nullptr;
 			cmd->IASetVertexBuffers(0, 1, view ? view : &vertexBufferViews_[i]);

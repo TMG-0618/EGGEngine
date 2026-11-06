@@ -26,7 +26,10 @@ namespace EGGEngine {
 
         int   GetCameraIndex() const { return cameraIndex_; }
         bool  IsStartingCamera() const { return isStarting_; }
-        float GetFovRadians() const { return fovDegrees_ * kDegToRad; }
+        float GetFovRadians() const { return (fovOverride_ > 0.0f ? fovOverride_ : fovDegrees_) * kDegToRad; }
+        float GetFovDegrees() const { return fovDegrees_; }
+        // Play 中に画角を一時的に変える (CameraRig・CameraArea が使う)。0 以下で元に戻す
+        void SetFovOverride(float degrees) { fovOverride_ = degrees; }
         float GetNearZ() const { return nearZ_; }
         float GetFarZ() const { return farZ_; }
         // カメラの正面を画面のどこに映すか(0〜1、左上が 0,0)。Camera::screenCenter と同じ
@@ -40,6 +43,7 @@ namespace EGGEngine {
         float farZ_ = 1000.0f;
         float screenCenterX_ = 0.5f;
         float screenCenterY_ = 0.5f;
+        float fovOverride_ = 0.0f;      // 実行時だけ (保存しない)
     };
 
     // ------------------------------------------------------------

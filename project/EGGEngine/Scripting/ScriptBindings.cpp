@@ -16,6 +16,7 @@
 #include "externals/angelscript/add_on/scriptarray/scriptarray.h"
 #include "externals/angelscript/add_on/scripthandle/scripthandle.h"
 #include "externals/angelscript/add_on/scriptdictionary/scriptdictionary.h"
+#include "EGGEngine/Component/CameraRigComponents.h"
 
 namespace EGGEngine::ScriptApi {
 
@@ -298,6 +299,36 @@ namespace EGGEngine::ScriptApi {
         }
         void Destroy(ObjectRef target) { if (target.id) B().Destroy(target.id); }
         void SetActiveCamera(int index) { B().SetActiveCamera(index); }
+
+        // ---- CameraRig (カメラのパターン・隠れたときの見せ方を、スクリプトから切り替える) ----
+        CameraRigControl& Rig() { return CameraRigControl::Get(); }
+        void RigSetPattern(const std::string& pattern) { Rig().pattern = pattern; ++Rig().version; }
+        void RigClearPattern() { Rig().pattern.clear(); Rig().hasFixedPose = false; Rig().hasLookAtPosition = false; ++Rig().version; }
+        void RigSetFixedPose(const Vec3& position, const Vec3& euler) {
+            Rig().hasFixedPose = true;
+            Rig().fixedPosition = Vector3{ position.x, position.y, position.z };
+            Rig().fixedRotation = Vector3{ euler.x, euler.y, euler.z };
+            Rig().pattern = "Fixed";
+            ++Rig().version;
+        }
+        void RigSetLookAtPosition(const Vec3& position) {
+            Rig().hasLookAtPosition = true;
+            Rig().lookAtPosition = Vector3{ position.x, position.y, position.z };
+            Rig().pattern = "LookAt";
+            ++Rig().version;
+        }
+        void RigSetTarget(ObjectRef target) { Rig().target = target.id; }
+        void RigSetFollowOffset(const Vec3& offset) { Rig().hasFollowOffset = true; Rig().followOffset = Vector3{ offset.x, offset.y, offset.z }; }
+        void RigSetDistanceScale(float scale) { Rig().distanceScale = scale; }
+        void RigSetFov(float degrees) { Rig().fov = degrees > 0.0f ? degrees : -1.0f; }
+        void RigSetBlendTime(float seconds) { Rig().blendTime = seconds; }
+        void RigSetAreasEnabled(bool enabled) { Rig().areasEnabled = enabled ? 1 : 0; ++Rig().version; }
+        void RigSetSilhouette(bool on) { Rig().silhouette = on ? 1 : 0; }
+        void RigSetSilhouetteColor(const Color& c) { Rig().hasSilhouetteColor = true; Rig().silhouetteColor = Vector4{ c.r, c.g, c.b, c.a }; }
+        void RigSetCutout(bool on) { Rig().cutout = on ? 1 : 0; }
+        void RigSetDissolve(bool on) { Rig().dissolve = on ? 1 : 0; }
+        void RigSetPushIn(bool on) { Rig().pushIn = on ? 1 : 0; }
+        void RigReset() { Rig().Reset(); }
         void RaiseEvent(const std::string& name, ObjectRef sender) { if (!name.empty()) B().RaiseEvent(name, sender.id); }
 
         TransformRef* TRFactory() { return new TransformRef(0); }
@@ -832,6 +863,26 @@ namespace EGGEngine::ScriptApi {
             r.Global("array<ref@>@ FindObjectsOfType(const string &in typeName)", asFUNCTION(FindObjectsOfType));
             r.Namespace("Events");
             r.Global("void Raise(const string &in eventName, GameObject sender = GameObject())", asFUNCTION(RaiseEvent));
+            r.Namespace("");
+
+            // ---- CameraRig : カメラのパターン・隠れたときの見せ方 (CameraRig コンポーネントのカメラに効く) ----
+            r.Namespace("CameraRig");
+            r.Global("void SetPattern(const string &in pattern)", asFUNCTION(RigSetPattern));
+            r.Global("void ClearPattern()", asFUNCTION(RigClearPattern));
+            r.Global("void SetFixedPose(const Vector3 &in position, const Vector3 &in eulerAngles)", asFUNCTION(RigSetFixedPose));
+            r.Global("void SetLookAtPosition(const Vector3 &in position)", asFUNCTION(RigSetLookAtPosition));
+            r.Global("void SetTarget(GameObject target)", asFUNCTION(RigSetTarget));
+            r.Global("void SetFollowOffset(const Vector3 &in offset)", asFUNCTION(RigSetFollowOffset));
+            r.Global("void SetDistanceScale(float scale)", asFUNCTION(RigSetDistanceScale));
+            r.Global("void SetFov(float degrees)", asFUNCTION(RigSetFov));
+            r.Global("void SetBlendTime(float seconds)", asFUNCTION(RigSetBlendTime));
+            r.Global("void SetAreasEnabled(bool enabled)", asFUNCTION(RigSetAreasEnabled));
+            r.Global("void SetSilhouette(bool on)", asFUNCTION(RigSetSilhouette));
+            r.Global("void SetSilhouetteColor(const Color &in color)", asFUNCTION(RigSetSilhouetteColor));
+            r.Global("void SetCutout(bool on)", asFUNCTION(RigSetCutout));
+            r.Global("void SetDissolve(bool on)", asFUNCTION(RigSetDissolve));
+            r.Global("void SetPushIn(bool on)", asFUNCTION(RigSetPushIn));
+            r.Global("void Reset()", asFUNCTION(RigReset));
             r.Namespace("");
 
             r.Namespace("Physics");

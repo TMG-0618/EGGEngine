@@ -1,6 +1,8 @@
 #include "EGGEngine/SceneData/SceneObjectManager.h"
 #include "EGGEngine/Audio/Audio.h"
 #include "EGGEngine/LineRenderer/LineRenderer.h"
+#include "EGGEngine/Renderer/Post/CameraSilhouette.h"
+#include "EGGEngine/Renderer/Renderer.h"
 #include "EGGEngine/Component/JointComponent.h"
 #include "EGGEngine/Component/LightComponents.h"
 #include "EGGEngine/Component/ModelAnimatorComponent.h"
@@ -189,6 +191,14 @@ namespace EGGEngine {
         // パーティクル (半透明なので、モデルの後に描く)
         particles_.Draw(camera);
 
+        // カメラの追う相手のシルエット (CameraRig の silhouette) : 物に隠れている所だけを色で描く (ポストエフェクトの前)
+        if (playing_) {
+            const CameraOcclusionFrame& occlusion = CameraOcclusionFrame::Get();
+            if (occlusion.active && occlusion.silhouette && occlusion.targetId != 0 && occlusion.cameraObject == GetActiveCameraObject()) {
+                UIPlatform::QueueDraw([this, &camera]() { DrawCameraSilhouette(camera); });
+            }
+        }
+
         // ポストエフェクト (PostEffect コンポーネント) : 半透明の物・パーティクルまで描いた画面に掛ける。UI には掛けない
         //   (半透明の物と同じく予約して、UI より先に描く)
         if (!postEffects_.empty()) UIPlatform::QueueDraw([this, &camera]() { RenderPostEffects(camera); });
@@ -200,6 +210,7 @@ namespace EGGEngine {
         // 編集中だけ出す (Play 中に出すと、ゲーム画面にエミッターの印が残って見えるため)
         if (!playing_) particles_.DrawDebug();
         if (!playing_) DrawPointLightGizmos();
+        if (!playing_) DrawCameraAreaGizmos();
         if (!playing_) DrawSpotLightGizmos();
 
         // UI は、シーンがこの後に描く物(タイルマップ・プレイヤーなど)よりも手前に出したいので、
@@ -899,6 +910,7 @@ namespace EGGEngine {
     }
 
     bool SceneObjectManager::ApplyActiveCamera(Camera& camera) {
+        camera.occlusion = CameraOcclusionGpu{};     // 追う相手の前の物を透かす値は、Play 中の CameraRig があるときだけ
         if (!playing_ || !playData_ || !activeCamera_) return false;
         const GameObject& owner = activeCamera_->owner;
         if (!owner.IsValid() || !owner.IsActive()) return false;
@@ -911,8 +923,197 @@ namespace EGGEngine {
         camera.projectionMatrix = Camera::ApplyScreenCenter(Matrix4x4::MakePerspectiveFovMatrix(
             activeCamera_->GetFovRadians(), camera.aspectRatio,
             activeCamera_->GetNearZ(), activeCamera_->GetFarZ()), activeCamera_->GetScreenCenter());
+
+        // CameraRig の「透かす・粒子化」の値 (このカメラの物だけ)
+        const CameraOcclusionFrame& frame = CameraOcclusionFrame::Get();
+        if (frame.active && frame.cameraObject == owner.GetId()) {
+            CameraOcclusionGpu& gpu = camera.occlusion;
+            gpu.target = frame.target;
+            if (frame.cutoutStrength > 0.0f && frame.cutoutRadius > 0.0f) {
+                gpu.flags |= CameraOcclusionGpu::kCutout;
+                gpu.cutoutRadius = frame.cutoutRadius;
+                gpu.cutoutStrength = frame.cutoutStrength;
+            }
+            if (!frame.dissolve.empty()) {
+                gpu.flags |= CameraOcclusionGpu::kDissolve;
+                gpu.dissolveCell = frame.dissolveCell;
+                gpu.screenHeight = static_cast<float>((std::max)(Renderer::GetInstance()->GetSceneTexture().GetHeight(), 1u));
+                gpu.boxCount = static_cast<uint32_t>((std::min)(frame.dissolve.size(), static_cast<size_t>(CameraOcclusionGpu::kMaxBoxes)));
+                for (uint32_t i = 0; i < gpu.boxCount; ++i) {
+                    gpu.boxes[i] = frame.dissolve[i].worldToBox;
+                    gpu.amounts[i] = frame.dissolve[i].amount;
+                }
+            }
+        }
         camera.TransferMatrix();
         return true;
+    }
+
+    // ============================================================
+    // CameraRig : 追う相手の前の物・シルエット
+    // ============================================================
+    bool SceneObjectManager::IsInTree(uint32_t id, uint32_t rootId) const {
+        const SceneData* data = (playing_ && playData_) ? playData_ : syncedData_;
+        if (!data || rootId == 0) return false;
+        for (int depth = 0; id != 0 && depth < 256; ++depth) {
+            if (id == rootId) return true;
+            const SceneObjectData* o = data->Find(id);
+            if (!o) return false;
+            id = o->parentId;
+        }
+        return false;
+    }
+
+    void SceneObjectManager::QueryOccluders(const Vector3& eye, const Vector3& target, uint32_t ignoreTreeId,
+        const std::string& tag, std::vector<OccluderInfo>& out) {
+        const SceneData* data = (playing_ && playData_) ? playData_ : syncedData_;
+        if (!data) return;
+        for (auto& [id, instPtr] : instances_) {
+            if (!instPtr || !instPtr->model || !instPtr->wt) continue;
+            const Instance& inst = *instPtr;
+            if (!inst.active || inst.inUI || IsInTree(id, ignoreTreeId)) continue;
+            const SceneObjectData* o = data->Find(id);
+            if (!o || (!tag.empty() && o->tag != tag)) continue;
+            // モデルの外枠の箱 (-1〜1) → ワールド
+            const Vector3 mn = inst.model->GetBoundsMin(), mx = inst.model->GetBoundsMax();
+            Vector3 half = (mx - mn) * 0.5f;
+            half.x = (std::max)(half.x, 0.01f);
+            half.y = (std::max)(half.y, 0.01f);
+            half.z = (std::max)(half.z, 0.01f);
+            const Vector3 center = (mn + mx) * 0.5f;
+            const Matrix4x4 boxToWorld = Matrix4x4::Multiply(Matrix4x4::Multiply(Matrix4x4::MakeScaleMatrix(half),
+                Matrix4x4::MakeTranslateMatrix(center)), inst.wt->matWorld_);
+            const Matrix4x4 worldToBox = Matrix4x4::Inverse(boxToWorld);
+            const Vector3 a = Matrix4x4::Transform(eye, worldToBox);
+            const Vector3 b = Matrix4x4::Transform(target, worldToBox);
+            auto inside = [](const Vector3& p) { return std::fabs(p.x) <= 1.0f && std::fabs(p.y) <= 1.0f && std::fabs(p.z) <= 1.0f; };
+            if (inside(b)) continue;        // 相手を中に含む物 (床・部屋・地形) は、ふさいでいる物にしない
+            // 線 a → b と箱 [-1, 1] の、入る所・出る所
+            float enter = -FLT_MAX, exit = FLT_MAX;
+            const float pa[3] = { a.x, a.y, a.z }, pb[3] = { b.x, b.y, b.z };
+            bool miss = false;
+            for (int axis = 0; axis < 3 && !miss; ++axis) {
+                const float d = pb[axis] - pa[axis];
+                if (std::fabs(d) < 1e-8f) {
+                    if (std::fabs(pa[axis]) > 1.0f) miss = true;
+                    continue;
+                }
+                float t1 = (-1.0f - pa[axis]) / d, t2 = (1.0f - pa[axis]) / d;
+                if (t1 > t2) std::swap(t1, t2);
+                enter = (std::max)(enter, t1);
+                exit = (std::min)(exit, t2);
+                if (enter > exit) miss = true;
+            }
+            if (miss) continue;
+            // カメラが箱の中 (面から近い所 = 0.25m も中とみなす。カメラの手前で切れて、中が見えてしまうため)
+            auto axisLength = [&](int row) {
+                return std::sqrt(boxToWorld.m[row][0] * boxToWorld.m[row][0] + boxToWorld.m[row][1] * boxToWorld.m[row][1] + boxToWorld.m[row][2] * boxToWorld.m[row][2]);
+            };
+            const float kNear = 0.25f;
+            const float mx0 = 1.0f + kNear / (std::max)(axisLength(0), 0.001f);
+            const float my0 = 1.0f + kNear / (std::max)(axisLength(1), 0.001f);
+            const float mz0 = 1.0f + kNear / (std::max)(axisLength(2), 0.001f);
+            const bool containsEye = std::fabs(a.x) <= mx0 && std::fabs(a.y) <= my0 && std::fabs(a.z) <= mz0;
+            if (!containsEye && (enter < 0.0f || enter >= 1.0f)) continue;
+            OccluderInfo info;
+            info.id = id;
+            info.worldToBox = worldToBox;
+            info.enter = (std::max)(enter, 0.0f);
+            info.exit = (std::min)(exit, 1.0f);
+            info.containsEye = containsEye;
+            out.push_back(info);
+        }
+    }
+
+    bool SceneObjectManager::GetTreeBounds(uint32_t rootId, Vector3& outMin, Vector3& outMax) {
+        bool any = false;
+        for (auto& [id, instPtr] : instances_) {
+            if (!instPtr || !instPtr->model || !instPtr->wt || !instPtr->active || instPtr->inUI || !IsInTree(id, rootId)) continue;
+            const Vector3 mn = instPtr->model->GetBoundsMin(), mx = instPtr->model->GetBoundsMax();
+            for (int corner = 0; corner < 8; ++corner) {
+                const Vector3 local{ (corner & 1) ? mx.x : mn.x, (corner & 2) ? mx.y : mn.y, (corner & 4) ? mx.z : mn.z };
+                const Vector3 p = Matrix4x4::Transform(local, instPtr->wt->matWorld_);
+                if (!any) { outMin = outMax = p; any = true; continue; }
+                outMin = Vector3{ (std::min)(outMin.x, p.x), (std::min)(outMin.y, p.y), (std::min)(outMin.z, p.z) };
+                outMax = Vector3{ (std::max)(outMax.x, p.x), (std::max)(outMax.y, p.y), (std::max)(outMax.z, p.z) };
+            }
+        }
+        return any;
+    }
+
+    void SceneObjectManager::DrawCameraSilhouette(const Camera& camera) {
+        const CameraOcclusionFrame& frame = CameraOcclusionFrame::Get();
+        const uint32_t root = frame.targetId;
+        if (root == 0 || !syncedData_) return;
+        CameraSilhouette::Get().Render(camera, frame.silhouetteColor,
+            [this, root](ID3D12PipelineState* pipeline, ID3D12RootSignature* rootSignature, D3D12_GPU_VIRTUAL_ADDRESS viewProjection, D3D12_GPU_VIRTUAL_ADDRESS color) {
+                // 相手と子孫 (体の部品) を全部描く
+                for (auto& [id, instPtr] : instances_) {
+                    if (!instPtr || !instPtr->model || !instPtr->active || instPtr->inUI || !IsInTree(id, root)) continue;
+                    instPtr->model->DrawSilhouette(*instPtr->wt, viewProjection, pipeline, PrepareSkin(id, *instPtr), rootSignature, color);
+                }
+            });
+    }
+
+    void SceneObjectManager::DrawCameraAreaGizmos() {
+        if (!syncedData_) return;
+        LineRenderer* lines = LineRenderer::GetInstance();
+        auto readV3 = [](const nlohmann::json& j, const char* key, const Vector3& fallback) {
+            const auto it = j.find(key);
+            if (it == j.end() || !it->is_array() || it->size() != 3) return fallback;
+            return Vector3{ (*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>() };
+        };
+        for (const auto& o : syncedData_->objects) {
+            for (const ComponentData& cd : o.components) {
+                if (cd.type != "CameraArea") continue;
+                const nlohmann::json& p = cd.params;
+                const bool selected = o.id == editorFocus_;
+                const float thickness = selected ? 3.0f : 1.5f;
+                const Vector4 color = selected ? Vector4{ 1.0f, 0.75f, 0.25f, 1.0f } : Vector4{ 1.0f, 0.65f, 0.2f, 0.55f };
+                const Matrix4x4 m = StripScale(ComputeWorldMatrix(*syncedData_, o));
+                const Vector3 origin = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, m);
+                const Vector3 axisX = Matrix4x4::TransformNormal(Vector3{ 1.0f, 0.0f, 0.0f }, m);
+                const Vector3 axisY = Matrix4x4::TransformNormal(Vector3{ 0.0f, 1.0f, 0.0f }, m);
+                const Vector3 axisZ = Matrix4x4::TransformNormal(Vector3{ 0.0f, 0.0f, 1.0f }, m);
+                // ---- 範囲 ----
+                const std::string shape = p.value("shape", std::string("Box"));
+                const float radius = p.value("radius", 5.0f);
+                const float height = p.value("height", 6.0f);
+                if (shape == "Sphere") {
+                    lines->AddSphere(origin, radius, color, thickness, 40);
+                } else if (shape == "Cylinder") {
+                    const Vector3 up = axisY * (height * 0.5f);
+                    lines->AddCircle(origin + up, axisX, axisZ, radius, color, thickness, 48);
+                    lines->AddCircle(origin - up, axisX, axisZ, radius, color, thickness, 48);
+                    for (const Vector3& side : { axisX, axisZ, -axisX, -axisZ }) {
+                        const Vector3 q = origin + side * radius;
+                        lines->AddLine(q - up, q + up, color, thickness);
+                    }
+                } else {
+                    lines->AddBox(m, Vector3{ 0.0f, 0.0f, 0.0f }, readV3(p, "size", Vector3{ 10.0f, 6.0f, 10.0f }), color, thickness);
+                }
+                // ---- カメラ ----
+                const std::string pattern = p.value("pattern", std::string("Follow"));
+                const Vector4 camColor{ 0.4f, 0.85f, 1.0f, selected ? 1.0f : 0.6f };
+                if (pattern == "Fixed" || pattern == "LookAt") {
+                    const Vector3 cam = Matrix4x4::Transform(readV3(p, "cameraPosition", Vector3{ 0.0f, 3.0f, -6.0f }), m);
+                    lines->AddSphere(cam, 0.25f, camColor, thickness, 16);
+                    if (pattern == "Fixed") {
+                        const Vector3 forward = Matrix4x4::TransformNormal(
+                            CameraRigMath::ForwardFromRotation(readV3(p, "cameraRotation", Vector3{ 15.0f, 0.0f, 0.0f })), m);
+                        lines->AddLine(cam, cam + forward * 2.0f, camColor, thickness);
+                    } else {
+                        lines->AddLine(cam, origin, Vector4{ camColor.x, camColor.y, camColor.z, 0.35f }, 1.0f);
+                    }
+                } else if (pattern == "Rail") {
+                    std::vector<Vector3> pins = CameraRigMath::ReadPins(p.value("rail", nlohmann::json::array()));
+                    for (Vector3& pin : pins) pin = Matrix4x4::Transform(pin, m);
+                    const std::vector<Vector3> curve = CameraRigMath::SampleRail(pins, 16);
+                    for (size_t i = 1; i < curve.size(); ++i) lines->AddLine(curve[i - 1], curve[i], camColor, thickness);
+                    for (const Vector3& pin : pins) lines->AddSphere(pin, 0.18f, camColor, thickness, 12);
+                }
+            }
+        }
     }
 
     void SceneObjectManager::Clear() {

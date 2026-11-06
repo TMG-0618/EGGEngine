@@ -123,6 +123,15 @@ namespace EGGEngine {
     // ============================================================
     class Component;
 
+    // カメラと追う相手の間をふさいでいる物 (IEventSink::QueryOccluders の結果)
+    struct OccluderInfo {
+        uint32_t id = 0;
+        Matrix4x4 worldToBox{};     // ワールド座標 → モデルの外枠の箱の中の座標 (箱の中が -1〜1)
+        float enter = 0.0f;         // カメラ → 相手の線の上で、箱に入る所 / 出る所 (0 = カメラ、1 = 相手)
+        float exit = 0.0f;
+        bool containsEye = false;   // カメラが箱の中にある
+    };
+
     class IEventSink {
     public:
         virtual ~IEventSink() = default;
@@ -161,6 +170,13 @@ namespace EGGEngine {
 
         // 今のゲーム用カメラ (CameraComponent) が付いているオブジェクトの id (無ければ 0)。画面の位置に直す演出に使う
         virtual uint32_t GetActiveCameraObject() { return 0; }
+
+        // eye (カメラ) から target (追う相手) への線をふさいでいる、モデルのある物 (モデルの外枠の箱で調べる)。
+        //   ignoreTreeId とその子孫・相手を中に含む物 (床・部屋のような大きな物)・UI は除く。tag が空でなければ、そのタグの物だけ
+        virtual void QueryOccluders(const Vector3& /*eye*/, const Vector3& /*target*/, uint32_t /*ignoreTreeId*/,
+            const std::string& /*tag*/, std::vector<OccluderInfo>& /*out*/) {}
+        // rootId とその子孫のモデルを全部囲む、ワールドの箱 (モデルが 1 つも無ければ false)
+        virtual bool GetTreeBounds(uint32_t /*rootId*/, Vector3& /*outMin*/, Vector3& /*outMax*/) { return false; }
     };
 
     // ============================================================

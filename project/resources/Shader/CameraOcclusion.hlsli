@@ -1,0 +1,101 @@
+// ============================================================
+// カメラの定数 (b2) と、カメラと追う相手の間の物を透かす・粒子にする処理
+//   C++ の ConstBufferDataCamera / CameraOcclusionGpu (Camera.h) と同じ並び
+//   CameraOcclusionClip をピクセルシェーダーの最初で呼ぶと、消える所は discard する
+//     ・透かす (Cutout) : カメラ → 相手の線のまわり (相手に近いほど太い) を、細かい点の模様で抜く
+//     ・粒子化 (Dissolve) : 箱の中の物を、画面に規則正しく並んだ粒にして、amount が大きいほど粒を小さくする
+// ============================================================
+#ifndef CAMERA_OCCLUSION_HLSLI
+#define CAMERA_OCCLUSION_HLSLI
+
+struct Camera
+{
+    float32_t4x4 viewProjection;
+    float32_t3 worldPosition;   // カメラ (視点) のワールド座標
+    float32_t cameraPadding;
+    float32_t3 occTarget;       // 追う相手 (見る所)
+    uint32_t occFlags;          // 1 = 透かす、2 = 粒子化
+    float32_t occCutoutRadius;
+    float32_t occCutoutStrength;
+    float32_t occDissolveCell;  // 粒の間隔 (1080p のときのピクセル)
+    uint32_t occBoxCount;
+    float32_t4x4 occBoxes[8];   // ワールド → 箱の中 (-1〜1)
+    float32_t4 occAmounts[2];   // 箱ごとの消える量 (0〜1)
+    float32_t occScreenHeight;  // 描いている画面の高さ (ピクセル)
+    float32_t3 occPadding;
+};
+
+// 4x4 の点の並び (0〜1)。少しずつ点を抜いて、なめらかに消えたように見せる
+float32_t CameraOcclusionBayer(float32_t2 pixel)
+{
+    const float32_t kBayer[16] = { 0.0f, 8.0f, 2.0f, 10.0f, 12.0f, 4.0f, 14.0f, 6.0f, 3.0f, 11.0f, 1.0f, 9.0f, 15.0f, 7.0f, 13.0f, 5.0f };
+    uint32_t2 p = uint32_t2(pixel) & 3u;
+    return (kBayer[p.y * 4u + p.x] + 0.5f) / 16.0f;
+}
+
+float32_t CameraOcclusionHash(float32_t3 cell)
+{
+    return frac(sin(dot(cell, float32_t3(12.9898f, 78.233f, 37.719f))) * 43758.5453f);
+}
+
+void CameraOcclusionClip(Camera camera, float32_t3 worldPosition, float32_t4 svPosition)
+{
+    if (camera.occFlags == 0u)
+    {
+        return;
+    }
+    // ---- 透かす : カメラ → 相手の線のまわりで、相手より手前の物 ----
+    if ((camera.occFlags & 1u) != 0u && camera.occCutoutStrength > 0.001f)
+    {
+        float32_t3 segment = camera.occTarget - camera.worldPosition;
+        float32_t len = length(segment);
+        if (len > 0.01f)
+        {
+            float32_t3 dir = segment / len;
+            float32_t along = dot(worldPosition - camera.worldPosition, dir);
+            const float32_t kMargin = 0.45f;     // 相手のすぐ手前 (相手自身・足元) は抜かない
+            if (along > 0.0f && along < len - kMargin)
+            {
+                float32_t3 closest = camera.worldPosition + dir * along;
+                float32_t distance = length(worldPosition - closest);
+                float32_t radius = camera.occCutoutRadius * lerp(0.35f, 1.0f, saturate(along / len));
+                // 真ん中ほど多く抜く (ふちはなめらかに)
+                float32_t fade = saturate((radius - distance) / max(radius * 0.45f, 0.001f)) * camera.occCutoutStrength;
+                if (fade > CameraOcclusionBayer(svPosition.xy))
+                {
+                    discard;
+                }
+            }
+        }
+    }
+    // ---- 粒子化 : 箱の中を、ワールドの格子の粒にする ----
+    if ((camera.occFlags & 2u) != 0u)
+    {
+        for (uint32_t i = 0u; i < camera.occBoxCount && i < 8u; ++i)
+        {
+            float32_t3 b = mul(float32_t4(worldPosition, 1.0f), camera.occBoxes[i]).xyz;
+            if (any(abs(b) > 1.03f))
+            {
+                continue;
+            }
+            float32_t amount = camera.occAmounts[i >> 2u][i & 3u];
+            if (amount <= 0.001f)
+            {
+                continue;
+            }
+            // 画面に並んだ、規則正しい丸い粒 (45 度回した格子)。amount が大きいほど粒が小さくなって消えていく
+            //   粒の間隔は画面の高さに合わせる (どの解像度でも同じ見た目)
+            float32_t cell = max(camera.occDissolveCell, 2.0f) * (camera.occScreenHeight / 1080.0f);
+            float32_t2 p = svPosition.xy / max(cell, 1.0f);
+            p = float32_t2(p.x + p.y, p.y - p.x) * 0.70710678f;     // 45 度
+            float32_t2 inCell = frac(p) - 0.5f;
+            float32_t radius = 0.62f * (1.0f - amount);              // 0.62 : 粒どうしがほぼ触れる大きさ
+            if (length(inCell) > radius)
+            {
+                discard;
+            }
+        }
+    }
+}
+
+#endif

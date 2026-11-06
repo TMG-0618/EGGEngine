@@ -152,6 +152,15 @@ private:
     // 選択中のオブジェクトの Joint のアンカー (黄色の丸) と IK のエフェクタ (水色の丸) を表示し、
     // ドラッグでモデルの面の上を動かす。丸にマウスが乗っている / ドラッグ中なら true (ギズモや選択のクリックを止めるため)
     bool DrawJointAnchorHandle(GameViewWindow& view);
+    // CameraArea のピン (レールのピン / Fixed・LookAt のカメラの位置) を Game View で選んで動かす
+    bool DrawCameraAreaHandles(GameViewWindow& view);
+public:
+    // CameraArea の選んでいるピン (Inspector と Game View で同じ物)。-1 = なし
+    int GetCameraAreaPin(uint32_t objectId) const { return railPinObject_ == objectId ? railPin_ : -1; }
+    void SetCameraAreaPin(uint32_t objectId, int pin) { railPinObject_ = objectId; railPin_ = pin; }
+private:
+    int railPin_ = -1;
+    uint32_t railPinObject_ = 0;
     int surfaceDragging_ = 0;            // ドラッグ中の丸 (0 = なし, 1 = Joint, 2 = IK)
 
     // アニメーションのプレビューを始めたときの、Joint の角度 (End で戻す)

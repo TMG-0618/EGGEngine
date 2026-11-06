@@ -51,6 +51,7 @@
 #include "EGGEngine/UI/UINeonLine.h"
 #include "EGGEngine/Component/UINeonLineComponent.h"
 #include "EGGEngine/Component/PostEffectComponent.h"
+#include "EGGEngine/Component/CameraRigComponents.h"
 
 namespace EGGEngine {
     class PostEffectAsset;
@@ -214,6 +215,10 @@ namespace EGGEngine {
         int GetActiveCameraIndex() const { return activeCamera_ ? activeCamera_->GetCameraIndex() : -1; }
         // 今のゲーム用カメラのオブジェクト (IEventSink。DamagePopup / HitEffect が画面の位置に直すのに使う)
         uint32_t GetActiveCameraObject() override { return activeCamera_ ? activeCamera_->owner.GetId() : 0u; }
+        // カメラ → 相手の線をふさいでいる物 (モデルの外枠の箱。CameraRig の透かす・粒子化・内側へ入る用)
+        void QueryOccluders(const Vector3& eye, const Vector3& target, uint32_t ignoreTreeId,
+            const std::string& tag, std::vector<OccluderInfo>& out) override;
+        bool GetTreeBounds(uint32_t rootId, Vector3& outMin, Vector3& outMax) override;
 
         // Play 中、アクティブな CameraComponent の姿勢・画角を camera に反映して true を返す。
         // カメラが無い / Play 中でない場合は何もせず false(呼び出し側は従来のカメラ処理を続ける)
@@ -347,6 +352,9 @@ namespace EGGEngine {
 
         // 当たり判定の表示 (Draw から呼ぶ)
         void DrawColliderGizmos();
+        void DrawCameraAreaGizmos();        // CameraArea の範囲・カメラの位置・レール (編集中のみ)
+        void DrawCameraSilhouette(const Camera& camera);   // CameraRig の silhouette : 追う相手の隠れた所
+        bool IsInTree(uint32_t id, uint32_t rootId) const;
         // シーンの PointLight コンポーネントを集めて、ライトのポイントライトに入れる (最大 Light::kMaxPointLights 個)
         void ApplyPointLights(Light& light);
         // 編集中 : ポイントライトの位置の印と、届く範囲 (radius) の球を出す

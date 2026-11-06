@@ -62,6 +62,8 @@ namespace EGGEngine {
         virtual void Text(const char* name, std::string& value) { String(name, value); }
         // Inspector に説明やプレビューを表示する(データ保存には含めない)
         virtual void Label(const char* /*text*/) {}
+        // Inspector に出している (保存・読み込みではない) とき true。使わない項目を隠すのに使う (隠しても値は残る)
+        virtual bool ShowsUI() const { return false; }
         // resources 以下のファイルへのパス。extensions は ".png;.jpg" のように ; 区切り(小文字)。
         // 保存は String と同じ。Inspector では該当ファイルの一覧から選ぶ(Project ウィンドウからのドロップも可)
         virtual void Asset(const char* name, std::string& path, const char* /*extensions*/) { String(name, path); }
@@ -128,6 +130,7 @@ namespace EGGEngine {
     // ---------------- Inspector 表示 ----------------
     class ImGuiPropertyVisitor : public PropertyVisitor {
     public:
+        bool ShowsUI() const override { return true; }
         void Float(const char* n, float& v, float speed) override;
         void Bool(const char* n, bool& v) override;
         void Vec3(const char* n, Vector3& v, float speed) override;

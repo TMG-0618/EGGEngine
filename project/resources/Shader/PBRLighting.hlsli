@@ -85,11 +85,8 @@ struct DirectionalLight
     SpotLight spotLights[kMaxSpotLights];
 };
 
-struct Camera
-{
-    float32_t4x4 viewProjection;
-    float32_t3 worldPosition;
-};
+// カメラ (b2) : 視点の位置と、追う相手の前の物を透かす・粒子にする値
+#include "CameraOcclusion.hlsli"
 
 ConstantBuffer<PBRMaterial> gMaterial : register(b0);
 ConstantBuffer<DirectionalLight> gDirectionalLight : register(b1);
@@ -231,6 +228,7 @@ float32_t2 PBRMaterialUV(VertexShaderOutput input)
 // 素材をライトで照らした色 (露出・トーンマップ込み)
 PixelShaderOutput ShadePBR(VertexShaderOutput input, PBRSurface surface, float32_t2 uv)
 {
+    CameraOcclusionClip(gCamera, input.worldPosition, input.position);
     if (surface.alpha <= 0.0f)
     {
         discard;

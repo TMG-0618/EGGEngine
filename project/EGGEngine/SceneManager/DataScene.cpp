@@ -53,6 +53,7 @@ namespace EGGEngine {
             debugCamera_->Update();
             camera_->viewMatrix = debugCamera_->GetCamera().GetViewMatrix();
             camera_->projectionMatrix = debugCamera_->GetCamera().GetProjectionMatrix();
+            camera_->occlusion = CameraOcclusionGpu{};     // デバッグカメラでは、追う相手の前の物を透かさない
             camera_->TransferMatrix();
         } else if (!sceneObjects_.ApplyActiveCamera(*camera_)) {
             camera_->UpdateMatrix();

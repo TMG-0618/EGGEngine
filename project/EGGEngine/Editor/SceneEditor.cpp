@@ -1,6 +1,8 @@
 #ifdef EGG_EDITOR
 
 #include "SceneEditor.h"
+#include "EGGEngine/Editor/ProjectLauncher.h"
+#include "EGGEngine/Component/CameraRigComponents.h"
 #include "externals/imgui/imgui_internal.h"
 #include "EGGEngine/Audio/Audio.h"
 #include "EGGEngine/Editor/ParticleEditorWindow.h"
@@ -46,6 +48,60 @@ namespace fs = std::filesystem;
 namespace EGGEngine {
 
     namespace {
+
+        // CameraArea のピンの一覧 (Inspector)。レールのピンを足す・消す・数値で動かす。変えたら true
+        bool DrawCameraAreaPinList(SceneEditor* ed, uint32_t objectId, ComponentData& cd) {
+            const std::string pattern = cd.params.value("pattern", std::string("Follow"));
+            if (pattern == "Fixed" || pattern == "LookAt") {
+                ImGui::TextDisabled("Game View の「Camera」の丸をクリックすると、ギズモで動かせます");
+                return false;
+            }
+            if (pattern != "Rail") return false;
+            ImGui::SeparatorText("レールのピン (エリアの中心が 0,0,0)");
+            std::vector<Vector3> pins = CameraRigMath::ReadPins(cd.params.value("rail", nlohmann::json::array()));
+            const int selected = ed->GetCameraAreaPin(objectId);
+            bool changed = false;
+            int remove = -1;
+            for (int i = 0; i < static_cast<int>(pins.size()); ++i) {
+                ImGui::PushID(i);
+                char label[32];
+                std::snprintf(label, sizeof(label), "ピン %d", i);
+                if (ImGui::Selectable(label, i == selected, 0, ImVec2(64.0f, 0.0f))) ed->SetCameraAreaPin(objectId, i);
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 28.0f);
+                if (ImGui::DragFloat3("##pin", &pins[static_cast<size_t>(i)].x, 0.05f)) {
+                    changed = true;
+                    ed->SetCameraAreaPin(objectId, i);
+                }
+                ImGui::SameLine();
+                if (ImGui::SmallButton("x")) remove = i;
+                ImGui::SetItemTooltip("このピンを消す");
+                ImGui::PopID();
+            }
+            if (remove >= 0) {
+                pins.erase(pins.begin() + remove);
+                changed = true;
+                ed->SetCameraAreaPin(objectId, -1);
+            }
+            if (ImGui::Button("+ ピンを足す")) {
+                // 選んでいるピンの次 (無ければ最後) に足す。間なら真ん中、端なら同じ向きに少し先へ
+                const int after = (selected >= 0 && selected < static_cast<int>(pins.size())) ? selected : static_cast<int>(pins.size()) - 1;
+                Vector3 p{ 0.0f, 3.0f, -5.0f };
+                if (after >= 0) {
+                    const Vector3& a = pins[static_cast<size_t>(after)];
+                    if (after + 1 < static_cast<int>(pins.size())) p = (a + pins[static_cast<size_t>(after) + 1]) * 0.5f;
+                    else if (after >= 1) p = a + (a - pins[static_cast<size_t>(after) - 1]);
+                    else p = a + Vector3{ 3.0f, 0.0f, 0.0f };
+                }
+                pins.insert(pins.begin() + (after + 1), p);
+                ed->SetCameraAreaPin(objectId, after + 1);
+                changed = true;
+            }
+            ImGui::TextDisabled("Game View の丸をクリック → ギズモで動かす (Ctrl : 0.5 ずつ) / Esc でやめる");
+            if (pins.size() < 2) ImGui::TextDisabled("ピンが 2 つ以上でレールになります");
+            if (changed) cd.params["rail"] = CameraRigMath::WritePins(pins);
+            return changed;
+        }
 
         // DirectX(行ベクトル/行優先) と ImGuizmo(列ベクトル/列優先) はメモリ上同じ並びなのでそのまま渡せる
         const float* Ptr(const Matrix4x4& m) {
@@ -984,10 +1040,13 @@ namespace EGGEngine {
 
         // ---------------- (2.7) ジョイントのアンカー ----------------
         const bool jointHot = uiSelected ? false : DrawJointAnchorHandle(view);
+        // ---------------- (2.8) CameraArea のピン ----------------
+        //   ピンを選んでいる間は、オブジェクトのギズモの代わりにピンのギズモを出す
+        const bool pinHot = uiSelected ? false : DrawCameraAreaHandles(view);
 
         // ---------------- (3) ギズモ ----------------
-        bool gizmoHot = jointHot;   // このフレーム、ギズモ (またはジョイントの丸) にマウスが乗っている/操作中
-        if (SceneObjectData* obj = uiSelected ? nullptr : data_->Find(selected_)) {
+        bool gizmoHot = jointHot || pinHot;   // このフレーム、ギズモ (またはジョイントの丸・ピン) にマウスが乗っている/操作中
+        if (SceneObjectData* obj = (uiSelected || GetCameraAreaPin(selected_) >= 0) ? nullptr : data_->Find(selected_)) {
             float t[3] = { obj->translate.x, obj->translate.y, obj->translate.z };
             float r[3] = { obj->rotate.x, obj->rotate.y, obj->rotate.z };     // 度
             float s[3] = { obj->scale.x, obj->scale.y, obj->scale.z };
@@ -1030,7 +1089,7 @@ namespace EGGEngine {
 
             // ImGuizmo::IsOver/IsUsing は「直近の Manipulate の状態」を返すので、
             // 選択中(Manipulate を呼んだフレーム)にだけ参照する
-            gizmoHot = jointHot || ImGuizmo::IsOver() || ImGuizmo::IsUsing();
+            gizmoHot = jointHot || pinHot || ImGuizmo::IsOver() || ImGuizmo::IsUsing();
             ImGuizmo::Enable(true);
             if (gizmoHot) gizmoActiveFrame_ = ImGui::GetFrameCount();
 
@@ -1051,6 +1110,7 @@ namespace EGGEngine {
             if (drag.x * drag.x + drag.y * drag.y < 16.0f && view.IsMouseOverGameImage()) {
                 Vector3 o, d;
                 if (view.GetMouseWorldRay(o, d)) selected_ = Pick(o, d);
+                railPin_ = -1;      // 空いている所 (ピン以外) をクリック : ピンの選択をやめる
             }
         }
         if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) pickPending_ = false;
@@ -1069,6 +1129,95 @@ namespace EGGEngine {
     //   当たればその点、外れたら (輪郭の外に出たら) レイに一番近い面の上の点に吸い付くので、
     //   面の上をなめらかに滑って動き、モデルの原点や向きには関係しない
     // ============================================================
+    bool SceneEditor::DrawCameraAreaHandles(GameViewWindow& view) {
+        Camera* cam = view.GetCamera();
+        SceneObjectData* obj = (data_ && !playing_) ? data_->Find(selected_) : nullptr;
+        if (!cam || !obj) { railPin_ = -1; return false; }
+        if (railPinObject_ != obj->id) { railPinObject_ = obj->id; railPin_ = -1; }
+        ComponentData* area = nullptr;
+        for (ComponentData& cd : obj->components) if (cd.type == "CameraArea") { area = &cd; break; }
+        if (!area) { railPin_ = -1; return false; }
+        nlohmann::json& params = area->params;
+        const std::string pattern = params.value("pattern", std::string("Follow"));
+        const bool rail = pattern == "Rail";
+        if (!rail && pattern != "Fixed" && pattern != "LookAt") { railPin_ = -1; return false; }
+
+        // ピン (エリアの中の座標)。Fixed / LookAt はカメラの位置 1 つ
+        std::vector<Vector3> pins;
+        if (rail) pins = CameraRigMath::ReadPins(params.value("rail", nlohmann::json::array()));
+        else {
+            Vector3 p{ 0.0f, 3.0f, -6.0f };
+            const auto it = params.find("cameraPosition");
+            if (it != params.end() && it->is_array() && it->size() == 3) p = Vector3{ (*it)[0].get<float>(), (*it)[1].get<float>(), (*it)[2].get<float>() };
+            pins.push_back(p);
+        }
+        if (railPin_ >= static_cast<int>(pins.size())) railPin_ = -1;
+
+        ImGuiIO& io = ImGui::GetIO();
+        const ImVec2 imgMin = view.GetImageMin();
+        const ImVec2 imgSize = view.GetGameViewImageSize();
+        const Matrix4x4 m = StripScale(ComputeWorldMatrix(*data_, *obj));
+        auto toScreen = [&](const Vector3& w, ImVec2& out) -> bool {
+            const Vector3 n = Matrix4x4::Transform(w, cam->GetViewProjectionMatrix());
+            if (n.z < 0.0f || n.z > 1.0f) return false;
+            out = ImVec2(imgMin.x + (n.x * 0.5f + 0.5f) * imgSize.x, imgMin.y + (1.0f - (n.y * 0.5f + 0.5f)) * imgSize.y);
+            return true;
+        };
+
+        // ---- 丸を描く・マウスの下の丸 ----
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        int hovered = -1;
+        float best = 10.0f * 10.0f;
+        for (int i = 0; i < static_cast<int>(pins.size()); ++i) {
+            ImVec2 s;
+            if (!toScreen(Matrix4x4::Transform(pins[i], m), s)) continue;
+            const float dx = io.MousePos.x - s.x, dy = io.MousePos.y - s.y;
+            if (dx * dx + dy * dy < best && view.IsMouseOverGameImage()) { best = dx * dx + dy * dy; hovered = i; }
+            const bool selectedPin = i == railPin_;
+            const ImU32 color = selectedPin ? IM_COL32(255, 210, 70, 255) : IM_COL32(110, 215, 255, 230);
+            if (selectedPin) dl->AddCircleFilled(s, 7.0f, color);
+            else dl->AddCircle(s, 6.5f, color, 0, 2.0f);
+            char label[16];
+            if (rail) std::snprintf(label, sizeof(label), "%d", i);
+            else std::snprintf(label, sizeof(label), "Camera");
+            dl->AddText(ImVec2(s.x + 9.0f, s.y - 8.0f), color, label);
+        }
+        bool hot = hovered >= 0;
+        if (hovered >= 0 && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !io.KeyAlt && !ImGuizmo::IsOver()) {
+            railPin_ = hovered;
+            railPinObject_ = obj->id;
+        }
+        if (railPin_ >= 0 && view.IsFocused() && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) railPin_ = -1;
+        if (railPin_ < 0) return hot;
+
+        // ---- 選んでいるピンを、ギズモで動かす (ワールドで動かして、エリアの中の座標に戻す) ----
+        const Vector3 world = Matrix4x4::Transform(pins[static_cast<size_t>(railPin_)], m);
+        Matrix4x4 wmMat = Matrix4x4::MakeTranslateMatrix(world);
+        float wm[16];
+        std::memcpy(wm, &wmMat, sizeof(wm));
+        ImGuizmo::SetOrthographic(false);
+        ImGuizmo::SetDrawlist();
+        ImGuizmo::SetRect(imgMin.x, imgMin.y, imgSize.x, imgSize.y);
+        float snap[3] = { 0.5f, 0.5f, 0.5f };
+        ImGuizmo::PushID(0x7a11);
+        if (ImGuizmo::Manipulate(Ptr(cam->GetViewMatrix()), Ptr(cam->GetProjectionMatrix()),
+            ImGuizmo::TRANSLATE, ImGuizmo::WORLD, wm, nullptr, io.KeyCtrl ? snap : nullptr)) {
+            const Vector3 moved{ wm[12], wm[13], wm[14] };
+            const Vector3 local = Matrix4x4::Transform(moved, Matrix4x4::Inverse(m));
+            if (rail) {
+                pins[static_cast<size_t>(railPin_)] = local;
+                params["rail"] = CameraRigMath::WritePins(pins);
+            } else {
+                params["cameraPosition"] = nlohmann::json::array({ local.x, local.y, local.z });
+            }
+            data_->dirty = true;
+        }
+        hot = hot || ImGuizmo::IsOver() || ImGuizmo::IsUsing();
+        ImGuizmo::PopID();
+        if (hot) gizmoActiveFrame_ = ImGui::GetFrameCount();
+        return hot;
+    }
+
     bool SceneEditor::DrawJointAnchorHandle(GameViewWindow& view) {
         Camera* cam = view.GetCamera();
         SceneObjectData* obj = (data_ && !playing_) ? data_->Find(selected_) : nullptr;
@@ -2348,6 +2497,10 @@ namespace EGGEngine {
                         }
                     }
                     if (cd.type == "ModelAnimator") DrawModelAnimatorPreview(ed->GetManager(), obj->id);
+                    if (cd.type == "CameraArea" && DrawCameraAreaPinList(ed, obj->id, cd)) {
+                        changed = true;
+                        if (ed->IsPlaying() && ed->GetManager()) ed->GetManager()->ReloadComponentParams(obj->id, static_cast<size_t>(i), cd.params);
+                    }
                 }
                 if (cd.type == "UIImage") {
                     // 0 にしておくと、画像そのものの大きさが使われる(選択中なので、すぐ実際の数値に置き換わる)
@@ -2589,10 +2742,12 @@ namespace EGGEngine {
             ImGui::Text("作成先: %s", importDirectory.generic_string().c_str());
             if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
             const bool entered = ImGui::InputText("Name", newSceneName_, sizeof(newSceneName_), ImGuiInputTextFlags_EnterReturnsTrue);
-            ImGui::TextDisabled("カメラを1つ置いた空のシーンが作られます。同じ名前があれば末尾に 001 が付きます。");
+            ImGui::TextDisabled("最初のデモシーンと同じ物 (フィールド・Cube・カメラ・ライト・空) が置かれます。同じ名前があれば末尾に 001 が付きます。");
             if (!newSceneMessage_.empty()) ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.3f, 1.0f), "%s", newSceneMessage_.c_str());
             if (ImGui::Button("Create") || entered) {
-                const std::string created = SceneManager::CreateDataScene(importDirectory.generic_string(), newSceneName_);
+                std::string created = SceneManager::CreateDataScene(importDirectory.generic_string(), newSceneName_);
+                // 中身は、新しいプロジェクトの DemoScene と同じにする (CreateDataScene はカメラだけなので上書きする)
+                if (!created.empty() && !ProjectLauncher::WriteDemoScene(created)) created.clear();
                 if (created.empty()) {
                     newSceneMessage_ = "作成できませんでした";
                 } else {

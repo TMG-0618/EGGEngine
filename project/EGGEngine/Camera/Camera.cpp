@@ -62,6 +62,7 @@ namespace EGGEngine {
 		assert(constMap_);
 		constMap_->viewProjection = viewProjectionMatrix;
 		constMap_->worldPosition = GetWorldPosition();
+		constMap_->occlusion = occlusion;
 
 	}
 

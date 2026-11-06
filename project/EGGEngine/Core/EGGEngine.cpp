@@ -9,6 +9,7 @@
 #include "EGGEngine/Renderer/PBR/MaterialGraphLibrary.h"
 #include "EGGEngine/Renderer/Post/PostEffectLibrary.h"
 #include "EGGEngine/Renderer/Post/ScreenEffects.h"
+#include "EGGEngine/Renderer/Post/CameraSilhouette.h"
 #include "EGGEngine/Core/ProjectPaths.h"
 #include "EGGEngine/Core/AppIcon.h"
 #ifdef EGG_EDITOR
@@ -275,6 +276,7 @@ void EGGEngine::Finalize() {
 	MaterialGraphLibrary::Get().Finalize();    // マテリアルグラフの PSO・定数バッファ (コンパイル中なら終わるのを待つ)
 	PostEffectLibrary::Get().Finalize();      // ポストエフェクトグラフの PSO (コンパイル中なら終わるのを待つ)
 	ScreenEffects::Get().Finalize();          // ポストエフェクトの画像・定数・深度の SRV
+	CameraSilhouette::Get().Finalize();       // カメラの追う相手のシルエット (CameraRig) の PSO・定数
 	Model::StaticFinalize();
 	DirectXCommon::GetInstance()->Finalize();
 	WindowApp::GetInstance()->Finalize();

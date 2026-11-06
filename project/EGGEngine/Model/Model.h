@@ -242,6 +242,17 @@ namespace EGGEngine {
 			ID3D12PipelineState* pipeline,
 			const SkinnedModelInstance* skinned = nullptr);
 
+		/// <summary>
+		/// DrawSilhouette と同じだが、ルートシグネチャを自分で渡す (0 = VS b0 ワールド、1 = VS b1 ビュー × プロジェクション、
+		/// 2 = PS b0 pixelConstants (0 なら設定しない))。カメラの追う相手のシルエット (CameraSilhouette) に使う
+		/// </summary>
+		void DrawSilhouette(const WorldTransform& worldTransform,
+			D3D12_GPU_VIRTUAL_ADDRESS viewProjection,
+			ID3D12PipelineState* pipeline,
+			const SkinnedModelInstance* skinned,
+			ID3D12RootSignature* rootSignature,
+			D3D12_GPU_VIRTUAL_ADDRESS pixelConstants);
+
 		//ゲッター/セッター
 		const D3D12_VERTEX_BUFFER_VIEW& GetVertexBufferView(size_t index) const { return vertexBufferViews_[index]; }
 		UINT GetVertexCount(size_t index) const { return UINT(modelData_.meshes[index].vertices.size()); }

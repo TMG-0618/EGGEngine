@@ -847,6 +847,9 @@
     <ClCompile Include="EGGEngine\Component\PostEffectComponent.cpp">
       <Filter>EGGEngine\Component</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Component\CameraRigComponents.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Renderer\PBR\Environment.cpp">
       <Filter>EGGEngine\Renderer\PBR</Filter>
     </ClCompile>
@@ -872,6 +875,9 @@
       <Filter>EGGEngine\Renderer\Post</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Renderer\Post\ScreenEffects.cpp">
+      <Filter>EGGEngine\Renderer\Post</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Renderer\Post\CameraSilhouette.cpp">
       <Filter>EGGEngine\Renderer\Post</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Renderer\Intro\LogoIntro3D.cpp">
@@ -973,6 +979,9 @@
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
     <FxCompile Include="resources\Shader\PostEffectMask.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="resources\Shader\CameraSilhouette.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
     <FxCompile Include="resources\Shader\LogoIntroFullscreen.VS.hlsl">
@@ -1301,6 +1310,9 @@
     <ClInclude Include="EGGEngine\Component\PostEffectComponent.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\Component\CameraRigComponents.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Renderer\PBR\Environment.h">
       <Filter>EGGEngine\Renderer\PBR</Filter>
     </ClInclude>
@@ -1332,6 +1344,9 @@
       <Filter>EGGEngine\Renderer\Post</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Renderer\Post\ScreenEffects.h">
+      <Filter>EGGEngine\Renderer\Post</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Renderer\Post\CameraSilhouette.h">
       <Filter>EGGEngine\Renderer\Post</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Renderer\Intro\LogoIntro3D.h">
@@ -1546,6 +1561,9 @@
       <Filter>EGGEngine\Shader</Filter>
     </None>
     <None Include="resources\Shader\PostEffectGraph.hlsli">
+      <Filter>EGGEngine\Shader</Filter>
+    </None>
+    <None Include="resources\Shader\CameraOcclusion.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
     <None Include="resources\Shader\LogoIntro.hlsli">

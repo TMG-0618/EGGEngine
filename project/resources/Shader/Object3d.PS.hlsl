@@ -57,11 +57,8 @@ struct DirectionalLight
     SpotLight spotLights[kMaxSpotLights];
 };
 
-struct Camera
-{
-    float32_t4x4 viewProjection;
-    float32_t3 worldPosition;   // カメラ (視点) のワールド座標
-};
+// カメラ (b2) : 視点の位置と、追う相手の前の物を透かす・粒子にする値
+#include "CameraOcclusion.hlsli"
 
 ConstantBuffer<Material> gMaterial : register(b0);
 
@@ -127,6 +124,7 @@ float PointLightFactor(PointLight light, float distance)
 
 PixelShaderOutput main(VertexShaderOutput input)
 {
+    CameraOcclusionClip(gCamera, input.worldPosition, input.position);
     float4 transformedUV = mul(float4(input.texcoord, 0.0f, 1.0f), gMaterial.uvTransform);
 
     float4 textureColor = gTexture.Sample(gSampler, transformedUV.xy);

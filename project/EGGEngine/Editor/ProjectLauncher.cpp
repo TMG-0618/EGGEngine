@@ -198,19 +198,19 @@ namespace EGGEngine::ProjectLauncher {
         constexpr const char* kCheckerTexture = "resources/primitives/Checker.png";
 
         // DemoScene : スカイボックス・真上から真下へのライト・真ん中の Cube・-Z の斜め上から見るカメラ・市松模様の DemoField
-        bool WriteDemoScene(const std::string& path) {
+        bool WriteDemoSceneFile(const std::string& path) {
             SceneData scene;
             scene.lighting.enabled = true;
             scene.lighting.direction = Vector3(0.0f, -1.0f, 0.0f);
             scene.lighting.intensity = 1.0f;
             scene.environment.background = "Skybox";
 
-            // DemoField : 1 つのオブジェクト (16 x 0.5 x 16 の Box)。上の面が y = 0。
-            //   市松模様はテクスチャ (resources/primitives/Checker.png = 2 x 2 マス) を 4 x 4 回くり返して 8 x 8 マスにする
+            // DemoField : 1 つのオブジェクト (50 x 2 x 50 の Box)。上の面が y = 0。
+            //   市松模様はテクスチャ (resources/primitives/Checker.png = 2 x 2 マス) を 5 x 5 回くり返して 10 x 10 マス (1 マス 5m) にする
             //   (前はマスを 64 個のオブジェクトにしていたが、ほかのコンポーネントからオブジェクトを選ぶときに邪魔なので 1 つにした)
-            constexpr int kTiles = 8;
-            constexpr float kTile = 2.0f;
-            constexpr float kThickness = 0.5f;
+            constexpr int kTiles = 10;
+            constexpr float kTile = 5.0f;
+            constexpr float kThickness = 2.0f;
             PrimitiveMesh::Spec field = PrimitiveMesh::MakeDefault("Box");
             field.values["width"] = kTile * kTiles;
             field.values["height"] = kThickness;
@@ -536,6 +536,8 @@ namespace EGGEngine::ProjectLauncher {
 
     } // namespace
 
+    bool WriteDemoScene(const std::string& path) { return WriteDemoSceneFile(path); }
+
     fs::path ProjectFromCommandLine() {
         int count = 0;
         LPWSTR* args = CommandLineToArgvW(GetCommandLineW(), &count);
@@ -577,7 +579,7 @@ namespace EGGEngine::ProjectLauncher {
         // ここからはプロジェクトのフォルダの中で作る (相対パスで書く)
         if (!ProjectPaths::Open(folder, error)) return false;
         const std::string scenePath = "resources/scenes/DemoScene.scene.json";
-        if (!WriteDemoScene(scenePath)) { error = "DemoScene を書けませんでした"; return false; }
+        if (!WriteDemoSceneFile(scenePath)) { error = "DemoScene を書けませんでした"; return false; }
         ProjectSettings settings;
         settings.startScene = "DemoScene";
         settings.startScenePath = scenePath;
