@@ -32,6 +32,10 @@ namespace EGGEngine {
         SceneObjectManager::ColliderGizmoMode gColliderGizmoMode = SceneObjectManager::ColliderGizmoMode::Off;
 #endif
         float gColliderGizmoThickness = 3.0f;
+
+        // 視錐台カリング (画面の外の物を描かない)
+        bool gFrustumCulling = true;
+        SceneObjectManager::CullingStats gCullingStats;
         bool gUIVisible = true;     // エディタで UI を表示するか (SetUIVisible)
 
         // 表示色 (RGBA 0～1)
@@ -45,6 +49,9 @@ namespace EGGEngine {
     SceneObjectManager::ColliderGizmoMode SceneObjectManager::GetColliderGizmoMode() { return gColliderGizmoMode; }
     void SceneObjectManager::SetColliderGizmoThickness(float thickness) { gColliderGizmoThickness = (std::max)(thickness, 1.0f); }
     float SceneObjectManager::GetColliderGizmoThickness() { return gColliderGizmoThickness; }
+    void SceneObjectManager::SetFrustumCulling(bool enabled) { gFrustumCulling = enabled; }
+    bool SceneObjectManager::GetFrustumCulling() { return gFrustumCulling; }
+    const SceneObjectManager::CullingStats& SceneObjectManager::GetCullingStats() { return gCullingStats; }
 #ifdef EGG_EDITOR
     void SceneObjectManager::SetUIVisible(bool visible) { gUIVisible = visible; }
 #else
@@ -210,6 +217,7 @@ namespace EGGEngine {
             light.SetVoxelLightSize(syncedData_->lighting.voxelEnabled && syncedData_->lighting.voxelLighting ? syncedData_->lighting.voxelSize : 0.0f);
             ApplyPointLights(light);
             ApplySpotLights(light);
+            gCullingStats.shadowDrawn = gCullingStats.shadowCulled = 0;     // 影を描かないフレームは 0
             // 影 : まず、影を落とす物を光から見た奥行きとして描く (この後の描画で、それを見て暗くする)
             if (syncedData_->shadows.enabled && syncedData_->shadows.directional && ShadowMap::Get().IsDirectionalEnabled()) DrawShadowCasters(camera, direction);
             // ポイントライト・スポットライトの影 (ライトの shadows がオンの物)
@@ -222,10 +230,22 @@ namespace EGGEngine {
         //   (半透明の物は奥行きを書かないので、先に描くと後から描いた奥の物で上書きされてしまう)
         std::vector<std::pair<float, uint32_t>> transparent;
         const Vector3 eye = camera.GetWorldPosition();
+        // 視錐台カリング : カメラに映らない物は描かない (ボーン付きのポーズの計算・定数の書き込みも省ける)
+        const Frustum view = Frustum::FromViewProjection(camera.GetViewProjectionMatrix());
+        CullingStats stats;
+        stats.shadowDrawn = gCullingStats.shadowDrawn;      // 影の数は DrawShadowCasters で数えた物 (この前に呼ばれる)
+        stats.shadowCulled = gCullingStats.shadowCulled;
         for (auto& [id, inst] : instances_) {
+            inst->visible = false;
             // 編集中は無効(active=false)のオブジェクトも見えるようにする。Play 中だけ隠す
             if (!inst->model || !(inst->active || !playing_)) continue;
             if (inst->inUI) continue;       // UI の中の 3D は、UI の順番で描く (DrawUI)
+            if (gFrustumCulling && !InFrustum(*inst, view)) {
+                ++stats.culled;
+                continue;
+            }
+            inst->visible = true;
+            ++stats.drawn;
             if (inst->model->IsTransparent()) {
                 const Matrix4x4& m = inst->wt->matWorld_;
                 const float dx = m.m[3][0] - eye.x, dy = m.m[3][1] - eye.y, dz = m.m[3][2] - eye.z;
@@ -234,6 +254,7 @@ namespace EGGEngine {
             }
             DrawInstance(id, *inst, camera, light);
         }
+        gCullingStats = stats;
         // パーティクル (半透明なので、不透明なモデルの後に描く)。ポストプロセスが有効なら HDR に描くので、
         // 明るい粒 (エミッターの intensity > 1) はブルームで光がにじむ
         particles_.Draw(camera);
@@ -279,6 +300,37 @@ namespace EGGEngine {
         // ここでは予約だけして、シーンの Draw が終わった後(EGGEngine::Run)に描く
         uiLight_ = &light;
         if (!uiElements_.empty() && gUIVisible) UIPlatform::QueueDraw([this]() { DrawUI(); });
+    }
+
+    bool SceneObjectManager::InFrustum(const Instance& inst, const Frustum& frustum) {
+        if (!inst.model || !inst.wt) return true;
+        const Vector3& lo = inst.model->GetBoundsMin();
+        const Vector3& hi = inst.model->GetBoundsMax();
+        // 描くときと同じく、モデルの Root の行列 (glTF など) を先に掛ける
+        const Matrix4x4 world = Matrix4x4::Multiply(inst.model->GetRootMatrix(), inst.wt->matWorld_);
+        // ボーン付きは、アニメーションで外枠 (動かす前の形) からはみ出すので、外枠の大きさの半分だけ広げて見る
+        float margin = 0.0f;
+        if (inst.model->GetSkin()) {
+            margin = (std::max)({ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z }) * 0.5f;
+            float scale = 0.0f;
+            for (int r = 0; r < 3; ++r) scale = (std::max)(scale, std::sqrt(world.m[r][0] * world.m[r][0] + world.m[r][1] * world.m[r][1] + world.m[r][2] * world.m[r][2]));
+            margin *= scale;
+        }
+        return frustum.IntersectsBounds(lo, hi, world, margin);
+    }
+
+    bool SceneObjectManager::IsObjectVisible(uint32_t objectId) {
+        if (!gFrustumCulling) return true;
+        const SceneData* data = playData_ ? playData_ : syncedData_;
+        // そのオブジェクトと子・孫 (Body などにモデルがあるキャラクター) のどれかが映っていれば見えている
+        std::vector<uint32_t> ids{ objectId };
+        for (size_t i = 0; i < ids.size() && i < 256; ++i) {
+            auto it = instances_.find(ids[i]);
+            if (it != instances_.end() && it->second && it->second->model && it->second->visible) return true;
+            if (!data) continue;
+            for (const auto& o : data->objects) if (o.parentId == ids[i] && o.id != ids[i]) ids.push_back(o.id);
+        }
+        return false;
     }
 
     void SceneObjectManager::DrawInstance(uint32_t id, Instance& inst, const Camera& camera, const Light& light,
@@ -350,11 +402,16 @@ namespace EGGEngine {
     void SceneObjectManager::DrawShadowCasters(const Camera& camera, const Vector3& lightDirection) {
         ShadowMap& shadowMap = ShadowMap::Get();
         if (!shadowMap.BeginCasterPass(camera, lightDirection)) return;
-        DrawCasterObjects(shadowMap.GetLightViewProjectionAddress());
+        // 影の範囲 (光から見た正射影の箱) の外の物は描かない。手前の面は使わない
+        //   (範囲より光の側にある高い物の影も落とすため。BeginCasterPass は光の始まりを手前に下げている)
+        const Frustum shadowBox = Frustum::FromViewProjection(shadowMap.GetLightViewProjection(), false, true);
+        gCullingStats.shadowDrawn = gCullingStats.shadowCulled = 0;
+        DrawCasterObjects(shadowMap.GetLightViewProjectionAddress(), nullptr, 0.0f, gFrustumCulling ? &shadowBox : nullptr);
         shadowMap.EndCasterPass();
     }
 
-    void SceneObjectManager::DrawCasterObjects(D3D12_GPU_VIRTUAL_ADDRESS viewProjection, const Vector3* lightPosition, float range) {
+    void SceneObjectManager::DrawCasterObjects(D3D12_GPU_VIRTUAL_ADDRESS viewProjection, const Vector3* lightPosition, float range,
+        const Frustum* cull) {
         for (auto& [id, inst] : instances_) {
             // 見えている物 (編集中は無効の物も見えている) のうち、不透明で「影を落とす」物
             if (!inst->model || !(inst->active || !playing_) || !inst->castShadows) continue;
@@ -371,6 +428,10 @@ namespace EGGEngine {
                 const float radius = Vector3::Length(Vector3{ hi.x - lo.x, hi.y - lo.y, hi.z - lo.z }) * 0.5f * scale;
                 const Vector3 d{ center.x - lightPosition->x, center.y - lightPosition->y, center.z - lightPosition->z };
                 if (Vector3::Length(d) - radius > range) continue;
+            }
+            if (cull) {
+                if (!InFrustum(*inst, *cull)) { ++gCullingStats.shadowCulled; continue; }
+                ++gCullingStats.shadowDrawn;
             }
             inst->model->DrawShadowCaster(*inst->wt, viewProjection, PrepareSkin(id, *inst));
         }

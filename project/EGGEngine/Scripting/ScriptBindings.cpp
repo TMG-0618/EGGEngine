@@ -309,6 +309,7 @@ namespace EGGEngine::ScriptApi {
         void GOSetVelocity(const Vec3& v, const ObjectRef& o) { if (o.id) B().SetVelocity(o.id, v); }
         void GOAddVelocity(const Vec3& v, const ObjectRef& o) { if (o.id) B().SetVelocity(o.id, Vec3Add(B().GetVelocity(o.id), v)); }
         bool GOIsGrounded(const ObjectRef& o) { return o.id && B().IsGrounded(o.id); }
+        bool GOIsVisible(const ObjectRef& o) { return o.id && B().IsVisible(o.id); }
         void GOSetColor(const Color& c, const ObjectRef& o) { if (o.id) B().SetModelColor(o.id, c); }
 
         CScriptArray* MakeObjectArray(const std::vector<uint32_t>& ids) {
@@ -908,6 +909,8 @@ namespace EGGEngine::ScriptApi {
             r.Method(go, "void set_velocity(const Vector3 &in) const property", asFUNCTION(GOSetVelocity));
             r.Method(go, "void AddVelocity(const Vector3 &in delta) const", asFUNCTION(GOAddVelocity));
             r.Method(go, "bool get_isGrounded() const property", asFUNCTION(GOIsGrounded), asCALL_CDECL_OBJFIRST);
+            // 画面に映っているか (前のフレームの視錐台カリングの結果。子・孫のモデルが映っていても true)
+            r.Method(go, "bool get_isVisible() const property", asFUNCTION(GOIsVisible), asCALL_CDECL_OBJFIRST);
             r.Method(go, "void SetColor(const Color &in color) const", asFUNCTION(GOSetColor));
             r.Method(go, "string ToString() const", asFUNCTION(GOToString), asCALL_CDECL_OBJFIRST);
             r.Method(go, "string opAdd(const string &in) const", asFUNCTION(GOAddStr));

@@ -61,6 +61,9 @@
     <Filter Include="EGGEngine\Math\Vector\Vector4">
       <UniqueIdentifier>{6a726ee0-c484-4454-81c3-d86b4c87fdc8}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\Math\Frustum">
+      <UniqueIdentifier>{a2a789da-8722-4333-9b66-7f130a4fb26d}</UniqueIdentifier>
+    </Filter>
     <Filter Include="EGGEngine\Math\Quaternion">
       <UniqueIdentifier>{2e7aa884-5153-4da4-83be-3b53b750b1d4}</UniqueIdentifier>
     </Filter>
@@ -1117,6 +1120,9 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\Math\Vector\Vector3\Vector3.h">
       <Filter>EGGEngine\Math\Vector\Vector3</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Math\Frustum\Frustum.h">
+      <Filter>EGGEngine\Math\Frustum</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Math\Quaternion\Quaternion.h">
       <Filter>EGGEngine\Math\Quaternion</Filter>

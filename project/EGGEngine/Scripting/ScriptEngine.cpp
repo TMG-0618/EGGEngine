@@ -342,6 +342,9 @@ namespace EGGEngine {
             void SetModelColor(uint32_t id, const ScriptApi::Color& c) override {
                 if (g_context.valid && g_context.events) g_context.events->SetModelColor(id, Vector4{ c.r, c.g, c.b, c.a });
             }
+            bool IsVisible(uint32_t id) override {
+                return !(g_context.valid && g_context.events) || g_context.events->IsObjectVisible(id);
+            }
 
             // ---- 演出 (Effects::) ----
             template <class T>

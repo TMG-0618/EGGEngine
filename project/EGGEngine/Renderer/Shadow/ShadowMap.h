@@ -89,6 +89,8 @@ namespace EGGEngine {
         bool BeginCasterPass(const Camera& camera, const Vector3& lightDirection);
         /// <summary>BeginCasterPass 〜 EndCasterPass の間の Model::DrawShadowCaster に渡す (光から見た画面への変換)</summary>
         D3D12_GPU_VIRTUAL_ADDRESS GetLightViewProjectionAddress() const;
+        /// <summary>最後の BeginCasterPass の、光から見た画面への変換 (影の範囲の外の物を描かない判定に使う)</summary>
+        const Matrix4x4& GetLightViewProjection() const { return lightViewProjection_; }
         /// <summary>描き終わり。描画先をシーンの画面 (Renderer のシーンテクスチャ) に戻す</summary>
         void EndCasterPass();
 
@@ -151,6 +153,7 @@ namespace EGGEngine {
         static constexpr int kDsvCount = 1 + kMaxLocalShadows * 7;
         UINT dsvDescriptorSize_ = 0;
         float distance_ = 30.0f;
+        Matrix4x4 lightViewProjection_ = Matrix4x4::MakeIdentity();   // 最後の BeginCasterPass の値 (CPU 用)
         float strength_ = 1.0f;
         float softness_ = 1.5f;
         float depthBias_ = 0.0015f;

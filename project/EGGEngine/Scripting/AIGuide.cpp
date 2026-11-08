@@ -110,6 +110,7 @@ class Player : Component {
 | 回転 (クォータニオン) | `transform.rotation` / `transform.localRotation` (Quaternion) / `Quaternion::Euler(x, y, z)` (度) / `Quaternion::AngleAxis(度, 軸)` / `Quaternion::LookRotation(前)` / `Quaternion::Slerp(a, b, t)` / `q * v` (ベクトルを回す) / `a * b` (b の後に a で回す) |
 | オブジェクトを探す | `GameObject::Find("名前")` / `GameObject::FindWithTag("Player")` / `GameObject::FindGameObjectsWithTag("Enemy")` |
 | 生成・削除 | `Instantiate(original, position)` / `Destroy(obj)` / `obj.SetActive(false)` |
+| 画面に映っているか | `gameObject.isVisible` (前のフレームの視錐台カリングの結果。画面の外では見た目だけの動きを止めて軽くする) |
 | 他のスクリプト | `Health@ h = cast<Health>(other.GetComponent("Health")); if (h !is null) h.Damage(1);` |
 | イベント | `Events::Raise("GameOver", gameObject)` → 全部の `OnEvent(name, sender)` に届く |
 | レイキャスト | `RaycastHit hit; if (Physics::Raycast(origin, dir, 10.0f, hit)) { ... }` |

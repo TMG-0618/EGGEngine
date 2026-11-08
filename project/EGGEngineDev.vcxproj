@@ -1010,6 +1010,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Math\Vector\Vector2\Vector2.h" />
     <ClInclude Include="EGGEngine\Math\Vector\Vector3\Vector3.h" />
     <ClInclude Include="EGGEngine\Math\Quaternion\Quaternion.h" />
+    <ClInclude Include="EGGEngine\Math\Frustum\Frustum.h" />
     <ClInclude Include="EGGEngine\Math\Vector\Vector4\Vector4.h" />
     <ClInclude Include="EGGEngine\Model\Model.h" />
     <ClInclude Include="EGGEngine\ModelManager\ModelManager.h" />

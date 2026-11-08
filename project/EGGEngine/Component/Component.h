@@ -175,6 +175,10 @@ namespace EGGEngine {
         // 今のゲーム用カメラ (CameraComponent) が付いているオブジェクトの id (無ければ 0)。画面の位置に直す演出に使う
         virtual uint32_t GetActiveCameraObject() { return 0; }
 
+        // objectId のオブジェクト (か、その子・孫) のモデルが、前のフレームでカメラに映っていたか (視錐台カリングの結果)。
+        //   画面の外の物の見た目の動き (アニメーション・揺れなど) を止めて軽くするのに使う
+        virtual bool IsObjectVisible(uint32_t /*objectId*/) { return true; }
+
         // eye (カメラ) から target (追う相手) への線をふさいでいる、モデルのある物 (モデルの外枠の箱で調べる)。
         //   ignoreTreeId とその子孫・相手を中に含む物 (床・部屋のような大きな物)・UI は除く。tag が空でなければ、そのタグの物だけ
         virtual void QueryOccluders(const Vector3& /*eye*/, const Vector3& /*target*/, uint32_t /*ignoreTreeId*/,

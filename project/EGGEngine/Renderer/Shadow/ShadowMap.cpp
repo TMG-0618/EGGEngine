@@ -393,6 +393,7 @@ namespace EGGEngine {
 
         Constants& c = CurrentConstants();
         c.lightViewProjection = Matrix4x4::Multiply(lightView, lightProjection);
+        lightViewProjection_ = c.lightViewProjection;
         c.texelSize = 1.0f / static_cast<float>(texture_.size);
         c.depthBias = depthBias_;
         c.normalBias = normalBias_ * texelWorld;

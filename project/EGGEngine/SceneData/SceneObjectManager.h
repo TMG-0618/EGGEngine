@@ -45,6 +45,7 @@
 #include "EGGEngine/Renderer/PBR/PBRTypes.h"
 #include "EGGEngine/Component/UIComponents.h"
 #include "EGGEngine/Collision/Collision.h"
+#include "EGGEngine/Math/Frustum/Frustum.h"
 #include "EGGEngine/Input/Input.h"
 #include "EGGEngine/Sprite/Sprite.h"
 #include "EGGEngine/UI/UIPlatform.h"
@@ -110,6 +111,18 @@ namespace EGGEngine {
         };
         static void SetColliderGizmoMode(ColliderGizmoMode mode);
         static ColliderGizmoMode GetColliderGizmoMode();
+
+        // ============================================================
+        // 視錐台カリング : カメラに映らない物 (モデルの外枠が視錐台の完全に外) を描かない。
+        //   影は、影の範囲 (光から見た正射影の箱) の外の物を描かない。既定でオン
+        // ============================================================
+        struct CullingStats {
+            int drawn = 0, culled = 0;              // 本体 (前のフレーム)
+            int shadowDrawn = 0, shadowCulled = 0;  // 平行光源の影
+        };
+        static void SetFrustumCulling(bool enabled);
+        static bool GetFrustumCulling();
+        static const CullingStats& GetCullingStats();
         /// <summary>線の太さ (ピクセル)。選択中のオブジェクトはこれより少し太く描く</summary>
         static void SetColliderGizmoThickness(float thickness);
         static float GetColliderGizmoThickness();
@@ -221,6 +234,8 @@ namespace EGGEngine {
         int GetActiveCameraIndex() const { return activeCamera_ ? activeCamera_->GetCameraIndex() : -1; }
         // 今のゲーム用カメラのオブジェクト (IEventSink。DamagePopup / HitEffect が画面の位置に直すのに使う)
         uint32_t GetActiveCameraObject() override { return activeCamera_ ? activeCamera_->owner.GetId() : 0u; }
+        // 前のフレームでカメラに映っていたか (そのオブジェクトか、子・孫のモデルのどれか)。スクリプトの GameObject.isVisible
+        bool IsObjectVisible(uint32_t objectId) override;
         // カメラ → 相手の線をふさいでいる物 (モデルの外枠の箱。CameraRig の透かす・粒子化・内側へ入る用)
         void QueryOccluders(const Vector3& eye, const Vector3& target, uint32_t ignoreTreeId,
             const std::string& tag, std::vector<OccluderInfo>& out) override;
@@ -258,6 +273,7 @@ namespace EGGEngine {
             WorldTransform* parentWt = nullptr;   // 現在設定している親
             bool active = true;                   // SceneObjectData::active の反映(Play 中は非表示にする)
             bool moved = false;                   // 今回の Sync で行列を更新したか(子の再計算判定用)
+            bool visible = true;                  // 前の Draw でカメラの視錐台に入っていたか (視錐台カリング)
             // ---- ボーン付きモデルのアニメーション ----
             std::unique_ptr<SkinnedModelInstance> skin;   // 動かした頂点 (このオブジェクト専用)
             AnimationPlayer preview;                      // 編集中のプレビューの再生状態
@@ -514,7 +530,10 @@ namespace EGGEngine {
         // 影を落とす物を、光から見た奥行きとして描く (Draw の最初)
         void DrawShadowCasters(const Camera& camera, const Vector3& lightDirection);
         // 影を落とす物を、今の描画先 (シャドウマップの 1 面) に描く。lightPosition があれば、range より遠い物は描かない
-        void DrawCasterObjects(D3D12_GPU_VIRTUAL_ADDRESS viewProjection, const Vector3* lightPosition = nullptr, float range = 0.0f);
+        void DrawCasterObjects(D3D12_GPU_VIRTUAL_ADDRESS viewProjection, const Vector3* lightPosition = nullptr, float range = 0.0f,
+            const Frustum* cull = nullptr);
+        // inst のモデルの外枠が、frustum に少しでも入っているか (ボーン付きは動いてはみ出す分を広めに見る)
+        static bool InFrustum(const Instance& inst, const Frustum& frustum);
         // 影を落とすポイントライト・スポットライトのシャドウマップを描く
         void DrawLocalShadowCasters();
         // 影を落とすスポットライト / ポイントライトがあるか (シャドウマップを用意するか)

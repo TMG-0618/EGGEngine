@@ -182,6 +182,13 @@ namespace EGGEngine
                 ImGui::Separator();
                 bool uiVisible = SceneObjectManager::IsUIVisible();
                 if (ImGui::MenuItem("Show UI", "Ctrl+U", &uiVisible)) SceneObjectManager::SetUIVisible(uiVisible);
+                ImGui::Separator();
+                // 視錐台カリング (カメラに映らない物を描かない)。オフにすると全部描く (見比べる用)
+                bool culling = SceneObjectManager::GetFrustumCulling();
+                if (ImGui::MenuItem("Frustum Culling", nullptr, &culling)) SceneObjectManager::SetFrustumCulling(culling);
+                const SceneObjectManager::CullingStats& cull = SceneObjectManager::GetCullingStats();
+                ImGui::TextDisabled("  draw %d / culled %d", cull.drawn, cull.culled);
+                ImGui::TextDisabled("  shadow %d / culled %d", cull.shadowDrawn, cull.shadowCulled);
                 ImGui::EndMenu();
             }
 
