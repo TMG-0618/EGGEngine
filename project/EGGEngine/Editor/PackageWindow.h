@@ -146,9 +146,11 @@ namespace EGGEngine {
 
             // ---- exe ----
             ImGui::SeparatorText("exe");
+            changed |= InputString("ウィンドウのタイトル", settings_.windowTitle);
+            ImGui::SetItemTooltip("書き出したゲームのタイトルバーに出す名前 (例 : LE3Z_00_カマタ_タロウ)。\n"
+                "書き出した ProjectSettings.json にだけ書きます。空なら main.cpp の EGGEngine::Initialize の名前 (今 : %s)", WindowTitle().c_str());
             changed |= InputString("exe の名前", settings_.exeName);
             ImGui::SetItemTooltip("「チームNo_ゲームタイトル」の形 (.exe は付けなくてよい)。空ならウィンドウのタイトル");
-            ImGui::TextDisabled("ウィンドウのタイトル (main.cpp の EGGEngine::Initialize で指定) : %s", WindowTitle().c_str());
             changed |= ImGui::Checkbox("Release をビルドしてから書き出す", &settings_.buildRelease);
             ImGui::SetItemTooltip("Visual Studio の MSBuild で、Release|x64 をビルドします (初めては数分かかります)");
             {
@@ -286,6 +288,7 @@ namespace EGGEngine {
         struct Settings {
             std::string outputDir;
             std::string exeName;
+            std::string windowTitle;                // 書き出したゲームのタイトルバー (空 = main.cpp の名前)
             std::string startScene;
             std::string startScenePath;
             bool buildRelease = true;
@@ -373,6 +376,30 @@ namespace EGGEngine {
             value = buffer;
             return true;
         }
+        // フォルダの中のファイルを全部 (サブフォルダと、エンジンのフォルダへのリンク (ジャンクション) の中も)。
+        //   MSVC の recursive_directory_iterator は follow_directory_symlink でもジャンクション (resources/Shader など) の中に入らず、
+        //   書き出したゲームにシェーダーが入らない (起動時に落ちる)。is_directory はリンクの先を見るので、自分で辿る。
+        //   resources からの相対パスは lexically_relative で作る (fs::relative はリンクの先の本当の場所に直してしまう)
+        static std::vector<std::filesystem::path> ListFilesFollowingLinks(const std::filesystem::path& folder) {
+            std::vector<std::filesystem::path> files;
+            std::vector<std::pair<std::filesystem::path, int>> stack{ { folder, 0 } };
+            while (!stack.empty()) {
+                const auto [dir, depth] = stack.back();
+                stack.pop_back();
+                std::error_code ec;
+                for (std::filesystem::directory_iterator it(dir, ec), end; !ec && it != end; it.increment(ec)) {
+                    const std::filesystem::path path = it->path();
+                    std::error_code statusError;
+                    if (std::filesystem::is_directory(path, statusError)) {
+                        if (depth < 32) stack.push_back({ path, depth + 1 });     // リンクがぐるぐる回っていても止まるように
+                    } else if (std::filesystem::is_regular_file(path, statusError)) {
+                        files.push_back(path);
+                    }
+                }
+            }
+            std::sort(files.begin(), files.end());
+            return files;
+        }
         static std::string WindowTitle() {
             wchar_t title[256] = {};
             if (HWND hwnd = WindowApp::GetInstance()->GetHwnd()) GetWindowTextW(hwnd, title, 256);
@@ -380,7 +407,8 @@ namespace EGGEngine {
         }
         // exe の名前 (Windows のファイル名に使えない文字は _ にする)
         std::string ExeFileName() const {
-            std::string name = settings_.exeName.empty() ? WindowTitle() : settings_.exeName;
+            std::string name = !settings_.exeName.empty() ? settings_.exeName
+                : (!settings_.windowTitle.empty() ? settings_.windowTitle : WindowTitle());
             if (name.size() > 4 && Lower(name.substr(name.size() - 4)) == ".exe") name.resize(name.size() - 4);
             for (char& c : name) if (std::string("\\/:*?\"<>|").find(c) != std::string::npos) c = '_';
             if (name.empty()) name = "Game";
@@ -460,6 +488,7 @@ namespace EGGEngine {
             auto boolean = [&j](const char* key, bool& out) { if (j.contains(key) && j[key].is_boolean()) out = j[key].get<bool>(); };
             str("outputDir", settings_.outputDir);
             str("exeName", settings_.exeName);
+            str("windowTitle", settings_.windowTitle);
             str("startScene", settings_.startScene);
             str("startScenePath", settings_.startScenePath);
             boolean("buildRelease", settings_.buildRelease);
@@ -487,6 +516,7 @@ namespace EGGEngine {
             nlohmann::json j;
             j["outputDir"] = settings_.outputDir;
             j["exeName"] = settings_.exeName;
+            j["windowTitle"] = settings_.windowTitle;
             j["startScene"] = settings_.startScene;
             j["startScenePath"] = settings_.startScenePath;
             j["buildRelease"] = settings_.buildRelease;
@@ -750,16 +780,13 @@ namespace EGGEngine {
             std::error_code ec;
             const std::filesystem::path root = ProjectDir();
             // resources の中のエンジンのフォルダ (Shader など) はリンクなので、リンクの先も辿る
-            for (auto it = std::filesystem::recursive_directory_iterator(root / "resources", std::filesystem::directory_options::follow_directory_symlink, ec);
-                it != std::filesystem::recursive_directory_iterator(); it.increment(ec)) {
-                if (ec) break;
-                if (!it->is_regular_file(ec)) continue;
+            for (const std::filesystem::path& filePath : ListFilesFollowingLinks(root / "resources")) {
                 Entry e;
-                e.path = Utf8(std::filesystem::relative(it->path(), root, ec).generic_u8string());
-                e.size = it->file_size(ec);
+                e.path = Utf8(filePath.lexically_relative(root).generic_u8string());
+                e.size = std::filesystem::file_size(filePath, ec);
                 entries.push_back(e);
                 lowerPaths.push_back(Lower(e.path));
-                exts.push_back(Lower(Utf8(it->path().extension())));
+                exts.push_back(Lower(Utf8(filePath.extension())));
             }
             std::unordered_set<std::string> tokens;
             std::vector<char> data;
@@ -933,12 +960,10 @@ namespace EGGEngine {
             // resources のファイル一覧 (小文字のパスで引けるように)
             std::vector<Entry> entries;
             std::unordered_map<std::string, size_t> index;     // 小文字のパス → entries の番号
-            for (auto it = fs::recursive_directory_iterator(root / "resources", fs::directory_options::follow_directory_symlink, ec); it != fs::recursive_directory_iterator(); it.increment(ec)) {
-                if (ec) break;
-                if (!it->is_regular_file(ec)) continue;
+            for (const fs::path& filePath : ListFilesFollowingLinks(root / "resources")) {
                 Entry e;
-                e.path = Utf8(fs::relative(it->path(), root, ec).generic_u8string());
-                e.size = it->file_size(ec);
+                e.path = Utf8(filePath.lexically_relative(root).generic_u8string());
+                e.size = std::filesystem::file_size(filePath, ec);
                 index[Lower(e.path)] = entries.size();
                 entries.push_back(e);
             }
@@ -1301,17 +1326,15 @@ namespace EGGEngine {
             // resources
             int copied = 0, skipped = 0;
             uint64_t bytes = 0;
-            for (auto it = fs::recursive_directory_iterator(root / "resources", fs::directory_options::follow_directory_symlink, ec); it != fs::recursive_directory_iterator(); it.increment(ec)) {
-                if (ec) break;
-                if (!it->is_regular_file(ec)) continue;
-                const std::string rel = Utf8(fs::relative(it->path(), root, ec).generic_u8string());
+            for (const fs::path& filePath : ListFilesFollowingLinks(root / "resources")) {
+                const std::string rel = Utf8(filePath.lexically_relative(root).generic_u8string());
                 if (settings_.excludeUnused && !IsForced(rel)) {
                     const auto found = std::find_if(entries.begin(), entries.end(), [&rel](const Entry& e) { return e.path == rel; });
                     if (found != entries.end() && !found->needed) { ++skipped; continue; }
                 }
-                if (!CopyOne(it->path(), out / FromUtf8(rel), error)) { Log("[エラー] " + rel + " : " + error); return false; }
+                if (!CopyOne(filePath, out / FromUtf8(rel), error)) { Log("[エラー] " + rel + " : " + error); return false; }
                 ++copied;
-                bytes += it->file_size(ec);
+                bytes += std::filesystem::file_size(filePath, ec);
                 if (copied % 50 == 0) SetStatus("書き出しています... (" + std::to_string(copied) + " ファイル)");
             }
             char line[160];
@@ -1323,8 +1346,10 @@ namespace EGGEngine {
             ProjectSettings packaged = ProjectSettings::Get();
             packaged.startScene = settings_.startScene;
             packaged.startScenePath = settings_.startScenePath;
+            packaged.windowTitle = settings_.windowTitle;
             if (!packaged.SaveTo(out / FromUtf8(ProjectSettings::kFilePath))) { Log("[エラー] ProjectSettings.json を書けませんでした"); return false; }
             Log("Start Scene : " + (settings_.startScene.empty() ? std::string("(シーンデータの最初の物)") : settings_.startScene));
+            Log("ウィンドウのタイトル : " + (settings_.windowTitle.empty() ? WindowTitle() + " (main.cpp のまま)" : settings_.windowTitle));
 
             // スクリプト (*.as。exe が起動時にコンパイルする)
             const fs::path scripts = root / ScriptEngine::kScriptsDir;

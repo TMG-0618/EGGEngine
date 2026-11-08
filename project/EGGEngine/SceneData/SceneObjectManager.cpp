@@ -227,7 +227,11 @@ namespace EGGEngine {
             }
             DrawInstance(id, *inst, camera, light);
         }
-        // HDR → ブルーム・色の調整 → シーンの画面。この後 (半透明の物・パーティクル・UI) は今まで通りシーンの画面に描く
+        // パーティクル (半透明なので、不透明なモデルの後に描く)。ポストプロセスが有効なら HDR に描くので、
+        // 明るい粒 (エミッターの intensity > 1) はブルームで光がにじむ
+        particles_.Draw(camera);
+
+        // HDR → ブルーム・色の調整 → シーンの画面。この後 (半透明の物・UI) は今まで通りシーンの画面に描く
         if (postProcess) PostProcess::Get().EndScene();
         if (!transparent.empty()) {
             std::sort(transparent.begin(), transparent.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
@@ -239,9 +243,6 @@ namespace EGGEngine {
                 }
             });
         }
-
-        // パーティクル (半透明なので、モデルの後に描く)
-        particles_.Draw(camera);
 
         // カメラの追う相手のシルエット (CameraRig の silhouette) : 物に隠れている所だけを色で描く (ポストエフェクトの前)
         if (playing_) {
@@ -881,6 +882,15 @@ namespace EGGEngine {
     }
 
     void SceneObjectManager::UpdateComponents(float dt) {
+        // Mesh の形のエミッターが、モデルの面を読めるようにする (読み込み済みのモデルを使う)
+        if (!particles_.HasModelSource()) {
+            particles_.SetModelSource([this](const std::string& path, Matrix4x4& root) -> const ::ModelData* {
+                Model* model = GetOrLoadModel(path);
+                if (!model) return nullptr;
+                root = model->GetRootMatrix();
+                return &model->GetModelData();
+            });
+        }
         // パーティクルは編集中も動かす (Play 中は実行中のコンポーネント、編集中はシーンデータの設定で)
         if (const SceneData* particleData = (playing_ && playData_) ? playData_ : syncedData_) {
             particles_.Update(dt, *particleData, playing_, this);
@@ -1283,12 +1293,12 @@ namespace EGGEngine {
         const auto& jb = b.joint;
         const bool jointChanged = ja.active != jb.active || (jb.active &&
             (ne(ja.anchor, jb.anchor) || ne(ja.normal, jb.normal) || ne(ja.angle, jb.angle) || ja.surfaceAxes != jb.surfaceAxes));
-        return ne(a.translate, b.translate) || ne(a.rotate, b.rotate) || ne(a.scale, b.scale) || jointChanged;
+        return ne(a.translate, b.translate) || a.rotation != b.rotation || ne(a.scale, b.scale) || jointChanged;
     }
 
     void SceneObjectManager::ApplyTransform(WorldTransform& wt, const SceneObjectData& o) {
         wt.scale_ = o.scale;
-        wt.rotate_ = ToRadians(o.rotate);
+        wt.rotation_ = o.rotation;
         wt.translate_ = o.translate;
         // 関節の回転も含めた行列 (SceneMath と同じ式) を、親の行列に掛けて送る
         const Matrix4x4 local = MakeWorldMatrix(o);
@@ -2866,7 +2876,7 @@ namespace EGGEngine {
         Matrix4x4 local = MakeWorldMatrix(o);
         if (press != 1.0f) local = Matrix4x4::Multiply(Matrix4x4::MakeScaleMatrix(Vector3{press, press, 1.0f}), local);
         const Matrix4x4 world = Matrix4x4::Multiply(local, parentWorld);
-        const float rotation = parentRotation + o.rotate.z * kDegToRad;
+        const float rotation = parentRotation + o.GetEulerDegrees().z * kDegToRad;
         const Vector2 scale{ parentScale.x * o.scale.x * press, parentScale.y * o.scale.y * press };
         const Vector3 position = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, world);
 
@@ -2896,7 +2906,7 @@ namespace EGGEngine {
                 const Vector3 scale3D{ o.scale.x * parentScale.x * press, o.scale.y * parentScale.y * press, o.scale.z * scaleZ * press };
                 // UI の回転は画面で時計回り (y 下向き) なので、y 上向きの UI 空間では逆向き
                 world3D = Matrix4x4::Multiply(
-                    Matrix4x4::Multiply(Matrix4x4::MakeAffinMatrix(scale3D, ToRadians(o.rotate), Vector3{ 0.0f, 0.0f, 0.0f }),
+                    Matrix4x4::Multiply(Quaternion::MakeAffineMatrix(scale3D, o.rotation, Vector3{ 0.0f, 0.0f, 0.0f }),
                         Matrix4x4::MakeRotateZMatrix(-parentRotation)),
                     Matrix4x4::MakeTranslateMatrix(Vector3{ position.x, -position.y, o.translate.z }));
             }

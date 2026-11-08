@@ -130,7 +130,7 @@ namespace EGGEngine {
             if (shrinkTime > 0.0f && f.life < shrinkTime) size = f.life / shrinkTime;
 
             f.transform->translate_ = f.position;
-            f.transform->rotate_ = f.rotation;
+            f.transform->SetRotateEuler(f.rotation);
             f.transform->scale_ = f.scale * size;
             f.transform->TransferMatrix();
 

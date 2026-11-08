@@ -16,7 +16,7 @@
 namespace EGGEngine {
 
     namespace ParticleEditing {
-        const std::vector<std::string>& EmitterPresets();     // Basic / Fire / Smoke / Sparkle / Snow / Explosion
+        const std::vector<std::string>& EmitterPresets();     // Basic / Fire / Smoke / Sparkle / Snow / Explosion / Holy (モデルの面から光の粒)
         const std::vector<std::string>& FieldPresets();       // Wind / Gravity / Attract / Repel / Vortex / Drag / Turbulence
         // 新しいオブジェクトとして作って選択する (選択中のオブジェクトがあれば、その位置に作る)。作ったオブジェクトの id
         uint32_t CreateEmitter(const std::string& preset);

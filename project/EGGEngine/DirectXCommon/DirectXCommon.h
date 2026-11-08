@@ -160,6 +160,8 @@ public:
 
 	const PipelineSet& GetObject3DPipeline() const { return object3DPipeline_; }
 	const PipelineSet& GetParticlePipeline() const { return particlePipeline_; }
+	/// <summary>パーティクルを、ポストプロセスの HDR の描画先 (RGBA16F) に描く PSO (ルートシグネチャは GetParticlePipeline と同じ)</summary>
+	ID3D12PipelineState* GetParticleHDRPipelineState() const { return particleHDRPipelineState_.Get(); }
 	const PipelineSet& GetLinePipeline() const { return linePipeline_; }
 	
 	/// <summary>
@@ -253,5 +255,6 @@ private:
 
 	PipelineSet object3DPipeline_;
 	PipelineSet particlePipeline_;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> particleHDRPipelineState_;
 	PipelineSet linePipeline_;
 };

@@ -17,6 +17,7 @@
 #include "externals/angelscript/add_on/scripthandle/scripthandle.h"
 #include "externals/angelscript/add_on/scriptdictionary/scriptdictionary.h"
 #include "EGGEngine/Component/CameraRigComponents.h"
+#include "EGGEngine/Math/Quaternion/Quaternion.h"
 
 namespace EGGEngine::ScriptApi {
 
@@ -63,6 +64,47 @@ namespace EGGEngine::ScriptApi {
         Vec3 Vec3Normalized(const Vec3& a) { return Norm3(a); }
         void Vec3Normalize(Vec3& a) { a = Norm3(a); }
         std::string Vec3ToString(const Vec3& a) { return "(" + Num(a.x) + ", " + Num(a.y) + ", " + Num(a.z) + ")"; }
+
+        // ---- Quaternion (回転)。計算はエンジンの Quaternion クラスでする ----
+        ::Quaternion ToQ(const Quat& q) { return ::Quaternion(q.x, q.y, q.z, q.w); }
+        Quat FromQ(const ::Quaternion& q) { return Quat{ q.x, q.y, q.z, q.w }; }
+        ::Vector3 ToV(const Vec3& v) { return ::Vector3{ v.x, v.y, v.z }; }
+        Vec3 FromV(const ::Vector3& v) { return Vec3{ v.x, v.y, v.z }; }
+        const Quat kQIdentity{ 0.0f, 0.0f, 0.0f, 1.0f };
+        void QuatDefault(Quat* self) { new (self) Quat{ 0.0f, 0.0f, 0.0f, 1.0f }; }
+        void QuatInit(float x, float y, float z, float w, Quat* self) { new (self) Quat{ x, y, z, w }; }
+        Quat QuatMul(const Quat& a, const Quat& b) { return FromQ(::Quaternion::Multiply(ToQ(a), ToQ(b))); }
+        Vec3 QuatMulVec(const Quat& q, const Vec3& v) { return FromV(::Quaternion::RotateVector(ToV(v), ToQ(q))); }
+        Quat& QuatMulAssign(const Quat& b, Quat& self) { self = QuatMul(self, b); return self; }
+        bool QuatEquals(const Quat& a, const Quat& b) { return ::Quaternion::SameRotation(ToQ(a), ToQ(b), 1.0e-6f); }
+        Vec3 QuatEuler(const Quat& q) { return FromV(::Quaternion::ToEulerDegrees(ToQ(q))); }
+        Quat QuatInverse(const Quat& q) { return FromQ(::Quaternion::Inverse(ToQ(q))); }
+        Quat QuatNormalized(const Quat& q) { return FromQ(::Quaternion::Normalize(ToQ(q))); }
+        std::string QuatToString(const Quat& q) { return "(" + Num(q.x) + ", " + Num(q.y) + ", " + Num(q.z) + ", " + Num(q.w) + ")"; }
+        std::string QuatAddStr(const std::string& s, const Quat& q) { return QuatToString(q) + s; }
+        std::string QuatAddStrR(const std::string& s, const Quat& q) { return s + QuatToString(q); }
+        Quat QEuler(float x, float y, float z) { return FromQ(::Quaternion::MakeFromEulerDegrees(::Vector3{ x, y, z })); }
+        Quat QEulerV(const Vec3& e) { return QEuler(e.x, e.y, e.z); }
+        Quat QAngleAxis(float angle, const Vec3& axis) { return FromQ(::Quaternion::MakeRotateAxisAngleQuaternion(ToV(axis), angle * kDeg2Rad)); }
+        Quat QLookRotation(const Vec3& forward) { return FromQ(::Quaternion::LookRotation(ToV(forward))); }
+        Quat QLookRotationUp(const Vec3& forward, const Vec3& up) { return FromQ(::Quaternion::LookRotation(ToV(forward), ToV(up))); }
+        Quat QFromTo(const Vec3& from, const Vec3& to) {
+            return FromQ(::Quaternion::DirectionToDirection(::Vector3::Normalize(ToV(from)), ::Vector3::Normalize(ToV(to))));
+        }
+        Quat QSlerp(const Quat& a, const Quat& b, float t) { return FromQ(::Quaternion::Slerp(ToQ(a), ToQ(b), (std::clamp)(t, 0.0f, 1.0f))); }
+        Quat QSlerpUnclamped(const Quat& a, const Quat& b, float t) { return FromQ(::Quaternion::Slerp(ToQ(a), ToQ(b), t)); }
+        float QDot(const Quat& a, const Quat& b) { return ::Quaternion::Dot(ToQ(a), ToQ(b)); }
+        // 2 つの回転の間の角度 (度)
+        float QAngle(const Quat& a, const Quat& b) {
+            const float d = (std::min)(1.0f, std::fabs(::Quaternion::Dot(::Quaternion::Normalize(ToQ(a)), ::Quaternion::Normalize(ToQ(b)))));
+            return 2.0f * std::acos(d) * kRad2Deg;
+        }
+        // from から to へ、最大 maxDegrees 度だけ近づける
+        Quat QRotateTowards(const Quat& from, const Quat& to, float maxDegrees) {
+            const float angle = QAngle(from, to);
+            if (angle <= 1.0e-4f) return to;
+            return QSlerp(from, to, (std::min)(1.0f, maxDegrees / angle));
+        }
         std::string Vec3AddStr(const std::string& s, const Vec3& a) { return Vec3ToString(a) + s; }
         std::string Vec3AddStrR(const std::string& s, const Vec3& a) { return s + Vec3ToString(a); }
         float Vec3Dot(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
@@ -349,18 +391,40 @@ namespace EGGEngine::ScriptApi {
         Vec3 TRForward(const TransformRef& t) { return t.id ? B().GetAxis(t.id, 2) : kV3Forward; }
         void TRTranslate(const Vec3& d, const TransformRef& t) { if (t.id) B().SetLocalPosition(t.id, Vec3Add(B().GetLocalPosition(t.id), d)); }
         void TRTranslate3(float x, float y, float z, const TransformRef& t) { TRTranslate(V3(x, y, z), t); }
-        void TRRotate(const Vec3& d, const TransformRef& t) { if (t.id) B().SetRotation(t.id, Vec3Add(B().GetRotation(t.id), d)); }
+        // ---- 回転 (クォータニオン) ----
+        //   ワールドの回転 = 親のワールドの回転 * ローカルの回転。ワールドの回転は、ワールドの軸 (GetAxis) から作る
+        ::Quaternion WorldRotation(uint32_t id) {
+            const Vec3 right = B().GetAxis(id, 0), up = B().GetAxis(id, 1), forward = B().GetAxis(id, 2);
+            Matrix4x4 m = Matrix4x4::MakeIdentity();
+            m.m[0][0] = right.x; m.m[0][1] = right.y; m.m[0][2] = right.z;
+            m.m[1][0] = up.x; m.m[1][1] = up.y; m.m[1][2] = up.z;
+            m.m[2][0] = forward.x; m.m[2][1] = forward.y; m.m[2][2] = forward.z;
+            return ::Quaternion::MakeFromRotationMatrix(m);
+        }
+        Quat TRRotation(const TransformRef& t) { return t.id ? FromQ(WorldRotation(t.id)) : kQIdentity; }
+        void TRSetRotation(const Quat& q, const TransformRef& t) {
+            if (!t.id) return;
+            const uint32_t parent = B().GetParent(t.id);
+            ::Quaternion local = ToQ(q);
+            if (parent) local = ::Quaternion::Multiply(::Quaternion::Inverse(WorldRotation(parent)), local);
+            B().SetRotationQuat(t.id, FromQ(local));
+        }
+        Quat TRLocalRotation(const TransformRef& t) { return t.id ? B().GetRotationQuat(t.id) : kQIdentity; }
+        void TRSetLocalRotation(const Quat& q, const TransformRef& t) { if (t.id) B().SetRotationQuat(t.id, q); }
+        // 自分の軸 (ローカル) で回す (Unity の Rotate と同じ)。オイラー角を足すのと違い、どの向きでもジンバルロックしない
+        void TRRotate(const Vec3& d, const TransformRef& t) {
+            if (t.id) B().SetRotationQuat(t.id, QuatMul(B().GetRotationQuat(t.id), QEulerV(d)));
+        }
         void TRRotate3(float x, float y, float z, const TransformRef& t) { TRRotate(V3(x, y, z), t); }
-        // target の方を向く (Y 軸回り・X 軸回りの回転を決める。Z 回りはそのまま)
+        void TRRotateAxis(const Vec3& axis, float angle, const TransformRef& t) {
+            if (t.id) B().SetRotationQuat(t.id, QuatMul(B().GetRotationQuat(t.id), QAngleAxis(angle, axis)));
+        }
+        // target の方を向く (前 (+Z) を target へ、上はなるべくワールドの上 (+Y) へ)
         void TRLookAt(const Vec3& target, const TransformRef& t) {
             if (!t.id) return;
             const Vec3 d = Vec3Sub(target, B().GetWorldPosition(t.id));
-            const float horizontal = std::sqrt(d.x * d.x + d.z * d.z);
-            if (horizontal < 1e-6f && std::fabs(d.y) < 1e-6f) return;
-            Vec3 r = B().GetRotation(t.id);
-            r.y = std::atan2(d.x, d.z) * kRad2Deg;
-            r.x = -std::atan2(d.y, horizontal) * kRad2Deg;
-            B().SetRotation(t.id, r);
+            if (d.x * d.x + d.y * d.y + d.z * d.z < 1e-12f) return;
+            TRSetRotation(QLookRotation(d), t);
         }
 
         void SoundDefault(SoundRef* self) { new (self) SoundRef{ 0 }; }
@@ -613,6 +677,7 @@ namespace EGGEngine::ScriptApi {
             // ---- 型の宣言 (メソッドで互いを使うので、先に全部) ----
             r.Value("Vector3", sizeof(Vec3), kVec3Flags);
             r.Value("Vector2", sizeof(Vec2), kVec2Flags);
+            r.Value("Quaternion", sizeof(Quat), kVec3Flags);
             r.Value("Color", sizeof(Color), kVec3Flags);
 
             // ---- Vector3 ----
@@ -656,6 +721,39 @@ namespace EGGEngine::ScriptApi {
             r.Global("Vector3 Scale(const Vector3 &in a, const Vector3 &in b)", asFUNCTION(Vec3Scale));
             r.Global("float Angle(const Vector3 &in from, const Vector3 &in to)", asFUNCTION(Vec3Angle));
             r.Global("Vector3 ClampMagnitude(const Vector3 &in v, float maxLength)", asFUNCTION(Vec3ClampMagnitude));
+            r.Namespace("");
+
+            // ---- Quaternion (回転。角度はすべて度) ----
+            r.Behaviour("Quaternion", asBEHAVE_CONSTRUCT, "void f()", asFUNCTION(QuatDefault));
+            r.Behaviour("Quaternion", asBEHAVE_CONSTRUCT, "void f(float x, float y, float z, float w)", asFUNCTION(QuatInit));
+            r.Field("Quaternion", "float x", asOFFSET(Quat, x));
+            r.Field("Quaternion", "float y", asOFFSET(Quat, y));
+            r.Field("Quaternion", "float z", asOFFSET(Quat, z));
+            r.Field("Quaternion", "float w", asOFFSET(Quat, w));
+            r.Method("Quaternion", "Quaternion opMul(const Quaternion &in) const", asFUNCTION(QuatMul), asCALL_CDECL_OBJFIRST);
+            r.Method("Quaternion", "Vector3 opMul(const Vector3 &in) const", asFUNCTION(QuatMulVec), asCALL_CDECL_OBJFIRST);
+            r.Method("Quaternion", "Quaternion &opMulAssign(const Quaternion &in)", asFUNCTION(QuatMulAssign));
+            r.Method("Quaternion", "bool opEquals(const Quaternion &in) const", asFUNCTION(QuatEquals), asCALL_CDECL_OBJFIRST);
+            r.Method("Quaternion", "Vector3 get_eulerAngles() const property", asFUNCTION(QuatEuler), asCALL_CDECL_OBJFIRST);
+            r.Method("Quaternion", "Quaternion get_inverse() const property", asFUNCTION(QuatInverse), asCALL_CDECL_OBJFIRST);
+            r.Method("Quaternion", "Quaternion get_normalized() const property", asFUNCTION(QuatNormalized), asCALL_CDECL_OBJFIRST);
+            r.Method("Quaternion", "string ToString() const", asFUNCTION(QuatToString), asCALL_CDECL_OBJFIRST);
+            r.Method("Quaternion", "string opAdd(const string &in) const", asFUNCTION(QuatAddStr));
+            r.Method("Quaternion", "string opAdd_r(const string &in) const", asFUNCTION(QuatAddStrR));
+            r.Namespace("Quaternion");
+            r.Property("const Quaternion identity", &kQIdentity);
+            r.Global("Quaternion Euler(float x, float y, float z)", asFUNCTION(QEuler));
+            r.Global("Quaternion Euler(const Vector3 &in eulerAngles)", asFUNCTION(QEulerV));
+            r.Global("Quaternion AngleAxis(float angle, const Vector3 &in axis)", asFUNCTION(QAngleAxis));
+            r.Global("Quaternion LookRotation(const Vector3 &in forward)", asFUNCTION(QLookRotation));
+            r.Global("Quaternion LookRotation(const Vector3 &in forward, const Vector3 &in up)", asFUNCTION(QLookRotationUp));
+            r.Global("Quaternion FromToRotation(const Vector3 &in from, const Vector3 &in to)", asFUNCTION(QFromTo));
+            r.Global("Quaternion Slerp(const Quaternion &in a, const Quaternion &in b, float t)", asFUNCTION(QSlerp));
+            r.Global("Quaternion SlerpUnclamped(const Quaternion &in a, const Quaternion &in b, float t)", asFUNCTION(QSlerpUnclamped));
+            r.Global("Quaternion RotateTowards(const Quaternion &in from, const Quaternion &in to, float maxDegreesDelta)", asFUNCTION(QRotateTowards));
+            r.Global("Quaternion Inverse(const Quaternion &in q)", asFUNCTION(QuatInverse));
+            r.Global("float Dot(const Quaternion &in a, const Quaternion &in b)", asFUNCTION(QDot));
+            r.Global("float Angle(const Quaternion &in a, const Quaternion &in b)", asFUNCTION(QAngle));
             r.Namespace("");
 
             // ---- Vector2 ----
@@ -844,6 +942,11 @@ namespace EGGEngine::ScriptApi {
             r.Method(tr, "void Translate(float x, float y, float z) const", asFUNCTION(TRTranslate3));
             r.Method(tr, "void Rotate(const Vector3 &in eulerDelta) const", asFUNCTION(TRRotate));
             r.Method(tr, "void Rotate(float x, float y, float z) const", asFUNCTION(TRRotate3));
+            r.Method(tr, "void Rotate(const Vector3 &in axis, float angle) const", asFUNCTION(TRRotateAxis));
+            r.Method(tr, "Quaternion get_rotation() const property", asFUNCTION(TRRotation), asCALL_CDECL_OBJFIRST);
+            r.Method(tr, "void set_rotation(const Quaternion &in) const property", asFUNCTION(TRSetRotation));
+            r.Method(tr, "Quaternion get_localRotation() const property", asFUNCTION(TRLocalRotation), asCALL_CDECL_OBJFIRST);
+            r.Method(tr, "void set_localRotation(const Quaternion &in) const property", asFUNCTION(TRSetLocalRotation));
             r.Method(tr, "void LookAt(const Vector3 &in target) const", asFUNCTION(TRLookAt));
 
             // ---- SoundHandle / RaycastHit ----

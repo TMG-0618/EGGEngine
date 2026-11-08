@@ -103,12 +103,7 @@ namespace EGGEngine
                     tileSize_
                 };
 
-                tile.worldTransform->rotate_ =
-                {
-                    0.0f,
-                    0.0f,
-                    0.0f
-                };
+                tile.worldTransform->rotation_ = Quaternion::IdentityQuaternion();
 
                 tile.worldTransform->translate_ =
                     tile.position;
@@ -132,12 +127,7 @@ namespace EGGEngine
                     tileSize_
                 };
 
-                tile.objectWorldTransform->rotate_ =
-                {
-                    0.0f,
-                    0.0f,
-                    0.0f
-                };
+                tile.objectWorldTransform->rotation_ = Quaternion::IdentityQuaternion();
 
                 tile.objectWorldTransform->translate_ =
                     tile.position;

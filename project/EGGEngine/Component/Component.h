@@ -81,11 +81,15 @@ namespace EGGEngine {
 
         // ---- ローカル(親からの相対。親がいなければワールドと同じ) ----
         Vector3 GetPosition() const { auto* d = Data(); return d ? d->translate : Vector3{ 0.0f, 0.0f, 0.0f }; }
-        Vector3 GetRotation() const { auto* d = Data(); return d ? d->rotate : Vector3{ 0.0f, 0.0f, 0.0f }; }   // 度
+        Vector3 GetRotation() const { auto* d = Data(); return d ? d->GetEulerDegrees() : Vector3{ 0.0f, 0.0f, 0.0f }; }   // オイラー角 (度)
+        Quaternion GetRotationQuaternion() const { auto* d = Data(); return d ? d->rotation : Quaternion::IdentityQuaternion(); }
         Vector3 GetScale()    const { auto* d = Data(); return d ? d->scale : Vector3{ 1.0f, 1.0f, 1.0f }; }
 
         void SetPosition(const Vector3& v) { if (auto* d = Data()) d->translate = v; }
-        void SetRotation(const Vector3& v) { if (auto* d = Data()) d->rotate = v; }
+        void SetRotation(const Vector3& v) { if (auto* d = Data()) d->SetEulerDegrees(v); }     // オイラー角 (度)
+        void SetRotationQuaternion(const Quaternion& q) { if (auto* d = Data()) d->SetRotation(q); }
+        // 自分の軸 (ローカル) で回す (オイラー角を足すのと違い、ジンバルロックしない)
+        void Rotate(const Quaternion& delta) { if (auto* d = Data()) d->SetRotation(Quaternion::Multiply(d->rotation, delta)); }
         void SetScale(const Vector3& v) { if (auto* d = Data()) d->scale = v; }
 
         void Translate(const Vector3& delta) {

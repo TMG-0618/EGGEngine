@@ -5,6 +5,7 @@
 // ============================================================
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
@@ -14,6 +15,7 @@
 #include <externals/nlohmann/json.hpp>
 #include "EGGEngine/Math/Vector/Vector3/Vector3.h"
 #include "EGGEngine/Math/Vector/Vector4/Vector4.h"
+#include "EGGEngine/Math/Quaternion/Quaternion.h"
 
 namespace EGGEngine {
 
@@ -133,7 +135,11 @@ namespace EGGEngine {
         std::string name = "Object";
         std::string modelPath;                  // "resources/models/tree/tree.obj"
         Vector3 translate{ 0.0f, 0.0f, 0.0f };
-        Vector3 rotate{ 0.0f, 0.0f, 0.0f };     // 度(degrees)で保存
+        // 回転はクォータニオン (rotation) が本体。オイラー角 (度) は GetEulerDegrees / SetEulerDegrees で読み書きする。
+        //   eulerHint : Inspector に出すオイラー角 (度)。最後に角度で決めた値を覚えておき、rotation と同じ回転を表している間はそれを出す
+        //   (オイラー角は同じ向きでも何通りもある (0° と 360° など) ので、入れた数字が勝手に変わらないように)
+        Quaternion rotation = Quaternion::IdentityQuaternion();
+        Vector3 eulerHint{ 0.0f, 0.0f, 0.0f };
         Vector3 scale{ 1.0f, 1.0f, 1.0f };
         std::vector<ColliderData> colliders;
         std::vector<ComponentData> components;
@@ -141,7 +147,37 @@ namespace EGGEngine {
         bool active = true;                     // false: 非表示・コンポーネント停止・トリガー判定なし
         bool castShadows = true;                // 影を落とす (シーンの影が有効なとき)
         bool receiveShadows = true;             // 影を受ける
-        uint32_t parentId = 0;                  // 0 = 親なし。親がいる場合 translate/rotate/scale は親からの相対(ローカル)
+        uint32_t parentId = 0;                  // 0 = 親なし。親がいる場合 translate/rotation/scale は親からの相対(ローカル)
+
+        // オイラー角 (度。X → Y → Z の順に回す) で読む / 決める
+        Vector3 GetEulerDegrees() const {
+            if (Quaternion::SameRotation(Quaternion::MakeFromEulerDegrees(eulerHint), rotation)) return eulerHint;
+            return Quaternion::ToEulerDegrees(rotation);
+        }
+        void SetEulerDegrees(const Vector3& degrees) {
+            eulerHint = degrees;
+            rotation = Quaternion::MakeFromEulerDegrees(degrees);
+        }
+        // クォータニオンで決める。表示用の角度は、前の角度になるべく近い表し方にする (179° → -179° のように跳ばない)
+        void SetRotation(const Quaternion& q) {
+            rotation = Quaternion::Normalize(q);
+            const Vector3 previous = eulerHint;
+            auto nearest = [&previous](Vector3 e) {
+                auto wrap = [](float v, float reference) {
+                    while (v - reference > 180.0f) v -= 360.0f;
+                    while (v - reference < -180.0f) v += 360.0f;
+                    return v;
+                };
+                return Vector3{ wrap(e.x, previous.x), wrap(e.y, previous.y), wrap(e.z, previous.z) };
+            };
+            const Vector3 a = nearest(Quaternion::ToEulerDegrees(rotation));
+            // 同じ回転のもう 1 つの表し方 (x + 180, 180 - y, z + 180) も比べて、前の角度に近い方
+            const Vector3 b = nearest(Vector3{ a.x + 180.0f, 180.0f - a.y, a.z + 180.0f });
+            auto distance = [&previous](const Vector3& e) {
+                return std::fabs(e.x - previous.x) + std::fabs(e.y - previous.y) + std::fabs(e.z - previous.z);
+            };
+            eulerHint = distance(b) < distance(a) ? b : a;
+        }
 
         // 関節 (Joint コンポーネント) の今の姿勢。保存はせず、毎フレーム書き直す計算結果
         //   (編集中は SceneObjectManager がコンポーネントの設定値から、Play 中は JointComponent が書き込む)

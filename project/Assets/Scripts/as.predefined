@@ -399,6 +399,25 @@ namespace Audio {
     bool SaveVolumeSettings();
 }
 
+namespace CameraRig {
+    void SetPattern(const string&in pattern);
+    void ClearPattern();
+    void SetFixedPose(const Vector3&in position, const Vector3&in eulerAngles);
+    void SetLookAtPosition(const Vector3&in position);
+    void SetTarget(GameObject target);
+    void SetFollowOffset(const Vector3&in offset);
+    void SetDistanceScale(float scale);
+    void SetFov(float degrees);
+    void SetBlendTime(float seconds);
+    void SetAreasEnabled(bool enabled);
+    void SetSilhouette(bool on);
+    void SetSilhouetteColor(const Color&in color);
+    void SetCutout(bool on);
+    void SetDissolve(bool on);
+    void SetPushIn(bool on);
+    void Reset();
+}
+
 namespace Color {
     Color Lerp(const Color&in a, const Color&in b, float t);
     const Color white;

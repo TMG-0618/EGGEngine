@@ -38,13 +38,8 @@ namespace EGGEngine {
         void Execute(float value, float dt) override {
             Vector3 dir = direction_;
             if (local_) {
-                // 描画と同じ回転の掛け方(MakeAffinMatrix)で向きを回す
-                const Vector3 r = owner.GetRotation();
-                const Matrix4x4 rot = Matrix4x4::MakeAffinMatrix(
-                    Vector3{ 1.0f, 1.0f, 1.0f },
-                    Vector3{ r.x * kDegToRad, r.y * kDegToRad, r.z * kDegToRad },
-                    Vector3{ 0.0f, 0.0f, 0.0f });
-                dir = Matrix4x4::Transform(direction_, rot);
+                // オブジェクトの回転 (クォータニオン) で向きを回す
+                dir = Quaternion::RotateVector(direction_, owner.GetRotationQuaternion());
             }
             owner.Translate(dir * (speed_ * value * dt));
         }
@@ -64,13 +59,13 @@ namespace EGGEngine {
     // ============================================================
     // RotateAction : 受け取った値に応じて axis まわりに回転する(度)
     //   回転量 = axis * value * speed * dt     (axis は各軸の重み。Y回転なら (0,1,0))
+    //   自分の軸 (ローカル) で回す。クォータニオンを掛けるので、どの向きでもジンバルロックしない
     // ============================================================
     class RotateAction : public ActionComponent {
     public:
         void Execute(float value, float dt) override {
             const float d = speed_ * value * dt;
-            const Vector3 r = owner.GetRotation();
-            owner.SetRotation(Vector3{ r.x + axis_.x * d, r.y + axis_.y * d, r.z + axis_.z * d });
+            owner.Rotate(Quaternion::MakeFromEulerDegrees(Vector3{ axis_.x * d, axis_.y * d, axis_.z * d }));
         }
 
         void Reflect(PropertyVisitor& v) override {

@@ -299,7 +299,8 @@ namespace EGGEngine {
             root["objects"].push_back({
                 { "id", o.id },{ "name", o.name },{ "model", o.modelPath },
                 { "translate", V3(o.translate) },
-                { "rotate", V3(o.rotate) },
+                { "rotate", V3(o.GetEulerDegrees()) },     // 読みやすさと古い版のため (度)
+                { "rotation", json::array({ o.rotation.x, o.rotation.y, o.rotation.z, o.rotation.w }) },     // 本体 (クォータニオン)
                 { "scale", V3(o.scale) },
                 { "colliders", colliders },
                 { "components", components },
@@ -429,7 +430,18 @@ namespace EGGEngine {
             o.name = j.value("name", std::string("Object"));
             o.modelPath = j.value("model", std::string());
             o.translate = ReadV3(j, "translate", { 0.0f, 0.0f, 0.0f });
-            o.rotate = ReadV3(j, "rotate", { 0.0f, 0.0f, 0.0f });
+            // 回転 : "rotation" (クォータニオン [x, y, z, w]) が本体。古いシーンは "rotate" (度) だけなので、そこから作る
+            o.SetEulerDegrees(ReadV3(j, "rotate", { 0.0f, 0.0f, 0.0f }));
+            if (j.contains("rotation") && j["rotation"].is_array() && j["rotation"].size() == 4) {
+                const json& q = j["rotation"];
+                bool numbers = true;
+                for (const auto& v : q) numbers = numbers && v.is_number();
+                if (numbers) {
+                    const Quaternion rotation(q[0].get<float>(), q[1].get<float>(), q[2].get<float>(), q[3].get<float>());
+                    if (!Quaternion::SameRotation(rotation, o.rotation)) o.SetRotation(rotation);     // 角度と違うときはクォータニオンを信じる
+                    else o.rotation = Quaternion::Normalize(rotation);
+                }
+            }
             o.scale = ReadV3(j, "scale", { 1.0f, 1.0f, 1.0f });
             o.parentId = j.value("parent", 0u);
             o.tag = j.value("tag", std::string());

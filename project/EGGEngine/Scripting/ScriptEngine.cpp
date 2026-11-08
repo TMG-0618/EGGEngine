@@ -25,6 +25,7 @@
 
 #include "EGGEngine/Scripting/ScriptBindings.h"
 #include "EGGEngine/Scripting/AIGuide.h"
+#include "EGGEngine/Component/BuiltinComponents.h"
 #include "EGGEngine/Core/ProjectPaths.h"
 #include "EGGEngine/Scripting/ScriptComponent.h"
 #include "EGGEngine/Component/RigidbodyComponent.h"
@@ -267,6 +268,14 @@ namespace EGGEngine {
             void SetWorldPosition(uint32_t id, const Vec3& v) override { if (g_context.valid) ObjectOf(id).SetWorldPosition(ToVector(v)); }
             Vec3 GetRotation(uint32_t id) override { return g_context.valid ? FromVector(ObjectOf(id).GetRotation()) : Vec3{}; }
             void SetRotation(uint32_t id, const Vec3& v) override { if (g_context.valid) ObjectOf(id).SetRotation(ToVector(v)); }
+            ScriptApi::Quat GetRotationQuat(uint32_t id) override {
+                if (!g_context.valid) return ScriptApi::Quat{ 0.0f, 0.0f, 0.0f, 1.0f };
+                const ::Quaternion q = ObjectOf(id).GetRotationQuaternion();
+                return ScriptApi::Quat{ q.x, q.y, q.z, q.w };
+            }
+            void SetRotationQuat(uint32_t id, const ScriptApi::Quat& q) override {
+                if (g_context.valid) ObjectOf(id).SetRotationQuaternion(::Quaternion(q.x, q.y, q.z, q.w));
+            }
             Vec3 GetScale(uint32_t id) override { return g_context.valid ? FromVector(ObjectOf(id).GetScale()) : Vec3{ 1.0f, 1.0f, 1.0f }; }
             void SetScale(uint32_t id, const Vec3& v) override { if (g_context.valid) ObjectOf(id).SetScale(ToVector(v)); }
             Vec3 GetAxis(uint32_t id, int axis) override {
@@ -1000,6 +1009,9 @@ namespace EGGEngine {
 
     void ScriptEngine::Initialize() {
         if (!EnsureEngine()) return;
+        // C++ のコンポーネントを先に登録しておく (最初のシーンを開く前に呼ばれるので、まだ登録されていないことがある。
+        // 登録が無いと EGGEngine/<コンポーネント>.as のインクルードと AI 向けの説明の一覧が空になる)。二重登録は無視される
+        RegisterBuiltinComponents();
         GenerateIncludes();
         WritePredefinedFile();
         bool anyScript = false;

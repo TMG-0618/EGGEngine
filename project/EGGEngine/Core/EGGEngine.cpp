@@ -12,6 +12,7 @@
 #include "EGGEngine/Renderer/Post/CameraSilhouette.h"
 #include "EGGEngine/Core/ProjectPaths.h"
 #include "EGGEngine/Core/AppIcon.h"
+#include "EGGEngine/Core/ProjectSettings.h"
 #ifdef EGG_EDITOR
 #include "EGGEngine/Editor/ProjectLauncher.h"
 #include "EGGEngine/Editor/LauncherPreview.h"
@@ -88,6 +89,15 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 #ifndef EGG_EDITOR
 	// ゲーム (exe) : ウィンドウのアイコン (exe に書き込んだアイコン / Project Settings の appIcon)
 	AppIcon::ApplyFromSettings(WindowApp::GetInstance()->GetHwnd());
+	// ゲーム (exe) : タイトルバー (パッケージ化で決めた windowTitle。空なら title のまま)
+	if (const std::string& windowTitle = ProjectSettings::Get().windowTitle; !windowTitle.empty()) {
+		const int length = MultiByteToWideChar(CP_UTF8, 0, windowTitle.c_str(), -1, nullptr, 0);
+		if (length > 0) {
+			std::wstring wide(static_cast<size_t>(length), L'\0');
+			MultiByteToWideChar(CP_UTF8, 0, windowTitle.c_str(), -1, wide.data(), length);
+			SetWindowTextW(WindowApp::GetInstance()->GetHwnd(), wide.c_str());
+		}
+	}
 #else
 	// エディタ : EGGEngine のエンブレム
 	AppIcon::ApplyEditorIcon(WindowApp::GetInstance()->GetHwnd());

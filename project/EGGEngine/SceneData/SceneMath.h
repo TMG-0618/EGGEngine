@@ -42,7 +42,7 @@ namespace EGGEngine {
     //   関節 (o.joint) があれば、anchor (モデルの面の上の点) を中心に回した分を足す。
     //   anchor はモデルのローカル座標なので、モデルの原点や向きがどうなっていても、その点を中心に回る
     inline Matrix4x4 MakeWorldMatrix(const SceneObjectData& o) {
-        const Matrix4x4 local = Matrix4x4::MakeAffinMatrix(o.scale, ToRadians(o.rotate), o.translate);
+        const Matrix4x4 local = Quaternion::MakeAffineMatrix(o.scale, o.rotation, o.translate);
         if (!o.joint.active) return local;
         const Vector3 pivot = Matrix4x4::Transform(o.joint.anchor, local);     // anchor の、親の空間での位置
         return Matrix4x4::Multiply(local, Matrix4x4::Multiply(Matrix4x4::MakeTranslateMatrix(-pivot),

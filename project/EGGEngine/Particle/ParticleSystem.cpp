@@ -97,6 +97,7 @@ namespace EGGEngine {
         }
         emitters_.clear();
         fields_.clear();
+        surfaces_.clear();      // モデルを描き直したときに読み直せるように
         time_ = 0.0f;
     }
 
@@ -169,6 +170,8 @@ namespace EGGEngine {
                         if (comp->TakeClear()) e.particles.clear();
                         if (comp->TakeRestart()) { e.started = false; e.time = 0.0f; e.accumulator = 0.0f; }
                         if (const int burst = comp->TakeBurst(); burst > 0) {
+                            e.meshPath = e.settings.shape == "Mesh" ? (e.settings.meshModel.empty() ? o.modelPath : e.settings.meshModel) : std::string();
+                            if (!e.meshPath.empty()) GetSurface(e.meshPath);
                             e.world = ComputeWorldMatrix(data, o);
                             e.origin = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, e.world);
                             Spawn(e, burst);
@@ -178,6 +181,9 @@ namespace EGGEngine {
                         e.emitting = true;      // 編集中のプレビューはいつも出す
                     }
                     ++emitterIndex;
+                    // Mesh の形 : 出す面のモデル (空ならこのオブジェクトのモデル)。面はここで読んでおく (Draw の中で読まない)
+                    e.meshPath = e.settings.shape == "Mesh" ? (e.settings.meshModel.empty() ? o.modelPath : e.settings.meshModel) : std::string();
+                    if (!e.meshPath.empty()) GetSurface(e.meshPath);
                     e.world = ComputeWorldMatrix(data, o);
                     e.origin = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, e.world);
                     // 描画用の Particle (テクスチャの読み込みを含む) は、描画が始まる前のここで作っておく。
@@ -257,8 +263,30 @@ namespace EGGEngine {
         Vector3 u, w;
         Basis(baseDir, u, w);
         const float spread = (std::clamp)(s.spread, 0.0f, 180.0f) * (kPi / 180.0f);
+        const bool mesh = s.shape == "Mesh";
+        const float normalWeight = (std::clamp)(s.normalDirection, 0.0f, 1.0f);
         for (int i = 0; i < count && static_cast<int>(e.particles.size()) < maxCount; ++i) {
             Particle_ p;
+            // ---- Mesh : モデルの面の上の 1 点から、面の向き (と direction を混ぜた向き) に出す ----
+            Vector3 surfacePos, surfaceNormal;
+            if (mesh && SampleSurface(e, surfacePos, surfaceNormal)) {
+                p.position = s.worldSpace ? surfacePos : surfacePos - e.origin;
+                const Vector3 center = SafeNormalize(baseDir * (1.0f - normalWeight) + surfaceNormal * normalWeight, baseDir);
+                Vector3 mu, mw;
+                Basis(center, mu, mw);
+                const float cosT = 1.0f - Random01(e.random) * (1.0f - std::cos(spread));
+                const float sinT = std::sqrt((std::max)(0.0f, 1.0f - cosT * cosT));
+                const float ph = Random01(e.random) * 2.0f * kPi;
+                const Vector3 d = center * cosT + mu * (sinT * std::cos(ph)) + mw * (sinT * std::sin(ph));
+                p.velocity = d * (s.speedMin + (s.speedMax - s.speedMin) * Random01(e.random));
+                p.life = (std::max)(0.01f, s.lifeMin + (s.lifeMax - s.lifeMin) * Random01(e.random));
+                p.size = 1.0f + ((Random01(e.random) * 2.0f - 1.0f) * (std::clamp)(s.sizeRandom, 0.0f, 1.0f));
+                p.rotation = Random01(e.random) * 2.0f * kPi;
+                p.spin = (s.spinMin + (s.spinMax - s.spinMin) * Random01(e.random)) * (kPi / 180.0f);
+                p.phase = Random01(e.random) * 2.0f * kPi;
+                e.particles.push_back(p);
+                continue;
+            }
             // ---- 出る場所 (エミッターのローカル → ワールド) ----
             Vector3 local{ 0.0f, 0.0f, 0.0f };
             const Vector3 half = s.shapeSize * 0.5f;
@@ -267,10 +295,14 @@ namespace EGGEngine {
             } else if (s.shape == "Sphere") {
                 Vector3 d{ Random01(e.random) * 2.0f - 1.0f, Random01(e.random) * 2.0f - 1.0f, Random01(e.random) * 2.0f - 1.0f };
                 d = SafeNormalize(d, Vector3{ 0.0f, 1.0f, 0.0f });
-                local = d * (half.x * std::cbrt(Random01(e.random)));
+                // 厚み : 内側の半径 (1 - thickness) から外側までに、体積が同じ割合で散らばるように
+                const float inner = 1.0f - (std::clamp)(s.radiusThickness, 0.0f, 1.0f);
+                const float inner3 = inner * inner * inner;
+                local = d * (half.x * std::cbrt(inner3 + (1.0f - inner3) * Random01(e.random)));
             } else if (s.shape == "Circle") {
                 const float a = Random01(e.random) * 2.0f * kPi;
-                const float r = half.x * std::sqrt(Random01(e.random));
+                const float inner = 1.0f - (std::clamp)(s.radiusThickness, 0.0f, 1.0f);
+                const float r = half.x * std::sqrt(inner * inner + (1.0f - inner * inner) * Random01(e.random));
                 local = Vector3{ std::cos(a) * r, 0.0f, std::sin(a) * r };
             }
             const Vector3 worldPos = Matrix4x4::Transform(local, e.world);
@@ -286,8 +318,63 @@ namespace EGGEngine {
             p.size = 1.0f + ((Random01(e.random) * 2.0f - 1.0f) * (std::clamp)(s.sizeRandom, 0.0f, 1.0f));
             p.rotation = Random01(e.random) * 2.0f * kPi;
             p.spin = (s.spinMin + (s.spinMax - s.spinMin) * Random01(e.random)) * (kPi / 180.0f);
+            p.phase = Random01(e.random) * 2.0f * kPi;
             e.particles.push_back(p);
         }
+    }
+
+    // ============================================================
+    // Mesh の形 : モデルの面
+    // ============================================================
+    const ParticleSystem::MeshSurface* ParticleSystem::GetSurface(const std::string& path) {
+        if (path.empty()) return nullptr;
+        auto it = surfaces_.find(path);
+        if (it != surfaces_.end()) return it->second.totalArea > 0.0f ? &it->second : nullptr;
+        MeshSurface& surface = surfaces_[path];         // 読めなかったときも空で覚えておく (毎フレーム読みに行かない)
+        if (!modelSource_) { surfaces_.erase(path); return nullptr; }
+        Matrix4x4 root = Matrix4x4::MakeIdentity();
+        const ::ModelData* model = modelSource_(path, root);
+        if (!model) return nullptr;
+        for (const MeshData& m : model->meshes) {
+            for (size_t i = 0; i + 2 < m.vertices.size(); i += 3) {
+                Vector3 p[3], n[3];
+                for (int k = 0; k < 3; ++k) {
+                    const VertexData& v = m.vertices[i + k];
+                    p[k] = Matrix4x4::Transform(Vector3{ v.position.x, v.position.y, v.position.z }, root);
+                    n[k] = SafeNormalize(Matrix4x4::TransformNormal(v.normal, root), Vector3{ 0.0f, 0.0f, 0.0f });
+                }
+                const float area = Vector3::Length(Vector3::Cross(p[1] - p[0], p[2] - p[0])) * 0.5f;
+                if (!(area > 1e-10f)) continue;
+                // 法線の無いモデルは、面の向きを使う
+                const Vector3 faceNormal = SafeNormalize(Vector3::Cross(p[1] - p[0], p[2] - p[0]), Vector3{ 0.0f, 1.0f, 0.0f });
+                for (int k = 0; k < 3; ++k) {
+                    surface.positions.push_back(p[k]);
+                    surface.normals.push_back(Vector3::Length(n[k]) > 0.5f ? n[k] : faceNormal);
+                }
+                surface.totalArea += area;
+                surface.cumulativeArea.push_back(surface.totalArea);
+            }
+        }
+        return surface.totalArea > 0.0f ? &surface : nullptr;
+    }
+
+    bool ParticleSystem::SampleSurface(EmitterState& e, Vector3& outPosition, Vector3& outNormal) {
+        const MeshSurface* surface = GetSurface(e.meshPath);
+        if (!surface) return false;
+        // 面積の比で三角形を選ぶ (大きい面ほどたくさん出る = どこも同じ密度)
+        const float pick = Random01(e.random) * surface->totalArea;
+        const size_t tri = (std::min)(static_cast<size_t>(std::upper_bound(surface->cumulativeArea.begin(), surface->cumulativeArea.end(), pick)
+            - surface->cumulativeArea.begin()), surface->cumulativeArea.size() - 1);
+        // 三角形の中の一様な 1 点 (重心座標)
+        const float r1 = std::sqrt(Random01(e.random)), r2 = Random01(e.random);
+        const float a = 1.0f - r1, b = r1 * (1.0f - r2), c = r1 * r2;
+        const Vector3* p = &surface->positions[tri * 3];
+        const Vector3* n = &surface->normals[tri * 3];
+        const Vector3 local = p[0] * a + p[1] * b + p[2] * c;
+        const Vector3 localNormal = n[0] * a + n[1] * b + n[2] * c;
+        outPosition = Matrix4x4::Transform(local, e.world);
+        outNormal = SafeNormalize(Matrix4x4::TransformNormal(localNormal, e.world), Vector3{ 0.0f, 1.0f, 0.0f });
+        return true;
     }
 
     // ============================================================
@@ -347,13 +434,24 @@ namespace EGGEngine {
             // まだ用意できていなければ、このフレームは描かない
             if (!e.renderer || e.rendererTexture != s.texture || e.rendererMax < maxCount) continue;
             instances.clear();
+            const float twinkle = (std::clamp)(s.twinkle, 0.0f, 1.0f);
+            const float intensity = (std::max)(s.intensity, 0.0f);
             for (const Particle_& p : e.particles) {
                 const float t = (std::clamp)(p.age / p.life, 0.0f, 1.0f);
                 Particle::Instance inst;
                 inst.position = s.worldSpace ? p.position : e.origin + p.position;
-                inst.size = (std::max)(0.0f, (s.sizeStart + (s.sizeEnd - s.sizeStart) * t) * p.size);
+                // またたき : 粒ごとにずらした sin で、明るさと大きさを揺らす (2 つの速さを重ねて、規則的に見えないように)
+                float flicker = 1.0f;
+                if (twinkle > 0.0f) {
+                    const float w = s.twinkleSpeed * 2.0f * kPi;
+                    const float wave = 0.5f + 0.5f * std::sin(p.phase + p.age * w) * std::sin(p.phase * 1.7f + p.age * w * 0.37f + 1.3f);
+                    flicker = 1.0f - twinkle + twinkle * 2.0f * wave;     // 平均はだいたい 1 のまま
+                }
+                inst.size = (std::max)(0.0f, (s.sizeStart + (s.sizeEnd - s.sizeStart) * t) * p.size * (0.75f + 0.25f * flicker));
                 inst.rotation = p.rotation;
                 inst.color = Lerp4(s.colorStart, s.colorEnd, t);
+                const float glow = intensity * flicker;
+                inst.color.x *= glow; inst.color.y *= glow; inst.color.z *= glow;
                 instances.push_back(inst);
             }
             e.renderer->SetInstances(camera, instances.data(), static_cast<uint32_t>(instances.size()));

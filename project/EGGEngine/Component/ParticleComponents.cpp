@@ -3,7 +3,7 @@
 namespace EGGEngine {
 
     const std::vector<std::string>& ParticleEmitterShapes() {
-        static const std::vector<std::string> s = { "Point", "Box", "Sphere", "Circle" };
+        static const std::vector<std::string> s = { "Point", "Box", "Sphere", "Circle", "Mesh" };
         return s;
     }
 
@@ -22,6 +22,9 @@ namespace EGGEngine {
         v.Int("burst", s.burst);
         v.Choice("shape", s.shape, ParticleEmitterShapes());
         v.Vec3("shapeSize", s.shapeSize, 0.02f);
+        v.Float("radiusThickness", s.radiusThickness, 0.01f);
+        v.Asset("meshModel", s.meshModel, ".obj;.gltf;.glb;.fbx");
+        v.Float("normalDirection", s.normalDirection, 0.01f);
         v.Vec3("direction", s.direction, 0.02f);
         v.Float("spread", s.spread, 0.5f);
         v.Float("speedMin", s.speedMin, 0.05f);
@@ -33,6 +36,9 @@ namespace EGGEngine {
         v.Float("sizeRandom", s.sizeRandom, 0.01f);
         v.Color("colorStart", s.colorStart);
         v.Color("colorEnd", s.colorEnd);
+        v.Float("intensity", s.intensity, 0.02f);
+        v.Float("twinkle", s.twinkle, 0.01f);
+        v.Float("twinkleSpeed", s.twinkleSpeed, 0.05f);
         v.Vec3("gravity", s.gravity, 0.05f);
         v.Float("drag", s.drag, 0.02f);
         v.Float("spinMin", s.spinMin, 1.0f);

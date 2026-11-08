@@ -15,7 +15,7 @@ namespace EGGEngine {
     namespace ParticleEditing {
 
         const std::vector<std::string>& EmitterPresets() {
-            static const std::vector<std::string> p = { "Basic", "Fire", "Smoke", "Sparkle", "Snow", "Explosion" };
+            static const std::vector<std::string> p = { "Basic", "Fire", "Smoke", "Sparkle", "Snow", "Explosion", "Holy" };
             return p;
         }
         const std::vector<std::string>& FieldPresets() {
@@ -50,6 +50,15 @@ namespace EGGEngine {
                 s.speedMin = 3.0f; s.speedMax = 6.0f; s.lifeMin = 0.5f; s.lifeMax = 1.0f; s.drag = 2.5f;
                 s.sizeStart = 0.35f; s.sizeEnd = 0.05f;
                 s.colorStart = { 1.0f, 0.9f, 0.4f, 1.0f }; s.colorEnd = { 1.0f, 0.2f, 0.05f, 0.0f };
+            } else if (name == "Holy") {
+                // モデルの面から、細かい光の粒が外へ湧き出て、ゆっくり昇って消える (モデルを付けたオブジェクトに付ける)
+                s.shape = "Mesh"; s.normalDirection = 0.85f; s.spread = 20.0f;
+                s.rate = 350.0f; s.maxParticles = 1500;
+                s.speedMin = 0.05f; s.speedMax = 0.35f; s.lifeMin = 1.2f; s.lifeMax = 2.6f;
+                s.sizeStart = 0.07f; s.sizeEnd = 0.0f; s.sizeRandom = 0.6f;
+                s.colorStart = { 1.0f, 0.92f, 0.7f, 1.0f }; s.colorEnd = { 1.0f, 0.75f, 0.4f, 0.0f };
+                s.gravity = { 0.0f, 0.35f, 0.0f }; s.drag = 0.6f;
+                s.intensity = 2.5f; s.twinkle = 0.8f; s.twinkleSpeed = 3.0f;
             }
             return s;
         }

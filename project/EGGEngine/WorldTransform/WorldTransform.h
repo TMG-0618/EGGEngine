@@ -1,6 +1,7 @@
 #pragma once
 #include"EGGEngine/Math/Matrix/Matrix4x4/Matrix4x4.h"
 #include"EGGEngine/Math/Vector/Vector3/Vector3.h"
+#include"EGGEngine/Math/Quaternion/Quaternion.h"
 #include <d3d12.h>
 #include <type_traits>
 #include <wrl.h>
@@ -20,8 +21,8 @@ namespace EGGEngine {
 	public:
 		// ローカルスケール
 		Vector3 scale_ = { 1.0f, 1.0f, 1.0f };
-		// X,Y,Z軸回りのローカル回転角
-		Vector3 rotate_ = { 0.0f, 0.0f, 0.0f };
+		// ローカルの回転 (クォータニオン)。オイラー角で決めたいときは SetRotateEuler
+		Quaternion rotation_ = Quaternion::IdentityQuaternion();
 		// ローカル座標
 		Vector3 translate_ = { 0.0f, 0.0f, 0.0f };
 		// ローカル → ワールド変換行列
@@ -50,6 +51,11 @@ namespace EGGEngine {
 		void TransferMatrix();
 
 		void ComputeLocalToWorld();
+
+		/// <summary>オイラー角 (ラジアン。X → Y → Z の順) で回転を決める</summary>
+		void SetRotateEuler(const Vector3& radians) { rotation_ = Quaternion::MakeFromEuler(radians); }
+		/// <summary>今の回転をオイラー角 (ラジアン) で</summary>
+		Vector3 GetRotateEuler() const { return Quaternion::ToEuler(rotation_); }
 
 		/// <summary>
 		/// 外で計算したワールド行列をそのまま使って転送する (関節など、scale / rotate / translate だけでは表せない姿勢用)

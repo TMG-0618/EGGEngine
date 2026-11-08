@@ -233,7 +233,7 @@ namespace EGGEngine::ProjectLauncher {
             // カメラ : -Z の斜め上から真ん中を見る
             const uint32_t camera = scene.AddNamed("Main Camera", "", Vector3(0.0f, 6.0f, -10.0f));
             if (SceneObjectData* o = scene.Find(camera)) {
-                o->rotate = Vector3(31.0f, 0.0f, 0.0f);
+                o->SetEulerDegrees(Vector3(31.0f, 0.0f, 0.0f));
                 o->components.push_back(MakeComponent("CameraComponent", nlohmann::json{ { "cameraIndex", 0 }, { "isStarting", true } }));
             }
             return scene.SaveToFile(path);

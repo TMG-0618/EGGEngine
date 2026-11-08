@@ -1,6 +1,7 @@
 #include "Particle.h"
 #include "d3dx12.h"   // UpdateSubresources など(DirectXCommon.h からは外したので直接インクルード)
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
+#include "EGGEngine/Renderer/Post/PostProcess.h"
 #include "EGGEngine/TextureManager/TextureManager.h"
 #include "EGGEngine/Camera/Camera.h"
 #include "EGGEngine/Core/Random.h"
@@ -253,7 +254,10 @@ namespace EGGEngine {
 
 		const auto& pipeline = dx->GetParticlePipeline();
 		cmd->SetGraphicsRootSignature(pipeline.rootSignature.Get());
-		cmd->SetPipelineState(pipeline.pipelineState.Get());
+		// ポストプロセスの HDR に描いている途中なら、HDR の形式の PSO (ブルームでにじむ)
+		ID3D12PipelineState* pso = PostProcess::IsHDRPass() && dx->GetParticleHDRPipelineState()
+			? dx->GetParticleHDRPipelineState() : pipeline.pipelineState.Get();
+		cmd->SetPipelineState(pso);
 
 		cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());
 		cmd->SetGraphicsRootShaderResourceView(1, worldResource_->GetGPUVirtualAddress());

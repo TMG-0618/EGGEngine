@@ -210,6 +210,9 @@ namespace EGGEngine {
         bool useStartSceneInEditor = false;
         std::string launcherPreviewImage;
         std::string appIcon;
+        // 書き出したゲーム (exe) のウィンドウのタイトル (タイトルバー)。空なら main.cpp の EGGEngine::Initialize の名前のまま。
+        // パッケージ化のウィンドウで決め、書き出した ProjectSettings.json にだけ書く (エディタは「EGGEngine - プロジェクト名」のまま)
+        std::string windowTitle;
         BootScreenSettings bootScreen;
         LoadingScreenSettings loadingScreen;
 
@@ -235,6 +238,7 @@ namespace EGGEngine {
             readString("startScenePath", settings.startScenePath);
             readString("launcherPreviewImage", settings.launcherPreviewImage);
             readString("appIcon", settings.appIcon);
+            readString("windowTitle", settings.windowTitle);
             const auto it = root.find("useStartSceneInEditor");
             if (it != root.end() && it->is_boolean()) settings.useStartSceneInEditor = it->get<bool>();
 
@@ -301,6 +305,7 @@ namespace EGGEngine {
             root["useStartSceneInEditor"] = useStartSceneInEditor;
             root["launcherPreviewImage"] = launcherPreviewImage;
             root["appIcon"] = appIcon;
+            if (!windowTitle.empty()) root["windowTitle"] = windowTitle;
             auto color = [](const float* c) { return nlohmann::json::array({ c[0], c[1], c[2], c[3] }); };
             {
                 const BootScreenSettings& s = bootScreen;

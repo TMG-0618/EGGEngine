@@ -247,6 +247,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Math\Matrix\Matrix4x4\Matrix4x4.cpp" />
     <ClCompile Include="EGGEngine\Math\Vector\Vector2\Vector2.cpp" />
     <ClCompile Include="EGGEngine\Math\Vector\Vector3\Vector3.cpp" />
+    <ClCompile Include="EGGEngine\Math\Quaternion\Quaternion.cpp" />
     <ClCompile Include="EGGEngine\Math\Vector\Vector4\Vector4.cpp" />
     <ClCompile Include="EGGEngine\Model\Model.cpp" />
     <ClCompile Include="EGGEngine\ModelManager\ModelManager.cpp" />
@@ -1008,6 +1009,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Math\Matrix\Matrix4x4\Matrix4x4.h" />
     <ClInclude Include="EGGEngine\Math\Vector\Vector2\Vector2.h" />
     <ClInclude Include="EGGEngine\Math\Vector\Vector3\Vector3.h" />
+    <ClInclude Include="EGGEngine\Math\Quaternion\Quaternion.h" />
     <ClInclude Include="EGGEngine\Math\Vector\Vector4\Vector4.h" />
     <ClInclude Include="EGGEngine\Model\Model.h" />
     <ClInclude Include="EGGEngine\ModelManager\ModelManager.h" />

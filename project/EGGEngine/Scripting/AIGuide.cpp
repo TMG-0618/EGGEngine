@@ -106,7 +106,8 @@ class Player : Component {
 | 経過時間 | `Time::deltaTime` / `Time::time` |
 | キー入力 | `Input::GetKey(KeyCode::A)` / `Input::GetKey(KeyCode::A, InputPattern::Trigger)` (Press = 押している間 / Trigger = 押した瞬間 / Release = 離した瞬間) / `Input::GetKeyDown(KeyCode::A)` |
 | ログ | `Debug::Log("..")` / `Debug::LogWarning` / `Debug::LogError` |
-| 位置・回転 | `transform.position` / `transform.eulerAngles` (度) / `transform.localScale` / `transform.Translate(v)` / `transform.Rotate(v)` / `transform.LookAt(p)` / `transform.forward` |
+| 位置・回転 | `transform.position` / `transform.eulerAngles` (度) / `transform.localScale` / `transform.Translate(v)` / `transform.Rotate(v)` (自分の軸で回す) / `transform.LookAt(p)` / `transform.forward` |
+| 回転 (クォータニオン) | `transform.rotation` / `transform.localRotation` (Quaternion) / `Quaternion::Euler(x, y, z)` (度) / `Quaternion::AngleAxis(度, 軸)` / `Quaternion::LookRotation(前)` / `Quaternion::Slerp(a, b, t)` / `q * v` (ベクトルを回す) / `a * b` (b の後に a で回す) |
 | オブジェクトを探す | `GameObject::Find("名前")` / `GameObject::FindWithTag("Player")` / `GameObject::FindGameObjectsWithTag("Enemy")` |
 | 生成・削除 | `Instantiate(original, position)` / `Destroy(obj)` / `obj.SetActive(false)` |
 | 他のスクリプト | `Health@ h = cast<Health>(other.GetComponent("Health")); if (h !is null) h.Damage(1);` |

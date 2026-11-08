@@ -106,11 +106,13 @@ namespace EGGEngine {
 		// トランスフォーム
 		// -----------------------------------------------
 		void SetTranslate(const Vector3& translate) { worldTransform_.translate_ = translate; }
-		void SetRotate(const Vector3& rotate) { worldTransform_.rotate_ = rotate; }     // ラジアン
+		void SetRotate(const Vector3& rotate) { worldTransform_.SetRotateEuler(rotate); }     // オイラー角 (ラジアン)
+		void SetRotation(const Quaternion& rotation) { worldTransform_.rotation_ = rotation; }
 		void SetScale(const Vector3& scale) { worldTransform_.scale_ = scale; }
 
 		const Vector3& GetTranslate() const { return worldTransform_.translate_; }
-		const Vector3& GetRotate() const { return worldTransform_.rotate_; }
+		Vector3 GetRotate() const { return worldTransform_.GetRotateEuler(); }     // オイラー角 (ラジアン)
+		const Quaternion& GetRotation() const { return worldTransform_.rotation_; }
 		const Vector3& GetScale() const { return worldTransform_.scale_; }
 
 		/// <summary>親オブジェクトを設定する (親が動くと一緒に動く。nullptr で解除)</summary>

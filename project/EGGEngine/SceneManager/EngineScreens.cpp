@@ -395,7 +395,7 @@ namespace EGGEngine {
                 const BootPreScreenModel& m = s.models[i];
                 WorldTransform& transform = *preTransforms_[i];
                 transform.translate_ = Vector3{ m.position[0], m.position[1], m.position[2] };
-                transform.rotate_ = Vector3{ m.rotation[0] * kDegToRad, (m.rotation[1] + m.spin * t) * kDegToRad, m.rotation[2] * kDegToRad };
+                transform.SetRotateEuler(Vector3{ m.rotation[0] * kDegToRad, (m.rotation[1] + m.spin * t) * kDegToRad, m.rotation[2] * kDegToRad });
                 transform.scale_ = Vector3{ m.scale, m.scale, m.scale };
                 transform.TransferMatrix();
                 preModels_[i]->Draw(transform, camera, light);

@@ -92,9 +92,16 @@ namespace EGGEngine::ProjectPaths {
                 if (!fs::exists(target, ec)) continue;
                 const DWORD attributes = GetFileAttributesW(link.c_str());
                 if (attributes != INVALID_FILE_ATTRIBUTES) {
-                    if (!(attributes & FILE_ATTRIBUTE_REPARSE_POINT)) continue;        // 自分で置いた本物のフォルダはそのまま使う
-                    if (fs::exists(link, ec) && fs::equivalent(link, target, ec)) continue;
-                    RemoveDirectoryW(link.c_str());                                    // 前の PC / 前のエンジンを指しているリンクを外す (中身は消えない)
+                    if (!(attributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+                        // 自分で置いた本物のフォルダはそのまま使う。ただし空のフォルダは外してリンクにする
+                        // (プロジェクトをエクスプローラーでコピーすると、リンクが空のフォルダになることがある。
+                        //  そのままだとシェーダー・プリミティブの画像が無くて起動できない)
+                        if (!fs::is_empty(link, ec) || ec) continue;
+                        if (!RemoveDirectoryW(link.c_str())) continue;                 // 空のフォルダしか消えない (中身は消さない)
+                    } else {
+                        if (fs::exists(link, ec) && fs::equivalent(link, target, ec)) continue;
+                        RemoveDirectoryW(link.c_str());                                // 前の PC / 前のエンジンを指しているリンクを外す (中身は消えない)
+                    }
                 }
                 if (!MakeJunction(link, target)) {
                     error = ToUtf8(link) + " を作れませんでした";

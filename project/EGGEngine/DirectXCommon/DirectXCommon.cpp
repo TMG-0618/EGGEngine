@@ -62,6 +62,7 @@ void DirectXCommon::Finalize() {
 	object3DPipeline_.pipelineState.Reset();
 	object3DPipeline_.rootSignature.Reset();
 	particlePipeline_.pipelineState.Reset();
+	particleHDRPipelineState_.Reset();
 	particlePipeline_.rootSignature.Reset();
 	linePipelineState_.Reset();
 	thickLinePipelineState_.Reset();
@@ -441,7 +442,14 @@ Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShader(
 
 	Microsoft::WRL::ComPtr<IDxcBlobEncoding> shaderSource;
 	HRESULT hr = dxcUtils_->LoadFile(filePath.c_str(), nullptr, &shaderSource);
-	assert(SUCCEEDED(hr));
+	if (FAILED(hr) || !shaderSource) {
+		// シェーダーのファイルが無い (書き出したゲームに resources/Shader が入っていないなど)。
+		// Release では assert が消えて、この先で落ちて dmp だけが残るので、理由を出して終わる
+		const std::wstring message = L"シェーダーのファイルが読めませんでした。\n\n" + filePath +
+			L"\n\nexe の隣の resources/Shader フォルダがあるか確かめてください。";
+		MessageBoxW(nullptr, message.c_str(), L"EGGEngine", MB_OK | MB_ICONERROR);
+		ExitProcess(1);
+	}
 
 	DxcBuffer sourceBuffer{ shaderSource->GetBufferPointer(), shaderSource->GetBufferSize(), DXC_CP_UTF8 };
 
@@ -771,6 +779,14 @@ void DirectXCommon::InitializeParticlePipeline()
 	psoDesc.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
 
 	HRESULT hr = device_->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&particlePipeline_.pipelineState));
+	assert(SUCCEEDED(hr));
+
+	// ポストプロセスの HDR の描画先 (PostProcess::kHDRFormat) 用。1 を超える明るさが残るので、ブルームで光がにじむ
+	psoDesc.RTVFormats[0] = DXGI_FORMAT_R16G16B16A16_FLOAT;
+	// HDR の a は「何かを描いた所 = 1」の印 (PostResolve が背景と混ぜるのに使う)。粒の濃さを足していく (背景が空の所でも粒が出る)
+	psoDesc.BlendState.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
+	psoDesc.BlendState.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ONE;
+	hr = device_->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&particleHDRPipelineState_));
 	assert(SUCCEEDED(hr));
 }
 

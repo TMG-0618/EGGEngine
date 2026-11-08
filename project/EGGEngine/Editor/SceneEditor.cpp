@@ -218,7 +218,7 @@ namespace EGGEngine {
             scale = Vector2{ 1.0f, 1.0f };
             const SceneObjectData* current = data.Find(o.parentId);
             for (int guard = 0; guard < 64 && current; ++guard) {
-                rotation += current->rotate.z * kDegToRad;
+                rotation += current->GetEulerDegrees().z * kDegToRad;
                 scale.x *= current->scale.x;
                 scale.y *= current->scale.y;
                 current = data.Find(current->parentId);
@@ -226,6 +226,28 @@ namespace EGGEngine {
         }
 
         // 画面上(右が +X、下が +Y)で時計回りを正として回す。スプライトの回転と同じ向き
+        // 行列 (拡大 → 回転 → 移動、行ベクトル規約) を位置・回転 (クォータニオン)・拡大に分けて o に入れる
+        //   ImGuizmo の分解 (オイラー角) を通さないので、真上を向いた時などに角度が跳ばない
+        void DecomposeTRS(const Matrix4x4& m, SceneObjectData& o) {
+            o.translate = Vector3{ m.m[3][0], m.m[3][1], m.m[3][2] };
+            Vector3 scale{
+                std::sqrt(m.m[0][0] * m.m[0][0] + m.m[0][1] * m.m[0][1] + m.m[0][2] * m.m[0][2]),
+                std::sqrt(m.m[1][0] * m.m[1][0] + m.m[1][1] * m.m[1][1] + m.m[1][2] * m.m[1][2]),
+                std::sqrt(m.m[2][0] * m.m[2][0] + m.m[2][1] * m.m[2][1] + m.m[2][2] * m.m[2][2]) };
+            Matrix4x4 rotation = m;
+            // 裏返し (行列式が負 = どれかの拡大率が負) : X の拡大率を負にして、回転は表のままにする
+            const float det =
+                m.m[0][0] * (m.m[1][1] * m.m[2][2] - m.m[1][2] * m.m[2][1]) -
+                m.m[0][1] * (m.m[1][0] * m.m[2][2] - m.m[1][2] * m.m[2][0]) +
+                m.m[0][2] * (m.m[1][0] * m.m[2][1] - m.m[1][1] * m.m[2][0]);
+            if (det < 0.0f) {
+                scale.x = -scale.x;
+                for (int j = 0; j < 3; ++j) rotation.m[0][j] = -rotation.m[0][j];
+            }
+            o.scale = scale;
+            o.SetRotation(Quaternion::MakeFromRotationMatrix(rotation));
+        }
+
         Vector2 Rotate2D(const Vector2& v, float radians) {
             const float c = std::cos(radians), s = std::sin(radians);
             return Vector2{ v.x * c - v.y * s, v.x * s + v.y * c };
@@ -1072,11 +1094,12 @@ namespace EGGEngine {
         // ---------------- (3) ギズモ ----------------
         bool gizmoHot = jointHot || pinHot;   // このフレーム、ギズモ (またはジョイントの丸・ピン) にマウスが乗っている/操作中
         if (SceneObjectData* obj = (uiSelected || GetCameraAreaPin(selected_) >= 0) ? nullptr : data_->Find(selected_)) {
-            float t[3] = { obj->translate.x, obj->translate.y, obj->translate.z };
-            float r[3] = { obj->rotate.x, obj->rotate.y, obj->rotate.z };     // 度
-            float s[3] = { obj->scale.x, obj->scale.y, obj->scale.z };
+            // 回転はクォータニオンのまま行列にする (オイラー角を通さないので、真上を向いてもジンバルロックしない)
             float m[16];
-            ImGuizmo::RecomposeMatrixFromComponents(t, r, s, m);
+            {
+                const Matrix4x4 local = Quaternion::MakeAffineMatrix(obj->scale, obj->rotation, obj->translate);
+                std::memcpy(m, &local, sizeof(m));
+            }
 
             // 親がいる場合: ギズモはワールド姿勢で操作し、結果を親からの相対(ローカル)に戻して保存する
             Matrix4x4 parentWorld = Matrix4x4::MakeIdentity();
@@ -1103,11 +1126,7 @@ namespace EGGEngine {
                 Matrix4x4 newWorld;
                 std::memcpy(&newWorld, wm, sizeof(newWorld));
                 const Matrix4x4 newLocal = Matrix4x4::Multiply(newWorld, Matrix4x4::Inverse(parentWorld));
-                std::memcpy(m, &newLocal, sizeof(m));
-                ImGuizmo::DecomposeMatrixToComponents(m, t, r, s);
-                obj->translate = Vector3{ t[0], t[1], t[2] };
-                obj->rotate = Vector3{ r[0], r[1], r[2] };
-                obj->scale = Vector3{ s[0], s[1], s[2] };
+                DecomposeTRS(newLocal, *obj);
                 data_->dirty = true;
                 NotifyPoseEdited();
             }
@@ -1469,7 +1488,7 @@ namespace EGGEngine {
                     target->translate.y += local.y;
                 } else if (ComponentData* image = FindComponentData(*target, "UIImage")) {
                     // 掴んだ角だけが動き、反対側の角はその場に残るように、大きさと中心を一緒に変える
-                    const float rotation = parentRotation + target->rotate.z * kDegToRad;
+                    const float rotation = parentRotation + target->GetEulerDegrees().z * kDegToRad;
                     const Vector2 scale{ parentScale.x * target->scale.x, parentScale.y * target->scale.y };
                     const Vector2 unrotated = Rotate2D(deltaUI, -rotation);
                     const Vector2 localDelta{ SafeDivide(unrotated.x, scale.x), SafeDivide(unrotated.y, scale.y) };
@@ -2415,7 +2434,12 @@ namespace EGGEngine {
 
         bool poseChanged = false;
         poseChanged |= ImGui::DragFloat3("Position", &obj->translate.x, 0.05f);
-        poseChanged |= ImGui::DragFloat3("Rotation", &obj->rotate.x, 0.5f);
+        // 回転の本体はクォータニオン。ここではオイラー角 (度) で見せて、変えたらクォータニオンに直す
+        Vector3 euler = obj->GetEulerDegrees();
+        if (ImGui::DragFloat3("Rotation", &euler.x, 0.5f)) {
+            obj->SetEulerDegrees(euler);
+            poseChanged = true;
+        }
         poseChanged |= ImGui::DragFloat3("Scale", &obj->scale.x, 0.01f);
         if (poseChanged) { changed = true; ed->NotifyPoseEdited(); }
 
@@ -2763,6 +2787,9 @@ namespace EGGEngine {
         const bool inResources = currentGeneric == "resources" || currentGeneric.rfind("resources/", 0) == 0;
         const fs::path importDirectory = inResources ? current_ : fs::path("resources");
         ed->SetImportDirectory(importDirectory);
+        // 新しいシーンは resources/scenes に作る (resources/scenes の中のフォルダを見ているときは、そのフォルダ)
+        const bool inScenes = currentGeneric == "resources/scenes" || currentGeneric.rfind("resources/scenes/", 0) == 0;
+        const fs::path sceneDirectory = inScenes ? current_ : fs::path("resources/scenes");
         if (needRefresh_) Refresh();
 
         // 「+」: 今見ているフォルダに新しく作る物のメニュー(今はシーンだけ)
@@ -2779,18 +2806,21 @@ namespace EGGEngine {
             openNewScenePopup_ = false;
         }
         if (ImGui::BeginPopupModal("New Scene", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-            ImGui::Text("作成先: %s", importDirectory.generic_string().c_str());
+            ImGui::Text("作成先: %s", sceneDirectory.generic_string().c_str());
             if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
             const bool entered = ImGui::InputText("Name", newSceneName_, sizeof(newSceneName_), ImGuiInputTextFlags_EnterReturnsTrue);
             ImGui::TextDisabled("最初のデモシーンと同じ物 (フィールド・Cube・カメラ・ライト・空) が置かれます。同じ名前があれば末尾に 001 が付きます。");
             if (!newSceneMessage_.empty()) ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.3f, 1.0f), "%s", newSceneMessage_.c_str());
             if (ImGui::Button("Create") || entered) {
-                std::string created = SceneManager::CreateDataScene(importDirectory.generic_string(), newSceneName_);
+                std::string created = SceneManager::CreateDataScene(sceneDirectory.generic_string(), newSceneName_);
                 // 中身は、新しいプロジェクトの DemoScene と同じにする (CreateDataScene はカメラだけなので上書きする)
                 if (!created.empty() && !ProjectLauncher::WriteDemoScene(created)) created.clear();
                 if (created.empty()) {
                     newSceneMessage_ = "作成できませんでした";
                 } else {
+                    // 作ったシーンのフォルダを開いて、そのファイルを選んだ状態にする
+                    current_ = sceneDirectory;
+                    selected_ = created;
                     needRefresh_ = true;
                     ImGui::CloseCurrentPopup();
                 }
@@ -2998,12 +3028,7 @@ namespace EGGEngine {
         }
         const Matrix4x4 local = Matrix4x4::Multiply(world, Matrix4x4::Inverse(newParentWorld));
 
-        float m[16], t[3], r[3], s[3];
-        std::memcpy(m, &local, sizeof(m));
-        ImGuizmo::DecomposeMatrixToComponents(m, t, r, s);
-        obj->translate = Vector3{ t[0], t[1], t[2] };
-        obj->rotate = Vector3{ r[0], r[1], r[2] };
-        obj->scale = Vector3{ s[0], s[1], s[2] };
+        DecomposeTRS(local, *obj);
         obj->parentId = newParentId;
         data_->dirty = true;
     }
@@ -3015,7 +3040,7 @@ namespace EGGEngine {
         if (!o) return false;
         previewId_ = id;
         previewBasePos_ = o->translate;
-        previewBaseRot_ = o->rotate;
+        previewBaseRot_ = o->GetEulerDegrees();
         previewBaseScale_ = o->scale;
         previewHasJoint_ = false;
         if (ComponentData* joint = FindComponentData(*o, "Joint")) {
@@ -3033,7 +3058,7 @@ namespace EGGEngine {
         if (data_) {
             if (SceneObjectData* o = data_->Find(previewId_)) {
                 o->translate = previewBasePos_;
-                o->rotate = previewBaseRot_;
+                o->SetEulerDegrees(previewBaseRot_);
                 o->scale = previewBaseScale_;
                 if (previewHasJoint_) {
                     if (ComponentData* joint = FindComponentData(*o, "Joint")) {
@@ -3205,7 +3230,7 @@ namespace EGGEngine {
             Keyframe k;
             k.time = time_;
             k.position = obj->translate;
-            k.rotation = obj->rotate;
+            k.rotation = obj->GetEulerDegrees();
             k.scale = obj->scale;
             k.hasJoint = jointData != nullptr;
             k.joint = readJointAngle();
@@ -3263,7 +3288,7 @@ namespace EGGEngine {
                 Keyframe k;
                 k.time = time_;
                 k.position = obj->translate;
-                k.rotation = obj->rotate;
+                k.rotation = obj->GetEulerDegrees();
                 k.scale = obj->scale;
                 k.hasJoint = jointData != nullptr;
                 k.joint = jointNow;
@@ -3273,7 +3298,7 @@ namespace EGGEngine {
             Keyframe cur;
             if (clip.Evaluate(time_, smooth, cur)) {           // 時刻 time_ のポーズで上書き表示
                 obj->translate = cur.position;
-                obj->rotate = cur.rotation;
+                obj->SetEulerDegrees(cur.rotation);
                 obj->scale = cur.scale;
                 if (cur.hasJoint) writeJointAngle(cur.joint);
             }

@@ -51,7 +51,7 @@ namespace EGGEngine {
 
     void WorldTransform::ComputeLocalToWorld()
     {
-        matWorld_ = Matrix4x4::MakeAffinMatrix(scale_, rotate_, translate_);
+        matWorld_ = Quaternion::MakeAffineMatrix(scale_, rotation_, translate_);
 
         if (parent_) {
             matWorld_ = Matrix4x4::Multiply(matWorld_, parent_->matWorld_);

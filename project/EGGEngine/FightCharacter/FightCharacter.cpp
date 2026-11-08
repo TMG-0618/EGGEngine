@@ -138,7 +138,7 @@ bool FightCharacter::LoadFromFile(const std::string& path)
     }
 
     worldTransform_.Initialize();
-    worldTransform_.rotate_.x = std::numbers::pi_v<float> / 2.0f;
+    worldTransform_.SetRotateEuler(Vector3{ std::numbers::pi_v<float> / 2.0f, 0.0f, 0.0f });
 
     currentActionIndex_ = -1;
     currentFrame_ = 0;

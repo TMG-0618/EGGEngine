@@ -128,7 +128,7 @@ namespace EGGEngine {
 
             void Tag(uint32_t id, const char* tag) { if (SceneObjectData* o = Find(id)) o->tag = tag; }
             void Active(uint32_t id, bool active) { if (SceneObjectData* o = Find(id)) o->active = active; }
-            void Rotate(uint32_t id, const Vector3& r) { if (SceneObjectData* o = Find(id)) o->rotate = r; }
+            void Rotate(uint32_t id, const Vector3& r) { if (SceneObjectData* o = Find(id)) o->SetEulerDegrees(r); }
 
             json Rigidbody() const { return json{ { "gravity", 20.0f }, { "groundFriction", 0.0f } }; }
 

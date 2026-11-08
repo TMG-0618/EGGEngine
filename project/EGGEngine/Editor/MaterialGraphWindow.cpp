@@ -264,7 +264,7 @@ namespace EGGEngine {
             cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
             constexpr float kDegToRad = 3.14159265f / 180.0f;
-            transform.rotate_ = { pitch * kDegToRad, yaw * kDegToRad, 0.0f };
+            transform.SetRotateEuler(Vector3{ pitch * kDegToRad, yaw * kDegToRad, 0.0f });
             transform.TransferMatrix();
             camera.UpdateMatrix();
             camera.TransferMatrix();

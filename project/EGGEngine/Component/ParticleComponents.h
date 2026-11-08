@@ -3,6 +3,7 @@
 // パーティクルのコンポーネント
 //
 //   ParticleEmitter : パーティクルを出す (エミッター)。オブジェクトの位置・向きから出る
+//                     shape = Mesh なら、モデルの面の上から出る (モデルの形が光の粒になる。面の向きに飛ばせる)
 //   ParticleField   : 範囲 (箱) の中のパーティクルに力を加える (フィールド)。オブジェクトの位置・回転・拡大率で箱が決まる
 //
 //   ・動かすのは SceneObjectManager の中の ParticleSystem。編集中も「Particles」ウィンドウでプレビュー再生できる
@@ -27,8 +28,11 @@ namespace EGGEngine {
         float duration = 5.0f;
         float rate = 20.0f;                 // 1 秒に出す数
         int burst = 0;                      // 出し始めに一度に出す数
-        std::string shape = "Point";        // 出る場所 : Point / Box / Sphere / Circle
+        std::string shape = "Point";        // 出る場所 : Point / Box / Sphere / Circle / Mesh
         Vector3 shapeSize{ 1.0f, 1.0f, 1.0f };   // Box : 大きさ、Sphere / Circle : X が直径
+        float radiusThickness = 1.0f;       // Sphere / Circle : 出る所の厚み (1 = 中まで全部、0 = 縁だけ。輪・殻にするとき)
+        std::string meshModel;              // Mesh : 出す面のモデル (空ならこのオブジェクトのモデル)。オブジェクトの拡大率・回転も掛かる
+        float normalDirection = 1.0f;       // Mesh : 飛ぶ向き。0 = direction の向き、1 = 面の向き (外側)
         Vector3 direction{ 0.0f, 1.0f, 0.0f };   // 飛ぶ向き (オブジェクトの向きに合わせて回る)
         float spread = 25.0f;               // 向きのばらつき (度。180 で全方向)
         float speedMin = 1.0f, speedMax = 2.0f;
@@ -37,6 +41,9 @@ namespace EGGEngine {
         float sizeRandom = 0.2f;            // 大きさのばらつき (0 〜 1)
         Vector4 colorStart{ 1.0f, 1.0f, 1.0f, 1.0f };
         Vector4 colorEnd{ 1.0f, 1.0f, 1.0f, 0.0f };
+        float intensity = 1.0f;             // 明るさの倍率。1 より大きいと、ポストプロセスのブルームで光がにじむ
+        float twinkle = 0.0f;               // またたき (0 〜 1)。粒ごとにばらばらに明るさと大きさが揺れる
+        float twinkleSpeed = 6.0f;          // またたきの速さ (1 秒に何回くらい)
         Vector3 gravity{ 0.0f, 0.0f, 0.0f };    // いつもかかる加速度
         float drag = 0.0f;                  // 空気抵抗 (大きいほどすぐ止まる)
         float spinMin = 0.0f, spinMax = 0.0f;   // 回転の速さ (度 / 秒)

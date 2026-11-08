@@ -61,6 +61,9 @@
     <Filter Include="EGGEngine\Math\Vector\Vector4">
       <UniqueIdentifier>{6a726ee0-c484-4454-81c3-d86b4c87fdc8}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\Math\Quaternion">
+      <UniqueIdentifier>{2e7aa884-5153-4da4-83be-3b53b750b1d4}</UniqueIdentifier>
+    </Filter>
     <Filter Include="EGGEngine\Math\Matrix">
       <UniqueIdentifier>{99bac0e3-ff82-4dfc-aaea-84ceb6de6d0f}</UniqueIdentifier>
     </Filter>
@@ -323,6 +326,9 @@
     </ClCompile>
     <ClCompile Include="EGGEngine\Math\Vector\Vector3\Vector3.cpp">
       <Filter>EGGEngine\Math\Vector\Vector3</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Math\Quaternion\Quaternion.cpp">
+      <Filter>EGGEngine\Math\Quaternion</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Math\Vector\Vector4\Vector4.cpp">
       <Filter>EGGEngine\Math\Vector\Vector4</Filter>
@@ -1111,6 +1117,9 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\Math\Vector\Vector3\Vector3.h">
       <Filter>EGGEngine\Math\Vector\Vector3</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Math\Quaternion\Quaternion.h">
+      <Filter>EGGEngine\Math\Quaternion</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Math\Vector\Vector4\Vector4.h">
       <Filter>EGGEngine\Math\Vector\Vector4</Filter>

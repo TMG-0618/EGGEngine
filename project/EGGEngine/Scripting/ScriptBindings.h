@@ -19,6 +19,7 @@ namespace EGGEngine::ScriptApi {
     // ---- スクリプトと受け渡す値 (メモリの並びはスクリプトの型と同じ) ----
     struct Vec2 { float x, y; };
     struct Vec3 { float x, y, z; };
+    struct Quat { float x, y, z, w; };          // スクリプトの Quaternion (回転)
     struct Color { float r, g, b, a; };
     struct ObjectRef { uint32_t id; };          // スクリプトの GameObject
     // スクリプトの Transform (参照型。transform.position += v と書けるように)
@@ -79,6 +80,9 @@ namespace EGGEngine::ScriptApi {
         virtual void SetWorldPosition(uint32_t id, const Vec3& v) = 0;
         virtual Vec3 GetRotation(uint32_t id) = 0;
         virtual void SetRotation(uint32_t id, const Vec3& v) = 0;
+        // 回転 (ローカル。クォータニオン)
+        virtual Quat GetRotationQuat(uint32_t id) = 0;
+        virtual void SetRotationQuat(uint32_t id, const Quat& q) = 0;
         virtual Vec3 GetScale(uint32_t id) = 0;
         virtual void SetScale(uint32_t id, const Vec3& v) = 0;
         // ワールドでの向き (0 = 右 (+X)、1 = 上 (+Y)、2 = 前 (+Z))。長さ 1
