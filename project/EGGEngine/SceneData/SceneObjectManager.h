@@ -341,7 +341,11 @@ namespace EGGEngine {
             float cylinderRadius = 0.0f;
             float cylinderHalfHeight = 0.0f;
         };
-        struct ColliderEntry { uint32_t id = 0; std::vector<WorldCollider> colliders; };
+        struct ColliderEntry {
+            uint32_t id = 0;
+            std::vector<WorldCollider> colliders;
+            CollisionShapes::AABB bounds{};     // 全部のコライダーを囲む箱 (離れている組を先に外す)
+        };
 
         static WorldCollider MakeWorldCollider(const ColliderData& c, const Matrix4x4& world);
 

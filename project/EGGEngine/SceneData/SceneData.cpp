@@ -195,14 +195,31 @@ namespace EGGEngine {
         return created;
     }
 
+    size_t SceneData::FindIndex(uint32_t id) const {
+        // 表で引く (添字の所の id が合っていれば、そのまま使える)
+        if (auto it = findIndex_.find(id); it != findIndex_.end()) {
+            const size_t index = it->second;
+            if (index < objects.size() && objects[index].id == id) return index;
+        }
+        // 表が古い (足した・消した・並べ替えた) か、本当に無い : 前から探す。見つかったら表を作り直す
+        for (size_t i = 0; i < objects.size(); ++i) {
+            if (objects[i].id != id) continue;
+            findIndex_.clear();
+            findIndex_.reserve(objects.size() * 2);
+            for (size_t k = 0; k < objects.size(); ++k) findIndex_[objects[k].id] = static_cast<uint32_t>(k);
+            return i;
+        }
+        return kNotFound;
+    }
+
     SceneObjectData* SceneData::Find(uint32_t id) {
-        for (auto& o : objects) if (o.id == id) return &o;
-        return nullptr;
+        const size_t index = FindIndex(id);
+        return index == kNotFound ? nullptr : &objects[index];
     }
 
     const SceneObjectData* SceneData::Find(uint32_t id) const {
-        for (auto& o : objects) if (o.id == id) return &o;
-        return nullptr;
+        const size_t index = FindIndex(id);
+        return index == kNotFound ? nullptr : &objects[index];
     }
 
     nlohmann::json SceneData::ToJson() const {

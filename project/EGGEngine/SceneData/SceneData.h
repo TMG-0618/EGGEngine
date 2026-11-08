@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <unordered_map>
 #include <vector>
 #include <externals/nlohmann/json.hpp>
 #include "EGGEngine/Math/Vector/Vector3/Vector3.h"
@@ -239,6 +240,7 @@ namespace EGGEngine {
         // 戻り値は新しい id の一覧(先頭が複製のルート)。元が無ければ空。
         std::vector<uint32_t> CloneTree(uint32_t id);
 
+        // id のオブジェクト (無ければ nullptr)。id → 添字の表で引くので、オブジェクトが多くても速い
         SceneObjectData* Find(uint32_t id);
         const SceneObjectData* Find(uint32_t id) const;
 
@@ -266,6 +268,15 @@ namespace EGGEngine {
         static Vector4 ReadV4(const nlohmann::json& j, const char* key, Vector4 def);
 
         uint32_t nextId_ = 1;
+
+        // ---- Find を速くする表 (id → objects の添字) ----
+        //   objects は public で、どこからでも足す・消す・並べ替えるので、表は「当てにしない」使い方をする :
+        //     表で引いた添字のオブジェクトの id が合っていればそれを返す (ほとんどがこれ。1 回で引ける)
+        //     合わない・表に無いときだけ前から探し、見つかったら表を作り直す (表が古かった)
+        //   → objects をどう書き換えても、結果は前から探すのと同じ。見つからない id だけは今まで通り全部見る
+        static constexpr size_t kNotFound = static_cast<size_t>(-1);
+        size_t FindIndex(uint32_t id) const;
+        mutable std::unordered_map<uint32_t, uint32_t> findIndex_;
     };
 
 } // namespace EGGEngine

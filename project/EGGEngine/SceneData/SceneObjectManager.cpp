@@ -2558,9 +2558,9 @@ namespace EGGEngine {
                     const float shareB = PushShare(b.body, a.body);
                     const float shareSum = shareA + shareB;
                     if (shareSum <= 0.0f) continue;
-                    // 親子の Rigidbody 同士 (同じ体の部品) は押し合わない
-                    if (playData_->IsDescendant(a.id, b.id) || playData_->IsDescendant(b.id, a.id)) continue;
+                    // 離れている組を先に外す (安い判定から)。親子の Rigidbody 同士 (同じ体の部品) は押し合わない
                     if (!Collision::IsCollision(a.bounds, b.bounds)) continue;
+                    if (playData_->IsDescendant(a.id, b.id) || playData_->IsDescendant(b.id, a.id)) continue;
 
                     for (size_t ca = 0; ca < a.colliders.size(); ++ca) {
                         for (size_t cb = 0; cb < b.colliders.size(); ++cb) {
@@ -2595,6 +2595,16 @@ namespace EGGEngine {
             for (const auto& c : o.colliders) {
                 e.colliders.push_back(MakeWorldCollider(c, world));
             }
+            e.bounds = GetBounds(e.colliders.front());
+            for (const auto& c : e.colliders) {
+                const auto b = GetBounds(c);
+                e.bounds.min.x = (std::min)(e.bounds.min.x, b.min.x);
+                e.bounds.min.y = (std::min)(e.bounds.min.y, b.min.y);
+                e.bounds.min.z = (std::min)(e.bounds.min.z, b.min.z);
+                e.bounds.max.x = (std::max)(e.bounds.max.x, b.max.x);
+                e.bounds.max.y = (std::max)(e.bounds.max.y, b.max.y);
+                e.bounds.max.z = (std::max)(e.bounds.max.z, b.max.z);
+            }
             entries.push_back(std::move(e));
         }
 
@@ -2607,6 +2617,7 @@ namespace EGGEngine {
             for (size_t j = i + 1; j < entries.size(); ++j) {
                 const ColliderEntry& a = entries[i];
                 const ColliderEntry& b = entries[j];
+                if (!Collision::IsCollision(a.bounds, b.bounds)) continue;     // 全体を囲む箱が離れていれば、どのコライダーも重ならない
                 // 同じ体の部品同士 (胴と足など) は、ぶつかっても OnCollision を出さない (トリガーは今まで通り)
                 const bool sameBody = owners[a.id] != 0 && owners[a.id] == owners[b.id];
                 bool triggerHit = false, collisionHit = false;
