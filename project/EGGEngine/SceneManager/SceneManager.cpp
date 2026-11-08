@@ -281,7 +281,7 @@ std::vector<SceneManager::DataSceneInfo> SceneManager::GetDataScenes(bool rescan
         lastScan = now;
         cache.clear();
         std::error_code ec;
-        // このプロジェクトのシーンだけ : エンジンのフォルダへのリンク (Shader / engine / EditorResources / primitives) とリンクの先は見ない
+        // このプロジェクトのシーンだけ : 前の版のエンジンのフォルダへのリンク (今は EngineResources で resources の外) とリンクの先は見ない
         static const char* const kEngineLinks[] = { "resources/shader", "resources/engine", "resources/editorresources", "resources/primitives" };
         for (std::filesystem::recursive_directory_iterator it("resources", ec), end; !ec && it != end; it.increment(ec)) {
             if (it->is_directory(ec)) {

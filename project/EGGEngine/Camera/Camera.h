@@ -8,7 +8,7 @@
 namespace EGGEngine {
 
     // カメラと追う相手の間の物を透かす・粒子にする値 (CameraRig が決めて、モデルのピクセルシェーダーが見る。
-    //   resources/Shader/CameraOcclusion.hlsli と同じ並び)。flags が 0 なら何もしない
+    //   EngineResources/Shaders/CameraOcclusion.hlsli と同じ並び)。flags が 0 なら何もしない
     struct CameraOcclusionGpu {
         static constexpr uint32_t kMaxBoxes = 8;
         static constexpr uint32_t kCutout = 1u;     // 相手の周りを透かす

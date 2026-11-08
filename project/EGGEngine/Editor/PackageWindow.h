@@ -377,7 +377,7 @@ namespace EGGEngine {
             return true;
         }
         // フォルダの中のファイルを全部 (サブフォルダと、エンジンのフォルダへのリンク (ジャンクション) の中も)。
-        //   MSVC の recursive_directory_iterator は follow_directory_symlink でもジャンクション (resources/Shader など) の中に入らず、
+        //   MSVC の recursive_directory_iterator は follow_directory_symlink でもジャンクション (EngineResources など) の中に入らず、
         //   書き出したゲームにシェーダーが入らない (起動時に落ちる)。is_directory はリンクの先を見るので、自分で辿る。
         //   resources からの相対パスは lexically_relative で作る (fs::relative はリンクの先の本当の場所に直してしまう)
         static std::vector<std::filesystem::path> ListFilesFollowingLinks(const std::filesystem::path& folder) {
@@ -768,7 +768,8 @@ namespace EGGEngine {
         // 必ず含めるファイル (シェーダー・エンジンの画像など)
         static bool IsAlwaysNeeded(const std::string& path, const std::string& ext) {
             const std::string p = Lower(path);
-            static const char* kDirs[] = { "resources/shader/", "resources/engine/", "resources/transitions/", "resources/primitives/" };
+            // (エンジンの物 (EngineResources) は resources の外。書き出しのときに丸ごとコピーする)
+            static const char* kDirs[] = { "resources/transitions/" };
             for (const char* d : kDirs) if (p.rfind(d, 0) == 0) return true;
             return ext == ".hlsl" || ext == ".hlsli" || p == "resources/projectsettings.json" || p.rfind("resources/projectsettings/", 0) == 0;
         }
@@ -804,7 +805,7 @@ namespace EGGEngine {
                 const std::string stem = dot == std::string::npos ? name : name.substr(0, dot);
                 if (tokens.count(p) || tokens.count(name)) return true;
                 if (stem.size() >= 3 && tokens.count(stem)) return true;
-                // フォルダごと指定されている (例 : "resources/engine/intro/" + 名前 で読む)
+                // フォルダごと指定されている (例 : "EngineResources/Textures/Intro/" + 名前 で読む)
                 for (size_t at = p.find('/'); at != std::string::npos; at = p.find('/', at + 1)) {
                     const std::string dir = p.substr(0, at);
                     if (dir.size() > 10 && tokens.count(dir)) return true;     // "resources/" だけでは決めない
@@ -1341,6 +1342,21 @@ namespace EGGEngine {
             std::snprintf(line, sizeof(line), "resources : %d ファイル (%.1f MB)%s", copied, static_cast<double>(bytes) / 1048576.0,
                 settings_.excludeUnused ? (" / 除いた : " + std::to_string(skipped) + " ファイル").c_str() : "");
             Log(line);
+
+            // エンジンの物 (EngineResources : シェーダー・プリミティブ・起動のロゴなど)。プロジェクトではエンジンへのリンクなので、リンクの先を辿って全部
+            //   (エディタのアイコン Textures/Editor はゲームでは使わないので入れない)
+            {
+                int engineFiles = 0;
+                const fs::path engineResources = root / "EngineResources";
+                for (const fs::path& filePath : ListFilesFollowingLinks(engineResources)) {
+                    const std::string rel = Utf8(filePath.lexically_relative(root).generic_u8string());
+                    if (Lower(rel).rfind("engineresources/textures/editor/", 0) == 0) continue;
+                    if (!CopyOne(filePath, out / FromUtf8(rel), error)) { Log("[エラー] " + rel + " : " + error); return false; }
+                    ++engineFiles;
+                }
+                if (engineFiles == 0) Log("[注意] EngineResources がありません (シェーダーが無いと起動できません)");
+                else Log("EngineResources : " + std::to_string(engineFiles) + " ファイル");
+            }
 
             // 最初に開くシーン : 書き出した ProjectSettings.json だけ変える
             ProjectSettings packaged = ProjectSettings::Get();

@@ -5,7 +5,7 @@
 //   ・ファイル : resources/materials/<名前>.matgraph.json (Material コンポーネントの graph で選ぶ)
 //   ・ノードの出力をノードの入力へつないで、最後に「マテリアル出力」ノードの
 //     下地の色・不透明度・金属・粗さ・発光・発光の強さ・法線・遮蔽 に入れる
-//   ・Generate でピクセルシェーダー (HLSL) を作る。ライトの計算は resources/Shader/PBRLighting.hlsli (PBR.PS.hlsl と同じ)
+//   ・Generate でピクセルシェーダー (HLSL) を作る。ライトの計算は EngineResources/Shaders/PBRLighting.hlsli (PBR.PS.hlsl と同じ)
 //   ・数値 (値ノード・色ノード・つないでいない入力の値) は定数バッファ (b6) に入れるので、
 //     値を変えるだけならコンパイルし直さない (つなぎ方・ノードを変えたときだけ、シェーダーが変わる)
 //   ・画像ノードは 4 つまで (t1〜t4 に入れる)。「モデルの色」ノードはモデル自身の画像 (t0) × モデル・Material の色

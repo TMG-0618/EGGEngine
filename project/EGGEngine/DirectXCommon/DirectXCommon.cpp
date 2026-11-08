@@ -467,10 +467,10 @@ Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShader(
 	Microsoft::WRL::ComPtr<IDxcBlobEncoding> shaderSource;
 	HRESULT hr = dxcUtils_->LoadFile(filePath.c_str(), nullptr, &shaderSource);
 	if (FAILED(hr) || !shaderSource) {
-		// シェーダーのファイルが無い (書き出したゲームに resources/Shader が入っていないなど)。
+		// シェーダーのファイルが無い (書き出したゲームに EngineResources/Shaders が入っていないなど)。
 		// Release では assert が消えて、この先で落ちて dmp だけが残るので、理由を出して終わる
 		const std::wstring message = L"シェーダーのファイルが読めませんでした。\n\n" + filePath +
-			L"\n\nexe の隣の resources/Shader フォルダがあるか確かめてください。";
+			L"\n\nexe の隣の EngineResources/Shaders フォルダがあるか確かめてください。";
 		MessageBoxW(nullptr, message.c_str(), L"EGGEngine", MB_OK | MB_ICONERROR);
 		ExitProcess(1);
 	}
@@ -692,8 +692,8 @@ void DirectXCommon::InitializePipeline()
 	inputElements[2] = { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
 	D3D12_INPUT_LAYOUT_DESC inputLayout{ inputElements, _countof(inputElements) };
 
-	auto vs = CompileShader(L"resources/Shader/Object3D.VS.hlsl", L"vs_6_0");
-	auto ps = CompileShader(L"resources/Shader/Object3D.PS.hlsl", L"ps_6_0");
+	auto vs = CompileShader(L"EngineResources/Shaders/Object3D.VS.hlsl", L"vs_6_0");
+	auto ps = CompileShader(L"EngineResources/Shaders/Object3D.PS.hlsl", L"ps_6_0");
 
 	D3D12_BLEND_DESC blendDesc{};
 	auto& rt = blendDesc.RenderTarget[0];
@@ -764,8 +764,8 @@ void DirectXCommon::InitializeParticlePipeline()
 	inputElements[2] = { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
 	D3D12_INPUT_LAYOUT_DESC inputLayout{ inputElements, _countof(inputElements) };
 
-	auto vs = CompileShader(L"resources/Shader/Particle.VS.hlsl", L"vs_6_0");
-	auto ps = CompileShader(L"resources/Shader/Particle.PS.hlsl", L"ps_6_0");
+	auto vs = CompileShader(L"EngineResources/Shaders/Particle.VS.hlsl", L"vs_6_0");
+	auto ps = CompileShader(L"EngineResources/Shaders/Particle.PS.hlsl", L"ps_6_0");
 
 	D3D12_BLEND_DESC blendDesc{};
 	auto& rt = blendDesc.RenderTarget[0];
@@ -918,8 +918,8 @@ void DirectXCommon::InitializeLinePipeline()
 	D3D12_INPUT_LAYOUT_DESC inputLayout{ inputElements, _countof(inputElements) };
 
 	// --- シェーダは Object3D 用をそのまま使い回す ---
-	auto vs = CompileShader(L"resources/Shader/Object3D.VS.hlsl", L"vs_6_0");
-	auto ps = CompileShader(L"resources/Shader/Object3D.PS.hlsl", L"ps_6_0");
+	auto vs = CompileShader(L"EngineResources/Shaders/Object3D.VS.hlsl", L"vs_6_0");
+	auto ps = CompileShader(L"EngineResources/Shaders/Object3D.PS.hlsl", L"ps_6_0");
 
 	D3D12_BLEND_DESC blendDesc{};
 	auto& rt = blendDesc.RenderTarget[0];

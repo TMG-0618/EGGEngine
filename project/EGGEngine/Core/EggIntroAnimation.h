@@ -11,7 +11,7 @@
 //   ■起動画面 : 準備の間ずっと、横になった卵がコンコン打ち付けている。進み具合に合わせてひびが少しずつ増える
 //              → 準備が終わったら、持ち上がってパカッと開き、ロゴが落ちてくる
 //
-//   画像 : resources/engine/intro/ の egg / egg_top / egg_bottom / crack1〜5 / glow / title / subtitle (.png)
+//   画像 : EngineResources/Textures/Intro/ の egg / egg_top / egg_bottom / crack1〜5 / glow / title / subtitle (.png)
 //          (Chip は画像なし。殻のかけらの小さな点)
 // ============================================================
 #include <vector>
@@ -22,7 +22,7 @@ namespace EggIntro {
     enum Image { kEgg, kEggTop, kEggBottom, kCrack1, kCrack2, kCrack3, kCrack4, kCrack5, kGlow, kTitle, kSubtitle, kChip, kImageCount };
     // 画像のファイル名 (拡張子なし。Chip は nullptr)
     const char* FileName(Image image);
-    constexpr const char* kDirectory = "resources/engine/intro/";
+    constexpr const char* kDirectory = "EngineResources/Textures/Intro/";
 
     // 描く物 1 つ (描く順番に並ぶ)
     struct Item {

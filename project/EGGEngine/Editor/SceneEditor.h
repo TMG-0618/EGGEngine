@@ -85,7 +85,7 @@ public:
     uint32_t AddUIImageFromFile(const std::string& texturePath, uint32_t parentId, const Vector3& position);
     // 基本の形などを追加する。kind : "Cube" / "Sphere" / "Empty"
     uint32_t AddPrimitive(const std::string& kind);
-    // プリミティブのモデル (resources/primitives/ の obj) を、name という名前で原点に置いて選ぶ
+    // プリミティブのモデル (EngineResources/Primitives/ の obj) を、name という名前で原点に置いて選ぶ
     uint32_t AddPrimitiveModel(const std::string& name, const std::string& modelPath);
     // 新しい UI 部品の親にする UI(選択中の物が属する UI → シーン内の最初の UI → 無ければ新しく作る)
     uint32_t EnsureCanvas();

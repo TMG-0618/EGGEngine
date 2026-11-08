@@ -86,6 +86,13 @@ namespace EGGEngine::ProjectPaths {
         bool LinkEngineFolders(const fs::path& folder, std::string& error) {
             std::error_code ec;
             if (SameFolder(folder, g_engineRoot)) return true;
+            // 前の版のリンク (resources/Shader など) を外す。リンクだけ外れて、リンクの先 (エンジンの物) は消えない。
+            //   本物のフォルダ (自分で置いた物) は触らない
+            for (const std::string& rel : LegacyEngineLinks()) {
+                const fs::path link = folder / FromUtf8(rel);
+                const DWORD attributes = GetFileAttributesW(link.c_str());
+                if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT)) RemoveDirectoryW(link.c_str());
+            }
             for (const std::string& rel : EngineFolders()) {
                 const fs::path target = g_engineRoot / FromUtf8(rel);
                 const fs::path link = folder / FromUtf8(rel);
@@ -132,13 +139,13 @@ namespace EGGEngine::ProjectPaths {
     void CaptureEngineRoot() {
         std::error_code ec;
         if (!g_engineRoot.empty()) return;
-        // ショートカットなどから起動して、作業フォルダが exe の場所でないとき : exe の隣にエンジンの物 (resources/Shader) があれば、そこへ移る
+        // ショートカットなどから起動して、作業フォルダが exe の場所でないとき : exe の隣にエンジンの物 (EngineResources/Shaders) があれば、そこへ移る
         //   (配布したエディタ = Editor/EGGEngine.exe の隣に resources がある形)
-        if (!fs::exists(fs::current_path(ec) / "resources" / "Shader", ec)) {
+        if (!fs::exists(fs::current_path(ec) / "EngineResources" / "Shaders", ec)) {
             wchar_t self[MAX_PATH] = {};
             GetModuleFileNameW(nullptr, self, MAX_PATH);
             const fs::path exeDir = fs::path(self).parent_path();
-            if (fs::exists(exeDir / "resources" / "Shader", ec)) fs::current_path(exeDir, ec);
+            if (fs::exists(exeDir / "EngineResources" / "Shaders", ec)) fs::current_path(exeDir, ec);
         }
         g_engineRoot = fs::current_path(ec);
     }

@@ -369,10 +369,10 @@ namespace BootSplash {
                     if (!painter.egg[i] || painter.egg[i]->GetLastStatus() != Gdiplus::Ok) { painter.egg[i].reset(); painter.hasEgg = false; }
                 }
 
-                // 3D ロゴと同じ見た目の絵 (resources/engine/splash/)
+                // 3D ロゴと同じ見た目の絵 (EngineResources/Textures/Splash/)
                 {
                     std::error_code ec;
-                    const std::filesystem::path directory = std::filesystem::absolute("resources/engine/splash", ec);
+                    const std::filesystem::path directory = std::filesystem::absolute("EngineResources/Textures/Splash", ec);
                     painter.logo3D = std::make_unique<BootSplashLogo>();
                     painter.hasLogo3D = !ec && painter.logo3D->Load(directory.wstring());
                 }

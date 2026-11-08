@@ -30,8 +30,8 @@ namespace EGGEngine {
         ComPtr<IDxcBlob> CompileSource(IDxcCompiler3* compiler, IDxcIncludeHandler* include, const std::string& source,
             const std::wstring& name, const wchar_t* profile, std::string& error) {
             DxcBuffer buffer{ source.data(), source.size(), DXC_CP_UTF8 };
-            // name の場所 (resources/Shader) から #include を探す
-            LPCWSTR arguments[] = { name.c_str(), L"-E", L"main", L"-T", profile, L"-Zpr", L"-O3", L"-I", L"resources/Shader" };
+            // name の場所 (EngineResources/Shaders) から #include を探す
+            LPCWSTR arguments[] = { name.c_str(), L"-E", L"main", L"-T", profile, L"-Zpr", L"-O3", L"-I", L"EngineResources/Shaders" };
             ComPtr<IDxcResult> result;
             if (FAILED(compiler->Compile(&buffer, arguments, _countof(arguments), include, IID_PPV_ARGS(&result))) || !result) {
                 error = "シェーダーのコンパイラーを動かせませんでした";
@@ -127,14 +127,14 @@ namespace EGGEngine {
             {
                 std::lock_guard<std::mutex> lock(gVertexMutex);
                 if (!gVertexShader) {
-                    const std::string source = ReadText("resources/Shader/Object3D.VS.hlsl");
-                    if (source.empty()) { result.error = "resources/Shader/Object3D.VS.hlsl が読めません"; return result; }
-                    gVertexShader = CompileSource(compiler.Get(), include.Get(), source, L"resources/Shader/Object3D.VS.hlsl", L"vs_6_0", result.error);
+                    const std::string source = ReadText("EngineResources/Shaders/Object3D.VS.hlsl");
+                    if (source.empty()) { result.error = "EngineResources/Shaders/Object3D.VS.hlsl が読めません"; return result; }
+                    gVertexShader = CompileSource(compiler.Get(), include.Get(), source, L"EngineResources/Shaders/Object3D.VS.hlsl", L"vs_6_0", result.error);
                     if (!gVertexShader) return result;
                 }
                 vs = gVertexShader;
             }
-            ComPtr<IDxcBlob> ps = CompileSource(compiler.Get(), include.Get(), code, L"resources/Shader/MaterialGraph.PS.hlsl", L"ps_6_0", result.error);
+            ComPtr<IDxcBlob> ps = CompileSource(compiler.Get(), include.Get(), code, L"EngineResources/Shaders/MaterialGraph.PS.hlsl", L"ps_6_0", result.error);
             if (!ps) return result;
             const D3D12_SHADER_BYTECODE vsCode{ vs->GetBufferPointer(), vs->GetBufferSize() };
             const D3D12_SHADER_BYTECODE psCode{ ps->GetBufferPointer(), ps->GetBufferSize() };

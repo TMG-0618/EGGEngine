@@ -63,8 +63,8 @@ namespace EGGEngine::UINeonLine {
             s.rootSignature = builder.Build(device, "UINeonLineRootSignature");
             if (!s.rootSignature) return false;
 
-            auto vs = dx->CompileShader(L"resources/Shader/UINeonLine.VS.hlsl", L"vs_6_0");
-            auto ps = dx->CompileShader(L"resources/Shader/UINeonLine.PS.hlsl", L"ps_6_0");
+            auto vs = dx->CompileShader(L"EngineResources/Shaders/UINeonLine.VS.hlsl", L"vs_6_0");
+            auto ps = dx->CompileShader(L"EngineResources/Shaders/UINeonLine.PS.hlsl", L"ps_6_0");
             if (!vs || !ps) return false;
 
             D3D12_GRAPHICS_PIPELINE_STATE_DESC desc{};

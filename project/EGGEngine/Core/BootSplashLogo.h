@@ -7,7 +7,7 @@
 //   準備が終わると残りが一気に集まり、細い光がロゴを横切る。床にロゴと粒子がうっすら映る。
 //
 //   絵は CPU で 1 枚の画像 (640 x 360) に描く (別スレッドの GDI+ のウィンドウなので、GPU は使わない)。
-//   画像 : resources/engine/splash/ (3D ロゴから作った物)
+//   画像 : EngineResources/Textures/Splash/ (3D ロゴから作った物)
 //     splash_background.png : 部屋 / splash_dark.png : 黒いロゴ / splash_chrome.png : クロームのロゴ (光のにじみ込み)
 //     splash_order.png : ロゴの各点がクロームになる順番 (0 = 最初、255 = 最後)
 //     (dark / chrome の色は「透明度を掛け済み」。背景 × (1 - a) + 色 で重ねる)

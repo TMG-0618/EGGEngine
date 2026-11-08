@@ -72,7 +72,7 @@
             ],
             "components": [],
             "id": 2,
-            "model": "resources/primitives/Cube.obj",
+            "model": "EngineResources/Primitives/Cube.obj",
             "name": "Floor",
             "parent": 0,
             "rotate": [
@@ -115,7 +115,7 @@
             ],
             "components": [],
             "id": 3,
-            "model": "resources/primitives/Cube.obj",
+            "model": "EngineResources/Primitives/Cube.obj",
             "name": "A_Step (right foot only)",
             "parent": 0,
             "rotate": [
@@ -588,7 +588,7 @@
             "colliders": [],
             "components": [],
             "id": 20,
-            "model": "resources/primitives/Cube.obj",
+            "model": "EngineResources/Primitives/Cube.obj",
             "name": "B_Pillar",
             "parent": 0,
             "rotate": [
@@ -968,7 +968,7 @@
             "colliders": [],
             "components": [],
             "id": 30,
-            "model": "resources/primitives/Cube.obj",
+            "model": "EngineResources/Primitives/Cube.obj",
             "name": "C_Pillar",
             "parent": 0,
             "rotate": [
@@ -1290,7 +1290,7 @@
                 }
             ],
             "id": 35,
-            "model": "resources/primitives/Cube.obj",
+            "model": "EngineResources/Primitives/Cube.obj",
             "name": "C_Target (moves)",
             "parent": 0,
             "rotate": [

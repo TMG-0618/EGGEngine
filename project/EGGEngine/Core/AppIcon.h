@@ -33,7 +33,7 @@ namespace EGGEngine::AppIcon {
     constexpr WORD kIconGroupId = 1;
 
     // エディタ (エンジン本体) のアイコン : EGGEngine のエンブレム (エンジンのフォルダの中の画像)
-    constexpr const char* kEditorIconPath = "resources/engine/logo/EGGEngineIcon.png";
+    constexpr const char* kEditorIconPath = "EngineResources/Textures/Logo/EGGEngineIcon.png";
 
     // エディタのウィンドウのアイコン (exe に書き込んであればそれ、無ければ kEditorIconPath)。
     // プロジェクトを開く前 (作業フォルダがエンジンのフォルダの間) に呼ぶ

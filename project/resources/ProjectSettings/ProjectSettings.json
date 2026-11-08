@@ -15,7 +15,7 @@
         "completeHold": 0.6000000238418579,
         "enabled": true,
         "fadeOut": 0.5,
-        "logo": "resources/engine/EGGEngineLogo.png",
+        "logo": "EngineResources/Textures/Logo/EGGEngineLogo.png",
         "preScreens": [],
         "showInEditor": true
     },

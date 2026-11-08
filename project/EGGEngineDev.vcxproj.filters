@@ -939,97 +939,97 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <FxCompile Include="resources\Shader\FullScreenQuad.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\FullScreenQuad.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\FullScreenQuad.VS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\FullScreenQuad.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\HBlur.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\HBlur.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\Object3d.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\Object3d.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\Object3d.VS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\Object3d.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\Particle.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\Particle.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\Particle.VS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\Particle.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\VBlur.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\VBlur.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\PBR.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\PBR.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\Skybox.VS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\Skybox.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\Skybox.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\Skybox.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\Object3dShadow.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\Object3dShadow.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\PostFullscreen.VS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\PostFullscreen.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\BloomPrefilter.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\BloomPrefilter.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\BloomDownsample.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\BloomDownsample.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\BloomUpsample.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\BloomUpsample.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\PostResolve.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\PostResolve.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\PostEffectMask.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\PostEffectMask.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\CameraSilhouette.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\CameraSilhouette.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\LogoIntroFullscreen.VS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\LogoIntroFullscreen.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\UINeonLine.VS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\UINeonLine.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\LogoIntroBackground.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\LogoIntroBackground.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\UINeonLine.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\UINeonLine.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\LogoIntroFloor.VS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\LogoIntroFloor.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\LogoIntroFloor.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\LogoIntroFloor.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\LogoIntroMesh.VS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\LogoIntroMesh.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\LogoIntroMesh.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\LogoIntroMesh.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\LogoIntroParticle.VS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\LogoIntroParticle.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\LogoIntroParticle.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\LogoIntroParticle.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\Blur.PS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\Blur.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
-    <FxCompile Include="resources\Shader\Blur.VS.hlsl">
+    <FxCompile Include="EngineResources\Shaders\Blur.VS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
   </ItemGroup>
@@ -1563,37 +1563,37 @@
     <None Include="EGGEngine\Shader\Particle.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
-    <None Include="resources\Shader\Object3d.hlsli">
+    <None Include="EngineResources\Shaders\Object3d.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
-    <None Include="resources\Shader\Particle.hlsli">
+    <None Include="EngineResources\Shaders\Particle.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
-    <None Include="resources\Shader\PBRCommon.hlsli">
+    <None Include="EngineResources\Shaders\PBRCommon.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
-    <None Include="resources\Shader\PBRLighting.hlsli">
+    <None Include="EngineResources\Shaders\PBRLighting.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
-    <None Include="resources\Shader\Skybox.hlsli">
+    <None Include="EngineResources\Shaders\Skybox.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
-    <None Include="resources\Shader\ShadowCommon.hlsli">
+    <None Include="EngineResources\Shaders\ShadowCommon.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
-    <None Include="resources\Shader\PostProcess.hlsli">
+    <None Include="EngineResources\Shaders\PostProcess.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
-    <None Include="resources\Shader\PostEffectGraph.hlsli">
+    <None Include="EngineResources\Shaders\PostEffectGraph.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
-    <None Include="resources\Shader\CameraOcclusion.hlsli">
+    <None Include="EngineResources\Shaders\CameraOcclusion.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
-    <None Include="resources\Shader\LogoIntro.hlsli">
+    <None Include="EngineResources\Shaders\LogoIntro.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
-    <None Include="resources\Shader\UINeonLine.hlsli">
+    <None Include="EngineResources\Shaders\UINeonLine.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
   </ItemGroup>

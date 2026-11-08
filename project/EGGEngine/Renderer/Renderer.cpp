@@ -33,8 +33,8 @@ void Renderer::Initialize(uint32_t width, uint32_t height
     fullscreenQuad_.Initialize();
 
     compositePipeline_.Create(
-        L"resources/Shader/FullscreenQuad.VS.hlsl",
-        L"resources/Shader/FullscreenQuad.PS.hlsl");
+        L"EngineResources/Shaders/FullscreenQuad.VS.hlsl",
+        L"EngineResources/Shaders/FullscreenQuad.PS.hlsl");
 #ifdef EGG_EDITOR
 	imgui_ = imgui;
 	editor_ = editor;

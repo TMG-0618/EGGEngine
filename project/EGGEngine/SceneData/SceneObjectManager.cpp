@@ -1716,7 +1716,7 @@ namespace EGGEngine {
             return raw;
         }
 
-        std::filesystem::path p(path);
+        std::filesystem::path p(ProjectPaths::MapLegacyPath(path));     // 前の版のエンジンの物のパス (resources/primitives/Cube.obj など) も読める
         std::error_code ec;
         if (!std::filesystem::exists(p, ec)) {
             std::printf("[SceneObjectManager] model not found: %s\n", path.c_str());

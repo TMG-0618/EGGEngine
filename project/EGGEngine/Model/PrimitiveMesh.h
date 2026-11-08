@@ -31,7 +31,7 @@ namespace EGGEngine {
 namespace PrimitiveMesh {
 
     constexpr const char* kPathPrefix = "primitive:";
-    constexpr const char* kTexturePath = "resources/primitives/white.png";
+    constexpr const char* kTexturePath = "EngineResources/Primitives/white.png";
 
     // 設定 1 つ分
     struct ParamDef {

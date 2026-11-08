@@ -214,9 +214,9 @@ namespace EGGEngine {
         assert(SUCCEEDED(hr));
         vBlurRootSignature_ = hBlurRootSignature_; // HBlur/VBlurはレイアウトが同じなので共用
 
-        auto vs = dxc->CompileShader(L"resources/Shader/Blur.VS.hlsl", L"vs_6_0");
-        auto hps = dxc->CompileShader(L"resources/Shader/HBlur.PS.hlsl", L"ps_6_0");
-        auto vps = dxc->CompileShader(L"resources/Shader/VBlur.PS.hlsl", L"ps_6_0");
+        auto vs = dxc->CompileShader(L"EngineResources/Shaders/Blur.VS.hlsl", L"vs_6_0");
+        auto hps = dxc->CompileShader(L"EngineResources/Shaders/HBlur.PS.hlsl", L"ps_6_0");
+        auto vps = dxc->CompileShader(L"EngineResources/Shaders/VBlur.PS.hlsl", L"ps_6_0");
 
         D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
         psoDesc.pRootSignature = hBlurRootSignature_.Get();

@@ -369,8 +369,8 @@ namespace EGGEngine {
             inputElements[1] = { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
             inputElements[2] = { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
             // 頂点シェーダは普通のモデルと同じ (同じ奥行きになる)。ピクセルシェーダは 1 を書くだけ
-            auto vs = dx->CompileShader(L"resources/Shader/Object3D.VS.hlsl", L"vs_6_0");
-            auto ps = dx->CompileShader(L"resources/Shader/PostEffectMask.PS.hlsl", L"ps_6_0");
+            auto vs = dx->CompileShader(L"EngineResources/Shaders/Object3D.VS.hlsl", L"vs_6_0");
+            auto ps = dx->CompileShader(L"EngineResources/Shaders/PostEffectMask.PS.hlsl", L"ps_6_0");
 
             D3D12_GRAPHICS_PIPELINE_STATE_DESC desc{};
             desc.pRootSignature = ShadowMap::Get().GetCasterRootSignature();

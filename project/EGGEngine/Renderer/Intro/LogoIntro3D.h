@@ -8,9 +8,9 @@
 //   一部の粒子は跳ね返ってちりになり、風に流されながら落ちていく。最後に細い光がロゴを横切る。
 //   濡れた床にロゴと粒子が映る。HDR + ブルーム (PostProcess) で描く。
 //
-//   データ : resources/engine/logo3d/EGGLogoIntro.bin (形・粒子。ツールで作った物)
-//            resources/engine/logo3d/EGGLogo_*_Normal.png / *_MetallicRoughness.png (凹凸・粗さ)
-//   シェーダ : resources/Shader/LogoIntro*.hlsl
+//   データ : EngineResources/Logo3D/EGGLogoIntro.bin (形・粒子。ツールで作った物)
+//            EngineResources/Logo3D/EGGLogo_*_Normal.png / *_MetallicRoughness.png (凹凸・粗さ)
+//   シェーダ : EngineResources/Shaders/LogoIntro*.hlsl
 // ============================================================
 #include <cstdint>
 #include <wrl.h>

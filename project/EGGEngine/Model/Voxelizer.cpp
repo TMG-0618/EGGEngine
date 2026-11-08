@@ -42,8 +42,9 @@ namespace Voxelizer {
             return ProjectPaths::FromUtf8(s).wstring();
         }
 
-        bool LoadImageRGBA(const std::string& path, Image& out) {
-            if (path.empty()) return false;
+        bool LoadImageRGBA(const std::string& originalPath, Image& out) {
+            if (originalPath.empty()) return false;
+            const std::string path = ProjectPaths::MapLegacyPath(originalPath);    // 前の版のエンジンの物のパスも読める
             const std::wstring w = Widen(path);
             DirectX::ScratchImage loaded;
             HRESULT hr;
@@ -166,7 +167,7 @@ namespace Voxelizer {
         auto index = [nx, ny](int x, int y, int z) { return (static_cast<size_t>(z) * ny + y) * nx + x; };
         const size_t cellCount = static_cast<size_t>(nx) * ny * nz;
 
-        // ---- 埋まっている割合 : X 方向の線と面の交わりで、点が中か外かを決める ----
+        // ---- 埋まっている割合 : X 方向の線と面の交わりで、点が中か外かを決める (面の向きを数える。重なった形でも穴が開かない) ----
         //   線 (y, z) ごとに、その線の近くを通る三角形だけを調べる (y, z の格子ごとに三角形を分けておく)
         const int sy = ny * kSamples, sz = nz * kSamples;
         const Vector3 step{ cell.x / kSamples, cell.y / kSamples, cell.z / kSamples };
@@ -180,7 +181,9 @@ namespace Voxelizer {
             for (int bz = bz0; bz <= bz1; ++bz) for (int by = by0; by <= by1; ++by) bins[static_cast<size_t>(bz) * ny + by].push_back(i);
         }
         std::vector<uint16_t> insideCount(cellCount, 0);
-        std::vector<float> hits;
+        // 線と面の交わり : x と、面の向き (面の表が +X を向いていれば +1、-X なら -1)
+        struct Hit { float x; int direction; };
+        std::vector<Hit> hits;
         for (int k = 0; k < sz; ++k) {
             const float z = origin.z + (k + 0.5f) * step.z;
             for (int j = 0; j < sy; ++j) {
@@ -195,17 +198,30 @@ namespace Voxelizer {
                     const float u = ((y - ay) * (cz - az) - (cy - ay) * (z - az)) / det;
                     const float v = ((by - ay) * (z - az) - (y - ay) * (bz - az)) / det;
                     if (u < 0.0f || v < 0.0f || u + v > 1.0f) continue;
-                    hits.push_back(t.p[0].x + (t.p[1].x - t.p[0].x) * u + (t.p[2].x - t.p[0].x) * v);
+                    hits.push_back(Hit{ t.p[0].x + (t.p[1].x - t.p[0].x) * u + (t.p[2].x - t.p[0].x) * v, det > 0.0f ? 1 : -1 });
                 }
                 if (hits.size() < 2) continue;
-                std::sort(hits.begin(), hits.end());
-                // 同じ所 (三角形のつなぎ目) で 2 回数えた物を 1 回にする
-                hits.erase(std::unique(hits.begin(), hits.end(), [step](float a, float b) { return std::fabs(a - b) < step.x * 1e-3f; }), hits.end());
-                if (hits.size() % 2 != 0) continue;     // 閉じていない所 : この線は使わない
-                for (size_t h = 0; h + 1 < hits.size(); h += 2) {
-                    const int i0 = (std::max)(0, static_cast<int>(std::ceil((hits[h] - origin.x) / step.x - 0.5f)));
-                    const int i1 = (std::min)(nx * kSamples - 1, static_cast<int>(std::floor((hits[h + 1] - origin.x) / step.x - 0.5f)));
-                    for (int i = i0; i <= i1; ++i) ++insideCount[index(i / kSamples, j / kSamples, k / kSamples)];
+                std::sort(hits.begin(), hits.end(), [](const Hit& a, const Hit& b) { return a.x < b.x; });
+                // 同じ所 (三角形のつなぎ目) で、同じ向きの面を 2 回数えた物を 1 回にする
+                //   (向きが逆の物 = くっついた 2 つの形の、出る面と入る面 は両方残す)
+                hits.erase(std::unique(hits.begin(), hits.end(), [step](const Hit& a, const Hit& b) {
+                    return a.direction == b.direction && std::fabs(a.x - b.x) < step.x * 1e-3f; }), hits.end());
+                // 巻き数 (非ゼロ) で中を決める : 面の向きで +1 / -1 して、0 でない所が中。
+                //   いくつもの閉じた形が重なっていても (腕が胴に刺さっているなど)、重なった所を外と間違えない
+                int winding = 0;
+                for (const Hit& h : hits) winding += h.direction;
+                if (winding != 0) continue;             // 閉じていない所 : この線は使わない
+                float start = 0.0f;
+                for (const Hit& h : hits) {
+                    const int before = winding;
+                    winding += h.direction;
+                    if (before == 0 && winding != 0) {
+                        start = h.x;
+                    } else if (before != 0 && winding == 0) {
+                        const int i0 = (std::max)(0, static_cast<int>(std::ceil((start - origin.x) / step.x - 0.5f)));
+                        const int i1 = (std::min)(nx * kSamples - 1, static_cast<int>(std::floor((h.x - origin.x) / step.x - 0.5f)));
+                        for (int i = i0; i <= i1; ++i) ++insideCount[index(i / kSamples, j / kSamples, k / kSamples)];
+                    }
                 }
             }
         }

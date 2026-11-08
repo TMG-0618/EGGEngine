@@ -2,6 +2,7 @@
 #include "DirectXTex.h"
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include "EGGEngine/SceneManager/EngineScreens.h"
+#include "EGGEngine/Core/ProjectPaths.h"
 #include <cassert>
 
 namespace EGGEngine {
@@ -10,13 +11,13 @@ namespace EGGEngine {
 	// 静的ヘルパー
 	// ============================================================
 	uint32_t TextureManager::Load(const std::string& filePath) {
-		const uint32_t handle = GetInstance()->LoadInternal(filePath);
+		const uint32_t handle = GetInstance()->LoadInternal(ProjectPaths::MapLegacyPath(filePath));     // 前の版のエンジンの物のパスも読める
 		EngineScreens::Tick(filePath.c_str());     // 起動画面 / ローディング画面の読み込み中なら、画面を描き直す
 		return handle;
 	}
 
 	uint32_t TextureManager::LoadLinear(const std::string& filePath) {
-		const uint32_t handle = GetInstance()->LoadInternal(filePath, false);
+		const uint32_t handle = GetInstance()->LoadInternal(ProjectPaths::MapLegacyPath(filePath), false);
 		EngineScreens::Tick(filePath.c_str());
 		return handle;
 	}

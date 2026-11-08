@@ -124,7 +124,9 @@ namespace EGGEngine::ProjectLauncher {
             "SaveData/\r\n"
             "imgui.ini\r\n"
             "\r\n"
-            "# エンジンのフォルダへのリンク (開いたときにエンジンが作る。各自のエンジンを指す)\r\n"
+            "# エンジンの物 (EngineResources) へのリンク (開いたときにエンジンが作る。各自のエンジンを指す)\r\n"
+            "/EngineResources\r\n"
+            "# 前の版のリンク (今の版は開いたときに外す)\r\n"
             "resources/Shader\r\n"
             "resources/engine\r\n"
             "resources/EditorResources\r\n"
@@ -195,7 +197,7 @@ namespace EGGEngine::ProjectLauncher {
         }
 
         // 市松模様 (2 x 2 マス) のテクスチャ。エンジンの primitives (プロジェクトにはリンクでつながる) にある
-        constexpr const char* kCheckerTexture = "resources/primitives/Checker.png";
+        constexpr const char* kCheckerTexture = "EngineResources/Primitives/Checker.png";
 
         // DemoScene : スカイボックス・真上から真下へのライト・真ん中の Cube・-Z の斜め上から見るカメラ・市松模様の DemoField
         bool WriteDemoSceneFile(const std::string& path) {
@@ -206,7 +208,7 @@ namespace EGGEngine::ProjectLauncher {
             scene.environment.background = "Skybox";
 
             // DemoField : 1 つのオブジェクト (50 x 2 x 50 の Box)。上の面が y = 0。
-            //   市松模様はテクスチャ (resources/primitives/Checker.png = 2 x 2 マス) を 5 x 5 回くり返して 10 x 10 マス (1 マス 5m) にする
+            //   市松模様はテクスチャ (EngineResources/Primitives/Checker.png = 2 x 2 マス) を 5 x 5 回くり返して 10 x 10 マス (1 マス 5m) にする
             //   (前はマスを 64 個のオブジェクトにしていたが、ほかのコンポーネントからオブジェクトを選ぶときに邪魔なので 1 つにした)
             constexpr int kTiles = 10;
             constexpr float kTile = 5.0f;

@@ -431,8 +431,8 @@ namespace EGGEngine {
 		D3D12_INPUT_LAYOUT_DESC inputLayout{ inputElements, _countof(inputElements) };
 
 		// --- シェーダ (DirectXCommonが使っているものと同じファイルを再コンパイル) ---
-		auto vs = dx->CompileShader(L"resources/Shader/Object3D.VS.hlsl", L"vs_6_0");
-		auto ps = dx->CompileShader(L"resources/Shader/Object3D.PS.hlsl", L"ps_6_0");
+		auto vs = dx->CompileShader(L"EngineResources/Shaders/Object3D.VS.hlsl", L"vs_6_0");
+		auto ps = dx->CompileShader(L"EngineResources/Shaders/Object3D.PS.hlsl", L"ps_6_0");
 
 		D3D12_RASTERIZER_DESC rasterDesc{};
 		rasterDesc.CullMode = D3D12_CULL_MODE_BACK;
@@ -491,7 +491,7 @@ namespace EGGEngine {
 			inputElements[2] = { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
 			D3D12_INPUT_LAYOUT_DESC inputLayout{ inputElements, _countof(inputElements) };
 
-			auto vs = dx->CompileShader(L"resources/Shader/Object3D.VS.hlsl", L"vs_6_0");
+			auto vs = dx->CompileShader(L"EngineResources/Shaders/Object3D.VS.hlsl", L"vs_6_0");
 			auto ps = dx->CompileShader(pixelShader, L"ps_6_0");
 
 			D3D12_RASTERIZER_DESC rasterDesc{};
@@ -533,9 +533,9 @@ namespace EGGEngine {
 	// ============================================================
 	void Model::InitializeShadowReceiverPipelines()
 	{
-		CreateModelPipelineSet(ShadowMap::Get().GetReceiverRootSignature(), L"resources/Shader/Object3dShadow.PS.hlsl",
+		CreateModelPipelineSet(ShadowMap::Get().GetReceiverRootSignature(), L"EngineResources/Shaders/Object3dShadow.PS.hlsl",
 			DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, shadowReceiverPipelineStates_[0]);
-		CreateModelPipelineSet(ShadowMap::Get().GetReceiverRootSignature(), L"resources/Shader/Object3dShadow.PS.hlsl",
+		CreateModelPipelineSet(ShadowMap::Get().GetReceiverRootSignature(), L"EngineResources/Shaders/Object3dShadow.PS.hlsl",
 			PostProcess::kHDRFormat, shadowReceiverPipelineStates_[1]);
 	}
 
@@ -586,9 +586,9 @@ namespace EGGEngine {
 
 	void Model::InitializePBRPipelines()
 	{
-		CreateModelPipelineSet(PBRPipeline::GetRootSignature(), L"resources/Shader/PBR.PS.hlsl",
+		CreateModelPipelineSet(PBRPipeline::GetRootSignature(), L"EngineResources/Shaders/PBR.PS.hlsl",
 			DXGI_FORMAT_R8G8B8A8_UNORM_SRGB, pbrPipelineStates_[0]);
-		CreateModelPipelineSet(PBRPipeline::GetRootSignature(), L"resources/Shader/PBR.PS.hlsl",
+		CreateModelPipelineSet(PBRPipeline::GetRootSignature(), L"EngineResources/Shaders/PBR.PS.hlsl",
 			PostProcess::kHDRFormat, pbrPipelineStates_[1]);
 	}
 
@@ -596,7 +596,7 @@ namespace EGGEngine {
 	{
 		// 今まで通りの描き方 (Object3D) を、HDR の描画先に描く版
 		CreateModelPipelineSet(DirectXCommon::GetInstance()->GetObject3DPipeline().rootSignature.Get(),
-			L"resources/Shader/Object3D.PS.hlsl", PostProcess::kHDRFormat, hdrBlendPipelineStates_);
+			L"EngineResources/Shaders/Object3D.PS.hlsl", PostProcess::kHDRFormat, hdrBlendPipelineStates_);
 	}
 
 	// ============================================================

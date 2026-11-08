@@ -6,8 +6,8 @@
 //   床にロゴがうっすら映る (下へ行くほど薄く)。
 //   ImGui の一番後ろ (GetBackgroundDrawList) に描くので、ウィンドウを全部どかしたとき・ウィンドウを小さくしたときに見える。
 //
-//   画像 : resources/engine/splash/splash_background.png (部屋。起動画面と同じ物)
-//          resources/engine/logo/EGGEngineLogo_Transparent.png (ロゴ。透明な所あり)
+//   画像 : EngineResources/Textures/Splash/splash_background.png (部屋。起動画面と同じ物)
+//          EngineResources/Textures/Logo/EGGEngineLogo_Transparent.png (ロゴ。透明な所あり)
 //   位置は起動画面 (BootSplashLogo, 640 x 360) と同じ。画面いっぱいに広げて (はみ出た所は切る) 合わせる
 //
 //   Draw : ImGui を組み立てている間に、毎フレーム呼ぶ (Editor::DrawMenuBar)
@@ -94,8 +94,8 @@ namespace EGGEngine {
         }
 
     private:
-        static constexpr const char* kRoomPath = "resources/engine/splash/splash_background.png";
-        static constexpr const char* kLogoPath = "resources/engine/logo/EGGEngineLogo_Transparent.png";
+        static constexpr const char* kRoomPath = "EngineResources/Textures/Splash/splash_background.png";
+        static constexpr const char* kLogoPath = "EngineResources/Textures/Logo/EGGEngineLogo_Transparent.png";
         static constexpr float kSplashW = 640.0f, kSplashH = 360.0f;
         // 起動画面のロゴの位置 (BootSplashLogo と同じ。床の線 = kLogoBottom の 1 つ下)
         static constexpr float kLogoTop = 15.0f, kLogoBottom = 235.0f, kLogoCenterX = 320.0f, kFloorY = 236.0f;

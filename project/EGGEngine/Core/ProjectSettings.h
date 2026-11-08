@@ -22,6 +22,8 @@
 #include <vector>
 #include <externals/nlohmann/json.hpp>
 
+#include "EGGEngine/Core/ProjectPaths.h"
+
 namespace EGGEngine {
 
     // ============================================================
@@ -74,7 +76,7 @@ namespace EGGEngine {
     struct BootScreenSettings {
         bool enabled = true;                        // Release の起動演出 / エディタの起動画面を使う
         bool showInEditor = true;                   // エディタ (Debug) の起動時も、別ウィンドウの起動画面を出すか
-        std::string logo = "resources/engine/EGGEngineLogo.png";
+        std::string logo = "EngineResources/Textures/Logo/EGGEngineLogo.png";
         float background[4] = { 0.06f, 0.06f, 0.07f, 1.0f };   // 背景 (Release の暗転とエディタの起動画面で同じ色)
         float accent[4] = { 1.0f, 0.62f, 0.2f, 1.0f };    // ゲージと「Complete!」の色
         float completeHold = 0.6f;                  // 「Complete!」を見せる秒数
@@ -262,6 +264,7 @@ namespace EGGEngine {
                 readBool(*b, "enabled", s.enabled);
                 readBool(*b, "showInEditor", s.showInEditor);
                 readText(*b, "logo", s.logo);
+                s.logo = ProjectPaths::MapLegacyPath(s.logo);       // 前の版の resources/engine/... も読める
                 readColor(*b, "background", s.background);
                 readColor(*b, "accent", s.accent);
                 readFloat(*b, "completeHold", s.completeHold);

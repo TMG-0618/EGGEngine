@@ -375,6 +375,8 @@ Dumps/
 
 # resources内のモデルデータは追跡する（Visual Studioの中間 *.obj は引き続き除外）
 !project/resources/**/*.obj
+# エンジンの物 (シェーダー・プリミティブ・3D ロゴなど) のモデルも追跡する
+!project/EngineResources/**/*.obj
 # ---- C# スクリプト (EGGEngine が自動生成) ----
 Library/
 **/Assets/Scripts/GameScripts.csproj

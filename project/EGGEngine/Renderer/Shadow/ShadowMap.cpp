@@ -498,7 +498,7 @@ namespace EGGEngine {
             inputElements[1] = { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
             inputElements[2] = { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
             // 頂点シェーダは普通のモデルと同じ (b1 に光から見た変換を渡す)。ピクセルシェーダは無し (奥行きだけ書く)
-            auto vs = dx->CompileShader(L"resources/Shader/Object3D.VS.hlsl", L"vs_6_0");
+            auto vs = dx->CompileShader(L"EngineResources/Shaders/Object3D.VS.hlsl", L"vs_6_0");
 
             D3D12_GRAPHICS_PIPELINE_STATE_DESC desc{};
             desc.pRootSignature = GetCasterRootSignature();

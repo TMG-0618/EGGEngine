@@ -78,8 +78,8 @@ namespace EGGEngine::PBRPipeline {
         Microsoft::WRL::ComPtr<ID3D12PipelineState>& gSkyboxPipelineState = gSkyboxPipelineStates[hdr ? 1 : 0];
         if (!gSkyboxPipelineState) {
             auto* dx = DirectXCommon::GetInstance();
-            auto vs = dx->CompileShader(L"resources/Shader/Skybox.VS.hlsl", L"vs_6_0");
-            auto ps = dx->CompileShader(L"resources/Shader/Skybox.PS.hlsl", L"ps_6_0");
+            auto vs = dx->CompileShader(L"EngineResources/Shaders/Skybox.VS.hlsl", L"vs_6_0");
+            auto ps = dx->CompileShader(L"EngineResources/Shaders/Skybox.PS.hlsl", L"ps_6_0");
             assert(vs && ps);
 
             D3D12_GRAPHICS_PIPELINE_STATE_DESC desc{};

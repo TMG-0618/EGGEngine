@@ -19,10 +19,10 @@
 namespace EGGEngine {
 
     namespace {
-        constexpr const char* kDataPath = "resources/engine/logo3d/EGGLogoIntro.bin";
+        constexpr const char* kDataPath = "EngineResources/Logo3D/EGGLogoIntro.bin";
         constexpr const char* kTexturePaths[2][2] = {
-            { "resources/engine/logo3d/EGGLogo_Emblem_Normal.png", "resources/engine/logo3d/EGGLogo_Emblem_MetallicRoughness.png" },
-            { "resources/engine/logo3d/EGGLogo_Wordmark_Normal.png", "resources/engine/logo3d/EGGLogo_Wordmark_MetallicRoughness.png" },
+            { "EngineResources/Logo3D/EGGLogo_Emblem_Normal.png", "EngineResources/Logo3D/EGGLogo_Emblem_MetallicRoughness.png" },
+            { "EngineResources/Logo3D/EGGLogo_Wordmark_Normal.png", "EngineResources/Logo3D/EGGLogo_Wordmark_MetallicRoughness.png" },
         };
         constexpr uint32_t kVertexFloats = 10;      // 位置 3 / 法線 3 / UV 2 / 届く時刻 1 / 部品 1
         constexpr uint32_t kParticleFloats = 16;
@@ -158,14 +158,14 @@ namespace EGGEngine {
         if (!rootSignature_) return false;
 
         auto compile = [&](const wchar_t* path, const wchar_t* profile) { return dx->CompileShader(path, profile); };
-        auto fullscreenVS = compile(L"resources/Shader/LogoIntroFullscreen.VS.hlsl", L"vs_6_0");
-        auto backgroundPS = compile(L"resources/Shader/LogoIntroBackground.PS.hlsl", L"ps_6_0");
-        auto floorVS = compile(L"resources/Shader/LogoIntroFloor.VS.hlsl", L"vs_6_0");
-        auto floorPS = compile(L"resources/Shader/LogoIntroFloor.PS.hlsl", L"ps_6_0");
-        auto meshVS = compile(L"resources/Shader/LogoIntroMesh.VS.hlsl", L"vs_6_0");
-        auto meshPS = compile(L"resources/Shader/LogoIntroMesh.PS.hlsl", L"ps_6_0");
-        auto particleVS = compile(L"resources/Shader/LogoIntroParticle.VS.hlsl", L"vs_6_0");
-        auto particlePS = compile(L"resources/Shader/LogoIntroParticle.PS.hlsl", L"ps_6_0");
+        auto fullscreenVS = compile(L"EngineResources/Shaders/LogoIntroFullscreen.VS.hlsl", L"vs_6_0");
+        auto backgroundPS = compile(L"EngineResources/Shaders/LogoIntroBackground.PS.hlsl", L"ps_6_0");
+        auto floorVS = compile(L"EngineResources/Shaders/LogoIntroFloor.VS.hlsl", L"vs_6_0");
+        auto floorPS = compile(L"EngineResources/Shaders/LogoIntroFloor.PS.hlsl", L"ps_6_0");
+        auto meshVS = compile(L"EngineResources/Shaders/LogoIntroMesh.VS.hlsl", L"vs_6_0");
+        auto meshPS = compile(L"EngineResources/Shaders/LogoIntroMesh.PS.hlsl", L"ps_6_0");
+        auto particleVS = compile(L"EngineResources/Shaders/LogoIntroParticle.VS.hlsl", L"vs_6_0");
+        auto particlePS = compile(L"EngineResources/Shaders/LogoIntroParticle.PS.hlsl", L"ps_6_0");
         if (!fullscreenVS || !backgroundPS || !floorVS || !floorPS || !meshVS || !meshPS || !particleVS || !particlePS) return false;
 
         auto makeDesc = [&](IDxcBlob* vs, IDxcBlob* ps) {

@@ -145,7 +145,7 @@ namespace EGGEngine {
         }
 
         // ---------------- UI 関連 ----------------
-        constexpr const char* kPrimitiveDirectory = "resources/primitives/";
+        constexpr const char* kPrimitiveDirectory = "EngineResources/Primitives/";
 
         ComponentData* FindComponentData(SceneObjectData& o, const char* type) {
             for (auto& c : o.components) if (c.type == type) return &c;
@@ -2745,8 +2745,8 @@ namespace EGGEngine {
     // Project ウィンドウ(旧 Asset Browser)
     // ============================================================
     namespace {
-        // ---- Project ウィンドウのアイコン (resources/EditorResources) ----
-        constexpr const char* kEditorIconDirectory = "resources/EditorResources/";
+        // ---- Project ウィンドウのアイコン (EngineResources/Textures/Editor) ----
+        constexpr const char* kEditorIconDirectory = "EngineResources/Textures/Editor/";
 
         // ファイルの種類に合うアイコンの画像
         const char* ProjectIconFile(const fs::path& path, bool isDir) {

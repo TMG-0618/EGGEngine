@@ -1,7 +1,7 @@
 #pragma once
 // ============================================================
 // PBR (物理ベースレンダリング) で GPU に渡すデータ
-//   シェーダ (resources/Shader/PBR.PS.hlsl / PBRCommon.hlsli) の構造体と 1:1 なので、並びを変えないこと
+//   シェーダ (EngineResources/Shaders/PBR.PS.hlsl / PBRCommon.hlsli) の構造体と 1:1 なので、並びを変えないこと
 // ============================================================
 #include <cmath>
 #include <cstdint>

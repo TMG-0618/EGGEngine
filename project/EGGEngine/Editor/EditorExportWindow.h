@@ -7,8 +7,8 @@
 //
 //   書き出す物 (出力先/EGGEngine/)
 //     Editor/EGGEngine.exe + *.dll      : Development|x64 (エディタ付き・速い) の exe。アイコンに EGGEngine のエンブレムを書き込む
-//     Editor/resources/                 : エンジンの物 (Shader / engine / EditorResources / primitives) と、
-//                                         新しいプロジェクトにコピーする物 (transitions / posteffects / circle.png)、
+//     Editor/EngineResources/           : エンジンの物 (Shaders / Primitives / Textures / Logo3D)
+//     Editor/resources/                 : 新しいプロジェクトにコピーする物 (transitions / posteffects / circle.png)、
 //                                         エンジンのソースに書いてあるファイル (AxisIndicator の originalAxis.obj など)
 //     Editor/Assets/Scripts/Kit/        : 新しいプロジェクトにコピーする Kit のスクリプト
 //     Editor/EGGEngine/Scripting/VSCode : VSCode の AngelScript の拡張機能 (エディタから入れる物)

@@ -11,12 +11,12 @@
 //
 //   ■起動演出 (Release / exe のみ)
 //     3D ロゴ (LogoIntro3D) : 暗い部屋に黒いロゴの形だけが置いてあり、細かい粒子が集まってクロームのロゴになる。
-//       データ (resources/engine/logo3d/) が無いときは、下の卵の演出 (2D) を使う
+//       データ (EngineResources/Logo3D/) が無いときは、下の卵の演出 (2D) を使う
 //     真っ暗な画面に黄色い卵が出る → 横になって画面の下にコンコンと 2 回打ち付ける (ひびが入る)
 //     → 横のまま持ち上がる → 目玉焼きを割るときのように殻が左右に開き、中から「EGG ENGINE」が落ちてくる (EggIntroAnimation)
 //     → ロゴが消える → (真っ暗なまま最初のシーンを読む) → 暗転が明けてゲーム画面
 //     演出の途中でキー / クリック / パッドのボタンを押すと、ロゴが消える所まで飛ばす
-//     画像 : resources/engine/intro/ (egg / egg_top / egg_bottom / crack1〜5 / glow / title / subtitle)
+//     画像 : EngineResources/Textures/Intro/ (egg / egg_top / egg_bottom / crack1〜5 / glow / title / subtitle)
 //     エディタでは Project Settings の「起動演出をプレビュー」で Game View に出せる
 //
 //   ■ローディング画面 (Loading Screen)

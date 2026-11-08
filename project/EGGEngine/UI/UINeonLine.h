@@ -1,6 +1,6 @@
 #pragma once
 // ============================================================
-// UINeonLine : ネオンのように光る折れ線を、UI の上に描く (シェーダー : resources/Shader/UINeonLine.*.hlsl)
+// UINeonLine : ネオンのように光る折れ線を、UI の上に描く (シェーダー : EngineResources/Shaders/UINeonLine.*.hlsl)
 //
 //   折れ線を 1 枚の四角で描き、ピクセルごとに折れ線までの距離から「細く明るい芯」と「にじむ光」を作る。
 //   加算 (additive) で重ねると、暗い背景の上でネオン管のように光って見える。

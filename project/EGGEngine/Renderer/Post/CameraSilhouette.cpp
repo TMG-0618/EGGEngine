@@ -27,8 +27,8 @@ namespace EGGEngine {
         inputElements[0] = { "POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
         inputElements[1] = { "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT,       0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
         inputElements[2] = { "NORMAL",   0, DXGI_FORMAT_R32G32B32_FLOAT,    0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 };
-        auto vs = dx->CompileShader(L"resources/Shader/Object3D.VS.hlsl", L"vs_6_0");
-        auto ps = dx->CompileShader(L"resources/Shader/CameraSilhouette.PS.hlsl", L"ps_6_0");
+        auto vs = dx->CompileShader(L"EngineResources/Shaders/Object3D.VS.hlsl", L"vs_6_0");
+        auto ps = dx->CompileShader(L"EngineResources/Shaders/CameraSilhouette.PS.hlsl", L"ps_6_0");
         if (!vs || !ps) return false;
 
         D3D12_GRAPHICS_PIPELINE_STATE_DESC desc{};

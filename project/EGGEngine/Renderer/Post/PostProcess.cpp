@@ -311,12 +311,12 @@ namespace EGGEngine {
         if (pso) return pso.Get();
         auto* dx = DirectXCommon::GetInstance();
         static const wchar_t* kShaders[] = {
-            L"resources/Shader/BloomPrefilter.PS.hlsl",
-            L"resources/Shader/BloomDownsample.PS.hlsl",
-            L"resources/Shader/BloomUpsample.PS.hlsl",
-            L"resources/Shader/PostResolve.PS.hlsl",
+            L"EngineResources/Shaders/BloomPrefilter.PS.hlsl",
+            L"EngineResources/Shaders/BloomDownsample.PS.hlsl",
+            L"EngineResources/Shaders/BloomUpsample.PS.hlsl",
+            L"EngineResources/Shaders/PostResolve.PS.hlsl",
         };
-        auto vs = dx->CompileShader(L"resources/Shader/PostFullscreen.VS.hlsl", L"vs_6_0");
+        auto vs = dx->CompileShader(L"EngineResources/Shaders/PostFullscreen.VS.hlsl", L"vs_6_0");
         auto ps = dx->CompileShader(kShaders[static_cast<int>(pass)], L"ps_6_0");
 
         D3D12_GRAPHICS_PIPELINE_STATE_DESC desc{};
