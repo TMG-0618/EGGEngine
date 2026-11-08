@@ -2,6 +2,7 @@
 #include <Windows.h>
 #include <cstdint>
 #include <string>
+#include <vector>
 #include <wrl.h>
 #include <d3d12.h>
 #include <dxgi1_6.h>
@@ -101,8 +102,17 @@ public:
 	/// <summary>
 	/// CreateTextureSRV() で確保した SRV スロットを返却する(次の CreateTextureSRV で再利用される)。
 	/// 作り直しが多いテクスチャ(UI の文字など)でヒープを使い切らないために使う。
+	/// ※すぐには返さず、このフレームの GPU の処理が終わったとき(PostDraw)に返す。
+	///   フレームの途中で返すと、このフレームで記録済みの描画がまだその番号を使っているのに、
+	///   途中で読み込んだ別のテクスチャ(アップロード中 = COPY_DEST)が同じ番号に入り、
+	///   ExecuteCommandsImmediately で一緒に実行されて GPU-BASED VALIDATION のエラーになる
 	/// </summary>
 	void FreeTextureSRV(D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle);
+	/// <summary>
+	/// リソースを、このフレームの GPU の処理が終わるまで生かしておいてから解放する(PostDraw で解放)。
+	/// 記録済みの描画が使っているテクスチャを、フレームの途中で消さないために使う
+	/// </summary>
+	void ReleaseResourceLater(Microsoft::WRL::ComPtr<ID3D12Resource> resource);
 
 	/// <summary>HLSLシェーダをコンパイルする</summary>
 	Microsoft::WRL::ComPtr<IDxcBlob> CompileShader(
@@ -162,6 +172,10 @@ public:
 	const PipelineSet& GetParticlePipeline() const { return particlePipeline_; }
 	/// <summary>パーティクルを、ポストプロセスの HDR の描画先 (RGBA16F) に描く PSO (ルートシグネチャは GetParticlePipeline と同じ)</summary>
 	ID3D12PipelineState* GetParticleHDRPipelineState() const { return particleHDRPipelineState_.Get(); }
+	/// <summary>パーティクルを通常の半透明で描く版 (加算ではない。暗い色の煙など)。ルートシグネチャは GetParticlePipeline と同じ</summary>
+	const PipelineSet& GetParticleAlphaPipeline() const { return particleAlphaPipeline_; }
+	/// <summary>通常の半透明の版を、ポストプロセスの HDR の描画先 (RGBA16F) に描く PSO</summary>
+	ID3D12PipelineState* GetParticleAlphaHDRPipelineState() const { return particleAlphaHDRPipelineState_.Get(); }
 	const PipelineSet& GetLinePipeline() const { return linePipeline_; }
 	
 	/// <summary>
@@ -235,6 +249,12 @@ private:
 	uint32_t                            fenceValue_ = 0;
 	uint64_t                            frameCount_ = 0;   // GetFrameCount
 
+	// フレームの GPU の処理が終わってから返す / 解放するもの(FreeTextureSRV / ReleaseResourceLater)
+	std::vector<uint32_t>                                pendingSrvFrees_;
+	std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>>  pendingReleases_;
+	bool                                                 pendingFreesClosed_ = false;	// Finalize の後はためずに、すぐ返す / 解放する
+	void FlushPendingFrees();
+
 	// DXC
 	Microsoft::WRL::ComPtr<IDxcUtils>         dxcUtils_;
 	Microsoft::WRL::ComPtr<IDxcCompiler3>     dxcCompiler_;
@@ -256,5 +276,7 @@ private:
 	PipelineSet object3DPipeline_;
 	PipelineSet particlePipeline_;
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> particleHDRPipelineState_;
+	PipelineSet particleAlphaPipeline_;
+	Microsoft::WRL::ComPtr<ID3D12PipelineState> particleAlphaHDRPipelineState_;
 	PipelineSet linePipeline_;
 };

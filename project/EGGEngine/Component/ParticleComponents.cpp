@@ -7,6 +7,11 @@ namespace EGGEngine {
         return s;
     }
 
+    const std::vector<std::string>& ParticleBlendModes() {
+        static const std::vector<std::string> b = { "Additive", "Alpha" };
+        return b;
+    }
+
     const std::vector<std::string>& ParticleFieldTypes() {
         static const std::vector<std::string> t = { "Acceleration", "Attract", "Repel", "Vortex", "Drag", "Turbulence" };
         return t;
@@ -39,6 +44,8 @@ namespace EGGEngine {
         v.Float("intensity", s.intensity, 0.02f);
         v.Float("twinkle", s.twinkle, 0.01f);
         v.Float("twinkleSpeed", s.twinkleSpeed, 0.05f);
+        v.Choice("blend", s.blend, ParticleBlendModes());
+        v.Bool("alphaFromBrightness", s.alphaFromBrightness);
         v.Vec3("gravity", s.gravity, 0.05f);
         v.Float("drag", s.drag, 0.02f);
         v.Float("spinMin", s.spinMin, 1.0f);

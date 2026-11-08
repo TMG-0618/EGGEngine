@@ -252,11 +252,12 @@ namespace EGGEngine {
 		auto* dx = DirectXCommon::GetInstance();
 		auto  cmd = dx->GetCommandList();
 
-		const auto& pipeline = dx->GetParticlePipeline();
+		// 加算 (既定) か、通常の半透明 (SetAdditiveBlend(false)。暗い色の煙など)
+		const auto& pipeline = additiveBlend_ ? dx->GetParticlePipeline() : dx->GetParticleAlphaPipeline();
 		cmd->SetGraphicsRootSignature(pipeline.rootSignature.Get());
 		// ポストプロセスの HDR に描いている途中なら、HDR の形式の PSO (ブルームでにじむ)
-		ID3D12PipelineState* pso = PostProcess::IsHDRPass() && dx->GetParticleHDRPipelineState()
-			? dx->GetParticleHDRPipelineState() : pipeline.pipelineState.Get();
+		ID3D12PipelineState* hdrPso = additiveBlend_ ? dx->GetParticleHDRPipelineState() : dx->GetParticleAlphaHDRPipelineState();
+		ID3D12PipelineState* pso = PostProcess::IsHDRPass() && hdrPso ? hdrPso : pipeline.pipelineState.Get();
 		cmd->SetPipelineState(pso);
 
 		cmd->SetGraphicsRootConstantBufferView(0, materialResource_->GetGPUVirtualAddress());

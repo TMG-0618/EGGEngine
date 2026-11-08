@@ -260,7 +260,8 @@ namespace EGGEngine {
     }
 
     const std::vector<std::string>& UIButtonComponent::Actions() {
-        static const std::vector<std::string> a = { "ChangeScene", "Show", "Hide", "Toggle", "CloseScreen", "Restart", "Quit" };
+        // None : 何もしない(clickEvent だけ出す。押したあとの処理をスクリプトで書くとき)
+        static const std::vector<std::string> a = { "None", "ChangeScene", "Show", "Hide", "Toggle", "CloseScreen", "Restart", "Quit" };
         return a;
     }
 

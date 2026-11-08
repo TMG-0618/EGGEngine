@@ -482,6 +482,23 @@ namespace EGGEngine {
         if (iconButton("stop", kStop, kPlayColor, false, hasScene && playing_, "停止 (編集に戻る)")) {
             Stop();
         }
+
+        // 右端 : UI の表示 / 非表示 (3D のオブジェクトを触るときに UI が邪魔なら隠す)
+        {
+            const bool visible = SceneObjectManager::IsUIVisible();
+            const char* label = visible ? "UI: 表示" : "UI: 非表示";
+            const float width = ImGui::CalcTextSize("UI: 非表示").x + ImGui::GetStyle().FramePadding.x * 2.0f;
+            ImGui::SameLine();
+            ImGui::SetCursorPosX((std::max)(ImGui::GetCursorPosX(), ImGui::GetWindowContentRegionMax().x - width));
+            if (!visible) ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(150, 90, 30, 255));
+            if (ImGui::Button(label, ImVec2(width, kSize))) SceneObjectManager::SetUIVisible(!visible);
+            if (!visible) ImGui::PopStyleColor();
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("UI の表示を切り替える (Ctrl + U)\n非表示の間は Game View で UI を選択・移動しないので、後ろの 3D のオブジェクトを触れる\n(ゲームには関係ない)");
+        }
+        // ショートカット : Ctrl + U
+        if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_U, false) && !ImGui::GetIO().WantTextInput) {
+            SceneObjectManager::SetUIVisible(!SceneObjectManager::IsUIVisible());
+        }
     }
 
     void SceneEditor::Stop(bool restartScene) {
@@ -1346,6 +1363,11 @@ namespace EGGEngine {
     // ============================================================
     bool SceneEditor::DrawUIOverlay(GameViewWindow& view) {
         if (!data_ || !manager_) return false;
+        // UI を隠している間は、UI を選択・移動しない (クリックはそのまま 3D のオブジェクトへ)
+        if (!SceneObjectManager::IsUIVisible()) {
+            uiDrag.mode = 0;
+            return false;
+        }
         const ImVec2 imgMin = view.GetImageMin();
         const ImVec2 imgSize = view.GetGameViewImageSize();
         if (imgSize.x <= 0.0f || imgSize.y <= 0.0f) return false;

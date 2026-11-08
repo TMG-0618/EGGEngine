@@ -79,6 +79,7 @@ namespace EGGEngine {
         float accent[4] = { 1.0f, 0.62f, 0.2f, 1.0f };    // ゲージと「Complete!」の色
         float completeHold = 0.6f;                  // 「Complete!」を見せる秒数
         float fadeOut = 0.6f;                       // Release : ロゴが消えた後、暗転が明けてゲーム画面が出るまでの秒数
+        bool skippable = true;                      // Release : キー / クリック / パッドのボタンで、エンブレムの演出を飛ばせる
         static constexpr int kMaxPreScreens = 3;
         std::vector<BootPreScreen> preScreens;      // エンブレムの前に出す画面 (上から順に。最大 kMaxPreScreens)
     };
@@ -265,6 +266,7 @@ namespace EGGEngine {
                 readColor(*b, "accent", s.accent);
                 readFloat(*b, "completeHold", s.completeHold);
                 readFloat(*b, "fadeOut", s.fadeOut);
+                readBool(*b, "skippable", s.skippable);
                 if (const auto p = b->find("preScreens"); p != b->end() && p->is_array()) {
                     s.preScreens.clear();
                     for (const auto& screen : *p) {
@@ -317,6 +319,7 @@ namespace EGGEngine {
                 b["accent"] = color(s.accent);
                 b["completeHold"] = s.completeHold;
                 b["fadeOut"] = s.fadeOut;
+                b["skippable"] = s.skippable;
                 nlohmann::json screens = nlohmann::json::array();
                 for (const BootPreScreen& screen : s.preScreens) screens.push_back(ProjectSettingsJson::WritePreScreen(screen));
                 b["preScreens"] = screens;

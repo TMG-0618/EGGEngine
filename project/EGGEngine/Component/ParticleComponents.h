@@ -44,6 +44,9 @@ namespace EGGEngine {
         float intensity = 1.0f;             // 明るさの倍率。1 より大きいと、ポストプロセスのブルームで光がにじむ
         float twinkle = 0.0f;               // またたき (0 〜 1)。粒ごとにばらばらに明るさと大きさが揺れる
         float twinkleSpeed = 6.0f;          // またたきの速さ (1 秒に何回くらい)
+        std::string blend = "Additive";     // 色の重ね方 : Additive (加算。光る粒) / Alpha (通常の半透明。暗い色の煙など。加算だと黒は見えない)
+        bool alphaFromBrightness = false;   // テクスチャの明るさを透明度に使う (黒背景に白い丸など、透明度の無い画像を Alpha で描くとき。
+                                            //   色はテクスチャではなく colorStart / colorEnd そのものになる)
         Vector3 gravity{ 0.0f, 0.0f, 0.0f };    // いつもかかる加速度
         float drag = 0.0f;                  // 空気抵抗 (大きいほどすぐ止まる)
         float spinMin = 0.0f, spinMax = 0.0f;   // 回転の速さ (度 / 秒)
@@ -68,6 +71,7 @@ namespace EGGEngine {
 
     const std::vector<std::string>& ParticleEmitterShapes();
     const std::vector<std::string>& ParticleFieldTypes();
+    const std::vector<std::string>& ParticleBlendModes();   // Additive / Alpha
     void ReflectEmitterSettings(PropertyVisitor& v, ParticleEmitterSettings& s);
     void ReflectFieldSettings(PropertyVisitor& v, ParticleFieldSettings& s);
 

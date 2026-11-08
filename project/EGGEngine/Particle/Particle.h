@@ -112,6 +112,20 @@ namespace EGGEngine {
 		/// 指定されたcamera) の回転を追従して常にカメラを向く。
 		/// </summary>
 		void SetBillboardEnabled(bool enable) { billboardEnabled_ = enable; }
+
+		/// <summary>
+		/// 色の重ね方。既定は加算 (光る火花など)。暗い色 (黒っぽい煙など) は加算だと見えないので、
+		/// そのときは通常の半透明 (false) にする
+		/// </summary>
+		void SetAdditiveBlend(bool additive) { additiveBlend_ = additive; }
+		bool IsAdditiveBlend() const { return additiveBlend_; }
+
+		/// <summary>
+		/// テクスチャの明るさを透明度として使う (circle.png のように、黒背景に白い丸で透明度が無い画像用)。
+		/// 加算では黒 = 足されないので丸く見えるが、通常の半透明では四角く見えてしまうので、そのときに true にする。
+		/// true のとき色はテクスチャの色ではなく、パーティクルの色そのものになる
+		/// </summary>
+		void SetAlphaFromTextureBrightness(bool enable) { if (materialData_) materialData_->enableLighting = enable ? 1 : 0; }
 		bool IsBillboardEnabled() const { return billboardEnabled_; }
 
 		/// <summary>
@@ -197,6 +211,7 @@ namespace EGGEngine {
 		ParticleColorData* colorData_ = nullptr; // maxInstance_ 個ぶん確保
 
 		bool billboardEnabled_ = true; // Particleはデフォルトでビルボードにしておく
+		bool additiveBlend_ = true;    // 加算で描く (false = 通常の半透明)
 		const Camera* billboardTargetCamera_ = nullptr; // 明示指定があればこちらを優先
 
 		uint32_t nextSearchIndex_ = 0; // Emit()の検索開始位置 (毎回0からだと若い番号に偏るのを避ける)

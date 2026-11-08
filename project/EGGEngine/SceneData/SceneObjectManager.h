@@ -113,6 +113,12 @@ namespace EGGEngine {
         /// <summary>線の太さ (ピクセル)。選択中のオブジェクトはこれより少し太く描く</summary>
         static void SetColliderGizmoThickness(float thickness);
         static float GetColliderGizmoThickness();
+        /// <summary>
+        /// エディタで UI (Canvas の中身) を表示するか。3D のオブジェクトを触るときに UI が邪魔なら隠す (Ctrl + U)。
+        /// エディタだけの設定 (ゲームには関係ない。Release では常に表示)
+        /// </summary>
+        static void SetUIVisible(bool visible);
+        static bool IsUIVisible();
 
         // UI を描く(通常は Draw が予約するので、直接呼ぶ必要はない)
         void DrawUI();

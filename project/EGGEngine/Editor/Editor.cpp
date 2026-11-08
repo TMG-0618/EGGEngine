@@ -179,6 +179,9 @@ namespace EGGEngine
                 float thickness = SceneObjectManager::GetColliderGizmoThickness();
                 if (ImGui::SliderFloat("Line Width", &thickness, 1.0f, 10.0f, "%.1f px"))
                     SceneObjectManager::SetColliderGizmoThickness(thickness);
+                ImGui::Separator();
+                bool uiVisible = SceneObjectManager::IsUIVisible();
+                if (ImGui::MenuItem("Show UI", "Ctrl+U", &uiVisible)) SceneObjectManager::SetUIVisible(uiVisible);
                 ImGui::EndMenu();
             }
 

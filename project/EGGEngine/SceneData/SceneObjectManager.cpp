@@ -32,6 +32,7 @@ namespace EGGEngine {
         SceneObjectManager::ColliderGizmoMode gColliderGizmoMode = SceneObjectManager::ColliderGizmoMode::Off;
 #endif
         float gColliderGizmoThickness = 3.0f;
+        bool gUIVisible = true;     // エディタで UI を表示するか (SetUIVisible)
 
         // 表示色 (RGBA 0～1)
         const Vector4 kGizmoSolid{ 0.31f, 1.0f, 0.31f, 1.0f };          // 通常のコライダー
@@ -44,6 +45,12 @@ namespace EGGEngine {
     SceneObjectManager::ColliderGizmoMode SceneObjectManager::GetColliderGizmoMode() { return gColliderGizmoMode; }
     void SceneObjectManager::SetColliderGizmoThickness(float thickness) { gColliderGizmoThickness = (std::max)(thickness, 1.0f); }
     float SceneObjectManager::GetColliderGizmoThickness() { return gColliderGizmoThickness; }
+#ifdef EGG_EDITOR
+    void SceneObjectManager::SetUIVisible(bool visible) { gUIVisible = visible; }
+#else
+    void SceneObjectManager::SetUIVisible(bool) {}     // ゲームでは常に表示
+#endif
+    bool SceneObjectManager::IsUIVisible() { return gUIVisible; }
 
     void SceneObjectManager::Sync(const SceneData& data) {
         syncedData_ = &data;
@@ -271,7 +278,7 @@ namespace EGGEngine {
         // UI は、シーンがこの後に描く物(タイルマップ・プレイヤーなど)よりも手前に出したいので、
         // ここでは予約だけして、シーンの Draw が終わった後(EGGEngine::Run)に描く
         uiLight_ = &light;
-        if (!uiElements_.empty()) UIPlatform::QueueDraw([this]() { DrawUI(); });
+        if (!uiElements_.empty() && gUIVisible) UIPlatform::QueueDraw([this]() { DrawUI(); });
     }
 
     void SceneObjectManager::DrawInstance(uint32_t id, Instance& inst, const Camera& camera, const Light& light,

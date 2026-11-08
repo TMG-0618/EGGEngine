@@ -473,11 +473,12 @@ namespace EGGEngine {
         preview_ = false;
         startTime_ = Now();
         double offset = 0.0;        // 飛ばしたとき、時間を進める分
+        const bool skippable = ProjectSettings::Get().bootScreen.skippable;    // false : 最後まで流す
         while (!quitRequested_) {
             const double t = Now() - startTime_ + offset;
             if (t >= introEnd) break;
             Input::GetInstance()->Update();
-            if (t > 0.3 && t < introHold && AnySkipPressed()) offset += introHold - t;
+            if (skippable && t > 0.3 && t < introHold && AnySkipPressed()) offset += introHold - t;
             introTime_ = Now() - startTime_ + offset;
             PresentFrame();
             ShowGameWindowOnce();       // 最初の真っ暗な絵を出してから、ウィンドウを見せる

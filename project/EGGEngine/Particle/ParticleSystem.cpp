@@ -454,6 +454,8 @@ namespace EGGEngine {
                 inst.color.x *= glow; inst.color.y *= glow; inst.color.z *= glow;
                 instances.push_back(inst);
             }
+            e.renderer->SetAdditiveBlend(s.blend != "Alpha");
+            e.renderer->SetAlphaFromTextureBrightness(s.alphaFromBrightness);
             e.renderer->SetInstances(camera, instances.data(), static_cast<uint32_t>(instances.size()));
             e.renderer->Draw();
         }

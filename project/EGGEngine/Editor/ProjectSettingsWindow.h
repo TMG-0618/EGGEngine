@@ -420,6 +420,8 @@ namespace EGGEngine {
             changed |= ImGui::ColorEdit3("Accent (ゲージ)", s.accent);
             changed |= ImGui::DragFloat("Complete! を見せる秒数", &s.completeHold, 0.01f, 0.0f, 5.0f, "%.2f");
             changed |= ImGui::DragFloat("暗転が明ける秒数 (Release)", &s.fadeOut, 0.01f, 0.0f, 5.0f, "%.2f");
+            changed |= ImGui::Checkbox("キーで飛ばせる (Release)", &s.skippable);
+            ImGui::SetItemTooltip("オフにすると、Release のエンブレムの演出をキー / クリック / パッドのボタンで飛ばせず、最後まで流す\n(プレビューはいつでも飛ばせる)");
             if (ImGui::Button("起動演出をプレビュー (Release)")) EngineScreens::Get()->PreviewBootIntro();
             ImGui::SetItemTooltip("Game View に出ます。キー / クリックでロゴが消える所まで飛ばせます");
             ImGui::SameLine();

@@ -59,7 +59,10 @@ namespace EGGEngine {
 		TextureManager* self = GetInstance();
 		if (handle >= kNumDescriptors) return false;
 		if (!self->textures_[handle].inUse) return false;
-		DirectXCommon::GetInstance()->FreeTextureSRV(self->textures_[handle].gpuHandle);
+		// SRV の番号もリソースも、このフレームの GPU の処理が終わってから返す(記録済みの描画がまだ使っているかもしれない)
+		DirectXCommon* dx = DirectXCommon::GetInstance();
+		dx->FreeTextureSRV(self->textures_[handle].gpuHandle);
+		dx->ReleaseResourceLater(self->textures_[handle].resource);
 		self->textures_[handle] = Texture{};
 		return true;
 	}

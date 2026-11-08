@@ -55,6 +55,10 @@ void DirectXCommon::Finalize() {
 
 	// GPU完了を待ってから解放
 	WaitForGPU();
+	// 返すのを待っていた SRV スロット・リソースを、デバイスより先に解放する(残すと終了時に解放漏れとして出る)。
+	// これより後に解放されるテクスチャは、ためずにすぐ解放する
+	FlushPendingFrees();
+	pendingFreesClosed_ = true;
 	CloseHandle(fenceEvent_);
 	fenceEvent_ = nullptr;
 
@@ -63,6 +67,9 @@ void DirectXCommon::Finalize() {
 	object3DPipeline_.rootSignature.Reset();
 	particlePipeline_.pipelineState.Reset();
 	particleHDRPipelineState_.Reset();
+	particleAlphaPipeline_.pipelineState.Reset();
+	particleAlphaPipeline_.rootSignature.Reset();
+	particleAlphaHDRPipelineState_.Reset();
 	particlePipeline_.rootSignature.Reset();
 	linePipelineState_.Reset();
 	thickLinePipelineState_.Reset();
@@ -204,6 +211,7 @@ void DirectXCommon::PostDraw() {
 
 	WaitForGPU();
 	++frameCount_;   // GPU の処理が終わったので、このフレームで使った定数バッファは使い直してよい
+	FlushPendingFrees();   // このフレームで返す / 解放すると決めた SRV スロット・リソースを、ここで返す
 
 	hr = commandAllocator_->Reset();
 	assert(SUCCEEDED(hr));
@@ -431,7 +439,23 @@ void DirectXCommon::FreeTextureSRV(D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle)
 	if (gpuHandle.ptr < start) return;
 	const UINT64 index = (gpuHandle.ptr - start) / descriptorSize;
 	if (index == 0 || index >= descriptorManager_.GetSRVCount()) return;
-	srvManager_.Free(static_cast<uint32_t>(index));
+	// すぐには返さない(このフレームで記録済みの描画が、まだこの番号を使っているかもしれない)。PostDraw で返す
+	// (Finalize の後は、もう描画しないので、すぐ返す)
+	if (pendingFreesClosed_) srvManager_.Free(static_cast<uint32_t>(index));
+	else pendingSrvFrees_.push_back(static_cast<uint32_t>(index));
+}
+
+void DirectXCommon::ReleaseResourceLater(Microsoft::WRL::ComPtr<ID3D12Resource> resource)
+{
+	// Finalize の後は、ためずにここで解放する(引数の resource がこの関数を抜けるときに手放される)
+	if (resource && !pendingFreesClosed_) pendingReleases_.push_back(std::move(resource));
+}
+
+void DirectXCommon::FlushPendingFrees()
+{
+	for (uint32_t index : pendingSrvFrees_) srvManager_.Free(index);
+	pendingSrvFrees_.clear();
+	pendingReleases_.clear();
 }
 
 Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShader(
@@ -787,6 +811,22 @@ void DirectXCommon::InitializeParticlePipeline()
 	psoDesc.BlendState.RenderTarget[0].SrcBlendAlpha = D3D12_BLEND_ONE;
 	psoDesc.BlendState.RenderTarget[0].DestBlendAlpha = D3D12_BLEND_ONE;
 	hr = device_->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&particleHDRPipelineState_));
+	assert(SUCCEEDED(hr));
+
+	// 通常の半透明で描く版 (加算だと暗い色が見えないので、煙など暗い色を出したいとき用)。ルートシグネチャは共通
+	auto& alphaRt = psoDesc.BlendState.RenderTarget[0];
+	alphaRt.SrcBlend = D3D12_BLEND_SRC_ALPHA;
+	alphaRt.DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
+	alphaRt.SrcBlendAlpha = D3D12_BLEND_ONE;
+	alphaRt.DestBlendAlpha = D3D12_BLEND_INV_SRC_ALPHA;
+	particleAlphaPipeline_.rootSignature = particlePipeline_.rootSignature;
+	psoDesc.RTVFormats[0] = rtvFormat_;
+	hr = device_->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&particleAlphaPipeline_.pipelineState));
+	assert(SUCCEEDED(hr));
+	// HDR の描画先用。a は「何かを描いた所 = 1」の印なので、描いた分だけ足していく
+	psoDesc.RTVFormats[0] = DXGI_FORMAT_R16G16B16A16_FLOAT;
+	alphaRt.DestBlendAlpha = D3D12_BLEND_ONE;
+	hr = device_->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&particleAlphaHDRPipelineState_));
 	assert(SUCCEEDED(hr));
 }
 
