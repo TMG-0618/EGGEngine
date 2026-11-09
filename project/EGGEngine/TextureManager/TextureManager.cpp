@@ -26,6 +26,18 @@ namespace EGGEngine {
 		return GetInstance()->UnloadInternal(handle);
 	}
 
+	bool TextureManager::UnloadFile(const std::string& filePath) {
+		if (filePath.empty()) return false;
+		TextureManager* self = GetInstance();
+		const std::string path = ProjectPaths::MapLegacyPath(filePath);
+		bool released = false;
+		for (uint32_t i = 0; i < kNumDescriptors; ++i) {
+			const Texture& tex = self->textures_[i];
+			if (tex.inUse && (tex.filePath == path || tex.filePath == path + "|linear")) released |= self->UnloadInternal(i);
+		}
+		return released;
+	}
+
 	// ============================================================
 	// CreateFromImage ― メモリ上の画像から作る(LoadInternal のファイル読み込みが無い版)
 	// ============================================================
@@ -147,10 +159,8 @@ namespace EGGEngine {
 	// UnloadInternal
 	// ============================================================
 	bool TextureManager::UnloadInternal(uint32_t handle) {
-		if (handle >= kNumDescriptors)       return false;
-		if (!textures_[handle].inUse)        return false;
-		textures_[handle] = Texture{};
-		return true;
+		// スロットだけ空けて SRV を返さないと、DirectXCommon の SRV ヒープが減っていくので、Release と同じく両方返す
+		return Release(handle);
 	}
 
 	// TextureManager.cpp に追加

@@ -661,10 +661,14 @@ namespace EGGEngine {
         std::unordered_map<std::string, std::unique_ptr<Model>> models_;   // パス単位で共有
         std::vector<Grave> graveyard_;
         // 使われなくなったプリミティブ (primitive:...) のモデル。設定を変えるたびに新しく作るので、古いものは少し待ってから消す
-        struct ModelGrave { int framesLeft; std::unique_ptr<Model> model; };
+        struct ModelGrave { int framesLeft; std::unique_ptr<Model> model; std::string path; };
         std::vector<ModelGrave> modelGraveyard_;
-        // どのオブジェクトも使っていないプリミティブのモデルを、modelGraveyard_ へ移す
+        // どのオブジェクトも使っていないプリミティブ・ボクセル (Voxelize) のモデルを、modelGraveyard_ へ移す。
+        // ボクセルの色の画像 (設定ごとに別の画像) は、お墓から消すときにテクスチャも返す (返さないと設定をいじるたびに
+        // TextureManager のスロットが減って、いつか満杯になる)
         void RetireUnusedPrimitiveModels();
+        // ボクセルのモデルの色の画像のテクスチャを返す (同じパスのモデルが models_ に作り直されていたら返さない)
+        void ReleaseVoxelTextures(const std::string& path, const Model& model);
 
         // ---- Play 中だけ存在する状態 ----
         std::vector<std::unique_ptr<Component>> runtime_;

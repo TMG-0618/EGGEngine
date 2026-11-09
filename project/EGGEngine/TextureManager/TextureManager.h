@@ -57,8 +57,14 @@ namespace EGGEngine {
 		/// </summary>
 		static uint32_t LoadLinear(const std::string& filePath);
 
-		/// <summary>ハンドルで指定したテクスチャを解放する。</summary>
+		/// <summary>ハンドルで指定したテクスチャを解放する (SRV スロットも返す)。</summary>
 		static bool Unload(uint32_t handle);
+
+		/// <summary>
+		/// Load / LoadLinear で読んだファイルのテクスチャを解放する (両方で読んでいれば両方)。
+		/// 作り直すたびに名前が変わる画像 (ボクセルの色の画像など) を、使わなくなったときに返す用。解放したら true
+		/// </summary>
+		static bool UnloadFile(const std::string& filePath);
 
 		/// <summary>
 		/// メモリ上の画像からテクスチャを作ってハンドルを返す(UI の文字など、実行時に作る画像用)。

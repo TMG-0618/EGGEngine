@@ -1326,8 +1326,13 @@ namespace EGGEngine {
         graveyard_.clear();
         uiCamera_.reset();
         uiLight_ = nullptr;
+        // ボクセルの色の画像のテクスチャも返す (シーンを開き直すたびに増えないように)
+        std::vector<std::pair<std::string, std::unique_ptr<Model>>> voxelModels;
+        for (auto& g : modelGraveyard_) if (g.model && Voxelizer::IsVoxelPath(g.path)) voxelModels.emplace_back(g.path, std::move(g.model));
+        for (auto& [path, model] : models_) if (model && Voxelizer::IsVoxelPath(path)) voxelModels.emplace_back(path, std::move(model));
         modelGraveyard_.clear();
         models_.clear();
+        for (const auto& [path, model] : voxelModels) ReleaseVoxelTextures(path, *model);
         syncedData_ = nullptr;
         postEffects_.clear();
 
@@ -1680,20 +1685,32 @@ namespace EGGEngine {
         inst.preview.playing = play;
     }
 
+    void SceneObjectManager::ReleaseVoxelTextures(const std::string& path, const Model& model) {
+        if (!Voxelizer::IsVoxelPath(path)) return;
+        // 同じ設定に戻して作り直した物は、同じ名前の画像 = 同じテクスチャを使っているので返さない
+        if (models_.count(path)) return;
+        for (const MeshData& mesh : model.GetModelData().meshes) TextureManager::UnloadFile(mesh.material.textureFilePath);
+    }
+
     void SceneObjectManager::RetireUnusedPrimitiveModels() {
         for (auto& g : modelGraveyard_) --g.framesLeft;
+        for (const auto& g : modelGraveyard_) {
+            if (g.framesLeft <= 0 && g.model) ReleaseVoxelTextures(g.path, *g.model);
+        }
         modelGraveyard_.erase(std::remove_if(modelGraveyard_.begin(), modelGraveyard_.end(),
             [](const ModelGrave& g) { return g.framesLeft <= 0; }), modelGraveyard_.end());
 
-        bool hasPrimitive = false;
-        for (const auto& [path, model] : models_) if (PrimitiveMesh::IsPrimitivePath(path)) { hasPrimitive = true; break; }
-        if (!hasPrimitive) return;
+        // 作り直せる物 (プリミティブ・ボクセル) だけ、使われなくなったら消す (ファイルのモデルは共有のまま残す)
+        auto retirable = [](const std::string& path) { return PrimitiveMesh::IsPrimitivePath(path) || Voxelizer::IsVoxelPath(path); };
+        bool hasRetirable = false;
+        for (const auto& [path, model] : models_) if (retirable(path)) { hasRetirable = true; break; }
+        if (!hasRetirable) return;
         std::set<const Model*> used;
         for (const auto& [id, inst] : instances_) if (inst && inst->model) used.insert(inst->model);
         for (const auto& g : graveyard_) if (g.inst && g.inst->model) used.insert(g.inst->model);
         for (auto it = models_.begin(); it != models_.end();) {
-            if (PrimitiveMesh::IsPrimitivePath(it->first) && !used.count(it->second.get())) {
-                modelGraveyard_.push_back({ kGraveFrames, std::move(it->second) });
+            if (retirable(it->first) && !used.count(it->second.get())) {
+                modelGraveyard_.push_back({ kGraveFrames, std::move(it->second), it->first });
                 it = models_.erase(it);
             } else {
                 ++it;
