@@ -49,6 +49,12 @@ namespace EGGEngine {
         json root = json::parse(file, nullptr, false);
         if (!root.is_object()) return;
         theme_ = root.value("theme", std::string(kDefaultTheme));
+        font_ = root.value("font", std::string(kFontSharp));
+        if (font_ != kFontSharp && font_ != kFontClean && font_ != kFontClassic) font_ = kFontSharp;
+        if (root.contains("fpsUpdateInterval") && root["fpsUpdateInterval"].is_number())
+            fpsUpdateInterval_ = (std::clamp)(root["fpsUpdateInterval"].get<int>(), 1, 600);
+        if (root.contains("usageInterval") && root["usageInterval"].is_number())
+            usageInterval_ = (std::clamp)(root["usageInterval"].get<float>(), 0.1f, 5.0f);
         if (root.contains("custom") && root["custom"].is_object()) {
             const json& j = root["custom"];
             custom_.background = ReadRgb(j, "background", custom_.background);
@@ -63,6 +69,9 @@ namespace EGGEngine {
         json root;
         root["_note"] = "このPCだけのエディタ設定です (git には上げません)。Editor > Editor Settings で変えられます";
         root["theme"] = theme_;
+        root["font"] = font_;
+        root["fpsUpdateInterval"] = fpsUpdateInterval_;
+        root["usageInterval"] = usageInterval_;
         root["custom"] = {
             { "background", ToJson(custom_.background) },
             { "dark", ToJson(custom_.dark) },
@@ -80,6 +89,21 @@ namespace EGGEngine {
     void EditorPreferences::SetTheme(const std::string& theme) {
         theme_ = theme;
         Save();
+    }
+
+    void EditorPreferences::SetFont(const std::string& font) {
+        font_ = (font == kFontClassic || font == kFontClean) ? font : std::string(kFontSharp);
+        Save();
+    }
+
+    void EditorPreferences::SetFpsUpdateInterval(int frames, bool save) {
+        fpsUpdateInterval_ = (std::clamp)(frames, 1, 600);
+        if (save) Save();
+    }
+
+    void EditorPreferences::SetUsageInterval(float seconds, bool save) {
+        usageInterval_ = (std::clamp)(seconds, 0.1f, 5.0f);
+        if (save) Save();
     }
 
 } // namespace EGGEngine

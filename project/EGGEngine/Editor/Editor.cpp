@@ -28,6 +28,8 @@
 #include "UnsavedChangesDialog.h"
 #include "ExternalChangeDialog.h"
 #include "EditorBackdrop.h"
+#include "PerformanceWindow.h"
+#include "EditorTheme.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
 #include "EGGEngine/SceneData/SceneObjectManager.h"
 
@@ -96,6 +98,7 @@ namespace EGGEngine
 #ifdef EGG_EDITOR
         SaveCurrentSceneWindowStates(); // 今開いているシーンの状態も保存対象に含める
         SaveWindowStatesToFile();
+        PerformanceWindow::GetInstance()->Shutdown();   // 使用率を測っているスレッドを止める
 #endif
         // ウィンドウが持っている GPU の資源を、デバイスより先に手放す (ウィンドウ自体は static の Editor と一緒に最後に消える)
         for (auto& window : windows_) window->Finalize();
@@ -128,6 +131,9 @@ namespace EGGEngine
 #ifdef EGG_EDITOR
         if (ImGui::BeginMainMenuBar())
         {
+            // 一番左 : エンブレムと FPS (クリックで Performance ウィンドウ : CPU・GPU の使用率など)
+            PerformanceWindow::GetInstance()->DrawMenuBarChip();
+
             // File : パッケージ化 (Release の exe とリソースを 1_Game フォルダに書き出す)
             PackageWindow::GetInstance()->DrawMenu();
 
@@ -196,6 +202,15 @@ namespace EGGEngine
             ProjectSettingsWindow::GetInstance()->DrawMenu();
             ScriptEngine::GetInstance()->DrawMenu();
 
+            // メニューバーの下の縁 : ロゴのクロームの縁のような銀色の線
+            {
+                ImDrawList* dl = ImGui::GetWindowDrawList();
+                const ImVec2 pos = ImGui::GetWindowPos(), size = ImGui::GetWindowSize();
+                dl->PushClipRectFullScreen();
+                EditorTheme::DrawRule(dl, pos.x, pos.x + size.x, pos.y + size.y - 1.0f);
+                dl->PopClipRect();
+            }
+
             ImGui::EndMainMenuBar();
         }
 
@@ -205,6 +220,7 @@ namespace EGGEngine
         EditorExportWindow::GetInstance()->Draw();
         PrimitiveWindow::GetInstance()->Draw();
         EditorSettingsWindow::GetInstance()->Draw();
+        PerformanceWindow::GetInstance()->Draw();
         UnsavedChangesDialog::GetInstance()->Draw();
         ExternalChangeDialog::GetInstance()->Draw();
         EditorBackdrop::Draw();     // ウィンドウの後ろ (何も置いていない所) のロゴ

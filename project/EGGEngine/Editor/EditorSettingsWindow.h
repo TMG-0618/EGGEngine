@@ -2,6 +2,7 @@
 // ============================================================
 // EditorSettingsWindow : メニューバーの「Editor」メニューと、「Editor Settings」ウィンドウ
 //   ・自分だけの設定 (UserSettings/ に保存。git には上がらない)
+//   ・Font : エディタの文字 (Sharp / Clean / Classic)。次に起動したときから
 //   ・Theme : エディタの色。クリックするとすぐ切り替わって保存される
 //   ・Custom : 背景・暗い色・差し色・薄い色の 4 色をカラーエディタで決める自分だけのテーマ。
 //              色を変えるとすぐ反映され、手を離したときに保存される。ほかのテーマの色をコピーして作り始めることもできる
@@ -39,6 +40,8 @@ namespace EGGEngine {
             ImGui::SetNextWindowSize(ImVec2(440.0f, 520.0f), ImGuiCond_FirstUseEver);
             if (!ImGui::Begin("Editor Settings", &open_)) { ImGui::End(); return; }
             ImGui::TextDisabled("このPCだけの設定です (UserSettings/ に保存。git には上がりません)");
+            ImGui::Separator();
+            DrawFontItems();
             ImGui::Separator();
             ImGui::TextUnformatted("Theme");
             DrawThemeItems(true);
@@ -150,7 +153,26 @@ namespace EGGEngine {
             }
         }
 
+        // 文字 : 起動するときに読むので、変えたら次に起動したときから
+        void DrawFontItems() {
+            EditorPreferences& prefs = EditorPreferences::Get();
+            if (startFont_.empty()) startFont_ = prefs.GetFont();      // 今のエディタが使っている物
+            ImGui::TextUnformatted("Font");
+            struct Item { const char* id; const char* label; const char* help; };
+            const Item items[] = {
+                { EditorPreferences::kFontSharp, "Sharp (Bahnschrift + Meiryo UI)", "角ばった英数字。EGGEngine のロゴの字に近い" },
+                { EditorPreferences::kFontClean, "Clean (Segoe UI + Meiryo UI)", "Windows の標準の字" },
+                { EditorPreferences::kFontClassic, "Classic (MS ゴシック)", "前の見た目" },
+            };
+            for (const Item& item : items) {
+                if (ImGui::RadioButton(item.label, prefs.GetFont() == item.id)) prefs.SetFont(item.id);
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", item.help);
+            }
+            if (prefs.GetFont() != startFont_) ImGui::TextColored(EditorTheme::LightColor(), "エディタを開き直すと変わります");
+        }
+
         bool open_ = false;
+        std::string startFont_;         // 起動したときの文字 (変えたら「開き直すと変わる」と出す)
         bool customDirty_ = false;      // カスタムの色を変えたが、まだ保存していない
     };
 

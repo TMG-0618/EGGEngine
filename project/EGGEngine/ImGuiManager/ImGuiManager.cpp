@@ -9,8 +9,48 @@
 #include "EGGEngine/Editor/EditorTheme.h"
 #endif
 #include <cassert>
+#include <filesystem>
+#include <string>
 
 namespace EGGEngine {
+
+#ifdef EGG_EDITOR
+	namespace {
+		// エディタの文字 (Editor Settings の Font)。Windows に入っているフォントを使う。
+		//   Sharp   : Bahnschrift (角ばった英数字。ロゴの字に近い) + Meiryo UI (日本語)
+		//   Clean   : Segoe UI (Windows の標準) + Meiryo UI
+		//   Classic : MS ゴシック (前の見た目)
+		// ファイルが無ければ、次の物 (Sharp → Clean → Classic) にする
+		bool FontExists(const char* path) {
+			std::error_code ec;
+			return std::filesystem::exists(path, ec);
+		}
+
+		void LoadEditorFont(ImGuiIO& io, const std::string& choice) {
+			constexpr const char* kBahnschrift = "C:/Windows/Fonts/bahnschrift.ttf";
+			constexpr const char* kSegoe = "C:/Windows/Fonts/segoeui.ttf";
+			constexpr const char* kMeiryo = "C:/Windows/Fonts/meiryo.ttc";       // 3 番目 (FontNo 2) が Meiryo UI
+			constexpr const char* kGothic = "C:/Windows/Fonts/msgothic.ttc";
+
+			const char* latin = nullptr;
+			if (choice == EditorPreferences::kFontSharp && FontExists(kBahnschrift)) latin = kBahnschrift;
+			else if (choice != EditorPreferences::kFontClassic && FontExists(kSegoe)) latin = kSegoe;
+
+			if (latin && FontExists(kMeiryo)) {
+				ImFontConfig base;
+				base.PixelSnapH = true;            // 文字の幅をピクセルにそろえる (にじまない)
+				io.Fonts->AddFontFromFileTTF(latin, 14.0f, &base);
+				ImFontConfig japanese;
+				japanese.MergeMode = true;         // 英数字のフォントに無い字 (日本語) を Meiryo UI から
+				japanese.PixelSnapH = true;
+				japanese.FontNo = 2;
+				io.Fonts->AddFontFromFileTTF(kMeiryo, 13.0f, &japanese, io.Fonts->GetGlyphRangesJapanese());
+				return;
+			}
+			io.Fonts->AddFontFromFileTTF(kGothic, 12.0f, nullptr, io.Fonts->GetGlyphRangesJapanese());
+		}
+	}
+#endif
 
 	// ImGui のフォントなどの SRV : エンジンのテクスチャ管理 (SRVManager) から番号をもらう
 	void ImGuiManager::AllocSrv(ImGui_ImplDX12_InitInfo* /*info*/,
@@ -50,11 +90,11 @@ namespace EGGEngine {
 		io.IniFilename = iniPath.c_str();
 		// io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
-		io.Fonts->AddFontFromFileTTF("C:/Windows/Fonts/msgothic.ttc", 12.0f, nullptr, io.Fonts->GetGlyphRangesJapanese());
-		io.ConfigWindowsMoveFromTitleBarOnly = true; 
-		// エディタの色 : 各自が選んだテーマ (UserSettings/EditorPreferences.json)。
-		// Editor > Editor Settings で切り替えられる。テーマの中身は EGGEngine/Editor/EditorTheme.cpp
+		// 各自の設定 (UserSettings/EditorPreferences.json) : 文字とテーマ。Editor > Editor Settings で変えられる
 		EditorPreferences::Get().Load();
+		LoadEditorFont(io, EditorPreferences::Get().GetFont());
+		io.ConfigWindowsMoveFromTitleBarOnly = true; 
+		// エディタの色 : 各自が選んだテーマ。テーマの中身は EGGEngine/Editor/EditorTheme.cpp
 		EditorTheme::ApplyPreferences();
 		ImGuiStyle& style = ImGui::GetStyle();
 

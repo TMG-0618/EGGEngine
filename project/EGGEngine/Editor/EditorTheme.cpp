@@ -34,6 +34,8 @@ namespace EditorTheme {
         const std::vector<Palette>& Palettes() {
             static const std::vector<Palette> palettes = {
                 //  id          label                    tint                       accent                     hover                      active                     light
+                // Chrome : EGGEngine のロゴと同じ、少し青みのあるガンメタルの黒 + 銀色 (初期値)
+                { "Chrome",   "Chrome (クローム)",  C(0.82f, 0.90f, 1.00f), C(0.24f, 0.27f, 0.31f), C(0.33f, 0.37f, 0.42f), C(0.45f, 0.50f, 0.56f), C(0.88f, 0.92f, 0.97f), false, C(0.030f, 0.033f, 0.038f), 1.15f },
                 { "Dawn",     "Dawn (暁)",          C(1.00f, 0.42f, 0.42f), C(0.55f, 0.20f, 0.20f), C(0.65f, 0.30f, 0.30f), C(0.78f, 0.36f, 0.36f), C(0.95f, 0.52f, 0.52f), false },
                 { "Forest",   "Forest (森)",        C(0.40f, 1.00f, 0.50f), C(0.16f, 0.45f, 0.24f), C(0.22f, 0.56f, 0.31f), C(0.28f, 0.68f, 0.38f), C(0.50f, 0.92f, 0.60f), false },
                 { "Abyss",    "Abyss (深海)",       C(0.40f, 0.55f, 1.00f), C(0.16f, 0.32f, 0.62f), C(0.22f, 0.42f, 0.74f), C(0.30f, 0.52f, 0.86f), C(0.52f, 0.72f, 1.00f), false },
@@ -98,12 +100,36 @@ namespace EditorTheme {
             return Colors{ p.background, Tinted(p, 0.10f), p.accent, p.light };
         }
 
+        // 形 : ロゴに合わせたシャープな見た目 (角は丸めない・細い枠線)
         void ApplyShape(ImGuiStyle& style) {
-            style.WindowRounding = 4.0f;       // ウィンドウの角の丸み
-            style.FrameRounding = 2.0f;        // 入力欄・ボタンの角の丸み
-            style.GrabRounding = 2.0f;         // スライダーのつまみの角の丸み
-            style.TabRounding = 3.0f;          // タブの角の丸み
+            style.WindowRounding = 0.0f;       // 角は丸めない
+            style.ChildRounding = 0.0f;
+            style.FrameRounding = 0.0f;
+            style.PopupRounding = 0.0f;
+            style.ScrollbarRounding = 0.0f;
+            style.GrabRounding = 0.0f;
+            style.TabRounding = 0.0f;
+            style.WindowBorderSize = 1.0f;     // 1px の細い枠線
+            style.ChildBorderSize = 1.0f;
+            style.PopupBorderSize = 1.0f;
+            style.FrameBorderSize = 1.0f;      // 入力欄・ボタンにも枠線 (輪郭がはっきりする)
+            style.TabBorderSize = 0.0f;
+            style.TabBarBorderSize = 1.0f;
+            style.TabBarOverlineSize = 2.0f;   // 選んでいるタブの上の線 (薄い色)
+            style.WindowPadding = ImVec2(8.0f, 7.0f);
+            style.FramePadding = ImVec2(6.0f, 3.0f);
+            style.ItemSpacing = ImVec2(7.0f, 4.0f);
+            style.ItemInnerSpacing = ImVec2(5.0f, 4.0f);
+            style.ScrollbarSize = 11.0f;
+            style.GrabMinSize = 9.0f;
+            style.WindowTitleAlign = ImVec2(0.0f, 0.5f);
+            style.SeparatorTextBorderSize = 1.0f;
+            style.SeparatorTextPadding = ImVec2(10.0f, 3.0f);
+            style.DockingSeparatorSize = 1.0f;
         }
+
+        ImVec4 gLight = ImVec4(0.88f, 0.92f, 0.97f, 1.0f);    // 今のテーマの薄い色 (LightColor)
+        ImVec4 gRuleDark = ImVec4(0.10f, 0.11f, 0.13f, 1.0f); // 線の両端の暗い色
 
     } // namespace
 
@@ -125,6 +151,8 @@ namespace EditorTheme {
         ImGuiStyle& style = ImGui::GetStyle();
         ImGui::StyleColorsDark(&style);
         ApplyShape(style);
+        gLight = p.light;
+        gRuleDark = p.imguiDefault ? Gray(0.20f) : Tinted(p, 0.18f);
         if (p.imguiDefault) return p.id;
 
         ImVec4* c = style.Colors;
@@ -142,7 +170,7 @@ namespace EditorTheme {
         c[ImGuiCol_WindowBg]              = black;
         c[ImGuiCol_ChildBg]               = Alpha(black, 0.0f);
         c[ImGuiCol_PopupBg]               = Alpha(blackSoft, 0.97f);
-        c[ImGuiCol_Border]                = Tinted(p, 0.22f, 0.60f);
+        c[ImGuiCol_Border]                = Toned(p, 0.20f, 0.7f, 0.85f);     // 細い枠線 (少し明るい、色みのある灰色)
         c[ImGuiCol_BorderShadow]          = Gray(0.0f, 0.0f);
         c[ImGuiCol_MenuBarBg]             = Lift(black, 0.015f);
         c[ImGuiCol_ModalWindowDimBg]      = Gray(0.0f, 0.60f);
@@ -216,6 +244,23 @@ namespace EditorTheme {
         auto v = [](const EditorPreferences::Rgb& c) { return ImVec4(c.r, c.g, c.b, 1.0f); };
         const Colors custom{ v(cc.background), v(cc.dark), v(cc.accent), v(cc.light) };
         return Apply(prefs.GetTheme(), &custom);
+    }
+
+    ImVec4 LightColor() { return gLight; }
+
+    void DrawRule(ImDrawList* drawList, float x0, float x1, float y, float alpha) {
+        if (!drawList || x1 <= x0) return;
+        // 暗い → 薄い色 → 白 → 薄い色 → 暗い (ロゴのクロームの縁の光り方)
+        const ImVec4 white(1.0f, 1.0f, 1.0f, 1.0f);
+        const float stops[] = { 0.0f, 0.32f, 0.5f, 0.68f, 1.0f };
+        const ImVec4 colors[] = { gRuleDark, gLight, white, gLight, gRuleDark };
+        const float alphas[] = { 0.35f, 0.75f, 0.95f, 0.75f, 0.35f };
+        for (int i = 0; i < 4; ++i) {
+            const float a = x0 + (x1 - x0) * stops[i], b = x0 + (x1 - x0) * stops[i + 1];
+            const ImU32 left = ImGui::GetColorU32(Alpha(colors[i], alphas[i] * alpha));
+            const ImU32 right = ImGui::GetColorU32(Alpha(colors[i + 1], alphas[i + 1] * alpha));
+            drawList->AddRectFilledMultiColor(ImVec2(a, y), ImVec2(b, y + 1.0f), left, right, right, left);
+        }
     }
 
 } // namespace EditorTheme

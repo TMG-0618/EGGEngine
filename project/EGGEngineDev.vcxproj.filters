@@ -1532,6 +1532,9 @@
     <ClInclude Include="EGGEngine\Editor\EditorSettingsWindow.h">
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\PerformanceWindow.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Animation\AnimationClip.h">
       <Filter>EGGEngine\Animation</Filter>
     </ClInclude>
