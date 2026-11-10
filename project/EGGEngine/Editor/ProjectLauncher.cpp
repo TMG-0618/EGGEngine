@@ -147,6 +147,9 @@ namespace EGGEngine::ProjectLauncher {
             "Package/\r\n";
 
         // 前の版のエンジンで作ったプロジェクトの .gitignore に、足りない行を足す (開くたびに調べる。.gitignore が無ければ何もしない)
+        //   /EngineResources : 開くとエンジンの物へのジャンクションができる。git に無視させないと、GitHub Desktop などに
+        //   エンジンのシェーダー・画像が「新しいファイル」として並び、そこで「変更を破棄」するとジャンクションの先
+        //   (エンジンの本物のフォルダ) の中身が消える。なので必ず足す
         void EnsureGitIgnore(const fs::path& folder) {
             const fs::path path = folder / ".gitignore";
             std::error_code ec;
@@ -164,7 +167,7 @@ namespace EGGEngine::ProjectLauncher {
                 if (!line.empty()) lines.push_back(line);
             }
             std::string missing;
-            static const char* const kRequired[] = { "Assets/Scripts/.vscode/", ".vs/", ".vscode/", "*.user", "*.suo", "Package/" };
+            static const char* const kRequired[] = { "/EngineResources", "Assets/Scripts/.vscode/", ".vs/", ".vscode/", "*.user", "*.suo", "Package/" };
             for (const char* required : kRequired) {
                 if (std::find(lines.begin(), lines.end(), std::string(required)) == lines.end()) missing += std::string(required) + "\r\n";
             }
@@ -172,7 +175,7 @@ namespace EGGEngine::ProjectLauncher {
             std::ofstream out(path, std::ios::binary | std::ios::app);
             if (!out) return;
             if (!current.empty() && current.back() != '\n') out << "\r\n";
-            out << "\r\n# エンジンが足した物 (Visual Studio / VSCode が作る物・パッケージ化の出力)\r\n" << missing;
+            out << "\r\n# エンジンが足した物 (エンジンの物へのリンク・Visual Studio / VSCode が作る物・パッケージ化の出力)\r\n" << missing;
         }
 
         ComponentData MakeComponent(const char* type, const nlohmann::json& overrides) {
