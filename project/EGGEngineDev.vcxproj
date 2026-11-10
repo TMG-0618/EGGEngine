@@ -195,6 +195,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Component\PostEffectComponent.cpp" />
     <ClCompile Include="EGGEngine\Component\CameraRigComponents.cpp" />
     <ClCompile Include="EGGEngine\Model\Voxelizer.cpp" />
+    <ClCompile Include="EGGEngine\Model\Fracture.cpp" />
+    <ClCompile Include="EGGEngine\Component\FractureComponent.cpp" />
     <ClCompile Include="EGGEngine\Component\ModelAnimatorComponent.cpp" />
     <ClCompile Include="EGGEngine\Editor\ParticleEditorWindow.cpp" />
     <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp" />
@@ -950,6 +952,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Component\CameraRigComponents.h" />
     <ClInclude Include="EGGEngine\Component\VoxelizeComponent.h" />
     <ClInclude Include="EGGEngine\Model\Voxelizer.h" />
+    <ClInclude Include="EGGEngine\Model\Fracture.h" />
+    <ClInclude Include="EGGEngine\Component\FractureComponent.h" />
     <ClInclude Include="EGGEngine\Component\ModelAnimatorComponent.h" />
     <ClInclude Include="EGGEngine\Editor\ParticleEditorWindow.h" />
     <ClInclude Include="EGGEngine\PostEffect\PostEffect.h" />

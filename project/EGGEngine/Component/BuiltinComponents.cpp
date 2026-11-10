@@ -6,6 +6,7 @@
 #include "EGGEngine/Component/ModelAnimatorComponent.h"
 #include "EGGEngine/Component/CameraRigComponents.h"
 #include "EGGEngine/Component/VoxelizeComponent.h"
+#include "EGGEngine/Component/FractureComponent.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -399,6 +400,7 @@ namespace EGGEngine {
         r.Register<CameraRig>("CameraRig");
         r.Register<CameraArea>("CameraArea");
         r.Register<Voxelize>("Voxelize");
+        r.Register<FractureComponent>("Fracture");
         r.Register<BehaviorTreeAgent>("BehaviorTreeAgent");
         r.Register<DifficultySetter>("DifficultySetter");
         r.Register<ParticleEmitterComponent>("ParticleEmitter");
@@ -429,7 +431,7 @@ namespace EGGEngine {
             { "入力・動作",     { "KeyInput", "MoveAction", "RotateAction" } },
             { "イベント",       { "TriggerEvent", "Respawnable" } },
             { "AI",             { "BehaviorTreeAgent", "DifficultySetter" } },
-            { "エフェクト",     { "ParticleEmitter", "ParticleField", "ParticleBurstTrigger", "ImpactWave", "HitEffect", "HitFlashPart", "DamagePopup" } },
+            { "エフェクト",     { "ParticleEmitter", "ParticleField", "ParticleBurstTrigger", "ImpactWave", "HitEffect", "HitFlashPart", "DamagePopup", "Fracture" } },
             { "オーディオ",     { "PlaySound", "StopSound", "SoundVolume" } },
             { "UI",             { "UICanvas", "UIImage", "UIText", "UIButton", "UIGauge", "UISlider", "UIScreen", "UIInputPrompt", "UINeonLine" } },
         };

@@ -7,6 +7,8 @@
 #include "EGGEngine/Core/ProjectPaths.h"
 #include "EGGEngine/DebugLog/DebugLog.h"
 #include "EGGEngine/Component/VoxelizeComponent.h"
+#include "EGGEngine/Component/FractureComponent.h"
+#include "EGGEngine/Model/Fracture.h"
 #include "EGGEngine/Component/JointComponent.h"
 #include "EGGEngine/Component/LightComponents.h"
 #include "EGGEngine/Component/ModelAnimatorComponent.h"
@@ -90,6 +92,21 @@ namespace EGGEngine {
                 bool own = false;
                 for (const ComponentData& cd : o.components) {
                     if (cd.type == "Voxelize") { wantedPath = Voxelizer::MakePath(o.modelPath, Voxelize::Read(cd.params)); own = true; break; }
+                }
+                // Fracture : 編集中だけ、切り分けた破片を外へずらして見せる (previewSpread > 0 のとき。"fracture:v...")
+                if (!own && !playing_) {
+                    for (const ComponentData& cd : o.components) {
+                        if (cd.type != "Fracture") continue;
+                        const float spread = FractureComponent::ReadPreviewSpread(cd.params);
+                        if (FractureComponent::ReadEnabled(cd.params) && spread > 0.0f) {
+                            const Fracture::Settings settings = FractureComponent::ReadSettings(cd.params);
+                            if (!settings.planes.empty()) {
+                                wantedPath = Fracture::MakePreviewPath(o.modelPath, settings, spread);
+                                own = true;
+                            }
+                        }
+                        break;
+                    }
                 }
                 // シーン全体のボクセル : Voxelize の無い物も、ワールドの大きさ voxelSize のドットにする
                 //   (モデルの中の長さに直す。ボーン付き・UI の中の物はそのまま)
@@ -1244,6 +1261,53 @@ namespace EGGEngine {
         return any;
     }
 
+    // ============================================================
+    //  分割 (Fracture)
+    // ============================================================
+    const std::vector<Fracture::Piece>* SceneObjectManager::GetFracturePieces(const std::string& fracturePath) {
+        Fracture::PathInfo info;
+        if (!Fracture::ParsePath(fracturePath, info)) return nullptr;
+        if (Fracture::IsFracturePath(info.inner)) return nullptr;      // 破片をさらに切る、は扱わない
+        Model* base = GetOrLoadModel(info.inner);
+        if (!base || base->GetSkin()) return nullptr;                   // ボーン付きは切らない
+        // 元のモデルの見た目 : 材質が 1 つのモデル (プリミティブなど) は、モデル全体の色・テクスチャ・UV を使っている
+        Fracture::Source source;
+        source.data = &base->GetModelData();
+        source.root = base->GetRootMatrix();
+        const auto& meshes = base->GetModelData().meshes;
+        for (const MeshData& mesh : meshes) {
+            MaterialData m = mesh.material;
+            if (meshes.size() == 1) {
+                if (const Material* mat = base->GetMaterial()) {
+                    m.color = mat->color;
+                    m.uvScale = Vector2{ mat->uvTransform.m[0][0], mat->uvTransform.m[1][1] };
+                    m.uvOffset = Vector2{ mat->uvTransform.m[3][0], mat->uvTransform.m[3][1] };
+                }
+                if (!base->GetTexturePath().empty()) m.textureFilePath = base->GetTexturePath();
+            }
+            source.materials.push_back(m);
+        }
+        return &Fracture::GetPieces(Fracture::PiecesKey(fracturePath), source, info.settings);
+    }
+
+    int SceneObjectManager::PrepareFracture(const std::string& piecePath, std::vector<Vector3>& centers, std::vector<Vector3>& halfSizes) {
+        centers.clear();
+        halfSizes.clear();
+        const std::vector<Fracture::Piece>* pieces = GetFracturePieces(piecePath);
+        if (!pieces) return 0;
+        for (const Fracture::Piece& p : *pieces) {
+            centers.push_back(p.center);
+            halfSizes.push_back(p.halfSize);
+        }
+        return static_cast<int>(pieces->size());
+    }
+
+    GameObject SceneObjectManager::CreateObject(const std::string& name, const std::string& modelPath) {
+        if (!playData_) return GameObject();
+        const uint32_t id = playData_->AddNamed(name, modelPath, Vector3{ 0.0f, 0.0f, 0.0f });
+        return GameObject(playData_, id);
+    }
+
     void SceneObjectManager::DrawCameraSilhouette(const Camera& camera) {
         const CameraOcclusionFrame& frame = CameraOcclusionFrame::Get();
         const uint32_t root = frame.targetId;
@@ -1701,7 +1765,9 @@ namespace EGGEngine {
             [](const ModelGrave& g) { return g.framesLeft <= 0; }), modelGraveyard_.end());
 
         // 作り直せる物 (プリミティブ・ボクセル) だけ、使われなくなったら消す (ファイルのモデルは共有のまま残す)
-        auto retirable = [](const std::string& path) { return PrimitiveMesh::IsPrimitivePath(path) || Voxelizer::IsVoxelPath(path); };
+        auto retirable = [](const std::string& path) {
+            return PrimitiveMesh::IsPrimitivePath(path) || Voxelizer::IsVoxelPath(path) || Fracture::IsFracturePath(path);
+        };
         bool hasRetirable = false;
         for (const auto& [path, model] : models_) if (retirable(path)) { hasRetirable = true; break; }
         if (!hasRetirable) return;
@@ -1722,6 +1788,35 @@ namespace EGGEngine {
         if (path.empty()) return nullptr;      // モデル無し(カメラや判定だけのオブジェクト)
         auto it = models_.find(path);
         if (it != models_.end()) return it->second.get();
+
+        // 分割 (fracture:<破片 / プレビュー>;<設定>|<元のパス>) : 元のモデルを面で切った破片 (Fracture コンポーネント)
+        if (Fracture::IsFracturePath(path)) {
+            Fracture::PathInfo info;
+            if (!Fracture::ParsePath(path, info)) return nullptr;
+            const std::vector<Fracture::Piece>* pieces = GetFracturePieces(path);
+            if (!pieces || pieces->empty()) return GetOrLoadModel(info.inner);     // 切れない (ボーン付きなど) : 元のまま
+            ModelData data;
+            if (info.piece >= 0) {
+                if (info.piece >= static_cast<int>(pieces->size())) return nullptr;
+                data = (*pieces)[static_cast<size_t>(info.piece)].data;
+            } else {
+                data = Fracture::BuildPreview(*pieces, info.spread);
+            }
+            auto model = Model::CreateFromModelData(data, path);
+            // 見た目は元のモデルに合わせる (色の重ね方・ライト)。材質が 1 つなら、色と UV もモデル全体に
+            if (Model* base = GetOrLoadModel(info.inner)) {
+                model->SetBlendMode(base->GetBlendMode());
+                if (const Material* m = base->GetMaterial()) model->SetLightingEnabled(m->enableLighting != 0);
+            }
+            if (data.meshes.size() == 1) {
+                const MaterialData& m = data.meshes[0].material;
+                model->SetColor(m.color);
+                model->SetUVTransform(m.uvScale, 0.0f, m.uvOffset);
+            }
+            Model* raw = model.get();
+            models_[path] = std::move(model);
+            return raw;
+        }
 
         // ドット (voxel:<設定>|<元のパス>) : 元のモデルを、立方体の集まりに作り直す (Voxelize コンポーネント)
         if (Voxelizer::IsVoxelPath(path)) {

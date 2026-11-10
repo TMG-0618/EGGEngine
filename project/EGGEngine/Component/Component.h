@@ -185,6 +185,14 @@ namespace EGGEngine {
             const std::string& /*tag*/, std::vector<OccluderInfo>& /*out*/) {}
         // rootId とその子孫のモデルを全部囲む、ワールドの箱 (モデルが 1 つも無ければ false)
         virtual bool GetTreeBounds(uint32_t /*rootId*/, Vector3& /*outMin*/, Vector3& /*outMax*/) { return false; }
+
+        // ---- 分割 (Fracture コンポーネント) ----
+        // 名前とモデルのパスだけのオブジェクトを、Play 中に足す (親なし・コンポーネントなし・有効)。失敗時は無効な持ち手
+        virtual GameObject CreateObject(const std::string& /*name*/, const std::string& /*modelPath*/) { return GameObject(); }
+        // piecePath ("fracture:p0;...|元のパス") の切り方で元のモデルを切り分けて覚え、破片の数を返す。
+        // 破片ごとの中心と、外枠の半分の大きさ (どちらもオブジェクトのローカル) を入れる。切れなければ 0
+        virtual int PrepareFracture(const std::string& /*piecePath*/, std::vector<Vector3>& /*centers*/,
+            std::vector<Vector3>& /*halfSizes*/) { return 0; }
     };
 
     // ============================================================

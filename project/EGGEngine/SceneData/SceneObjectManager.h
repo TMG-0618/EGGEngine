@@ -53,6 +53,7 @@
 #include "EGGEngine/Component/UINeonLineComponent.h"
 #include "EGGEngine/Component/PostEffectComponent.h"
 #include "EGGEngine/Component/CameraRigComponents.h"
+#include "EGGEngine/Model/Fracture.h"
 
 namespace EGGEngine {
     class PostEffectAsset;
@@ -240,6 +241,9 @@ namespace EGGEngine {
         void QueryOccluders(const Vector3& eye, const Vector3& target, uint32_t ignoreTreeId,
             const std::string& tag, std::vector<OccluderInfo>& out) override;
         bool GetTreeBounds(uint32_t rootId, Vector3& outMin, Vector3& outMax) override;
+        // 分割 (Fracture) : 破片のオブジェクトを足す / 元のモデルを切り分けて覚える
+        GameObject CreateObject(const std::string& name, const std::string& modelPath) override;
+        int PrepareFracture(const std::string& piecePath, std::vector<Vector3>& centers, std::vector<Vector3>& halfSizes) override;
 
         // Play 中、アクティブな CameraComponent の姿勢・画角を camera に反映して true を返す。
         // カメラが無い / Play 中でない場合は何もせず false(呼び出し側は従来のカメラ処理を続ける)
@@ -669,6 +673,8 @@ namespace EGGEngine {
         void RetireUnusedPrimitiveModels();
         // ボクセルのモデルの色の画像のテクスチャを返す (同じパスのモデルが models_ に作り直されていたら返さない)
         void ReleaseVoxelTextures(const std::string& path, const Model& model);
+        // 分割 (fracture:...) : パスの切り方で元のモデルを切り分けた破片 (覚えておいた物)。元のモデルが無い・切れないときは nullptr
+        const std::vector<Fracture::Piece>* GetFracturePieces(const std::string& fracturePath);
 
         // ---- Play 中だけ存在する状態 ----
         std::vector<std::unique_ptr<Component>> runtime_;

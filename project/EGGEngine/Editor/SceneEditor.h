@@ -154,6 +154,15 @@ private:
     bool DrawJointAnchorHandle(GameViewWindow& view);
     // CameraArea のピン (レールのピン / Fixed・LookAt のカメラの位置) を Game View で選んで動かす
     bool DrawCameraAreaHandles(GameViewWindow& view);
+    // Fracture の分割面を Game View に描き、丸をクリックで選ぶ → ギズモで動かす・回す
+    bool DrawFractureHandles(GameViewWindow& view);
+public:
+    // Fracture の選んでいる分割面 (Inspector と Game View で同じ物)。-1 = なし
+    int GetFracturePlane(uint32_t objectId) const { return fracturePlaneObject_ == objectId ? fracturePlane_ : -1; }
+    void SetFracturePlane(uint32_t objectId, int plane) { fracturePlaneObject_ = objectId; fracturePlane_ = plane; }
+private:
+    int fracturePlane_ = -1;
+    uint32_t fracturePlaneObject_ = 0;
 public:
     // CameraArea の選んでいるピン (Inspector と Game View で同じ物)。-1 = なし
     int GetCameraAreaPin(uint32_t objectId) const { return railPinObject_ == objectId ? railPin_ : -1; }

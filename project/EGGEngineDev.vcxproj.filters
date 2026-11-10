@@ -865,6 +865,12 @@
     <ClCompile Include="EGGEngine\Model\Voxelizer.cpp">
       <Filter>EGGEngine\Model</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Model\Fracture.cpp">
+      <Filter>EGGEngine\Model</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Component\FractureComponent.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Renderer\PBR\Environment.cpp">
       <Filter>EGGEngine\Renderer\PBR</Filter>
     </ClCompile>
@@ -1339,6 +1345,12 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\Model\Voxelizer.h">
       <Filter>EGGEngine\Model</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Model\Fracture.h">
+      <Filter>EGGEngine\Model</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\FractureComponent.h">
+      <Filter>EGGEngine\Component</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Renderer\PBR\Environment.h">
       <Filter>EGGEngine\Renderer\PBR</Filter>

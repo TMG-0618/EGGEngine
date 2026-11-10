@@ -3,6 +3,7 @@
 #include "SceneEditor.h"
 #include "EGGEngine/Editor/ProjectLauncher.h"
 #include "EGGEngine/Component/CameraRigComponents.h"
+#include "EGGEngine/Component/FractureComponent.h"
 #include "externals/imgui/imgui_internal.h"
 #include "EGGEngine/Audio/Audio.h"
 #include "EGGEngine/Editor/ParticleEditorWindow.h"
@@ -100,6 +101,80 @@ namespace EGGEngine {
             ImGui::TextDisabled("Game View の丸をクリック → ギズモで動かす (Ctrl : 0.5 ずつ) / Esc でやめる");
             if (pins.size() < 2) ImGui::TextDisabled("ピンが 2 つ以上でレールになります");
             if (changed) cd.params["rail"] = CameraRigMath::WritePins(pins);
+            return changed;
+        }
+
+        // Fracture の分割面の一覧 (Inspector)。面を足す・消す・数値で動かす。変えたら true
+        //   localCenter : モデルの真ん中 (オブジェクトのローカル)。新しい面・ランダムな面はここを通す
+        bool DrawFracturePlaneList(SceneEditor* ed, uint32_t objectId, ComponentData& cd, const Vector3& localCenter) {
+            ImGui::SeparatorText("分割面 (オブジェクトのローカル)");
+            std::vector<Fracture::Plane> planes = FractureComponent::ReadPlanes(cd.params.value("planes", nlohmann::json::array()));
+            const int selected = ed->GetFracturePlane(objectId);
+            bool changed = false;
+            int remove = -1;
+            for (int i = 0; i < static_cast<int>(planes.size()); ++i) {
+                Fracture::Plane& p = planes[static_cast<size_t>(i)];
+                ImGui::PushID(i);
+                char label[32];
+                std::snprintf(label, sizeof(label), "面 %d", i);
+                if (ImGui::Selectable(label, i == selected, 0, ImVec2(ImGui::GetContentRegionAvail().x - 28.0f, 0.0f))) {
+                    ed->SetFracturePlane(objectId, i == selected ? -1 : i);
+                }
+                ImGui::SameLine();
+                if (ImGui::SmallButton("x")) remove = i;
+                ImGui::SetItemTooltip("この面を消す");
+                ImGui::Indent();
+                if (ImGui::DragFloat3("通る点", &p.point.x, 0.02f)) { changed = true; ed->SetFracturePlane(objectId, i); }
+                Vector3 n = p.normal;
+                if (ImGui::DragFloat3("向き", &n.x, 0.01f, -1.0f, 1.0f)) {
+                    if (Vector3::Length(n) > 1e-3f) { p.normal = Vector3::Normalize(n); changed = true; }
+                    ed->SetFracturePlane(objectId, i);
+                }
+                ImGui::Unindent();
+                ImGui::PopID();
+            }
+            if (remove >= 0) {
+                planes.erase(planes.begin() + remove);
+                changed = true;
+                ed->SetFracturePlane(objectId, -1);
+            }
+            const bool full = static_cast<int>(planes.size()) >= Fracture::kMaxPlanes;
+            ImGui::BeginDisabled(full);
+            if (ImGui::Button("+ 面を足す")) {
+                // 選んでいる面の点を通り、今ある面と違う向き (順に X / Z / Y / 斜め...)
+                static const Vector3 kDirs[] = {
+                    { 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f }, { 0.0f, 1.0f, 0.0f },
+                    { 1.0f, 0.0f, 1.0f }, { -1.0f, 0.0f, 1.0f }, { 1.0f, 1.0f, 0.0f }, { 0.0f, 1.0f, 1.0f }, { -1.0f, 1.0f, 0.0f } };
+                Fracture::Plane p;
+                p.point = (selected >= 0 && selected < static_cast<int>(planes.size())) ? planes[static_cast<size_t>(selected)].point : localCenter;
+                p.normal = Vector3::Normalize(kDirs[planes.size() % (sizeof(kDirs) / sizeof(kDirs[0]))]);
+                planes.push_back(p);
+                ed->SetFracturePlane(objectId, static_cast<int>(planes.size()) - 1);
+                changed = true;
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            if (ImGui::Button("ランダムに 3 枚")) {
+                static unsigned int seed = 1234u;
+                seed = seed * 1664525u + 1013904223u;
+                planes = Fracture::RandomPlanes(3, localCenter, 0.1f, seed);
+                ed->SetFracturePlane(objectId, -1);
+                changed = true;
+            }
+            ImGui::SameLine();
+            ImGui::BeginDisabled(planes.empty());
+            if (ImGui::Button("全部消す")) {
+                planes.clear();
+                ed->SetFracturePlane(objectId, -1);
+                changed = true;
+            }
+            ImGui::EndDisabled();
+            ImGui::TextDisabled("面 %d 枚 → 破片は最大 %d 個 (面は %d 枚まで)", static_cast<int>(planes.size()),
+                1 << static_cast<int>(planes.size()), Fracture::kMaxPlanes);
+            ImGui::TextDisabled("Game View の丸をクリック → ギズモで動かす・回す (Ctrl : 0.25 / 15 度ずつ) / Esc でやめる");
+            if (cd.params.value("previewSpread", 0.0f) <= 0.0f) ImGui::TextDisabled("previewSpread を 0.2 くらいにすると、切れ方をシーンで確かめられます");
+            if (planes.empty()) ImGui::TextDisabled("面が無いときは、割れた瞬間に自動で 3 枚 (ばらばらの向き) で切ります");
+            if (changed) cd.params["planes"] = FractureComponent::WritePlanes(planes);
             return changed;
         }
 
@@ -1106,11 +1181,15 @@ namespace EGGEngine {
         const bool jointHot = uiSelected ? false : DrawJointAnchorHandle(view);
         // ---------------- (2.8) CameraArea のピン ----------------
         //   ピンを選んでいる間は、オブジェクトのギズモの代わりにピンのギズモを出す
-        const bool pinHot = uiSelected ? false : DrawCameraAreaHandles(view);
+        const bool areaPinHot = uiSelected ? false : DrawCameraAreaHandles(view);
+        // ---------------- (2.9) Fracture の分割面 ----------------
+        //   面を選んでいる間は、オブジェクトのギズモの代わりに面のギズモを出す
+        const bool fractureHot = uiSelected ? false : DrawFractureHandles(view);
+        const bool pinHot = areaPinHot || fractureHot;
 
         // ---------------- (3) ギズモ ----------------
         bool gizmoHot = jointHot || pinHot;   // このフレーム、ギズモ (またはジョイントの丸・ピン) にマウスが乗っている/操作中
-        if (SceneObjectData* obj = (uiSelected || GetCameraAreaPin(selected_) >= 0) ? nullptr : data_->Find(selected_)) {
+        if (SceneObjectData* obj = (uiSelected || GetCameraAreaPin(selected_) >= 0 || GetFracturePlane(selected_) >= 0) ? nullptr : data_->Find(selected_)) {
             // 回転はクォータニオンのまま行列にする (オイラー角を通さないので、真上を向いてもジンバルロックしない)
             float m[16];
             {
@@ -1172,6 +1251,7 @@ namespace EGGEngine {
                 Vector3 o, d;
                 if (view.GetMouseWorldRay(o, d)) selected_ = Pick(o, d);
                 railPin_ = -1;      // 空いている所 (ピン以外) をクリック : ピンの選択をやめる
+                fracturePlane_ = -1;
             }
         }
         if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) pickPending_ = false;
@@ -1276,6 +1356,129 @@ namespace EGGEngine {
         hot = hot || ImGuizmo::IsOver() || ImGuizmo::IsUsing();
         ImGuizmo::PopID();
         if (hot) gizmoActiveFrame_ = ImGui::GetFrameCount();
+        return hot;
+    }
+
+    // ============================================================
+    // Fracture の分割面 : 面を四角で描き (中心の丸 + 向きの線)、丸をクリックで選ぶ → ギズモで動かす・回す
+    //   面はオブジェクトのローカル (拡大も込み)。ワールドで動かして、ローカルに戻す
+    //   (点は逆行列、向きは法線なので「ワールド行列の逆の転置」で行き来する)
+    // ============================================================
+    bool SceneEditor::DrawFractureHandles(GameViewWindow& view) {
+        Camera* cam = view.GetCamera();
+        SceneObjectData* obj = (data_ && !playing_) ? data_->Find(selected_) : nullptr;
+        if (!cam || !obj) { fracturePlane_ = -1; return false; }
+        if (fracturePlaneObject_ != obj->id) { fracturePlaneObject_ = obj->id; fracturePlane_ = -1; }
+        ComponentData* fracture = nullptr;
+        for (ComponentData& cd : obj->components) if (cd.type == "Fracture") { fracture = &cd; break; }
+        if (!fracture) { fracturePlane_ = -1; return false; }
+        nlohmann::json& params = fracture->params;
+        std::vector<Fracture::Plane> planes = FractureComponent::ReadPlanes(params.value("planes", nlohmann::json::array()));
+        if (fracturePlane_ >= static_cast<int>(planes.size())) fracturePlane_ = -1;
+        if (planes.empty()) return false;
+
+        ImGuiIO& io = ImGui::GetIO();
+        const ImVec2 imgMin = view.GetImageMin();
+        const ImVec2 imgSize = view.GetGameViewImageSize();
+        const Matrix4x4 world = ComputeWorldMatrix(*data_, *obj);
+        const Matrix4x4 normalToWorld = Matrix4x4::Transpose(Matrix4x4::Inverse(world));
+        auto toScreen = [&](const Vector3& w, ImVec2& out) -> bool {
+            const Vector3 n = Matrix4x4::Transform(w, cam->GetViewProjectionMatrix());
+            if (n.z < 0.0f || n.z > 1.0f) return false;
+            out = ImVec2(imgMin.x + (n.x * 0.5f + 0.5f) * imgSize.x, imgMin.y + (1.0f - (n.y * 0.5f + 0.5f)) * imgSize.y);
+            return true;
+        };
+        // 四角の大きさ : オブジェクトの外枠に合わせる
+        float half = 1.0f;
+        {
+            Vector3 mn, mx;
+            if (manager_ && manager_->GetTreeBounds(obj->id, mn, mx)) half = (std::max)(0.3f, Vector3::Length(mx - mn) * 0.4f);
+        }
+        // 面の上の 2 本の向き (u, v)。n と直交
+        auto basis = [](const Vector3& n, Vector3& u, Vector3& v) {
+            const Vector3 a = std::fabs(n.y) < 0.9f ? Vector3{ 0.0f, 1.0f, 0.0f } : Vector3{ 1.0f, 0.0f, 0.0f };
+            u = Vector3::Normalize(Vector3::Cross(a, n));
+            v = Vector3::Cross(u, n);
+        };
+
+        // ---- 面を描く・マウスの下の丸 ----
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        int hovered = -1;
+        float best = 10.0f * 10.0f;
+        for (int i = 0; i < static_cast<int>(planes.size()); ++i) {
+            const Vector3 p = Matrix4x4::Transform(planes[i].point, world);
+            const Vector3 n = Vector3::Normalize(Matrix4x4::TransformNormal(planes[i].normal, normalToWorld));
+            Vector3 u, v;
+            basis(n, u, v);
+            const bool selectedPlane = i == fracturePlane_;
+            const ImU32 line = selectedPlane ? IM_COL32(255, 210, 70, 255) : IM_COL32(255, 120, 200, 200);
+            const ImU32 fill = selectedPlane ? IM_COL32(255, 210, 70, 50) : IM_COL32(255, 120, 200, 28);
+            ImVec2 c[4];
+            const Vector3 corners[4] = { p + (u + v) * half, p + (u - v) * half, p - (u + v) * half, p - (u - v) * half };
+            bool all = true;
+            for (int k = 0; k < 4; ++k) all = toScreen(corners[k], c[k]) && all;
+            if (all) {
+                dl->AddQuadFilled(c[0], c[1], c[2], c[3], fill);
+                dl->AddQuad(c[0], c[1], c[2], c[3], line, selectedPlane ? 2.0f : 1.5f);
+            }
+            ImVec2 s, tip;
+            if (!toScreen(p, s)) continue;
+            if (toScreen(p + n * (half * 0.35f), tip)) dl->AddLine(s, tip, line, 2.0f);
+            const float dx = io.MousePos.x - s.x, dy = io.MousePos.y - s.y;
+            if (dx * dx + dy * dy < best && view.IsMouseOverGameImage()) { best = dx * dx + dy * dy; hovered = i; }
+            if (selectedPlane) dl->AddCircleFilled(s, 7.0f, line);
+            else dl->AddCircle(s, 6.5f, line, 0, 2.0f);
+            char label[16];
+            std::snprintf(label, sizeof(label), "面 %d", i);
+            dl->AddText(ImVec2(s.x + 9.0f, s.y - 8.0f), line, label);
+        }
+        bool hot = hovered >= 0;
+        if (hovered >= 0 && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !io.KeyAlt && !ImGuizmo::IsOver()) {
+            fracturePlane_ = hovered;
+            fracturePlaneObject_ = obj->id;
+        }
+        if (fracturePlane_ >= 0 && view.IsFocused() && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) fracturePlane_ = -1;
+        if (fracturePlane_ < 0) return hot;
+
+        // ---- 選んでいる面を、ギズモで動かす・回す (行列の 2 行目 = 面の向き、4 行目 = 通る点) ----
+        Fracture::Plane& plane = planes[static_cast<size_t>(fracturePlane_)];
+        const Vector3 p = Matrix4x4::Transform(plane.point, world);
+        const Vector3 n = Vector3::Normalize(Matrix4x4::TransformNormal(plane.normal, normalToWorld));
+        Vector3 u, v;
+        basis(n, u, v);
+        const Vector3 w = Vector3::Cross(u, n);
+        Matrix4x4 gm = Matrix4x4::MakeIdentity();
+        gm.m[0][0] = u.x; gm.m[0][1] = u.y; gm.m[0][2] = u.z;
+        gm.m[1][0] = n.x; gm.m[1][1] = n.y; gm.m[1][2] = n.z;
+        gm.m[2][0] = w.x; gm.m[2][1] = w.y; gm.m[2][2] = w.z;
+        gm.m[3][0] = p.x; gm.m[3][1] = p.y; gm.m[3][2] = p.z;
+        float wm[16];
+        std::memcpy(wm, &gm, sizeof(wm));
+        ImGuizmo::SetOrthographic(false);
+        ImGuizmo::SetDrawlist();
+        ImGuizmo::SetRect(imgMin.x, imgMin.y, imgSize.x, imgSize.y);
+        float snapMove[3] = { 0.25f, 0.25f, 0.25f };
+        float snapTurn[3] = { 15.0f, 15.0f, 15.0f };
+        const ImGuizmo::OPERATION op = (op_ == ImGuizmo::ROTATE) ? ImGuizmo::ROTATE : ImGuizmo::TRANSLATE;
+        ImGuizmo::PushID(0x7a12);
+        if (ImGuizmo::Manipulate(Ptr(cam->GetViewMatrix()), Ptr(cam->GetProjectionMatrix()),
+            op, ImGuizmo::LOCAL, wm, nullptr, io.KeyCtrl ? (op == ImGuizmo::ROTATE ? snapTurn : snapMove) : nullptr)) {
+            const Vector3 movedPoint{ wm[12], wm[13], wm[14] };
+            const Vector3 movedNormal{ wm[4], wm[5], wm[6] };
+            if (Vector3::Length(movedNormal) > 1e-5f) {
+                plane.point = Matrix4x4::Transform(movedPoint, Matrix4x4::Inverse(world));
+                const Vector3 local = Matrix4x4::TransformNormal(Vector3::Normalize(movedNormal), Matrix4x4::Transpose(world));
+                if (Vector3::Length(local) > 1e-6f) plane.normal = Vector3::Normalize(local);
+                params["planes"] = FractureComponent::WritePlanes(planes);
+                data_->dirty = true;
+            }
+        }
+        hot = hot || ImGuizmo::IsOver() || ImGuizmo::IsUsing();
+        ImGuizmo::PopID();
+        if (hot) gizmoActiveFrame_ = ImGui::GetFrameCount();
+        // 色々な面を見比べられるよう、HUD に操作を出す
+        dl->AddText(ImVec2(imgMin.x + 8.0f, imgMin.y + 24.0f), IM_COL32(255, 210, 70, 230),
+            op == ImGuizmo::ROTATE ? "分割面 : 回転 ([G] で移動)  Esc でやめる" : "分割面 : 移動 ([R] で回転)  Esc でやめる");
         return hot;
     }
 
@@ -2586,6 +2789,18 @@ namespace EGGEngine {
                     if (cd.type == "CameraArea" && DrawCameraAreaPinList(ed, obj->id, cd)) {
                         changed = true;
                         if (ed->IsPlaying() && ed->GetManager()) ed->GetManager()->ReloadComponentParams(obj->id, static_cast<size_t>(i), cd.params);
+                    }
+                    if (cd.type == "Fracture") {
+                        // モデルの真ん中 (ローカル)。新しい面はここを通す
+                        Vector3 localCenter{ 0.0f, 0.0f, 0.0f };
+                        Vector3 mn, mx;
+                        if (ed->GetManager() && ed->GetManager()->GetTreeBounds(obj->id, mn, mx)) {
+                            localCenter = Matrix4x4::Transform((mn + mx) * 0.5f, Matrix4x4::Inverse(ComputeWorldMatrix(*data, *obj)));
+                        }
+                        if (DrawFracturePlaneList(ed, obj->id, cd, localCenter)) {
+                            changed = true;
+                            if (ed->IsPlaying() && ed->GetManager()) ed->GetManager()->ReloadComponentParams(obj->id, static_cast<size_t>(i), cd.params);
+                        }
                     }
                 }
                 if (cd.type == "UIImage") {
