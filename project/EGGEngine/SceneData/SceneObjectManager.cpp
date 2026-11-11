@@ -544,6 +544,11 @@ namespace EGGEngine {
     // ============================================================
     // PBR のマテリアル
     // ============================================================
+    SceneObjectManager::Instance::PBRState::~PBRState() {
+        DirectXCommon::RecycleBuffer(resource);
+        for (auto& r : meshResources) DirectXCommon::RecycleBuffer(r);
+    }
+
     void SceneObjectManager::SyncMaterials(const SceneData& data) {
         bool usesPBR = false;
         bool usesGraph = false;
@@ -623,6 +628,7 @@ namespace EGGEngine {
             if (pbr.params.metallicRoughnessMap.ptr) c.mapFlags |= PBR::kMapMetallicRoughness;
             if (pbr.params.occlusionMap.ptr) c.mapFlags |= PBR::kMapOcclusion;
             if (pbr.params.emissionMap.ptr) c.mapFlags |= PBR::kMapEmission;
+            if (s.emissionFromModel) c.mapFlags |= PBR::kEmissionFromBase;
             *pbr.mapped = c;
 
             // ---- マテリアルグラフ (graph を選んでいれば、グラフのシェーダー・値・画像で描く) ----

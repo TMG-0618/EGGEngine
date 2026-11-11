@@ -5,6 +5,12 @@
 
 namespace EGGEngine {
 
+    WorldTransform::~WorldTransform() {
+        if (!constBuffer_) return;
+        constBuffer_->Unmap(0, nullptr);
+        DirectXCommon::RecycleBuffer(constBuffer_);    // 弾などで作っては消すので、次のオブジェクトで使い直す
+    }
+
     void WorldTransform::Initialize() {
         CreateConstBuffer();
         Map();

@@ -28,8 +28,14 @@ DirectXCommon::LeakChecker::~LeakChecker() {
 // ============================================================
 // 初期化
 // ============================================================
+namespace {
+	// Initialize 〜 Finalize の間だけ true (プログラムの終わりに static の物が壊れる順番に関係なく、安全に判断するため)
+	bool gRecycleOpen = false;
+}
+
 void DirectXCommon::Initialize(WindowApp* window) {
 	assert(window);
+	gRecycleOpen = true;
 	window_ = window;
 
 	InitializeDevice();
@@ -59,6 +65,12 @@ void DirectXCommon::Finalize() {
 	// これより後に解放されるテクスチャは、ためずにすぐ解放する
 	FlushPendingFrees();
 	pendingFreesClosed_ = true;
+	{
+		std::lock_guard<std::mutex> lock(recycleMutex_);
+		recycleClosed_ = true;
+		gRecycleOpen = false;
+		recycledBuffers_.clear();
+	}
 	CloseHandle(fenceEvent_);
 	fenceEvent_ = nullptr;
 
@@ -241,6 +253,17 @@ void DirectXCommon::ExecuteCommandsImmediately() {
 // リソース生成ユーティリティ
 // ============================================================
 Microsoft::WRL::ComPtr<ID3D12Resource> DirectXCommon::CreateBufferResource(size_t sizeInBytes) {
+	// 返された同じ大きさのバッファがあれば使い直す (GPU が使い終わった物 = 返したフレームより後)
+	if (sizeInBytes > 0 && sizeInBytes <= kRecycleMaxBytes) {
+		std::lock_guard<std::mutex> lock(recycleMutex_);
+		auto it = recycledBuffers_.find(sizeInBytes);
+		if (it != recycledBuffers_.end() && !it->second.empty() && it->second.front().frame < frameCount_) {
+			Microsoft::WRL::ComPtr<ID3D12Resource> reused = std::move(it->second.front().resource);
+			it->second.pop_front();
+			return reused;
+		}
+	}
+
 	D3D12_HEAP_PROPERTIES props{};
 	props.Type = D3D12_HEAP_TYPE_UPLOAD;
 
@@ -443,6 +466,31 @@ void DirectXCommon::FreeTextureSRV(D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle)
 	// (Finalize の後は、もう描画しないので、すぐ返す)
 	if (pendingFreesClosed_) srvManager_.Free(static_cast<uint32_t>(index));
 	else pendingSrvFrees_.push_back(static_cast<uint32_t>(index));
+}
+
+void DirectXCommon::RecycleBuffer(Microsoft::WRL::ComPtr<ID3D12Resource>& resource)
+{
+	if (!resource) return;
+	if (!gRecycleOpen) {
+		resource.Reset();
+		return;
+	}
+	// 他にも持ち主がいるなら使い直せない (コピーされた WorldTransform など)
+	resource->AddRef();
+	const ULONG owners = resource->Release();
+	DirectXCommon* dx = GetInstance();
+	const D3D12_RESOURCE_DESC desc = resource->GetDesc();
+	if (owners != 1 || desc.Dimension != D3D12_RESOURCE_DIMENSION_BUFFER || desc.Width == 0 || desc.Width > kRecycleMaxBytes) {
+		resource.Reset();
+		return;
+	}
+	std::lock_guard<std::mutex> lock(dx->recycleMutex_);
+	auto& list = dx->recycledBuffers_[desc.Width];
+	if (dx->recycleClosed_ || list.size() >= kRecycleMaxPerSize) {
+		resource.Reset();
+		return;
+	}
+	list.push_back(RecycledBuffer{ std::move(resource), dx->frameCount_ });
 }
 
 void DirectXCommon::ReleaseResourceLater(Microsoft::WRL::ComPtr<ID3D12Resource> resource)

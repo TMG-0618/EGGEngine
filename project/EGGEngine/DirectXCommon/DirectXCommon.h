@@ -3,6 +3,9 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include <deque>
+#include <mutex>
+#include <unordered_map>
 #include <wrl.h>
 #include <d3d12.h>
 #include <dxgi1_6.h>
@@ -72,8 +75,16 @@ public:
 	/// リソース生成ユーティリティ
 	/// -----------------------------------------------
 
-	/// <summary>GPUバッファリソースを作成する</summary>
+	/// <summary>GPUバッファリソースを作成する (小さいバッファは、返された物を使い直す : RecycleBuffer)</summary>
 	Microsoft::WRL::ComPtr<ID3D12Resource> CreateBufferResource(size_t sizeInBytes);
+
+	/// <summary>
+	/// 使い終わった小さいバッファ (オブジェクトごとの定数バッファなど) を返す。resource は空になる。
+	/// GPU が使い終わった次のフレームから、同じ大きさの CreateBufferResource で使い直す
+	/// (弾・エフェクトのように、出して消すのをくり返す物で CreateCommittedResource を毎回呼ばないため)。
+	/// 他にも持ち主がいる (参照が 2 つ以上) ときや、終了処理の後は、ふつうに手放すだけ
+	/// </summary>
+	static void RecycleBuffer(Microsoft::WRL::ComPtr<ID3D12Resource>& resource);
 
 	/// <summary>ディスクリプタヒープを作成する</summary>
 	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> CreateDescriptorHeap(
@@ -254,6 +265,17 @@ private:
 	std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>>  pendingReleases_;
 	bool                                                 pendingFreesClosed_ = false;	// Finalize の後はためずに、すぐ返す / 解放する
 	void FlushPendingFrees();
+
+	// 使い直す小さいバッファ (RecycleBuffer)。大きさ (バイト) ごと。frame = 返されたフレーム
+	struct RecycledBuffer {
+		Microsoft::WRL::ComPtr<ID3D12Resource> resource;
+		uint64_t frame = 0;
+	};
+	static constexpr uint64_t kRecycleMaxBytes = 4096;		// これより大きいバッファは使い直さない
+	static constexpr size_t kRecycleMaxPerSize = 4096;		// 1 つの大きさでためておく数の上限
+	std::unordered_map<uint64_t, std::deque<RecycledBuffer>> recycledBuffers_;
+	std::mutex recycleMutex_;
+	bool recycleClosed_ = false;
 
 	// DXC
 	Microsoft::WRL::ComPtr<IDxcUtils>         dxcUtils_;

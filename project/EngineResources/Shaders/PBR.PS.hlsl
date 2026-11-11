@@ -53,6 +53,10 @@ PixelShaderOutput main(VertexShaderOutput input)
     {
         surface.emission *= gEmissionMap.Sample(gSampler, uv).rgb;
     }
+    if (gMaterial.mapFlags & kEmissionFromBase)
+    {
+        surface.emission *= base.rgb;     // モデルの色 (テクスチャ × baseColor) のまま光る
+    }
 
     return ShadePBR(input, surface, uv);
 }

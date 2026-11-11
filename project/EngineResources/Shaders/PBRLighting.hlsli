@@ -38,6 +38,7 @@ static const int32_t kMapMetallicRoughness = 1 << 2;
 static const int32_t kMapOcclusion = 1 << 3;
 static const int32_t kMapEmission = 1 << 4;
 static const int32_t kMapNormalDirectX = 1 << 5;    // ノーマルマップの緑が「下向き」(DirectX 形式)
+static const int32_t kEmissionFromBase = 1 << 6;    // 発光 × 下地の色 (モデルの色・テクスチャのまま光らせる)
 
 // ---- ライト (Object3d.PS.hlsl と同じ並び) ----
 struct PointLight

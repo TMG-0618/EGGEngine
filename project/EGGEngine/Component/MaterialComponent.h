@@ -42,6 +42,7 @@ namespace EGGEngine {
         Vector4 emissionColor{ 0.0f, 0.0f, 0.0f, 1.0f };   // sRGB
         float emissionIntensity = 1.0f;
         std::string emissionMap;
+        bool emissionFromModel = false;                 // 発光の色に、モデル自身の色 (テクスチャ × baseColor) を掛ける
         float tilingX = 1.0f, tilingY = 1.0f;           // テクスチャのくり返し
         float offsetX = 0.0f, offsetY = 0.0f;           // テクスチャのずらし
         float specular = 0.5f;                          // 非金属の反射の強さ (0.5 = 一般的な素材。水 0.25、宝石 0.8〜)

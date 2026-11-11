@@ -77,6 +77,8 @@ namespace EGGEngine {
         v.Color("emissionColor", s.emissionColor);
         v.Float("emissionIntensity", s.emissionIntensity, 0.05f);
         v.Asset("emissionMap", s.emissionMap, kMapExtensions);
+        v.Bool("emissionFromModel", s.emissionFromModel);
+        if (v.ShowsUI()) v.Label("emissionFromModel : モデルの色 (テクスチャ) のまま光らせる。emissionColor は白にして、強さは emissionIntensity で");
         v.Float("tilingX", s.tilingX, 0.01f);
         v.Float("tilingY", s.tilingY, 0.01f);
         v.Float("offsetX", s.offsetX, 0.01f);

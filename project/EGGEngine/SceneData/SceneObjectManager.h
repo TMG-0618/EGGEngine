@@ -292,6 +292,7 @@ namespace EGGEngine {
                 std::vector<PBR::MaterialConstants*> meshMapped;
                 PBR::DrawParams params;
                 std::string loadedMaps[5] = { "\x01", "\x01", "\x01", "\x01", "\x01" };   // 読み込んだマップのパス (変わったら読み直す)
+                ~PBRState();    // 定数バッファを DirectXCommon に返して使い直す
             };
             std::unique_ptr<PBRState> pbr;
             // ---- 影 (SceneObjectData の castShadows / receiveShadows を Sync で写す) ----

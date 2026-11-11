@@ -20,6 +20,7 @@ namespace EGGEngine::PBR {
         kMapOcclusion = 1 << 3,
         kMapEmission = 1 << 4,
         kMapNormalDirectX = 1 << 5,     // ノーマルマップの緑が「下向き」(DirectX 形式)
+        kEmissionFromBase = 1 << 6,     // 発光 × 下地の色 (モデルの色・テクスチャのまま光らせる)
     };
 
     // シェーダの PBRMaterial (b0)
