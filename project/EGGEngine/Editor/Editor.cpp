@@ -29,6 +29,7 @@
 #include "ExternalChangeDialog.h"
 #include "EditorBackdrop.h"
 #include "PerformanceWindow.h"
+#include "AIChatWindow.h"
 #include "EditorTheme.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
 #include "EGGEngine/SceneData/SceneObjectManager.h"
@@ -77,6 +78,7 @@ namespace EGGEngine
         windows_.push_back(std::make_unique<DebugTextWindow>());
         windows_.push_back(std::make_unique<ParticleEditorWindow>());
         windows_.push_back(std::make_unique<SceneTransitionEditorWindow>());
+        windows_.push_back(std::make_unique<AIChatWindow>());     // AI Assistant (各自の Claude Code などを裏で呼ぶ)
 
         WindowApp::GetInstance()->SetDropFilesCallback(
             [](const std::vector<std::filesystem::path>& f) {
@@ -201,6 +203,7 @@ namespace EGGEngine
             EditorSettingsWindow::GetInstance()->DrawMenu();
             ProjectSettingsWindow::GetInstance()->DrawMenu();
             ScriptEngine::GetInstance()->DrawMenu();
+            AIChatWindow::DrawMenu();       // Scripts → AI アシスタント
 
             // メニューバーの下の縁 : ロゴのクロームの縁のような銀色の線
             {

@@ -289,6 +289,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Editor\LauncherPreview.cpp" />
     <ClCompile Include="EGGEngine\Editor\ProjectLauncher.cpp" />
     <ClCompile Include="EGGEngine\Editor\ObjectPaletteWindow.cpp" />
+    <ClCompile Include="EGGEngine\Editor\AIAgent.cpp" />
+    <ClCompile Include="EGGEngine\Editor\AIChatWindow.cpp" />
     <ClCompile Include="externals\angelscript\source\as_atomic.cpp">
       <WarningLevel>TurnOffAllWarnings</WarningLevel>
       <TreatWarningAsError>false</TreatWarningAsError>
@@ -626,6 +628,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <ClInclude Include="EGGEngine\Editor\ObjectPaletteWindow.h" />
+    <ClInclude Include="EGGEngine\Editor\AIAgent.h" />
+    <ClInclude Include="EGGEngine\Editor\AIChatWindow.h" />
     <ClInclude Include="externals\angelscript\source\as_array.h" />
     <ClInclude Include="externals\angelscript\source\as_atomic.h" />
     <ClInclude Include="externals\angelscript\source\as_builder.h" />

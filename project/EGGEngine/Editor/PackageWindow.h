@@ -27,6 +27,13 @@
 //     名前で探す (前のやり方) : exe と、書き出すファイル (シーンの json・mtl など) の中に
 //     ファイル名 / フォルダ名が出てくるかで判断する (コードで名前を組み立てて読むファイルは、名前の一部が
 //     出てくれば「使う」にする)。確実ではないので、一覧で確かめて、要る物は「含める」にできる
+//   ・文字画像 (フォントを入れない) : フォントファイル (.ttf / .otf / .ttc) を書き出さず、使う文字だけを画像にして書き出す
+//     (resources/FontAtlas/ に、フォント・大きさ・太字ごとの画像と fonts.json。書き出したゲームはその画像から文字を描く)
+//     集める文字 : 開始シーンから辿ったシーンの UIText (text / bindFormat) と、辿ったスクリプト・ソースの文字列 ("...")、
+//       辿った json (シーン以外は中の文字全部)、ローディング画面・エンブレム前の画面の文字、
+//       半角の英数字・記号 (いつも)、ひらがな / カタカナ / 全角英数 / 記号 (選べる)、手で足す文字
+//     画像は「まとめて 1 枚」「1 文字 1 枚」「両方」から選ぶ。文字のマスの大きさは、1 つの画像の中で全部同じ
+//     文字画像モードで再生 : エディタの文字を、書き出したときと同じ文字画像で描く。画像に無い文字は □ になり、一覧に出る
 //   ・このウィンドウの設定は UserSettings/PackageSettings.json (人それぞれ。git に上げない)
 // ============================================================
 #ifdef EGG_EDITOR
@@ -42,6 +49,7 @@
 #include <atomic>
 #include <cctype>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -50,11 +58,13 @@
 #include <fstream>
 #include <functional>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <regex>
 #include <set>
 #include <string>
 #include <thread>
+#include <tuple>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -71,6 +81,7 @@
 #include "EGGEngine/Core/ProjectPaths.h"
 #include "EGGEngine/Editor/ProjectLauncher.h"
 #include "EGGEngine/WindowApp/WindowApp.h"
+#include "EGGEngine/UI/UIPlatform.h"
 
 namespace EGGEngine {
 
@@ -191,6 +202,9 @@ namespace EGGEngine {
             ImGui::Unindent();
             ImGui::EndDisabled();
 
+            // ---- 文字画像 ----
+            changed |= DrawBitmapFonts(busy);
+
             // ---- リソースの仕分け ----
             if (ImGui::CollapsingHeader("リソースの仕分け (使う / 使っていない)")) {
                 ImGui::BeginDisabled(busy);
@@ -297,6 +311,14 @@ namespace EGGEngine {
             bool excludeUnused = false;
             bool traceScenes = true;                // 開始シーンから辿れるシーンで使う物だけ (オフ = 名前で探す)
             std::vector<std::string> forceInclude;  // 使っていないと判断されても書き出すファイル (resources/... の形)
+            // 文字画像 (フォントを入れない)
+            bool bitmapFonts = false;               // フォントファイルを書き出さず、使う文字を画像にして書き出す
+            int bitmapFontLayout = 0;               // 0 = まとめて 1 枚 / 1 = 1 文字 1 枚 / 2 = 両方
+            bool charsHiragana = true;              // いつも入れる文字 : ひらがな
+            bool charsKatakana = true;              //                  : カタカナ
+            bool charsFullwidth = false;            //                  : 全角の英数字・記号 (Ａ１！ など)
+            bool charsSymbols = true;               //                  : よく使う記号 (、。「」・…ー〜 など)
+            std::string extraChars;                 // 手で足す文字
             // スクリーンショット・zip
             struct Screenshot {
                 std::string source;                 // 元の画像 (フルパス)
@@ -496,6 +518,13 @@ namespace EGGEngine {
             boolean("includeScripts", settings_.includeScripts);
             boolean("excludeUnused", settings_.excludeUnused);
             boolean("traceScenes", settings_.traceScenes);
+            boolean("bitmapFonts", settings_.bitmapFonts);
+            if (j.contains("bitmapFontLayout") && j["bitmapFontLayout"].is_number_integer()) settings_.bitmapFontLayout = (std::clamp)(j["bitmapFontLayout"].get<int>(), 0, 2);
+            boolean("charsHiragana", settings_.charsHiragana);
+            boolean("charsKatakana", settings_.charsKatakana);
+            boolean("charsFullwidth", settings_.charsFullwidth);
+            boolean("charsSymbols", settings_.charsSymbols);
+            str("extraChars", settings_.extraChars);
             str("gameTitle", settings_.gameTitle);
             str("zipName", settings_.zipName);
             boolean("makeZip", settings_.makeZip);
@@ -525,6 +554,13 @@ namespace EGGEngine {
             j["excludeUnused"] = settings_.excludeUnused;
             j["traceScenes"] = settings_.traceScenes;
             j["forceInclude"] = settings_.forceInclude;
+            j["bitmapFonts"] = settings_.bitmapFonts;
+            j["bitmapFontLayout"] = settings_.bitmapFontLayout;
+            j["charsHiragana"] = settings_.charsHiragana;
+            j["charsKatakana"] = settings_.charsKatakana;
+            j["charsFullwidth"] = settings_.charsFullwidth;
+            j["charsSymbols"] = settings_.charsSymbols;
+            j["extraChars"] = settings_.extraChars;
             j["gameTitle"] = settings_.gameTitle;
             j["zipName"] = settings_.zipName;
             j["makeZip"] = settings_.makeZip;
@@ -619,6 +655,7 @@ namespace EGGEngine {
 
         // ---------------- ログ・状態 ----------------
         void Log(const std::string& line) {
+            if (quietLog_) return;      // 文字を集めるために辿り直しているとき (同じログを 2 回出さない)
             std::lock_guard<std::mutex> lock(mutex_);
             log_.push_back(line);
             if (log_.size() > 2000) log_.erase(log_.begin(), log_.begin() + 500);
@@ -953,7 +990,8 @@ namespace EGGEngine {
             return out;
         }
 
-        std::vector<Entry> AnalyzeByScenes() {
+        struct TextHarvest;
+        std::vector<Entry> AnalyzeByScenes(TextHarvest* harvest = nullptr) {
             namespace fs = std::filesystem;
             std::error_code ec;
             const fs::path root = ProjectDir();
@@ -1076,6 +1114,7 @@ namespace EGGEngine {
                 for (std::sregex_iterator m(code.begin(), code.end(), kSceneId), end; m != end; ++m) {
                     if (auto s = sceneById.find((*m)[1].str()); s != sceneById.end()) useScene(s->second);
                 }
+                if (harvest) for (const auto& s : literals) harvest->AddText(s);     // 文字画像に入れる文字
                 for (const auto& s : literals) {
                     useText(s);
                     // "名前.obj" のようなフォルダの無い名前は resources の直下 (Model::CreateFromOBJ の既定の場所)
@@ -1172,6 +1211,7 @@ namespace EGGEngine {
                     const nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
                     if (j.is_discarded()) continue;
                     walk(j, std::string());
+                    if (harvest) harvest->AddJson(j, lower.size() > kExt.size() && lower.compare(lower.size() - kExt.size(), kExt.size(), kExt) == 0);
                     if (endsWith(".gltf")) {
                         // 画像・bin はこのファイルの場所からの相対
                         std::function<void(const nlohmann::json&)> uris = [&](const nlohmann::json& v) {
@@ -1260,6 +1300,327 @@ namespace EGGEngine {
             });
         }
 
+        // ---------------- 文字画像 ----------------
+        // 集めた文字と、使うフォント (フォント名, フォントファイル, 大きさ, 太字)
+        struct TextHarvest {
+            std::set<uint32_t> chars;
+            std::set<std::tuple<std::string, std::string, int, bool>> faces;
+
+            void AddCodepoint(uint32_t cp) {
+                if (cp < 0x20 || cp == 0x7F || (cp >= 0x80 && cp < 0xA0) || (cp >= 0xD800 && cp <= 0xDFFF) || cp > 0x10FFFF || cp == 0xFEFF) return;
+                chars.insert(cp);
+            }
+            void AddText(const std::string& s) {
+                for (size_t i = 0; i < s.size();) {
+                    const uint8_t c = static_cast<uint8_t>(s[i]);
+                    int extra = c < 0x80 ? 0 : (c & 0xE0) == 0xC0 ? 1 : (c & 0xF0) == 0xE0 ? 2 : (c & 0xF8) == 0xF0 ? 3 : -1;
+                    if (extra < 0 || i + static_cast<size_t>(extra) >= s.size() + (extra == 0 ? 1 : 0)) { ++i; continue; }
+                    uint32_t cp = extra == 0 ? c : extra == 1 ? (c & 0x1Fu) : extra == 2 ? (c & 0x0Fu) : (c & 0x07u);
+                    bool ok = true;
+                    for (int k = 1; k <= extra; ++k) {
+                        const uint8_t d = static_cast<uint8_t>(s[i + k]);
+                        if ((d & 0xC0) != 0x80) { ok = false; break; }
+                        cp = (cp << 6) | (d & 0x3Fu);
+                    }
+                    if (!ok) { ++i; continue; }
+                    i += static_cast<size_t>(extra) + 1;
+                    AddCodepoint(cp);
+                }
+            }
+            void AddRange(uint32_t first, uint32_t last) { for (uint32_t cp = first; cp <= last; ++cp) AddCodepoint(cp); }
+            // json : シーンなら UIText (と "text" の欄) だけ、それ以外 (データの表など) は中の文字全部
+            void AddJson(const nlohmann::json& j, bool scene) {
+                if (j.is_object()) {
+                    const auto type = j.find("type");
+                    if (type != j.end() && type->is_string() && type->get<std::string>() == "UIText") {
+                        auto str = [&j](const char* key, const std::string& fallback) {
+                            const auto it = j.find(key);
+                            return it != j.end() && it->is_string() ? it->get<std::string>() : fallback;
+                        };
+                        AddText(str("text", "New Text"));
+                        AddText(str("bindFormat", ""));
+                        float size = 36.0f;
+                        if (const auto it = j.find("fontSize"); it != j.end() && it->is_number()) size = it->get<float>();
+                        bool bold = false;
+                        if (const auto it = j.find("bold"); it != j.end() && it->is_boolean()) bold = it->get<bool>();
+                        faces.insert({ str("font", "Yu Gothic UI"), str("fontFile", ""), (std::max)(1, static_cast<int>(std::lround(size))), bold });
+                    }
+                    for (auto it = j.begin(); it != j.end(); ++it) {
+                        if (it.value().is_string()) {
+                            if (!scene || it.key() == "text" || it.key() == "label") AddText(it.value().get<std::string>());
+                        } else {
+                            AddJson(it.value(), scene);
+                        }
+                    }
+                } else if (j.is_array()) {
+                    for (const auto& v : j) {
+                        if (v.is_string()) { if (!scene) AddText(v.get<std::string>()); }
+                        else AddJson(v, scene);
+                    }
+                }
+            }
+        };
+
+        static bool IsFontFile(const std::string& path) {
+            const std::string ext = Lower(Utf8(std::filesystem::path(FromUtf8(path)).extension()));
+            return ext == ".ttf" || ext == ".otf" || ext == ".ttc";
+        }
+
+        static std::string CodepointUtf8(uint32_t cp) {
+            std::string out;
+            if (cp < 0x80) out.push_back(static_cast<char>(cp));
+            else if (cp < 0x800) { out.push_back(static_cast<char>(0xC0 | (cp >> 6))); out.push_back(static_cast<char>(0x80 | (cp & 0x3F))); }
+            else if (cp < 0x10000) {
+                out.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+                out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+                out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+            } else {
+                out.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+                out.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
+                out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+                out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+            }
+            return out;
+        }
+
+        // 文字画像に入れる文字と、使うフォントを集める (別のスレッドで呼ぶ)
+        void CollectText(TextHarvest& h) {
+            namespace fs = std::filesystem;
+            std::error_code ec;
+            const fs::path root = ProjectDir();
+            if (settings_.traceScenes) {
+                // 開始シーンから辿る (リソースの仕分けと同じ辿り方)
+                quietLog_ = true;
+                AnalyzeByScenes(&h);
+                quietLog_ = false;
+            } else {
+                // 全部のシーンと、全部のソース
+                const std::string kExt = SceneManager::kDataSceneExtension;
+                for (const fs::path& filePath : ListFilesFollowingLinks(root / "resources")) {
+                    const std::string lower = Lower(Utf8(filePath.filename()));
+                    if (lower.size() <= kExt.size() || lower.compare(lower.size() - kExt.size(), kExt.size(), kExt) != 0) continue;
+                    std::ifstream in(filePath, std::ios::binary);
+                    const nlohmann::json j = nlohmann::json::parse(in, nullptr, false);
+                    if (!j.is_discarded()) h.AddJson(j, true);
+                }
+                auto scan = [&](const fs::path& p) {
+                    const std::string ext = Lower(Utf8(p.extension()));
+                    if (ext != ".h" && ext != ".hpp" && ext != ".cpp" && ext != ".as") return;
+                    std::vector<char> bytes;
+                    if (!ReadFileBytes(p, bytes)) return;
+                    std::vector<std::string> literals, includes;
+                    ScanSourceLiterals(std::string(bytes.begin(), bytes.end()), literals, includes);
+                    for (const auto& s : literals) h.AddText(s);
+                };
+                for (auto it = fs::recursive_directory_iterator(root / "Assets", ec); it != fs::recursive_directory_iterator(); it.increment(ec)) {
+                    if (ec) break;
+                    if (it->is_regular_file(ec)) scan(it->path());
+                }
+                for (const auto& e : fs::directory_iterator(root, ec)) if (e.is_regular_file(ec)) scan(e.path());
+            }
+
+            // エンジンの画面 (ローディング画面・エンブレムの前の画面。EngineScreens.cpp と同じフォント)
+            const ProjectSettings& ps = ProjectSettings::Get();
+            if (ps.loadingScreen.enabled) {
+                if (!ps.loadingScreen.text.empty()) { h.AddText(ps.loadingScreen.text); h.faces.insert({ "Yu Gothic UI", "", 34, true }); }
+                if (!ps.loadingScreen.tips.empty()) {
+                    for (const auto& tip : ps.loadingScreen.tips) h.AddText(tip);
+                    h.faces.insert({ "Yu Gothic UI", "", 24, false });
+                }
+            }
+            if (ps.bootScreen.enabled) {
+                for (const BootPreScreen& screen : ps.bootScreen.preScreens) {
+                    if (!screen.enabled) continue;
+                    for (const BootPreScreenText& t : screen.texts) {
+                        if (t.text.empty()) continue;
+                        h.AddText(t.text);
+                        h.faces.insert({ t.font.empty() ? std::string("Yu Gothic UI") : t.font, t.fontFile, (std::max)(1, static_cast<int>(std::lround(t.size))), t.bold });
+                    }
+                }
+            }
+
+            // いつも入れる文字
+            h.AddRange(0x20, 0x7E);                         // 半角の英数字・記号 (数字・スコアなど)
+            h.AddCodepoint(0x3000);                         // 全角の空白
+            if (settings_.charsHiragana) { h.AddRange(0x3041, 0x3096); h.AddRange(0x309B, 0x309E); h.AddCodepoint(0x30FC); }
+            if (settings_.charsKatakana) { h.AddRange(0x30A1, 0x30FA); h.AddRange(0x30FC, 0x30FE); }
+            if (settings_.charsFullwidth) h.AddRange(0xFF01, 0xFF5E);
+            if (settings_.charsSymbols) h.AddText("、。，．・：；？！゛゜´｀¨＾￣＿ヽヾゝゞ〃仝々〆〇ー―‐／＼～∥｜…‥‘’“”（）〔〕［］｛｝〈〉《》「」『』【】＋－±×÷＝≠＜＞≦≧∞∴♂♀°′″℃￥＄￠￡％＃＆＊＠§☆★○●◎◇◆□■△▲▽▼※〒→←↑↓〓〜♪");
+            h.AddText(settings_.extraChars);
+        }
+
+        // 集めた文字で、フォントごとに文字画像を作る (別のスレッドで呼ぶ)
+        std::shared_ptr<UIPlatform::BitmapFontSet> BakeFonts(const TextHarvest& h, std::string& error) {
+            auto set = std::make_shared<UIPlatform::BitmapFontSet>();
+            const std::vector<uint32_t> chars(h.chars.begin(), h.chars.end());
+            std::set<std::tuple<std::string, int, bool>> done;
+            for (const auto& [font, fontFile, size, bold] : h.faces) {
+                std::string family = font;
+                if (!fontFile.empty()) {
+                    const std::string loaded = UIPlatform::LoadFontFile(fontFile);
+                    if (loaded.empty()) Log("[注意] フォントファイルを読めませんでした : " + fontFile + " (「" + font + "」で作ります)");
+                    else { family = loaded; set->fontFiles[fontFile] = loaded; }
+                }
+                if (!done.insert({ family, size, bold }).second) continue;
+                UIPlatform::BitmapFontFace face;
+                std::string bakeError;
+                if (!UIPlatform::BakeBitmapFontFace(family, size, bold, chars, face, bakeError)) {
+                    error = family + " " + std::to_string(size) + "px : " + bakeError;
+                    return nullptr;
+                }
+                char line[256];
+                std::snprintf(line, sizeof(line), "  %s %dpx%s : %d x %d (1 文字 %d x %d)", family.c_str(), size, bold ? " 太字" : "",
+                    face.imageWidth, face.imageHeight, face.cellWidth, face.cellHeight);
+                Log(line);
+                if (!face.notInFont.empty()) {
+                    std::string list;
+                    for (size_t i = 0; i < face.notInFont.size() && i < 40; ++i) list += CodepointUtf8(face.notInFont[i]);
+                    if (face.notInFont.size() > 40) list += " …";
+                    Log("    [注意] このフォントに無い文字 " + std::to_string(face.notInFont.size()) + " 個 (Windows が別のフォントで描きました) : " + list);
+                }
+                set->faces.push_back(std::move(face));
+            }
+            if (set->faces.empty()) { error = "文字を使う物 (UIText など) が見つかりませんでした"; return nullptr; }
+            return set;
+        }
+
+        void StartBitmapPreview() {
+            if (running_.exchange(true)) return;
+            if (worker_.joinable()) worker_.join();
+            finished_ = false;
+            worker_ = std::thread([this] {
+                SetStatus("文字を集めて、文字画像を作っています...");
+                Log("---- 文字画像モード : 文字を集めます ----");
+                TextHarvest harvest;
+                CollectText(harvest);
+                std::string error;
+                std::shared_ptr<const UIPlatform::BitmapFontSet> set = BakeFonts(harvest, error);
+                if (!set) Log("[エラー] 文字画像を作れませんでした : " + error);
+                std::string chars;
+                for (uint32_t cp : harvest.chars) chars += CodepointUtf8(cp);
+                {
+                    std::lock_guard<std::mutex> lock(mutex_);
+                    pendingPreview_ = set;
+                    previewReady_ = true;
+                    harvestSummary_ = set ? std::to_string(set->faces.size()) + " 種類のフォント / " + std::to_string(harvest.chars.size()) + " 文字" : std::string("作れませんでした");
+                    harvestChars_ = chars;
+                }
+                SetStatus("");
+                running_ = false;
+            });
+        }
+
+        // 「文字画像」の欄
+        bool DrawBitmapFonts(bool busy) {
+            bool changed = false;
+            // 作り終わった文字画像をエディタに渡す (メインのスレッドで)
+            {
+                std::lock_guard<std::mutex> lock(mutex_);
+                if (previewReady_) {
+                    previewReady_ = false;
+                    UIPlatform::ClearMissingGlyphs();
+                    UIPlatform::SetBitmapFontSet(previewOn_ ? pendingPreview_ : nullptr);
+                    if (!pendingPreview_) previewOn_ = false;
+                    pendingPreview_.reset();
+                }
+            }
+            ImGui::SeparatorText("文字画像 (フォントを入れない)");
+            ImGui::BeginDisabled(busy);
+            changed |= ImGui::Checkbox("フォントを文字画像にして書き出す (フォントファイルは書き出さない)", &settings_.bitmapFonts);
+            ImGui::SetItemTooltip("開始シーンから辿れるシーンの文字 (UIText・スクリプトの文字列) を集めて、\n"
+                "フォント・大きさ・太字ごとに画像にします (%s)。書き出したゲームは、フォントの代わりにこの画像で文字を描きます\n"
+                "文字ごとのアニメーション・縁取り・<color=#...> もそのまま使えます", UIPlatform::kBitmapFontFolder);
+            ImGui::Indent();
+            ImGui::TextUnformatted("画像の分け方");
+            ImGui::SameLine();
+            changed |= ImGui::RadioButton("まとめて 1 枚", &settings_.bitmapFontLayout, 0);
+            ImGui::SameLine();
+            changed |= ImGui::RadioButton("1 文字 1 枚", &settings_.bitmapFontLayout, 1);
+            ImGui::SameLine();
+            changed |= ImGui::RadioButton("両方", &settings_.bitmapFontLayout, 2);
+            ImGui::SetItemTooltip("まとめて 1 枚 : フォント・大きさごとに 1 枚 (Face00_Yu_Gothic_UI_20.png)\n"
+                "1 文字 1 枚 : フォント・大きさごとのフォルダに U+XXXX.png (XXXX は文字の番号)\n"
+                "どちらも、1 枚の中の文字のマスの大きさは全部同じです");
+            ImGui::TextUnformatted("いつも入れる文字 (半角の英数字・記号は必ず入ります)");
+            changed |= ImGui::Checkbox("ひらがな", &settings_.charsHiragana);
+            ImGui::SameLine();
+            changed |= ImGui::Checkbox("カタカナ", &settings_.charsKatakana);
+            ImGui::SameLine();
+            changed |= ImGui::Checkbox("全角の英数字", &settings_.charsFullwidth);
+            ImGui::SameLine();
+            changed |= ImGui::Checkbox("記号 (、。「」…★→ など)", &settings_.charsSymbols);
+            if (!extraBufferLoaded_) {
+                std::snprintf(extraBuffer_, sizeof(extraBuffer_), "%s", settings_.extraChars.c_str());
+                extraBufferLoaded_ = true;
+            }
+            ImGui::TextUnformatted("足す文字 (コードで組み立てる文字・名前の入力などで使う文字を、そのまま書く)");
+            if (ImGui::InputTextMultiline("##extraChars", extraBuffer_, sizeof(extraBuffer_), ImVec2(-1.0f, ImGui::GetTextLineHeight() * 3.5f))) {
+                settings_.extraChars = extraBuffer_;
+                changed = true;
+            }
+            ImGui::Unindent();
+            ImGui::EndDisabled();
+
+            // ---- 文字画像モードで再生 ----
+            ImGui::BeginDisabled(busy);
+            bool preview = previewOn_;
+            if (ImGui::Checkbox("文字画像モードで再生 (エディタ)", &preview)) {
+                previewOn_ = preview;
+                if (preview) StartBitmapPreview();
+                else { UIPlatform::SetBitmapFontSet(nullptr); UIPlatform::ClearMissingGlyphs(); }
+            }
+            ImGui::SetItemTooltip("オンの間、エディタの文字を全部、書き出したときと同じ文字画像で描きます (フォントを使いません)\n"
+                "画像に無い文字は □ になり、下の一覧と Console に出ます。1 周遊んで、足りない文字が無いか確かめてください");
+            if (previewOn_) {
+                ImGui::SameLine();
+                if (ImGui::Button("集め直す")) StartBitmapPreview();
+                ImGui::SetItemTooltip("文字・設定を変えたら、集め直して作り直します");
+            }
+            ImGui::EndDisabled();
+            std::string summary, chars;
+            {
+                std::lock_guard<std::mutex> lock(mutex_);
+                summary = harvestSummary_;
+                chars = harvestChars_;
+            }
+            if (previewOn_ && !summary.empty()) {
+                ImGui::TextDisabled("文字画像 : %s%s", summary.c_str(), UIPlatform::IsBitmapFontActive() ? "" : " (作っています...)");
+                if (!chars.empty() && ImGui::TreeNode("集めた文字")) {
+                    ImGui::PushTextWrapPos(0.0f);
+                    ImGui::TextUnformatted(chars.c_str());
+                    ImGui::PopTextWrapPos();
+                    ImGui::TreePop();
+                }
+            }
+            const std::vector<UIPlatform::MissingGlyph> missing = UIPlatform::GetMissingGlyphs();
+            if (!missing.empty()) {
+                ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.3f, 1.0f), "文字画像に無い文字 : %d 個", static_cast<int>(missing.size()));
+                ImGui::SameLine();
+                if (ImGui::Button("足す文字に入れる")) {
+                    std::set<uint32_t> have;
+                    for (const auto& m : missing) {
+                        if (!have.insert(m.codepoint).second) continue;
+                        const std::string c = CodepointUtf8(m.codepoint);
+                        if (settings_.extraChars.find(c) == std::string::npos) settings_.extraChars += c;
+                    }
+                    std::snprintf(extraBuffer_, sizeof(extraBuffer_), "%s", settings_.extraChars.c_str());
+                    UIPlatform::ClearMissingGlyphs();
+                    changed = true;
+                    if (previewOn_ && !busy) StartBitmapPreview();
+                }
+                ImGui::SetItemTooltip("足りない文字を「足す文字」に入れて、文字画像を作り直します");
+                ImGui::SameLine();
+                if (ImGui::Button("一覧を消す")) UIPlatform::ClearMissingGlyphs();
+                if (ImGui::BeginChild("MissingGlyphs", ImVec2(0.0f, 110.0f), ImGuiChildFlags_Borders)) {
+                    for (const auto& m : missing) {
+                        ImGui::Text("「%s」 U+%04X   %s %dpx   … %s", CodepointUtf8(m.codepoint).c_str(), m.codepoint, m.font.c_str(), m.pixelSize, m.text.c_str());
+                    }
+                }
+                ImGui::EndChild();
+            }
+            return changed;
+        }
+
         // ---------------- 書き出し ----------------
         static bool CopyOne(const std::filesystem::path& from, const std::filesystem::path& to, std::string& error) {
             std::error_code ec;
@@ -1325,10 +1686,11 @@ namespace EGGEngine {
             if (dlls == 0) Log("[注意] exe の隣に DLL がありません (dxcompiler.dll / dxil.dll が無いと起動できません)");
 
             // resources
-            int copied = 0, skipped = 0;
+            int copied = 0, skipped = 0, skippedFonts = 0;
             uint64_t bytes = 0;
             for (const fs::path& filePath : ListFilesFollowingLinks(root / "resources")) {
                 const std::string rel = Utf8(filePath.lexically_relative(root).generic_u8string());
+                if (settings_.bitmapFonts && IsFontFile(rel)) { ++skippedFonts; continue; }     // 文字画像にするので、フォントは入れない
                 if (settings_.excludeUnused && !IsForced(rel)) {
                     const auto found = std::find_if(entries.begin(), entries.end(), [&rel](const Entry& e) { return e.path == rel; });
                     if (found != entries.end() && !found->needed) { ++skipped; continue; }
@@ -1343,6 +1705,24 @@ namespace EGGEngine {
                 settings_.excludeUnused ? (" / 除いた : " + std::to_string(skipped) + " ファイル").c_str() : "");
             Log(line);
 
+            // 文字画像 (フォントの代わり)
+            if (settings_.bitmapFonts) {
+                if (skippedFonts > 0) Log("フォントファイル : " + std::to_string(skippedFonts) + " 個を書き出しませんでした (文字画像を使う)");
+                SetStatus("文字画像を作っています...");
+                TextHarvest harvest;
+                CollectText(harvest);
+                std::string bakeError;
+                const auto set = BakeFonts(harvest, bakeError);
+                if (!set) { Log("[エラー] 文字画像を作れませんでした : " + bakeError); return false; }
+                std::vector<std::string> written;
+                if (!UIPlatform::SaveBitmapFontSet(*set, Utf8(out), settings_.bitmapFontLayout, written, bakeError)) {
+                    Log("[エラー] 文字画像を書けませんでした : " + bakeError);
+                    return false;
+                }
+                Log("文字画像 : " + std::to_string(set->faces.size()) + " 種類 / " + std::to_string(harvest.chars.size()) + " 文字 / " +
+                    std::to_string(written.size()) + " ファイル (" + UIPlatform::kBitmapFontFolder + ")");
+            }
+
             // エンジンの物 (EngineResources : シェーダー・プリミティブ・起動のロゴなど)。プロジェクトではエンジンへのリンクなので、リンクの先を辿って全部
             //   (エディタのアイコン Textures/Editor はゲームでは使わないので入れない)
             {
@@ -1351,6 +1731,7 @@ namespace EGGEngine {
                 for (const fs::path& filePath : ListFilesFollowingLinks(engineResources)) {
                     const std::string rel = Utf8(filePath.lexically_relative(root).generic_u8string());
                     if (Lower(rel).rfind("engineresources/textures/editor/", 0) == 0) continue;
+                    if (settings_.bitmapFonts && IsFontFile(rel)) continue;
                     if (!CopyOne(filePath, out / FromUtf8(rel), error)) { Log("[エラー] " + rel + " : " + error); return false; }
                     ++engineFiles;
                 }
@@ -1450,6 +1831,15 @@ namespace EGGEngine {
         bool visible_ = false;
         ImVec2 windowMin_{}, windowMax_{};
         std::vector<std::string> dropped_;      // 落とされたファイル (次の Draw で受け取る)
+        std::atomic<bool> quietLog_{ false };
+        // 文字画像モードで再生 (エディタ)
+        bool previewOn_ = false;
+        bool previewReady_ = false;             // 作り終わった (次の Draw でエディタに渡す)
+        std::shared_ptr<const UIPlatform::BitmapFontSet> pendingPreview_;
+        std::string harvestSummary_;            // 最後に集めた結果 (何種類・何文字)
+        std::string harvestChars_;              // 最後に集めた文字
+        char extraBuffer_[8192] = {};
+        bool extraBufferLoaded_ = false;
 
         bool TakeDropped(std::vector<std::string>& out) {
             std::lock_guard<std::mutex> lock(mutex_);

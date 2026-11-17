@@ -366,6 +366,12 @@
     <ClCompile Include="EGGEngine\Editor\ObjectPaletteWindow.cpp">
       <Filter>EGGEngine\Editor</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\AIAgent.cpp">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\AIChatWindow.cpp">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClCompile>
     <ClCompile Include="externals\angelscript\source\as_atomic.cpp">
       <Filter>externals\angelscript\source</Filter>
     </ClCompile>
@@ -511,6 +517,12 @@
       <Filter>externals\angelscript\add_on\scriptdictionary</Filter>
     </ClCompile>
     <ClInclude Include="EGGEngine\Editor\ObjectPaletteWindow.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\AIAgent.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\AIChatWindow.h">
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
     <ClInclude Include="externals\angelscript\source\as_array.h">

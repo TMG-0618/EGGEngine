@@ -7,7 +7,10 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <atomic>
 #include <iterator>
+#include <mutex>
+#include <set>
 #include <unordered_map>
 
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
@@ -17,6 +20,8 @@
 #include "EGGEngine/WindowApp/WindowApp.h"
 #include "EGGEngine/SceneManager/SceneManager.h"
 #include "EGGEngine/SceneManager/SceneTransition.h"
+#include "EGGEngine/DebugLog/DebugLog.h"
+#include <externals/nlohmann/json.hpp>
 #ifdef EGG_EDITOR
 #include "EGGEngine/Editor/Editor.h"
 #include "EGGEngine/Editor/Windows/GameViewWindow.h"
@@ -191,6 +196,481 @@ namespace EGGEngine {
                 return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp";
             }
 
+            // ============================================================
+            // 文字画像 (ビットマップフォント)
+            // ============================================================
+            std::mutex fontFileMutex;           // LoadFontFile (パッケージ化のスレッドからも呼ぶ)
+
+            struct ActiveBitmapFonts {
+                std::shared_ptr<const BitmapFontSet> set;
+                std::vector<std::unordered_map<uint32_t, int>> index;  // faces[i] の 文字 → マスの番号
+            };
+            std::mutex bitmapMutex;
+            std::shared_ptr<const ActiveBitmapFonts> activeBitmap;
+            bool bitmapManifestTried = false;
+            std::atomic<uint32_t> textGeneration{ 1 };
+            std::mutex missingMutex;
+            std::set<std::string> missingKeys;
+            std::vector<MissingGlyph> missingGlyphs;
+            constexpr size_t kMaxMissingGlyphs = 500;
+
+            bool IsBlankCodepoint(uint32_t cp) { return cp == 0x20 || cp == 0x09 || cp == 0x3000; }
+
+            std::vector<uint32_t> Utf8ToCodepoints(const std::string& s) {
+                std::vector<uint32_t> out;
+                for (size_t i = 0; i < s.size();) {
+                    const uint8_t c = static_cast<uint8_t>(s[i]);
+                    uint32_t cp = 0;
+                    int extra = 0;
+                    if (c < 0x80) { cp = c; extra = 0; }
+                    else if ((c & 0xE0) == 0xC0) { cp = c & 0x1F; extra = 1; }
+                    else if ((c & 0xF0) == 0xE0) { cp = c & 0x0F; extra = 2; }
+                    else if ((c & 0xF8) == 0xF0) { cp = c & 0x07; extra = 3; }
+                    else { ++i; continue; }
+                    bool ok = i + static_cast<size_t>(extra) < s.size();
+                    for (int k = 1; ok && k <= extra; ++k) {
+                        const uint8_t d = static_cast<uint8_t>(s[i + k]);
+                        if ((d & 0xC0) != 0x80) { ok = false; break; }
+                        cp = (cp << 6) | (d & 0x3F);
+                    }
+                    if (!ok) { ++i; continue; }
+                    i += static_cast<size_t>(extra) + 1;
+                    out.push_back(cp);
+                }
+                return out;
+            }
+
+            std::string CodepointToUtf8(uint32_t cp) {
+                std::string out;
+                if (cp < 0x80) out.push_back(static_cast<char>(cp));
+                else if (cp < 0x800) { out.push_back(static_cast<char>(0xC0 | (cp >> 6))); out.push_back(static_cast<char>(0x80 | (cp & 0x3F))); }
+                else if (cp < 0x10000) {
+                    out.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+                    out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+                    out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+                } else {
+                    out.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+                    out.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
+                    out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+                    out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+                }
+                return out;
+            }
+
+            std::wstring CodepointToWide(uint32_t cp) {
+                std::wstring w;
+                if (cp >= 0x10000) {
+                    cp -= 0x10000;
+                    w.push_back(static_cast<wchar_t>(0xD800 + (cp >> 10)));
+                    w.push_back(static_cast<wchar_t>(0xDC00 + (cp & 0x3FF)));
+                } else {
+                    w.push_back(static_cast<wchar_t>(cp));
+                }
+                return w;
+            }
+
+            std::string LowerAscii(std::string s) {
+                std::transform(s.begin(), s.end(), s.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+                return s;
+            }
+            std::string NormalizeFontPath(std::string p) {
+                std::replace(p.begin(), p.end(), '\\', '/');
+                while (p.rfind("./", 0) == 0) p.erase(0, 2);
+                return LowerAscii(p);
+            }
+
+            // 画像ファイルを読んで、α (文字の濃さ) だけを取り出す
+            bool LoadAlphaImage(const std::string& utf8Path, int& outWidth, int& outHeight, std::vector<uint8_t>& outAlpha) {
+                DirectX::ScratchImage loaded;
+                if (FAILED(DirectX::LoadFromWICFile(ToWide(utf8Path).c_str(), DirectX::WIC_FLAGS_IGNORE_SRGB, nullptr, loaded))) return false;
+                const DirectX::Image* img = loaded.GetImage(0, 0, 0);
+                if (!img) return false;
+                DirectX::ScratchImage converted;
+                if (img->format != DXGI_FORMAT_R8G8B8A8_UNORM && img->format != DXGI_FORMAT_R8G8B8A8_UNORM_SRGB) {
+                    if (FAILED(DirectX::Convert(*img, DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT, converted))) return false;
+                    img = converted.GetImage(0, 0, 0);
+                    if (!img) return false;
+                }
+                outWidth = static_cast<int>(img->width);
+                outHeight = static_cast<int>(img->height);
+                outAlpha.assign(static_cast<size_t>(outWidth) * static_cast<size_t>(outHeight), 0);
+                for (int y = 0; y < outHeight; ++y) {
+                    const uint8_t* row = img->pixels + static_cast<size_t>(y) * img->rowPitch;
+                    for (int x = 0; x < outWidth; ++x) outAlpha[static_cast<size_t>(y) * outWidth + x] = row[x * 4 + 3];
+                }
+                return true;
+            }
+
+            // 「白 + α」の PNG を書く
+            bool SaveAlphaPng(const uint8_t* alpha, int width, int height, int stride, const std::filesystem::path& path) {
+                DirectX::ScratchImage image;
+                if (FAILED(image.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM, static_cast<size_t>(width), static_cast<size_t>(height), 1, 1))) return false;
+                const DirectX::Image* target = image.GetImage(0, 0, 0);
+                for (int y = 0; y < height; ++y) {
+                    const uint8_t* src = alpha + static_cast<size_t>(y) * static_cast<size_t>(stride);
+                    uint8_t* dst = target->pixels + static_cast<size_t>(y) * target->rowPitch;
+                    for (int x = 0; x < width; ++x, dst += 4) { dst[0] = 255; dst[1] = 255; dst[2] = 255; dst[3] = src[x]; }
+                }
+                return SUCCEEDED(DirectX::SaveToWICFile(*target, DirectX::WIC_FLAGS_NONE,
+                    DirectX::GetWICCodec(DirectX::WIC_CODEC_PNG), path.wstring().c_str()));
+            }
+
+            std::shared_ptr<const ActiveBitmapFonts> MakeActive(std::shared_ptr<const BitmapFontSet> set) {
+                if (!set || set->faces.empty()) return nullptr;
+                auto active = std::make_shared<ActiveBitmapFonts>();
+                active->set = set;
+                for (const BitmapFontFace& face : set->faces) {
+                    std::unordered_map<uint32_t, int> map;
+                    for (size_t i = 0; i < face.codepoints.size(); ++i) map.emplace(face.codepoints[i], static_cast<int>(i));
+                    active->index.push_back(std::move(map));
+                }
+                return active;
+            }
+
+            // 書き出したゲーム : resources/FontAtlas/fonts.json と画像を読む
+            std::shared_ptr<const BitmapFontSet> LoadBitmapFontManifest() {
+                std::error_code ec;
+                if (!std::filesystem::is_regular_file(kBitmapFontManifest, ec)) return nullptr;
+                std::ifstream file(kBitmapFontManifest, std::ios::binary);
+                const nlohmann::json j = nlohmann::json::parse(file, nullptr, false);
+                if (!j.is_object()) { DebugLog::Warning("[文字画像] {} を読めませんでした", kBitmapFontManifest); return nullptr; }
+                auto set = std::make_shared<BitmapFontSet>();
+                if (const auto it = j.find("fontFiles"); it != j.end() && it->is_object()) {
+                    for (auto f = it->begin(); f != it->end(); ++f) if (f.value().is_string()) set->fontFiles[f.key()] = f.value().get<std::string>();
+                }
+                const auto faces = j.find("faces");
+                if (faces == j.end() || !faces->is_array()) return nullptr;
+                for (const auto& f : *faces) {
+                    if (!f.is_object()) continue;
+                    BitmapFontFace face;
+                    face.font = f.value("font", std::string());
+                    face.pixelSize = f.value("size", 0);
+                    face.bold = f.value("bold", false);
+                    face.lineHeight = f.value("lineHeight", 0);
+                    face.margin = f.value("margin", 0);
+                    face.cellWidth = f.value("cellWidth", 0);
+                    face.cellHeight = f.value("cellHeight", 0);
+                    face.columns = (std::max)(1, f.value("columns", 1));
+                    face.codepoints = Utf8ToCodepoints(f.value("chars", std::string()));
+                    if (const auto a = f.find("advances"); a != f.end() && a->is_array()) for (const auto& v : *a) face.advances.push_back(v.is_number() ? v.get<int>() : 0);
+                    face.advances.resize(face.codepoints.size(), face.pixelSize / 2);
+                    if (face.pixelSize <= 0 || face.cellWidth <= 0 || face.cellHeight <= 0 || face.codepoints.empty()) continue;
+                    const int rows = static_cast<int>((face.codepoints.size() + face.columns - 1) / face.columns);
+                    face.imageWidth = face.columns * face.cellWidth;
+                    face.imageHeight = rows * face.cellHeight;
+                    face.coverage.assign(static_cast<size_t>(face.imageWidth) * static_cast<size_t>(face.imageHeight), 0);
+                    bool loaded = false;
+                    // まとめた 1 枚があればそれを、無ければ 1 文字 1 枚の画像を並べる
+                    if (const std::string image = f.value("image", std::string()); !image.empty()) {
+                        int w = 0, h = 0;
+                        std::vector<uint8_t> alpha;
+                        if (LoadAlphaImage(image, w, h, alpha)) {
+                            for (int y = 0; y < (std::min)(h, face.imageHeight); ++y)
+                                std::memcpy(face.coverage.data() + static_cast<size_t>(y) * face.imageWidth, alpha.data() + static_cast<size_t>(y) * w,
+                                    static_cast<size_t>((std::min)(w, face.imageWidth)));
+                            loaded = true;
+                        } else {
+                            DebugLog::Warning("[文字画像] 画像を読めませんでした : {}", image);
+                        }
+                    }
+                    if (!loaded) {
+                        if (const std::string dir = f.value("glyphDir", std::string()); !dir.empty()) {
+                            int count = 0;
+                            for (size_t i = 0; i < face.codepoints.size(); ++i) {
+                                if (IsBlankCodepoint(face.codepoints[i])) continue;
+                                char name[32];
+                                std::snprintf(name, sizeof(name), "/U+%04X.png", face.codepoints[i]);
+                                int w = 0, h = 0;
+                                std::vector<uint8_t> alpha;
+                                if (!LoadAlphaImage(dir + name, w, h, alpha)) continue;
+                                const int cx = static_cast<int>(i % face.columns) * face.cellWidth, cy = static_cast<int>(i / face.columns) * face.cellHeight;
+                                for (int y = 0; y < (std::min)(h, face.cellHeight); ++y)
+                                    std::memcpy(face.coverage.data() + static_cast<size_t>(cy + y) * face.imageWidth + cx, alpha.data() + static_cast<size_t>(y) * w,
+                                        static_cast<size_t>((std::min)(w, face.cellWidth)));
+                                ++count;
+                            }
+                            loaded = count > 0;
+                        }
+                    }
+                    if (!loaded) { DebugLog::Warning("[文字画像] {} {}px の画像がありません", face.font, face.pixelSize); continue; }
+                    set->faces.push_back(std::move(face));
+                }
+                if (set->faces.empty()) return nullptr;
+                DebugLog::Log("[文字画像] {} 種類のフォントを文字画像で描きます", set->faces.size());
+                return set;
+            }
+
+            std::shared_ptr<const ActiveBitmapFonts> CurrentBitmapFonts() {
+                std::lock_guard<std::mutex> lock(bitmapMutex);
+#ifndef EGG_EDITOR
+                if (!bitmapManifestTried) {
+                    bitmapManifestTried = true;
+                    activeBitmap = MakeActive(LoadBitmapFontManifest());
+                    if (activeBitmap) textGeneration++;
+                }
+#endif
+                return activeBitmap;
+            }
+
+            void RecordMissing(uint32_t cp, const BitmapFontFace& face, int pixelSize, const std::string& text) {
+                std::lock_guard<std::mutex> lock(missingMutex);
+                const std::string key = face.font + "|" + std::to_string(pixelSize) + "|" + std::to_string(cp);
+                if (!missingKeys.insert(key).second) return;
+                if (missingGlyphs.size() >= kMaxMissingGlyphs) return;
+                MissingGlyph m;
+                m.codepoint = cp;
+                m.font = face.font;
+                m.pixelSize = pixelSize;
+                m.text = text.size() > 120 ? text.substr(0, 120) + "..." : text;
+                missingGlyphs.push_back(m);
+                DebugLog::Warning("[文字画像] 「{}」(U+{:04X}) が文字画像にありません (フォント {} {}px / 文字列「{}」)",
+                    CodepointToUtf8(cp), cp, face.font, pixelSize, m.text);
+            }
+
+            // fontName / pixelSize / bold に一番近い文字画像。scale = 描く大きさ / 画像の大きさ
+            struct FaceChoice { const BitmapFontFace* face = nullptr; const std::unordered_map<uint32_t, int>* index = nullptr; float scale = 1.0f; };
+            FaceChoice ChooseFace(const ActiveBitmapFonts& active, const std::string& fontName, int pixelSize, bool bold) {
+                const auto& faces = active.set->faces;
+                const std::string want = LowerAscii(fontName);
+                int best = -1, bestScore = 0x7fffffff;
+                for (size_t i = 0; i < faces.size(); ++i) {
+                    const BitmapFontFace& f = faces[i];
+                    // フォント名 > 太字 > 大きさの近さ (同じ近さなら大きい方 = 縮めて使う方がきれい)
+                    int score = std::abs(f.pixelSize - pixelSize) * 2 + (f.pixelSize < pixelSize ? 1 : 0);
+                    if (LowerAscii(f.font) != want) score += 1000000;
+                    if (f.bold != bold) score += 100000;
+                    if (score < bestScore) { bestScore = score; best = static_cast<int>(i); }
+                }
+                FaceChoice choice;
+                if (best < 0) return choice;
+                choice.face = &faces[best];
+                choice.index = &active.index[best];
+                choice.scale = static_cast<float>(pixelSize) / static_cast<float>((std::max)(choice.face->pixelSize, 1));
+                if (bestScore != 0) {
+                    std::lock_guard<std::mutex> lock(missingMutex);
+                    const std::string key = "face|" + fontName + "|" + std::to_string(pixelSize) + "|" + (bold ? "b" : "n");
+                    if (missingKeys.insert(key).second) {
+                        DebugLog::Warning("[文字画像] {} {}px{} の文字画像がないので、{} {}px{} で代わりに描きます{}", fontName, pixelSize, bold ? " (太字)" : "",
+                            choice.face->font, choice.face->pixelSize, choice.face->bold ? " (太字)" : "", choice.scale == 1.0f ? "" : " (拡大縮小)");
+                    }
+                }
+                return choice;
+            }
+
+            // 1 文字ぶん : glyph = マスの番号 / -1 = 画像に無い (□ を描く) / -2 = 空白 (描く物が無い)
+            struct BitmapGlyph { int glyph = -2; float advance = 0.0f; };
+            BitmapGlyph ResolveGlyph(const FaceChoice& c, uint32_t cp, int pixelSize, const std::string& text) {
+                BitmapGlyph g;
+                const uint32_t look = cp == 0x09 ? 0x20 : cp;
+                if (const auto it = c.index->find(look); it != c.index->end()) {
+                    g.advance = static_cast<float>(c.face->advances[it->second]) * c.scale;
+                    g.glyph = IsBlankCodepoint(cp) ? -2 : it->second;
+                    return g;
+                }
+                if (IsBlankCodepoint(cp)) { g.glyph = -2; g.advance = cp == 0x3000 ? static_cast<float>(pixelSize) : pixelSize * 0.3f; return g; }
+                RecordMissing(cp, *c.face, pixelSize, text);
+                g.glyph = -1;
+                g.advance = pixelSize * 0.6f;
+                return g;
+            }
+
+            // dst の (ox, oy) を左上にして、1 文字のマスを描く (濃い方を残す)。scale で拡大縮小 (線形補間)
+            void BlitGlyph(std::vector<uint8_t>& dst, int dw, int dh, int ox, int oy, const FaceChoice& c, const BitmapGlyph& g) {
+                const BitmapFontFace& f = *c.face;
+                const float s = c.scale;
+                const int cw = (std::max)(1, static_cast<int>(std::ceil(f.cellWidth * s)));
+                const int ch = (std::max)(1, static_cast<int>(std::ceil(f.cellHeight * s)));
+                auto put = [&](int x, int y, uint8_t v) {
+                    const int px = ox + x, py = oy + y;
+                    if (px < 0 || py < 0 || px >= dw || py >= dh || v == 0) return;
+                    uint8_t& d = dst[static_cast<size_t>(py) * dw + px];
+                    if (v > d) d = v;
+                };
+                if (g.glyph == -1) {
+                    // 画像に無い文字 : □
+                    const int m = static_cast<int>(std::lround(f.margin * s));
+                    const int line = (std::max)(1, static_cast<int>(std::lround(f.lineHeight * s)));
+                    const int left = m + 1, right = m + (std::max)(3, static_cast<int>(g.advance) - 2);
+                    const int top = m + line / 8, bottom = m + line - line / 8;
+                    const int t = (std::max)(1, static_cast<int>(std::lround(f.pixelSize * s / 16.0f)));
+                    for (int y = top; y < bottom; ++y)
+                        for (int x = left; x < right; ++x)
+                            if (x < left + t || x >= right - t || y < top + t || y >= bottom - t) put(x, y, 255);
+                    return;
+                }
+                if (g.glyph < 0) return;
+                const int sx = static_cast<int>(g.glyph % f.columns) * f.cellWidth, sy = static_cast<int>(g.glyph / f.columns) * f.cellHeight;
+                auto src = [&](int x, int y) -> float {
+                    x = (std::clamp)(x, 0, f.cellWidth - 1);
+                    y = (std::clamp)(y, 0, f.cellHeight - 1);
+                    return f.coverage[static_cast<size_t>(sy + y) * f.imageWidth + sx + x];
+                };
+                if (std::fabs(s - 1.0f) < 0.001f) {
+                    for (int y = 0; y < f.cellHeight; ++y)
+                        for (int x = 0; x < f.cellWidth; ++x) put(x, y, static_cast<uint8_t>(src(x, y)));
+                    return;
+                }
+                for (int y = 0; y < ch; ++y) {
+                    const float v = (y + 0.5f) / s - 0.5f;
+                    const int y0 = static_cast<int>(std::floor(v));
+                    const float fy = v - y0;
+                    for (int x = 0; x < cw; ++x) {
+                        const float u = (x + 0.5f) / s - 0.5f;
+                        const int x0 = static_cast<int>(std::floor(u));
+                        const float fx = u - x0;
+                        const float top = src(x0, y0) * (1.0f - fx) + src(x0 + 1, y0) * fx;
+                        const float bottom = src(x0, y0 + 1) * (1.0f - fx) + src(x0 + 1, y0 + 1) * fx;
+                        put(x, y, static_cast<uint8_t>((std::clamp)(top * (1.0f - fy) + bottom * fy + 0.5f, 0.0f, 255.0f)));
+                    }
+                }
+            }
+
+            // 文字画像で CreateTextTexture と同じ物を作る
+            uint32_t BitmapTextTexture(const ActiveBitmapFonts& active, const std::string& utf8Text, const std::string& fontName, int pixelSize,
+                bool bold, int align, float& outWidth, float& outHeight, int outlinePx, uint32_t& outOutlineHandle) {
+                const FaceChoice c = ChooseFace(active, fontName, pixelSize, bold);
+                if (!c.face) return kInvalidTexture;
+                struct Line { std::vector<BitmapGlyph> glyphs; float width = 0.0f; };
+                std::vector<Line> lines(1);
+                std::vector<uint32_t> cps = Utf8ToCodepoints(utf8Text);
+                if (cps.empty()) cps.push_back(0x20);
+                for (uint32_t cp : cps) {
+                    if (cp == '\r') continue;
+                    if (cp == '\n') { lines.emplace_back(); continue; }
+                    const BitmapGlyph g = ResolveGlyph(c, cp, pixelSize, utf8Text);
+                    lines.back().glyphs.push_back(g);
+                    lines.back().width += g.advance;
+                }
+                float maxWidth = 0.0f;
+                for (const Line& l : lines) maxWidth = (std::max)(maxWidth, l.width);
+                const float lineHeight = c.face->lineHeight * c.scale;
+                const float marginS = c.face->margin * c.scale;
+                const int pad = TextPadding(pixelSize, outlinePx);
+                const int width = (std::clamp)(static_cast<int>(std::ceil(maxWidth)) + pad * 2, 4, 4096);
+                const int height = (std::clamp)(static_cast<int>(std::ceil(lineHeight * lines.size())) + pad * 2, 4, 4096);
+                std::vector<uint8_t> coverage(static_cast<size_t>(width) * static_cast<size_t>(height), 0);
+                for (size_t l = 0; l < lines.size(); ++l) {
+                    const Line& line = lines[l];
+                    float x = (align == 1) ? (maxWidth - line.width) * 0.5f : (align == 2 ? maxWidth - line.width : 0.0f);
+                    for (const BitmapGlyph& g : line.glyphs) {
+                        BlitGlyph(coverage, width, height, static_cast<int>(std::lround(pad + x - marginS)),
+                            static_cast<int>(std::lround(pad + l * lineHeight - marginS)), c, g);
+                        x += g.advance;
+                    }
+                }
+                const uint32_t handle = MakeAlphaTexture(coverage, width, height);
+                if (handle != kInvalidTexture) {
+                    outWidth = static_cast<float>(width);
+                    outHeight = static_cast<float>(height);
+                    if (outlinePx > 0) outOutlineHandle = MakeAlphaTexture(DilateCoverage(coverage, width, height, outlinePx, { { 0, 0, width, height } }), width, height);
+                }
+                return handle;
+            }
+
+            // 文字画像で CreateTextAtlas と同じ物を作る (<color=#...> も同じように読む)
+            uint32_t BitmapTextAtlas(const ActiveBitmapFonts& active, const std::string& utf8Text, const std::string& fontName, int pixelSize,
+                bool bold, int align, std::vector<TextGlyph>& outGlyphs, float& outBlockWidth, float& outBlockHeight,
+                int outlinePx, uint32_t& outOutlineHandle, float letterSpacing, float lineSpacing) {
+                const FaceChoice c = ChooseFace(active, fontName, pixelSize, bold);
+                if (!c.face) return kInvalidTexture;
+                struct Item { BitmapGlyph g; Vector4 color; };
+                struct Line { std::vector<Item> items; float width = 0.0f; };
+                std::vector<Line> lines(1);
+                const std::vector<uint32_t> cps = Utf8ToCodepoints(utf8Text);
+                std::vector<Vector4> colorStack;
+                Vector4 color{ 1.0f, 1.0f, 1.0f, 1.0f };
+                for (size_t i = 0; i < cps.size();) {
+                    if (cps[i] == '<') {
+                        // <color=#RRGGBB> / <color=#RRGGBBAA> / </color>
+                        size_t close = i + 1;
+                        while (close < cps.size() && close - i <= 20 && cps[close] != '>') ++close;
+                        if (close < cps.size() && cps[close] == '>') {
+                            std::string tag;
+                            for (size_t k = i; k <= close; ++k) tag += cps[k] < 0x80 ? static_cast<char>(cps[k]) : '?';
+                            if (tag == "</color>") {
+                                if (!colorStack.empty()) { color = colorStack.back(); colorStack.pop_back(); } else color = { 1.0f, 1.0f, 1.0f, 1.0f };
+                                i = close + 1;
+                                continue;
+                            }
+                            const size_t digits = tag.size() >= 9 ? tag.size() - 9 : 0;
+                            if (tag.rfind("<color=#", 0) == 0 && (digits == 6 || digits == 8) &&
+                                tag.find_first_not_of("0123456789abcdefABCDEF", 8) == tag.size() - 1) {
+                                const uint32_t v = static_cast<uint32_t>(std::stoul(tag.substr(8, digits), nullptr, 16));
+                                colorStack.push_back(color);
+                                color = digits == 8
+                                    ? Vector4{ ((v >> 24) & 0xff) / 255.0f, ((v >> 16) & 0xff) / 255.0f, ((v >> 8) & 0xff) / 255.0f, (v & 0xff) / 255.0f }
+                                    : Vector4{ ((v >> 16) & 0xff) / 255.0f, ((v >> 8) & 0xff) / 255.0f, (v & 0xff) / 255.0f, 1.0f };
+                                i = close + 1;
+                                continue;
+                            }
+                        }
+                    }
+                    const uint32_t cp = cps[i++];
+                    if (cp == '\r') continue;
+                    if (cp == '\n') { lines.emplace_back(); continue; }
+                    Item item{ ResolveGlyph(c, cp, pixelSize, utf8Text), color };
+                    lines.back().items.push_back(item);
+                }
+                float maxWidth = 0.0f;
+                for (Line& l : lines) {
+                    for (const Item& item : l.items) l.width += item.g.advance;
+                    if (l.items.size() > 1) l.width += (l.items.size() - 1) * letterSpacing;
+                    l.width = (std::max)(0.0f, l.width);
+                    maxWidth = (std::max)(maxWidth, l.width);
+                }
+                const float lineHeight = c.face->lineHeight * c.scale;
+                const float lineAdvance = (std::max)(1.0f, lineHeight + lineSpacing);
+                const int pad = TextPadding(pixelSize, outlinePx);
+                const int marginS = static_cast<int>(std::lround(c.face->margin * c.scale));
+                const int m = marginS + outlinePx;
+                const int cw = (std::max)(1, static_cast<int>(std::ceil(c.face->cellWidth * c.scale))) + outlinePx * 2;
+                const int ch = (std::max)(1, static_cast<int>(std::ceil(c.face->cellHeight * c.scale))) + outlinePx * 2;
+                constexpr int kAtlasMaxWidth = 2048;
+                constexpr int kAtlasMaxHeight = 4096;
+
+                struct Cell { int x, y; BitmapGlyph g; TextGlyph glyph; };
+                std::vector<Cell> cells;
+                int cursorX = 0, cursorY = 0, atlasWidth = 4, index = 0;
+                for (size_t l = 0; l < lines.size(); ++l) {
+                    const Line& line = lines[l];
+                    const float alignOffset = (align == 1) ? (maxWidth - line.width) * 0.5f : (align == 2 ? maxWidth - line.width : 0.0f);
+                    float before = 0.0f;
+                    for (size_t k = 0; k < line.items.size(); ++k) {
+                        const Item& item = line.items[k];
+                        const float x = before + k * letterSpacing;
+                        before += item.g.advance;
+                        const int thisIndex = index++;
+                        if (item.g.glyph == -2) continue;   // 空白は描く物が無い
+                        if (cursorX > 0 && cursorX + cw > kAtlasMaxWidth) { cursorX = 0; cursorY += ch; }
+                        if (cursorY + ch > kAtlasMaxHeight) break;
+                        Cell cell{ cursorX, cursorY, item.g, {} };
+                        cell.glyph.cellPos = Vector2{ static_cast<float>(cursorX), static_cast<float>(cursorY) };
+                        cell.glyph.cellSize = Vector2{ static_cast<float>(cw), static_cast<float>(ch) };
+                        cell.glyph.blockPos = Vector2{ pad + alignOffset + x - m, pad + l * lineAdvance - m };
+                        cell.glyph.color = item.color;
+                        cell.glyph.index = thisIndex;
+                        cells.push_back(cell);
+                        cursorX += cw;
+                        atlasWidth = (std::max)(atlasWidth, cursorX);
+                    }
+                }
+                const int atlasHeight = (std::max)(cursorY + ch, 4);
+                outBlockWidth = (std::max)(maxWidth + pad * 2.0f, 4.0f);
+                outBlockHeight = (std::max)((lines.size() - 1) * lineAdvance + lineHeight + pad * 2.0f, 4.0f);
+                std::vector<uint8_t> coverage(static_cast<size_t>(atlasWidth) * static_cast<size_t>(atlasHeight), 0);
+                for (const Cell& cell : cells) BlitGlyph(coverage, atlasWidth, atlasHeight, cell.x + outlinePx, cell.y + outlinePx, c, cell.g);
+                const uint32_t handle = MakeAlphaTexture(coverage, atlasWidth, atlasHeight);
+                if (handle != kInvalidTexture) {
+                    for (const Cell& cell : cells) outGlyphs.push_back(cell.glyph);
+                    if (outlinePx > 0) {
+                        std::vector<Region> regions;
+                        for (const Cell& cell : cells) regions.push_back({ cell.x, cell.y, cell.x + cw, cell.y + ch });
+                        outOutlineHandle = MakeAlphaTexture(DilateCoverage(coverage, atlasWidth, atlasHeight, outlinePx, regions), atlasWidth, atlasHeight);
+                    }
+                }
+                return handle;
+            }
+
         } // namespace
 
         // ============================================================
@@ -256,6 +736,11 @@ namespace EGGEngine {
             outHeight = 0.0f;
             outOutlineHandle = kInvalidTexture;
             outlinePx = (std::clamp)(outlinePx, 0, 64);
+            // 文字画像で描く (フォントを使わない)
+            if (const auto bitmap = CurrentBitmapFonts()) {
+                return BitmapTextTexture(*bitmap, utf8Text, fontName, (std::clamp)(pixelSize, 4, 512), bold, align,
+                    outWidth, outHeight, outlinePx, outOutlineHandle);
+            }
 
             std::wstring text = ToWide(utf8Text);
             if (text.empty()) text = L" ";
@@ -344,6 +829,11 @@ namespace EGGEngine {
             outBlockWidth = 0.0f;
             outBlockHeight = 0.0f;
             pixelSize = (std::clamp)(pixelSize, 4, 512);
+            // 文字画像で描く (フォントを使わない)
+            if (const auto bitmap = CurrentBitmapFonts()) {
+                return BitmapTextAtlas(*bitmap, utf8Text, fontName, pixelSize, bold, align, outGlyphs, outBlockWidth, outBlockHeight,
+                    outlinePx, outOutlineHandle, letterSpacing, lineSpacing);
+            }
 
             HDC screen = GetDC(nullptr);
             HDC dc = CreateCompatibleDC(screen);
@@ -552,12 +1042,21 @@ namespace EGGEngine {
         std::string LoadFontFile(const std::string& path) {
             static std::unordered_map<std::string, std::string> loadedFonts;   // パス → フォント名 (失敗は空)
             if (path.empty()) return std::string();
+            std::lock_guard<std::mutex> lock(fontFileMutex);     // パッケージ化のスレッドからも呼ぶ
             const auto it = loadedFonts.find(path);
             if (it != loadedFonts.end()) return it->second;
 
             std::string family;
             std::error_code ec;
-            if (std::filesystem::is_regular_file(path, ec)) {
+            if (!std::filesystem::is_regular_file(path, ec)) {
+                // 書き出したゲーム (文字画像で描く) : フォントファイルは無いので、文字画像を作ったときのフォント名を使う
+                if (const auto bitmap = CurrentBitmapFonts()) {
+                    const std::string want = NormalizeFontPath(path);
+                    for (const auto& [file, name] : bitmap->set->fontFiles) {
+                        if (NormalizeFontPath(file) == want) { family = name; break; }
+                    }
+                }
+            } else {
                 // FR_PRIVATE : PC には入れず、このアプリの中だけで使える
                 if (AddFontResourceExW(ToWide(path).c_str(), FR_PRIVATE, nullptr) > 0) {
                     std::ifstream file(path, std::ios::binary);
@@ -567,6 +1066,198 @@ namespace EGGEngine {
             }
             loadedFonts[path] = family;   // 失敗も覚えておく (毎フレーム読み直さないように)
             return family;
+        }
+
+        // ============================================================
+        // 文字画像
+        // ============================================================
+        bool BakeBitmapFontFace(const std::string& fontName, int pixelSize, bool bold, const std::vector<uint32_t>& codepoints,
+            BitmapFontFace& out, std::string& error) {
+            out = BitmapFontFace{};
+            pixelSize = (std::clamp)(pixelSize, 4, 512);
+            out.font = fontName;
+            out.pixelSize = pixelSize;
+            out.bold = bold;
+            if (codepoints.empty()) { error = "文字がありません"; return false; }
+
+            HDC screen = GetDC(nullptr);
+            HDC dc = CreateCompatibleDC(screen);
+            ReleaseDC(nullptr, screen);
+            if (!dc) { error = "GDI の準備に失敗しました"; return false; }
+            HFONT hFont = CreateUIFont(ToWide(fontName), pixelSize, bold);
+            HGDIOBJ oldFont = hFont ? SelectObject(dc, hFont) : nullptr;
+            TEXTMETRICW metrics{};
+            GetTextMetricsW(dc, &metrics);
+            out.lineHeight = (std::max)(static_cast<int>(metrics.tmHeight), 1);
+            out.margin = TextPadding(pixelSize, 0);
+
+            // 文字送りを測る (マスの幅 = 一番広い文字 + 余白。全部の文字で同じ)
+            int maxAdvance = 1;
+            for (uint32_t cp : codepoints) {
+                const std::wstring w = CodepointToWide(cp);
+                SIZE size{};
+                GetTextExtentPoint32W(dc, w.c_str(), static_cast<int>(w.size()), &size);
+                out.codepoints.push_back(cp);
+                out.advances.push_back(static_cast<int>(size.cx));
+                maxAdvance = (std::max)(maxAdvance, static_cast<int>(size.cx));
+                if (cp <= 0xFFFF && !IsBlankCodepoint(cp)) {
+                    WORD glyph = 0;
+                    if (GetGlyphIndicesW(dc, w.c_str(), 1, &glyph, GGI_MARK_NONEXISTING_GLYPHS) == GDI_ERROR || glyph == 0xFFFF) out.notInFont.push_back(cp);
+                }
+            }
+            out.cellWidth = maxAdvance + out.margin * 2;
+            out.cellHeight = out.lineHeight + out.margin * 2;
+            const size_t n = out.codepoints.size();
+            // なるべく正方形に並べる
+            out.columns = (std::max)(1, static_cast<int>(std::ceil(std::sqrt(static_cast<double>(n) * out.cellHeight / out.cellWidth))));
+            const int rows = static_cast<int>((n + out.columns - 1) / out.columns);
+            out.imageWidth = out.columns * out.cellWidth;
+            out.imageHeight = rows * out.cellHeight;
+
+            bool ok = false;
+            if (out.imageWidth > 16384 || out.imageHeight > 16384) {
+                error = "画像が大きすぎます (" + std::to_string(out.imageWidth) + " x " + std::to_string(out.imageHeight) + ")。文字を減らすか、文字を小さくしてください";
+            } else {
+                BITMAPINFO info{};
+                info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+                info.bmiHeader.biWidth = out.imageWidth;
+                info.bmiHeader.biHeight = -out.imageHeight;
+                info.bmiHeader.biPlanes = 1;
+                info.bmiHeader.biBitCount = 32;
+                info.bmiHeader.biCompression = BI_RGB;
+                void* bits = nullptr;
+                HBITMAP bitmap = CreateDIBSection(dc, &info, DIB_RGB_COLORS, &bits, nullptr, 0);
+                if (bitmap && bits) {
+                    HGDIOBJ oldBitmap = SelectObject(dc, bitmap);
+                    std::memset(bits, 0, static_cast<size_t>(out.imageWidth) * static_cast<size_t>(out.imageHeight) * 4);
+                    SetBkMode(dc, TRANSPARENT);
+                    SetTextColor(dc, RGB(255, 255, 255));
+                    for (size_t i = 0; i < n; ++i) {
+                        if (IsBlankCodepoint(out.codepoints[i])) continue;
+                        const std::wstring w = CodepointToWide(out.codepoints[i]);
+                        const int x = static_cast<int>(i % out.columns) * out.cellWidth + out.margin;
+                        const int y = static_cast<int>(i / out.columns) * out.cellHeight + out.margin;
+                        TextOutW(dc, x, y, w.c_str(), static_cast<int>(w.size()));
+                    }
+                    GdiFlush();
+                    out.coverage = ReadCoverage(bits, out.imageWidth, out.imageHeight);
+                    SelectObject(dc, oldBitmap);
+                    ok = true;
+                } else {
+                    error = "画像を用意できませんでした";
+                }
+                if (bitmap) DeleteObject(bitmap);
+            }
+            if (oldFont) SelectObject(dc, oldFont);
+            if (hFont) DeleteObject(hFont);
+            DeleteDC(dc);
+            return ok;
+        }
+
+        bool SaveBitmapFontSet(const BitmapFontSet& set, const std::string& gameRootUtf8, int layout,
+            std::vector<std::string>& writtenFiles, std::string& error) {
+            namespace fs = std::filesystem;
+            const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);     // PNG を書く (WIC) のに要る
+            struct ComScope { bool on; ~ComScope() { if (on) CoUninitialize(); } } comScope{ SUCCEEDED(com) };
+            const fs::path root(ToWide(gameRootUtf8));
+            const fs::path folder = root / ToWide(kBitmapFontFolder);
+            std::error_code ec;
+            fs::create_directories(folder, ec);
+            if (ec) { error = "フォルダを作れませんでした : " + ec.message(); return false; }
+            const std::string relFolder = kBitmapFontFolder;
+            nlohmann::json manifest;
+            manifest["version"] = 1;
+            nlohmann::json files = nlohmann::json::object();
+            for (const auto& [file, name] : set.fontFiles) files[file] = name;
+            manifest["fontFiles"] = files;
+            nlohmann::json faces = nlohmann::json::array();
+            for (size_t i = 0; i < set.faces.size(); ++i) {
+                const BitmapFontFace& face = set.faces[i];
+                // ファイル名 : Face00_Yu_Gothic_UI_20_B (英数字以外は _ 。日本語のフォント名でもぶつからないよう番号を付ける)
+                std::string safe;
+                for (char ch : face.font) {
+                    const bool alnum = (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z');
+                    if (alnum) safe.push_back(ch);
+                    else if (!safe.empty() && safe.back() != '_') safe.push_back('_');
+                }
+                while (!safe.empty() && safe.back() == '_') safe.pop_back();
+                char prefix[16];
+                std::snprintf(prefix, sizeof(prefix), "Face%02d", static_cast<int>(i));
+                const std::string base = std::string(prefix) + (safe.empty() ? "" : "_" + safe) + "_" + std::to_string(face.pixelSize) + (face.bold ? "_B" : "");
+                nlohmann::json j;
+                j["font"] = face.font;
+                j["size"] = face.pixelSize;
+                j["bold"] = face.bold;
+                j["lineHeight"] = face.lineHeight;
+                j["margin"] = face.margin;
+                j["cellWidth"] = face.cellWidth;
+                j["cellHeight"] = face.cellHeight;
+                j["columns"] = face.columns;
+                std::string chars;
+                for (uint32_t cp : face.codepoints) chars += CodepointToUtf8(cp);
+                j["chars"] = chars;
+                j["advances"] = face.advances;
+                if (layout == 0 || layout == 2) {
+                    const fs::path file = folder / (base + ".png");
+                    if (!SaveAlphaPng(face.coverage.data(), face.imageWidth, face.imageHeight, face.imageWidth, file)) {
+                        error = "画像を書けませんでした : " + base + ".png";
+                        return false;
+                    }
+                    j["image"] = relFolder + "/" + base + ".png";
+                    writtenFiles.push_back(relFolder + "/" + base + ".png");
+                }
+                if (layout == 1 || layout == 2) {
+                    const fs::path dir = folder / base;
+                    fs::create_directories(dir, ec);
+                    for (size_t g = 0; g < face.codepoints.size(); ++g) {
+                        if (IsBlankCodepoint(face.codepoints[g])) continue;
+                        char name[32];
+                        std::snprintf(name, sizeof(name), "U+%04X.png", face.codepoints[g]);
+                        const int x = static_cast<int>(g % face.columns) * face.cellWidth, y = static_cast<int>(g / face.columns) * face.cellHeight;
+                        const uint8_t* start = face.coverage.data() + static_cast<size_t>(y) * face.imageWidth + x;
+                        if (!SaveAlphaPng(start, face.cellWidth, face.cellHeight, face.imageWidth, dir / name)) {
+                            error = std::string("画像を書けませんでした : ") + base + "/" + name;
+                            return false;
+                        }
+                        writtenFiles.push_back(relFolder + "/" + base + "/" + name);
+                    }
+                    j["glyphDir"] = relFolder + "/" + base;
+                }
+                faces.push_back(j);
+            }
+            manifest["faces"] = faces;
+            std::ofstream out(root / ToWide(kBitmapFontManifest), std::ios::binary);
+            if (!out) { error = "fonts.json を書けませんでした"; return false; }
+            out << manifest.dump(1);
+            writtenFiles.push_back(kBitmapFontManifest);
+            return true;
+        }
+
+        void SetBitmapFontSet(std::shared_ptr<const BitmapFontSet> set) {
+            {
+                std::lock_guard<std::mutex> lock(bitmapMutex);
+                bitmapManifestTried = true;
+                activeBitmap = MakeActive(std::move(set));
+            }
+            textGeneration++;
+        }
+
+        bool IsBitmapFontActive() { return CurrentBitmapFonts() != nullptr; }
+
+        uint32_t GetTextGeneration() {
+            CurrentBitmapFonts();       // 書き出したゲームは、ここで fonts.json を読む (読めたら番号が変わる)
+            return textGeneration.load();
+        }
+
+        std::vector<MissingGlyph> GetMissingGlyphs() {
+            std::lock_guard<std::mutex> lock(missingMutex);
+            return missingGlyphs;
+        }
+
+        void ClearMissingGlyphs() {
+            std::lock_guard<std::mutex> lock(missingMutex);
+            missingGlyphs.clear();
+            missingKeys.clear();
         }
 
         // ============================================================

@@ -852,6 +852,7 @@ namespace EGGEngine {
 		//    以前はブレンドなしのまま描いていたので、α が効かず、描画先の α だけが下がっていた)
 		BlendMode effectiveBlend = blendMode_;
 		if (effectiveBlend == BlendMode::kNone && materialData_ && materialData_->color.w < 0.999f) effectiveBlend = BlendMode::kNormal;
+		if (effectiveBlend == BlendMode::kNone && pbr && pbr->translucent) effectiveBlend = BlendMode::kNormal;   // Material の α
 		const size_t blend = static_cast<size_t>(effectiveBlend);
 
 		if (pbr) {

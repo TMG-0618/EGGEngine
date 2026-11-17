@@ -302,6 +302,8 @@ namespace EGGEngine {
             bool inUI = false;                    // true = 3D のシーンには描かず、UI の順番で UI カメラから描く
             std::unique_ptr<WorldTransform> uiWt; // UI 空間 (1 = 1 ピクセル、y は上向き) での姿勢
         };
+        // 半透明で描くか (モデルのブレンドモード・色の α か、Material の baseColor の α)
+        static bool IsInstanceTransparent(const Instance& inst);
         struct Grave { int framesLeft; std::unique_ptr<Instance> inst; };
 
         static constexpr int kGraveFrames = 4;   // フレーム数バッファ(2〜3 in flight + 余裕)

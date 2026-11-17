@@ -77,6 +77,9 @@ namespace EGGEngine::PBR {
         const CustomPipelines* custom = nullptr;
         D3D12_GPU_VIRTUAL_ADDRESS customConstants = 0;     // グラフの値 (b6)
         D3D12_GPU_DESCRIPTOR_HANDLE customMaps[4]{};        // グラフの画像 (t1〜t4。ptr == 0 なら白)
+        // Material の baseColor の α が 1 より小さい : モデルのブレンドモードが「なし」でも通常の α ブレンドで描き、
+        // 半透明の物として後から (奥から順に) 描く。ボクセル化したモデルも、これで半透明にできる
+        bool translucent = false;
     };
 
     // PBR のルートシグネチャの番号 (0〜5 は Object3D と同じ並び)

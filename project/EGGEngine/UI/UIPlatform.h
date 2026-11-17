@@ -8,6 +8,8 @@
 // ============================================================
 #include <cstdint>
 #include <functional>
+#include <memory>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -74,6 +76,60 @@ namespace EGGEngine {
         // 同じファイルは 1 回だけ登録する。読めないファイルは空文字。
         // 返ったフォント名を CreateTextTexture / CreateTextAtlas の fontName に渡せば、そのフォントで描ける。
         std::string LoadFontFile(const std::string& path);
+
+        // ---- 文字画像 (フォントファイルを配らずに、文字を画像から描く) ----
+        //   パッケージ化のときに、使う文字だけを「フォント・大きさ・太字」ごとに画像にしておき (BakeBitmapFontFace → SaveBitmapFontSet)、
+        //   書き出したゲームは resources/FontAtlas/fonts.json があれば、CreateTextTexture / CreateTextAtlas をその画像から作る
+        //   (GDI もフォントファイルも使わない)。文字ごとのアニメーション (CreateTextAtlas) もそのまま動く。
+        //   エディタでは「文字画像モードで再生」(SetBitmapFontSet) で、同じ描き方を確かめられる
+        //   画像に無い文字は □ で描き、Console に警告を出す (GetMissingGlyphs でも一覧を取れる)
+        constexpr const char* kBitmapFontFolder = "resources/FontAtlas";
+        constexpr const char* kBitmapFontManifest = "resources/FontAtlas/fonts.json";
+
+        // 1 つの「フォント・大きさ・太字」の文字画像。文字のマスは全部同じ大きさ (cellWidth x cellHeight) で、
+        //   左上から columns 個ずつ並ぶ。文字はマスの (margin, margin) を左上にして描いてある
+        struct BitmapFontFace {
+            std::string font;                   // フォント名 (CreateTextTexture の fontName と比べる)
+            int pixelSize = 0;
+            bool bold = false;
+            int lineHeight = 0;                 // 行の高さ (ピクセル)
+            int margin = 0;                     // マスの中の余白 (はみ出す部分のため)
+            int cellWidth = 0, cellHeight = 0;
+            int columns = 1;
+            std::vector<uint32_t> codepoints;   // マスの順の文字 (Unicode)
+            std::vector<int> advances;          // 文字送り (ピクセル)
+            std::vector<uint8_t> coverage;      // 文字の濃さ (0〜255)。imageWidth x imageHeight
+            int imageWidth = 0, imageHeight = 0;
+            std::vector<uint32_t> notInFont;    // フォントに形が無かった文字 (Windows が別のフォントで代わりに描いた物)
+        };
+        struct BitmapFontSet {
+            std::map<std::string, std::string> fontFiles;   // フォントファイルのパス → フォント名 (書き出したゲームにファイルが無くても名前が分かるように)
+            std::vector<BitmapFontFace> faces;
+        };
+        struct MissingGlyph {
+            uint32_t codepoint = 0;
+            std::string font;
+            int pixelSize = 0;
+            std::string text;                   // その文字が出てきた文字列 (どこで使われたか)
+        };
+
+        // GDI で文字画像を作る (パッケージ化のとき・エディタのプレビュー。別のスレッドから呼んでもよい)。失敗は false と error
+        bool BakeBitmapFontFace(const std::string& fontName, int pixelSize, bool bold, const std::vector<uint32_t>& codepoints,
+            BitmapFontFace& out, std::string& error);
+        // gameRoot (書き出したゲームのフォルダ) の resources/FontAtlas に、画像と fonts.json を書く
+        //   layout : 0 = フォントごとに 1 枚にまとめる / 1 = 1 文字 1 枚 (フォントごとのフォルダに U+XXXX.png) / 2 = 両方
+        //   writtenFiles : 書いたファイル (gameRoot からの相対)。別のスレッドから呼んでよい (COM はこの中で用意する)
+        bool SaveBitmapFontSet(const BitmapFontSet& set, const std::string& gameRootUtf8, int layout,
+            std::vector<std::string>& writtenFiles, std::string& error);
+        // 文字画像で描くようにする (nullptr = やめて、今まで通りフォントで描く)。メインのスレッドで呼ぶ
+        //   書き出したゲーム (エディタでない exe) は、最初に文字を作るときに kBitmapFontManifest を自動で読む
+        void SetBitmapFontSet(std::shared_ptr<const BitmapFontSet> set);
+        bool IsBitmapFontActive();
+        // 文字の作り方が変わるたびに増える番号 (UIText の作り置きを作り直す合図)
+        uint32_t GetTextGeneration();
+        // 文字画像に無かった文字 (同じ文字・フォント・大きさは 1 回だけ)。ClearMissingGlyphs で空にする
+        std::vector<MissingGlyph> GetMissingGlyphs();
+        void ClearMissingGlyphs();
 
         // ---- 描画 ----
         // 画面(バックバッファ)の大きさ。Sprite に渡す座標は この大きさ / 基準解像度 を掛けたもの

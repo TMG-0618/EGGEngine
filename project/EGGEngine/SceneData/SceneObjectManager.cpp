@@ -263,7 +263,7 @@ namespace EGGEngine {
             }
             inst->visible = true;
             ++stats.drawn;
-            if (inst->model->IsTransparent()) {
+            if (IsInstanceTransparent(*inst)) {
                 const Matrix4x4& m = inst->wt->matWorld_;
                 const float dx = m.m[3][0] - eye.x, dy = m.m[3][1] - eye.y, dz = m.m[3][2] - eye.z;
                 transparent.emplace_back(dx * dx + dy * dy + dz * dz, id);
@@ -433,7 +433,7 @@ namespace EGGEngine {
             // 見えている物 (編集中は無効の物も見えている) のうち、不透明で「影を落とす」物
             if (!inst->model || !(inst->active || !playing_) || !inst->castShadows) continue;
             if (inst->inUI) continue;       // UI の中の 3D はシーンに影を落とさない
-            if (inst->model->IsTransparent()) continue;
+            if (IsInstanceTransparent(*inst)) continue;
             if (lightPosition) {
                 // ライトの届く範囲の外の物は描かない (モデルを囲む球で大まかに)
                 const Matrix4x4& m = inst->wt->matWorld_;
@@ -544,6 +544,11 @@ namespace EGGEngine {
     // ============================================================
     // PBR のマテリアル
     // ============================================================
+    bool SceneObjectManager::IsInstanceTransparent(const Instance& inst) {
+        if (!inst.model) return false;
+        return inst.model->IsTransparent() || (inst.pbr && inst.pbr->params.translucent);
+    }
+
     SceneObjectManager::Instance::PBRState::~PBRState() {
         DirectXCommon::RecycleBuffer(resource);
         for (auto& r : meshResources) DirectXCommon::RecycleBuffer(r);
@@ -628,6 +633,7 @@ namespace EGGEngine {
             if (pbr.params.metallicRoughnessMap.ptr) c.mapFlags |= PBR::kMapMetallicRoughness;
             if (pbr.params.occlusionMap.ptr) c.mapFlags |= PBR::kMapOcclusion;
             if (pbr.params.emissionMap.ptr) c.mapFlags |= PBR::kMapEmission;
+            pbr.params.translucent = s.baseColor.w < 0.999f;
             if (s.emissionFromModel) c.mapFlags |= PBR::kEmissionFromBase;
             *pbr.mapped = c;
 
@@ -3239,6 +3245,12 @@ namespace EGGEngine {
             alive.insert(UIKey{ o.id, 3 });     // 縁取り
             alive.insert(UIKey{ o.id, 4 });     // 影
             if (!hidden) {
+                // 文字の作り方が変わった (文字画像モードの切り替え・書き出したゲームで文字画像を読んだ) ら、全部作り直す
+                static uint32_t textGeneration = 0;
+                if (textGeneration != UIPlatform::GetTextGeneration()) {
+                    textGeneration = UIPlatform::GetTextGeneration();
+                    for (auto& entry : uiTexts_) entry.second.attempted = false;
+                }
                 UITextTexture& cache = uiTexts_[key];
                 const int pixelSize = static_cast<int>(std::lround(text.GetFontSize()));
                 // フォントファイルが指定されていれば、それを登録したフォント名で描く (読めなければ font の名前)
