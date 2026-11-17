@@ -191,6 +191,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Particle\ParticleSystem.cpp" />
     <ClCompile Include="EGGEngine\Component\ParticleComponents.cpp" />
     <ClCompile Include="EGGEngine\Component\LightComponents.cpp" />
+    <ClCompile Include="EGGEngine\Component\WeatherComponents.cpp" />
+    <ClCompile Include="EGGEngine\Component\WaterComponents.cpp" />
     <ClCompile Include="EGGEngine\Component\MaterialComponent.cpp" />
     <ClCompile Include="EGGEngine\Component\PostEffectComponent.cpp" />
     <ClCompile Include="EGGEngine\Component\CameraRigComponents.cpp" />
@@ -227,6 +229,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Renderer\Post\PostEffectLibrary.cpp" />
     <ClCompile Include="EGGEngine\Renderer\Post\ScreenEffects.cpp" />
     <ClCompile Include="EGGEngine\Renderer\Post\CameraSilhouette.cpp" />
+    <ClCompile Include="EGGEngine\Renderer\Weather\RainRenderer.cpp" />
+    <ClCompile Include="EGGEngine\Renderer\Water\WaterRenderer.cpp" />
     <ClCompile Include="EGGEngine\Renderer\Intro\LogoIntro3D.cpp" />
     <ClCompile Include="EGGEngine\RenderTexture\RenderTexture.cpp" />
     <ClCompile Include="EGGEngine\SceneManager\SceneManager.cpp" />
@@ -813,6 +817,26 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </FxCompile>
+    <FxCompile Include="EngineResources\Shaders\Rain.VS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="EngineResources\Shaders\Rain.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="EngineResources\Shaders\Water.VS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
+    <FxCompile Include="EngineResources\Shaders\Water.PS.hlsl">
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
+      <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
+    </FxCompile>
     <FxCompile Include="EngineResources\Shaders\LogoIntroFullscreen.VS.hlsl">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
@@ -951,6 +975,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Particle\ParticleSystem.h" />
     <ClInclude Include="EGGEngine\Component\ParticleComponents.h" />
     <ClInclude Include="EGGEngine\Component\LightComponents.h" />
+    <ClInclude Include="EGGEngine\Component\WeatherComponents.h" />
+    <ClInclude Include="EGGEngine\Component\WaterComponents.h" />
     <ClInclude Include="EGGEngine\Component\MaterialComponent.h" />
     <ClInclude Include="EGGEngine\Component\PostEffectComponent.h" />
     <ClInclude Include="EGGEngine\Component\CameraRigComponents.h" />
@@ -999,6 +1025,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Renderer\Post\PostEffectLibrary.h" />
     <ClInclude Include="EGGEngine\Renderer\Post\ScreenEffects.h" />
     <ClInclude Include="EGGEngine\Renderer\Post\CameraSilhouette.h" />
+    <ClInclude Include="EGGEngine\Renderer\Weather\RainRenderer.h" />
+    <ClInclude Include="EGGEngine\Renderer\Water\WaterRenderer.h" />
     <ClInclude Include="EGGEngine\Renderer\Intro\LogoIntro3D.h" />
     <ClInclude Include="EGGEngine\RenderTexture\RenderTexture.h" />
     <ClInclude Include="EGGEngine\SceneManager\IScene.h" />
@@ -1065,6 +1093,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <None Include="EngineResources\Shaders\PostProcess.hlsli" />
     <None Include="EngineResources\Shaders\PostEffectGraph.hlsli" />
     <None Include="EngineResources\Shaders\CameraOcclusion.hlsli" />
+    <None Include="EngineResources\Shaders\Weather.hlsli" />
+    <None Include="EngineResources\Shaders\Rain.hlsli" />
+    <None Include="EngineResources\Shaders\Water.hlsli" />
     <None Include="EngineResources\Shaders\LogoIntro.hlsli" />
     <None Include="EngineResources\Shaders\UINeonLine.hlsli" />
   </ItemGroup>

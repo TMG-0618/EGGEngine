@@ -25,13 +25,56 @@ namespace EGGEngine {
         float padding[3]{};
     };
 
+    // 雨で濡れた見た目の値 (Rain コンポーネントから SceneObjectManager が決めて、モデルのピクセルシェーダーが見る。
+    //   EngineResources/Shaders/CameraOcclusion.hlsli の wet* と同じ並び。使い方は Weather.hlsli)。wetness が 0 なら何もしない
+    struct WeatherGpu {
+        float wetness = 0.0f;           // 0〜1 : 濡れ具合
+        float rippleStrength = 0.0f;    // 波紋の強さ
+        float rippleDensity = 0.0f;     // 0〜1 : 波紋の出る割合 (雨の強さ)
+        float rippleSize = 0.35f;       // 波紋 1 つの大きさ (m)
+        float darkening = 0.5f;         // 0〜1 : 濡れて暗くなる量
+        float time = 0.0f;              // 秒 (波紋を動かす)
+        float padding[2]{};
+        float reflectionColor[4]{ 0.45f, 0.5f, 0.55f, 1.0f };   // 今まで通りの描き方の物に映す色 (a = 強さ)
+    };
+    static_assert(sizeof(WeatherGpu) == 48, "WeatherGpu は HLSL の並び (16 バイト単位) と同じ大きさにする");
+
+    // 水たまり 1 つ (Puddle コンポーネント。Weather.hlsli の PuddleGpu と同じ並び)
+    //   水たまりは、近くの上向きの面 (地形) に貼るように描く。形は水たまりのローカルの XZ の多角形 (制御点をなめらかにつないだ物)
+    struct PuddleGpu {
+        static constexpr uint32_t kMaxPoints = 32;
+        Matrix4x4 worldToLocal;                 // ワールド → 水たまりのローカル (拡大・回転・位置の逆)
+        float bounds[4]{};                      // ローカルの XZ の範囲 (minX, minZ, maxX, maxZ。ふちの湿りも含む)
+        float edgeSoftness = 0.08f;             // ふちのぼかし (ローカルの長さ)
+        float rimWidth = 0.25f;                 // まわりの湿った輪の幅
+        float heightRange = 0.3f;               // 水たまりの面から上下これだけの面に貼る
+        float pointCount = 0.0f;
+        float up[3]{ 0.0f, 1.0f, 0.0f };        // 水面の向き (ワールド)
+        float darkening = 0.65f;                // 0〜1 : 水の下の色が暗くなる量
+        float waterColor[4]{ 0.3f, 0.27f, 0.22f, 0.25f };   // 水の色 (a = 濁り)
+        float ripples = 1.0f;                   // 雨の波紋の強さ
+        float padding[3]{};
+        float points[kMaxPoints * 2]{};         // 形 (ローカルの x, z を順に)
+    };
+    static_assert(sizeof(PuddleGpu) == 400, "PuddleGpu は HLSL の並び (16 バイト単位) と同じ大きさにする");
+
+    struct PuddleSetGpu {
+        static constexpr uint32_t kMaxPuddles = 16;     // 一度に描ける水たまりの数 (カメラに近い順)
+        uint32_t count = 0;
+        uint32_t padding[3]{};
+        PuddleGpu puddles[kMaxPuddles]{};
+    };
+
     // 定数バッファ用データ構造体（カメラ専用）
     struct ConstBufferDataCamera {
         Matrix4x4 viewProjection; // ビュー×プロジェクション変換行列
         Vector3 worldPosition;    // カメラ (視点) のワールド座標。PS で鏡面反射の計算に使う
         float padding;
         CameraOcclusionGpu occlusion;
+        WeatherGpu weather;
+        PuddleSetGpu puddles;
     };
+    static_assert(sizeof(ConstBufferDataCamera) == 7136, "ConstBufferDataCamera は CameraOcclusion.hlsli の struct Camera と同じ大きさにする");
 
     class Camera {
     public:
@@ -64,6 +107,12 @@ namespace EGGEngine {
 
         /// <summary>カメラと追う相手の間の物を透かす・粒子にする値 (Play 中に SceneObjectManager::ApplyActiveCamera が入れる)。TransferMatrix で送る</summary>
         CameraOcclusionGpu occlusion{};
+
+        /// <summary>雨で濡れた見た目の値 (シーンのカメラだけ。DataScene が SceneObjectManager の値を入れる)。TransferMatrix で送る</summary>
+        WeatherGpu weather{};
+
+        /// <summary>水たまり (Puddle コンポーネント。シーンのカメラだけ。DataScene が SceneObjectManager の値を入れる)。TransferMatrix で送る</summary>
+        PuddleSetGpu puddles{};
 
         // -----------------------------------------------
         // 行列

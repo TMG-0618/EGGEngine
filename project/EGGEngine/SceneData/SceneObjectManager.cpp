@@ -20,6 +20,8 @@
 #include "EGGEngine/Renderer/Post/PostProcess.h"
 #include "EGGEngine/Renderer/Post/PostEffectLibrary.h"
 #include "EGGEngine/Renderer/Post/ScreenEffects.h"
+#include "EGGEngine/Renderer/Weather/RainRenderer.h"
+#include "EGGEngine/Renderer/Water/WaterRenderer.h"
 #include "EGGEngine/TextureManager/TextureManager.h"
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include <chrono>
@@ -212,6 +214,8 @@ namespace EGGEngine {
 
         SyncMaterials(data);
         SyncPostEffects(data);
+        SyncWeather(data);
+        SyncWater(data);
         SyncUI(data);
     }
 
@@ -247,6 +251,7 @@ namespace EGGEngine {
         //   (半透明の物は奥行きを書かないので、先に描くと後から描いた奥の物で上書きされてしまう)
         std::vector<std::pair<float, uint32_t>> transparent;
         const Vector3 eye = camera.GetWorldPosition();
+        lastEye_ = eye;     // 水たまりをカメラに近い順に選ぶため (次の Sync で使う)
         // 視錐台カリング : カメラに映らない物は描かない (ボーン付きのポーズの計算・定数の書き込みも省ける)
         const Frustum view = Frustum::FromViewProjection(camera.GetViewProjectionMatrix());
         CullingStats stats;
@@ -272,9 +277,24 @@ namespace EGGEngine {
             DrawInstance(id, *inst, camera, light);
         }
         gCullingStats = stats;
+        // 水面 (WaterVolume)。不透明な物の後 (底の奥行きを読んで、水の厚さを測る)、パーティクル・雨より前
+        for (const WaterEntry& water : waters_) {
+            auto ripple = waterRipples_.find(water.key);
+            WaterRenderer::Get().Render(camera, water.constants, ripple != waterRipples_.end() ? ripple->second.get() : nullptr);
+        }
         // パーティクル (半透明なので、不透明なモデルの後に描く)。ポストプロセスが有効なら HDR に描くので、
         // 明るい粒 (エミッターの intensity > 1) はブルームで光がにじむ
         particles_.Draw(camera);
+        // 雨粒 (Rain コンポーネント)。パーティクルと同じく、ポストプロセスが有効なら HDR に描く
+        for (const RainEntry& rain : rains_) {
+            RainConstants constants = rain.constants;
+            if (rain.followCamera) {
+                // カメラのまわりの箱。上の方を広く取る (下の雨粒は地面に隠れるので)
+                constants.center = eye;
+                constants.center.y += constants.areaSize.y * 0.2f;
+            }
+            RainRenderer::Get().Render(camera, constants);
+        }
 
         // HDR → ブルーム・色の調整 → シーンの画面。この後 (半透明の物・UI) は今まで通りシーンの画面に描く
         if (postProcess) PostProcess::Get().EndScene();
@@ -312,6 +332,8 @@ namespace EGGEngine {
         if (!playing_) DrawEmptyMarkers();
         if (!playing_) DrawCameraFrustums(camera.aspectRatio);
         if (!playing_) DrawSpotLightGizmos();
+        if (!playing_) DrawPuddleGizmos();
+        if (!playing_) DrawWaterGizmos();
 
         // UI は、シーンがこの後に描く物(タイルマップ・プレイヤーなど)よりも手前に出したいので、
         // ここでは予約だけして、シーンの Draw が終わった後(EGGEngine::Run)に描く
@@ -491,6 +513,433 @@ namespace EGGEngine {
         std::stable_sort(postEffects_.begin(), postEffects_.end(),
             [](const PostEffectEntry& a, const PostEffectEntry& b) { return a.settings.order < b.settings.order; });
         PostEffectLibrary::Get().Update();      // グラフのシェーダー・画像 (更新中に。1 フレームに 1 回だけ動く)
+    }
+
+    // ============================================================
+    // 天気 (Rain コンポーネント)
+    // ============================================================
+    void SceneObjectManager::SyncWeather(const SceneData& syncData) {
+        rains_.clear();
+        // Play 中は実行中のコンポーネントの値 (スクリプトから変えられる)、編集中はシーンデータの値
+        const SceneData& data = (playing_ && playData_) ? *playData_ : syncData;
+        bool found = false;
+        RainSettings first;
+        for (const auto& o : data.objects) {
+            int index = 0;      // このオブジェクトの何番目の Rain か (Play 中の実体と合わせる)
+            for (const ComponentData& cd : o.components) {
+                if (cd.type != "Rain") continue;
+                const int nth = index++;
+                if (!data.IsActiveInHierarchy(o)) continue;
+                const RainComponent* live = nullptr;
+                if (playing_) {
+                    auto group = groups_.find(o.id);
+                    if (group != groups_.end()) {
+                        int k = 0;
+                        for (Component* component : group->second) {
+                            if (auto* typed = dynamic_cast<RainComponent*>(component)) {
+                                if (k++ == nth) { live = typed; break; }
+                            }
+                        }
+                    }
+                }
+                const RainSettings s = live ? live->Settings() : ReadRainSettings(cd.params);
+                if (!s.enabled) continue;
+                if (!found) { first = s; found = true; }
+
+                // ---- 雨粒 ----
+                const uint32_t drops = static_cast<uint32_t>(static_cast<float>(s.maxDrops) * s.intensity);
+                if (drops == 0) continue;
+                RainEntry entry;
+                RainConstants& c = entry.constants;
+                c.time = weatherTime_;
+                c.center = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, ComputeWorldMatrix(data, o));
+                c.fallSpeed = s.fallSpeed;
+                c.areaSize = s.areaSize;
+                c.dropLength = s.dropLength;
+                c.wind = s.wind;
+                c.dropWidth = s.dropWidth;
+                c.color = s.color;
+                c.dropCount = drops;
+                c.nearFade = s.nearFade;
+                c.brightness = s.brightness;
+                entry.followCamera = s.followCamera;
+                rains_.push_back(entry);
+            }
+        }
+
+        // ---- 濡れ具合 ----
+        //   降っている間は wetSpeed で濡れていき、止む (Rain が無い・intensity 0) と drySpeed で乾く。
+        //   編集中は、すぐに降り続けたときの濡れ具合にする (Play しなくても見た目を確かめられる)
+        const bool raining = found && first.intensity > 0.0f;
+        if (found) weatherSettings_ = first;
+        const float target = raining ? first.wetness * (std::min)(1.0f, first.intensity * 2.0f) : 0.0f;
+        if (!playing_) {
+            wetness_ = target;
+        } else if (!weatherWasPlaying_) {
+            wetness_ = target;      // Play を始めたときは、もう濡れている所から
+        } else if (wetness_ < target) {
+            wetness_ = (std::min)(target, wetness_ + weatherSettings_.wetSpeed * weatherDt_);
+        } else {
+            wetness_ = (std::max)(target, wetness_ - weatherSettings_.drySpeed * weatherDt_);
+        }
+        weatherWasPlaying_ = playing_;
+
+        weatherGpu_ = WeatherGpu{};
+        SyncPuddles(data);
+        if (wetness_ <= 0.001f) {
+            // 雨は無くても、水たまりの中の波紋だけは「降っている間」出す
+            if (raining) {
+                weatherGpu_.rippleStrength = weatherSettings_.ripples;
+                weatherGpu_.rippleDensity = 0.1f + 0.8f * first.intensity;
+                weatherGpu_.rippleSize = weatherSettings_.rippleSize;
+                weatherGpu_.time = weatherTime_;
+            }
+            return;
+        }
+        const RainSettings& s = weatherSettings_;
+        weatherGpu_.wetness = wetness_;
+        weatherGpu_.rippleStrength = raining ? s.ripples : 0.0f;    // 止んだら波紋は出ない
+        weatherGpu_.rippleDensity = raining ? 0.1f + 0.8f * first.intensity : 0.0f;
+        weatherGpu_.rippleSize = s.rippleSize;
+        weatherGpu_.darkening = s.darkening;
+        weatherGpu_.time = weatherTime_;
+        weatherGpu_.reflectionColor[0] = s.reflectionColor.x;
+        weatherGpu_.reflectionColor[1] = s.reflectionColor.y;
+        weatherGpu_.reflectionColor[2] = s.reflectionColor.z;
+        weatherGpu_.reflectionColor[3] = s.reflectionColor.w;
+    }
+
+    // ============================================================
+    // 水たまり (Puddle コンポーネント)
+    // ============================================================
+    void SceneObjectManager::SyncPuddles(const SceneData& data) {
+        struct Candidate { float distance; PuddleGpu gpu; };
+        std::vector<Candidate> candidates;
+        for (const auto& o : data.objects) {
+            int index = 0;
+            for (const ComponentData& cd : o.components) {
+                if (cd.type != "Puddle") continue;
+                const int nth = index++;
+                if (!data.IsActiveInHierarchy(o)) continue;
+                const PuddleComponent* live = nullptr;
+                if (playing_) {
+                    auto group = groups_.find(o.id);
+                    if (group != groups_.end()) {
+                        int k = 0;
+                        for (Component* component : group->second) {
+                            if (auto* typed = dynamic_cast<PuddleComponent*>(component)) {
+                                if (k++ == nth) { live = typed; break; }
+                            }
+                        }
+                    }
+                }
+                const PuddleSettings s = live ? live->Settings() : ReadPuddleSettings(cd.params);
+                if (!s.enabled) continue;
+                const std::vector<Vector3> outline = PuddleShape::SampleOutline(PuddleShape::ReadPoints(s.points), static_cast<int>(PuddleGpu::kMaxPoints));
+                if (outline.size() < 3) continue;
+
+                const Matrix4x4 world = ComputeWorldMatrix(data, o);
+                Candidate c;
+                PuddleGpu& g = c.gpu;
+                g.worldToLocal = Matrix4x4::Inverse(world);
+                float minX = FLT_MAX, minZ = FLT_MAX, maxX = -FLT_MAX, maxZ = -FLT_MAX;
+                for (size_t i = 0; i < outline.size(); ++i) {
+                    g.points[i * 2 + 0] = outline[i].x;
+                    g.points[i * 2 + 1] = outline[i].z;
+                    minX = (std::min)(minX, outline[i].x);
+                    minZ = (std::min)(minZ, outline[i].z);
+                    maxX = (std::max)(maxX, outline[i].x);
+                    maxZ = (std::max)(maxZ, outline[i].z);
+                }
+                // 範囲は、まわりの湿った輪とぼかしの分だけ広げる
+                const float margin = s.rimWidth + s.edgeSoftness;
+                g.bounds[0] = minX - margin;
+                g.bounds[1] = minZ - margin;
+                g.bounds[2] = maxX + margin;
+                g.bounds[3] = maxZ + margin;
+                g.edgeSoftness = s.edgeSoftness;
+                g.rimWidth = s.rimWidth;
+                // 上下の範囲はワールドの m。ローカルの長さにする (オブジェクトの y の拡大で割る)
+                const float scaleY = Vector3::Length(Matrix4x4::TransformNormal(Vector3{ 0.0f, 1.0f, 0.0f }, world));
+                g.heightRange = s.heightRange / (std::max)(scaleY, 1e-4f);
+                g.pointCount = static_cast<float>(outline.size());
+                Vector3 up = Matrix4x4::TransformNormal(Vector3{ 0.0f, 1.0f, 0.0f }, Matrix4x4::Transpose(g.worldToLocal));
+                up = Vector3::Length(up) > 1e-6f ? Vector3::Normalize(up) : Vector3{ 0.0f, 1.0f, 0.0f };
+                g.up[0] = up.x; g.up[1] = up.y; g.up[2] = up.z;
+                g.darkening = s.darkening;
+                g.waterColor[0] = s.waterColor.x;
+                g.waterColor[1] = s.waterColor.y;
+                g.waterColor[2] = s.waterColor.z;
+                g.waterColor[3] = s.waterColor.w;
+                g.ripples = s.ripples;
+                const Vector3 center = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, world);
+                c.distance = Vector3::Length(center - lastEye_);
+                candidates.push_back(c);
+            }
+        }
+        // 描けるのはカメラに近い kMaxPuddles 個まで
+        std::sort(candidates.begin(), candidates.end(), [](const Candidate& a, const Candidate& b) { return a.distance < b.distance; });
+        puddleSet_.count = static_cast<uint32_t>((std::min)(candidates.size(), static_cast<size_t>(PuddleSetGpu::kMaxPuddles)));
+        for (uint32_t i = 0; i < puddleSet_.count; ++i) puddleSet_.puddles[i] = candidates[i].gpu;
+    }
+
+    void SceneObjectManager::DrawPuddleGizmos() {
+        if (!syncedData_) return;
+        LineRenderer* lines = LineRenderer::GetInstance();
+        for (const auto& o : syncedData_->objects) {
+            for (const ComponentData& cd : o.components) {
+                if (cd.type != "Puddle") continue;
+                const std::vector<Vector3> outline = PuddleShape::SampleOutline(PuddleShape::ReadPoints(cd.params.value("points", nlohmann::json::array())), 48);
+                if (outline.size() < 3) continue;
+                const bool selected = o.id == editorFocus_;
+                const Vector4 color = selected ? Vector4{ 0.45f, 0.85f, 1.0f, 1.0f } : Vector4{ 0.35f, 0.7f, 1.0f, 0.5f };
+                const Matrix4x4 world = ComputeWorldMatrix(*syncedData_, o);
+                for (size_t i = 0; i < outline.size(); ++i) {
+                    const Vector3 a = Matrix4x4::Transform(outline[i], world);
+                    const Vector3 b = Matrix4x4::Transform(outline[(i + 1) % outline.size()], world);
+                    lines->AddLine(a, b, color, selected ? 2.5f : 1.5f);
+                }
+            }
+        }
+    }
+
+    // ============================================================
+    // 水 (WaterVolume コンポーネント)
+    // ============================================================
+    namespace {
+        // うねり (Gerstner 波 4 つ) とさざ波 (4 つ) の値を、設定から決める
+        void FillWaterWaves(WaterConstants& c, const WaterSettings& s) {
+            constexpr float kPi = 3.14159265f;
+            constexpr float kGravity = 9.8f;
+            const float wind = s.windDirection * kPi / 180.0f;
+            // うねり : 一番長い波と、少しずつ短く・向きの違う波
+            const float lengths[4] = { 1.0f, 0.62f, 0.38f, 0.24f };
+            const float amplitudes[4] = { 1.0f, 0.55f, 0.32f, 0.2f };
+            const float angles[4] = { 0.0f, 0.42f, -0.55f, 0.95f };
+            for (int i = 0; i < 4; ++i) {
+                const float wavelength = s.waveLength * lengths[i];
+                const float k = 2.0f * kPi / wavelength;
+                const float omega = std::sqrt(kGravity * k) * s.waveSpeed;    // 深い水の波の速さ (c = √(g / k))
+                const float amplitude = s.waveHeight * 0.5f * amplitudes[i];
+                // とがり Q : 全部の波の Q k A の合計が 1 を超えると、波の山が裏返るので抑える
+                const float q = amplitude > 0.0f ? (std::min)(1.0f, s.choppiness / (k * amplitude * 4.0f)) : 0.0f;
+                c.waves[i][0] = std::cos(wind + angles[i]);
+                c.waves[i][1] = std::sin(wind + angles[i]);
+                c.waves[i][2] = k;
+                c.waves[i][3] = amplitude;
+                c.wavesB[i][0] = omega;
+                c.wavesB[i][1] = q;
+            }
+            // さざ波 : 短い波 (法線だけ)。傾き (k A) が同じくらいになる高さにする
+            const float detailLengths[4] = { 0.11f, 0.071f, 0.046f, 0.031f };
+            const float detailAngles[4] = { 0.3f, -0.8f, 1.6f, -2.2f };
+            for (int i = 0; i < 4; ++i) {
+                const float wavelength = (std::max)(s.waveLength * detailLengths[i], 0.06f);
+                const float k = 2.0f * kPi / wavelength;
+                c.details[i][0] = std::cos(wind + detailAngles[i]);
+                c.details[i][1] = std::sin(wind + detailAngles[i]);
+                c.details[i][2] = k;
+                c.details[i][3] = 0.035f / k;
+                c.detailsB[i][0] = std::sqrt(kGravity * k) * s.waveSpeed;
+            }
+        }
+
+    }
+
+    void SceneObjectManager::SyncWater(const SceneData& syncData) {
+        waters_.clear();
+        const SceneData& data = (playing_ && playData_) ? *playData_ : syncData;
+        // オブジェクトのコライダー全部を囲む箱 (ワールド)。コライダーが無ければ false
+        auto WorldColliderBounds = [](const SceneObjectData& o, const Matrix4x4& world, CollisionShapes::AABB& out) -> bool {
+            bool any = false;
+            for (const ColliderData& c : o.colliders) {
+                if (c.isTrigger) continue;
+                const WorldCollider wc = MakeWorldCollider(c, world);
+                CollisionShapes::AABB b = wc.aabb;
+                if (wc.sphere) {
+                    const Vector3 r{ wc.ball.radius, wc.ball.radius, wc.ball.radius };
+                    b = { wc.ball.center - r, wc.ball.center + r };
+                } else if (wc.capsule) {
+                    const Vector3 r{ wc.capsuleRadius, wc.capsuleRadius, wc.capsuleRadius };
+                    b.min = Vector3{ (std::min)(wc.segmentStart.x, wc.segmentEnd.x), (std::min)(wc.segmentStart.y, wc.segmentEnd.y), (std::min)(wc.segmentStart.z, wc.segmentEnd.z) } - r;
+                    b.max = Vector3{ (std::max)(wc.segmentStart.x, wc.segmentEnd.x), (std::max)(wc.segmentStart.y, wc.segmentEnd.y), (std::max)(wc.segmentStart.z, wc.segmentEnd.z) } + r;
+                }
+                if (!any) { out = b; any = true; continue; }
+                out.min = Vector3{ (std::min)(out.min.x, b.min.x), (std::min)(out.min.y, b.min.y), (std::min)(out.min.z, b.min.z) };
+                out.max = Vector3{ (std::max)(out.max.x, b.max.x), (std::max)(out.max.y, b.max.y), (std::max)(out.max.z, b.max.z) };
+            }
+            return any;
+        };
+        std::set<uint64_t> alive;
+        std::unordered_map<uint32_t, Vector3> contacts;     // このフレームに水面を横切っている物の位置
+        // 太陽 (平行光源)
+        Vector3 toSun{ 0.0f, 1.0f, 0.0f };
+        Vector4 sunColor{ 1.0f, 1.0f, 1.0f, 1.0f };
+        float sunIntensity = 0.0f;
+        if (syncedData_) {
+            const Vector3 d = syncedData_->lighting.direction;
+            if (Vector3::Length(d) > 0.001f) toSun = Vector3::Normalize(d) * -1.0f;
+            sunColor = syncedData_->lighting.color;
+            sunIntensity = syncedData_->lighting.enabled ? syncedData_->lighting.intensity : 0.0f;
+        }
+
+        for (const auto& o : data.objects) {
+            int index = 0;
+            for (const ComponentData& cd : o.components) {
+                if (cd.type != "WaterVolume") continue;
+                const int nth = index++;
+                if (!data.IsActiveInHierarchy(o)) continue;
+                const WaterVolumeComponent* live = nullptr;
+                if (playing_) {
+                    auto group = groups_.find(o.id);
+                    if (group != groups_.end()) {
+                        int k = 0;
+                        for (Component* component : group->second) {
+                            if (auto* typed = dynamic_cast<WaterVolumeComponent*>(component)) {
+                                if (k++ == nth) { live = typed; break; }
+                            }
+                        }
+                    }
+                }
+                const WaterSettings s = live ? live->Settings() : ReadWaterSettings(cd.params);
+                if (!s.enabled) continue;
+
+                // ---- 箱 : オブジェクトの位置が真ん中、拡大を掛けた大きさ (回転は使わない) ----
+                const Matrix4x4 world = ComputeWorldMatrix(data, o);
+                const Vector3 center = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, world);
+                const Vector3 size{
+                    s.size.x * Vector3::Length(Matrix4x4::TransformNormal(Vector3{ 1.0f, 0.0f, 0.0f }, world)),
+                    s.size.y * Vector3::Length(Matrix4x4::TransformNormal(Vector3{ 0.0f, 1.0f, 0.0f }, world)),
+                    s.size.z * Vector3::Length(Matrix4x4::TransformNormal(Vector3{ 0.0f, 0.0f, 1.0f }, world)) };
+                const float surfaceY = center.y + size.y * 0.5f;
+
+                WaterEntry entry;
+                entry.key = (static_cast<uint64_t>(o.id) << 8) | static_cast<uint64_t>(nth & 0xFF);
+                WaterConstants& c = entry.constants;
+                c.center[0] = center.x;
+                c.center[1] = center.z;
+                c.surfaceY = surfaceY;
+                c.time = weatherTime_;
+                c.halfSize[0] = size.x * 0.5f;
+                c.halfSize[1] = size.z * 0.5f;
+                c.gridResolution = static_cast<float>(s.gridResolution);
+                c.edgeFade = s.edgeFade;
+                FillWaterWaves(c, s);
+                c.shallowColor = s.shallowColor;
+                c.deepColor = s.deepColor;
+                c.skyColor = s.skyColor;
+                c.foamColor = s.foamColor;
+                c.clarity = s.clarity;
+                c.roughness = s.roughness;
+                c.reflection = s.reflection;
+                c.detailStrength = s.detailStrength;
+                c.shoreFoam = s.shoreFoam;
+                c.crestFoam = s.crestFoam;
+                c.sunIntensity = sunIntensity;
+                c.toSun[0] = toSun.x; c.toSun[1] = toSun.y; c.toSun[2] = toSun.z;
+                c.sunColor[0] = sunColor.x; c.sunColor[1] = sunColor.y; c.sunColor[2] = sunColor.z;
+
+                // ---- 歩いた跡の波 ----
+                if (s.interactive) {
+                    alive.insert(entry.key);
+                    std::unique_ptr<WaterRippleField>& field = waterRipples_[entry.key];
+                    if (!field) field = std::make_unique<WaterRippleField>();
+                    field->Configure(s.rippleResolution, s.rippleArea);
+
+                    // 水面を横切っている物 (コライダーのある物) を集めて、動いた分だけ水を押す
+                    std::vector<WaterRippleField::Disturbance> disturbances;
+                    for (const auto& other : data.objects) {
+                        if (other.id == o.id || other.colliders.empty() || !data.IsActiveInHierarchy(other)) continue;
+                        if (!s.interactTag.empty() && other.tag != s.interactTag) continue;
+                        CollisionShapes::AABB bounds;
+                        if (!WorldColliderBounds(other, ComputeWorldMatrix(data, other), bounds)) continue;
+                        // 水面の高さを横切っていて、箱の中 (XZ) にある物だけ
+                        if (bounds.min.y > surfaceY + 0.05f || bounds.max.y < surfaceY - 0.05f) continue;
+                        const Vector3 middle = (bounds.min + bounds.max) * 0.5f;
+                        if (std::fabs(middle.x - center.x) > size.x * 0.5f || std::fabs(middle.z - center.z) > size.z * 0.5f) continue;
+                        contacts[other.id] = middle;
+                        auto previous = waterContactPositions_.find(other.id);
+                        if (previous == waterContactPositions_.end() || weatherDt_ <= 0.0f) continue;     // 入ったばかり : 次のフレームから
+                        const float speed = Vector3::Length(middle - previous->second) / weatherDt_;
+                        if (speed < 0.05f) continue;
+                        WaterRippleField::Disturbance d;
+                        d.x = middle.x;
+                        d.z = middle.z;
+                        d.radius = std::clamp((std::max)(bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z) * 0.5f, 0.1f, 2.0f);
+                        d.amount = s.rippleStrength * 0.0035f * (std::min)(speed, 8.0f);
+                        disturbances.push_back(d);
+                    }
+
+                    // 計算する所 : rippleCenter の物のまわり (無ければカメラのまわり)
+                    Vector3 focus = lastEye_;
+                    if (s.rippleCenter != 0) {
+                        if (const SceneObjectData* target = data.Find(s.rippleCenter)) {
+                            focus = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, ComputeWorldMatrix(data, *target));
+                        }
+                    }
+                    field->Update(weatherDt_, focus.x, focus.z, s.rippleSpeed, s.rippleDecay, disturbances);
+                    field->Upload();
+                }
+                waters_.push_back(entry);
+            }
+        }
+        // 無くなった WaterVolume の波は消す
+        for (auto it = waterRipples_.begin(); it != waterRipples_.end();) {
+            if (!alive.count(it->first)) it = waterRipples_.erase(it);
+            else ++it;
+        }
+        waterContactPositions_.swap(contacts);
+    }
+
+    void SceneObjectManager::DrawWaterGizmos() {
+        if (!syncedData_) return;
+        LineRenderer* lines = LineRenderer::GetInstance();
+        for (const auto& o : syncedData_->objects) {
+            for (const ComponentData& cd : o.components) {
+                if (cd.type != "WaterVolume") continue;
+                const WaterSettings s = ReadWaterSettings(cd.params);
+                const Matrix4x4 world = ComputeWorldMatrix(*syncedData_, o);
+                const Vector3 center = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, world);
+                const Vector3 half{
+                    s.size.x * 0.5f * Vector3::Length(Matrix4x4::TransformNormal(Vector3{ 1.0f, 0.0f, 0.0f }, world)),
+                    s.size.y * 0.5f * Vector3::Length(Matrix4x4::TransformNormal(Vector3{ 0.0f, 1.0f, 0.0f }, world)),
+                    s.size.z * 0.5f * Vector3::Length(Matrix4x4::TransformNormal(Vector3{ 0.0f, 0.0f, 1.0f }, world)) };
+                const bool selected = o.id == editorFocus_;
+                const Vector4 color = selected ? Vector4{ 0.3f, 0.75f, 1.0f, 1.0f } : Vector4{ 0.25f, 0.6f, 1.0f, 0.45f };
+                lines->AddBox(center - half, center + half, color, selected ? 2.5f : 1.5f);
+            }
+        }
+    }
+
+    bool SceneObjectManager::RaycastModels(const Vector3& origin, const Vector3& direction, float maxDistance,
+        uint32_t onlyTreeId, uint32_t ignoreTreeId, Vector3& outPoint, Vector3& outNormal) {
+        const SceneData* data = (playing_ && playData_) ? playData_ : syncedData_;
+        const float length = Vector3::Length(direction);
+        if (!data || length < 1e-6f || maxDistance <= 0.0f) return false;
+        const Vector3 d = direction / length;
+        float best = maxDistance;
+        bool hit = false;
+        for (auto& [id, inst] : instances_) {
+            if (!inst || !inst->model || !inst->wt || inst->inUI) continue;
+            if (onlyTreeId != 0 && id != onlyTreeId && !data->IsDescendant(id, onlyTreeId)) continue;
+            if (ignoreTreeId != 0 && (id == ignoreTreeId || data->IsDescendant(id, ignoreTreeId))) continue;
+            // 描くときと同じく、モデルの Root の行列を先に掛ける
+            const Matrix4x4 world = Matrix4x4::Multiply(inst->model->GetRootMatrix(), inst->wt->matWorld_);
+            const Matrix4x4 toLocal = Matrix4x4::Inverse(world);
+            const Vector3 localOrigin = Matrix4x4::Transform(origin, toLocal);
+            const Vector3 localDirection = Matrix4x4::Transform(origin + d, toLocal) - localOrigin;
+            Vector3 p, n;
+            if (!inst->model->RaycastLocal(localOrigin, localDirection, p, n)) continue;
+            const Vector3 worldPoint = Matrix4x4::Transform(p, world);
+            const float t = Vector3::Length(worldPoint - origin);
+            if (t > best || Vector3::Dot(worldPoint - origin, d) < 0.0f) continue;
+            best = t;
+            outPoint = worldPoint;
+            Vector3 worldNormal = Matrix4x4::TransformNormal(n, Matrix4x4::Transpose(toLocal));
+            outNormal = Vector3::Length(worldNormal) > 1e-6f ? Vector3::Normalize(worldNormal) : Vector3{ 0.0f, 1.0f, 0.0f };
+            hit = true;
+        }
+        return hit;
     }
 
     void SceneObjectManager::RenderPostEffects(const Camera& camera) {
@@ -695,7 +1144,13 @@ namespace EGGEngine {
         if (usesGraph) MaterialGraphLibrary::Get().Update();
 
         // 環境 (映り込み・環境光・スカイボックス) は、使う物があるときだけ作る (2D のゲームなどでは何もしない)
-        if (usesPBR || data.environment.background == "Skybox") {
+        // 水 (WaterVolume) も空の映り込みに環境を使う
+        bool usesWater = false;
+        for (const auto& o : data.objects) {
+            for (const ComponentData& cd : o.components) if (cd.type == "WaterVolume") { usesWater = true; break; }
+            if (usesWater) break;
+        }
+        if (usesPBR || usesWater || data.environment.background == "Skybox") {
             Environment::Get().Update(data.environment, data.lighting);
         }
         // 影 : 有効なとき、または PBR の物がある (シェーダがシャドウマップを読む) とき
@@ -979,6 +1434,9 @@ namespace EGGEngine {
     }
 
     void SceneObjectManager::UpdateComponents(float dt) {
+        // 天気 : 雨粒・波紋の時間 (編集中も進める。1 時間で戻して、小数の精度が落ちないようにする)
+        weatherDt_ = (std::max)(dt, 0.0f);
+        weatherTime_ = std::fmod(weatherTime_ + weatherDt_, 3600.0f);
         // Mesh の形のエミッターが、モデルの面を読めるようにする (読み込み済みのモデルを使う)
         if (!particles_.HasModelSource()) {
             particles_.SetModelSource([this](const std::string& path, Matrix4x4& root) -> const ::ModelData* {
@@ -1397,6 +1855,14 @@ namespace EGGEngine {
 
     void SceneObjectManager::Clear() {
         StopPlay();
+        rains_.clear();
+        weatherGpu_ = WeatherGpu{};
+        puddleSet_.count = 0;
+        waters_.clear();
+        waterRipples_.clear();
+        waterContactPositions_.clear();
+        wetness_ = 0.0f;
+        weatherWasPlaying_ = false;
         particles_.Clear();
         instances_.clear();
         graveyard_.clear();

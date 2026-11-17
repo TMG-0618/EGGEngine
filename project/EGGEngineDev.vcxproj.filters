@@ -133,6 +133,12 @@
     <Filter Include="EGGEngine\Renderer\Intro">
       <UniqueIdentifier>{fe6935ca-2bc0-45eb-897d-5d991395f947}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EGGEngine\Renderer\Weather">
+      <UniqueIdentifier>{270a2943-c9e4-482f-8f70-703bc28dbc32}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EGGEngine\Renderer\Water">
+      <UniqueIdentifier>{a6b5b083-1e34-4f30-aaa9-34ad364b8a60}</UniqueIdentifier>
+    </Filter>
     <Filter Include="EGGEngine\FullScreenQuad">
       <UniqueIdentifier>{f78c9ae0-7dcf-43db-82d2-7c7459f90d68}</UniqueIdentifier>
     </Filter>
@@ -865,6 +871,12 @@
     <ClCompile Include="EGGEngine\Component\LightComponents.cpp">
       <Filter>EGGEngine\Component</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Component\WeatherComponents.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Component\WaterComponents.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Component\MaterialComponent.cpp">
       <Filter>EGGEngine\Component</Filter>
     </ClCompile>
@@ -912,6 +924,12 @@
     </ClCompile>
     <ClCompile Include="EGGEngine\Renderer\Post\CameraSilhouette.cpp">
       <Filter>EGGEngine\Renderer\Post</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Renderer\Weather\RainRenderer.cpp">
+      <Filter>EGGEngine\Renderer\Weather</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Renderer\Water\WaterRenderer.cpp">
+      <Filter>EGGEngine\Renderer\Water</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Renderer\Intro\LogoIntro3D.cpp">
       <Filter>EGGEngine\Renderer\Intro</Filter>
@@ -1015,6 +1033,18 @@
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
     <FxCompile Include="EngineResources\Shaders\CameraSilhouette.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EngineResources\Shaders\Rain.VS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EngineResources\Shaders\Rain.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EngineResources\Shaders\Water.VS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EngineResources\Shaders\Water.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
     <FxCompile Include="EngineResources\Shaders\LogoIntroFullscreen.VS.hlsl">
@@ -1343,6 +1373,12 @@
     <ClInclude Include="EGGEngine\Component\LightComponents.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\Component\WeatherComponents.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\WaterComponents.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Component\MaterialComponent.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
@@ -1399,6 +1435,12 @@
     </ClInclude>
     <ClInclude Include="EGGEngine\Renderer\Post\CameraSilhouette.h">
       <Filter>EGGEngine\Renderer\Post</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Renderer\Weather\RainRenderer.h">
+      <Filter>EGGEngine\Renderer\Weather</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Renderer\Water\WaterRenderer.h">
+      <Filter>EGGEngine\Renderer\Water</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Renderer\Intro\LogoIntro3D.h">
       <Filter>EGGEngine\Renderer\Intro</Filter>
@@ -1621,6 +1663,15 @@
       <Filter>EGGEngine\Shader</Filter>
     </None>
     <None Include="EngineResources\Shaders\CameraOcclusion.hlsli">
+      <Filter>EGGEngine\Shader</Filter>
+    </None>
+    <None Include="EngineResources\Shaders\Weather.hlsli">
+      <Filter>EGGEngine\Shader</Filter>
+    </None>
+    <None Include="EngineResources\Shaders\Rain.hlsli">
+      <Filter>EGGEngine\Shader</Filter>
+    </None>
+    <None Include="EngineResources\Shaders\Water.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
     <None Include="EngineResources\Shaders\LogoIntro.hlsli">

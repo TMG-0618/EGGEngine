@@ -156,6 +156,17 @@ private:
     bool DrawCameraAreaHandles(GameViewWindow& view);
     // Fracture の分割面を Game View に描き、丸をクリックで選ぶ → ギズモで動かす・回す
     bool DrawFractureHandles(GameViewWindow& view);
+    // Puddle の形の点を Game View に描き、丸をクリックで選ぶ → ギズモで水たまりの面の上を動かす
+    bool DrawPuddleHandles(GameViewWindow& view);
+public:
+    // Puddle の選んでいる形の点 (Inspector と Game View で同じ物)。-1 = なし
+    int GetPuddlePoint(uint32_t objectId) const { return puddlePointObject_ == objectId ? puddlePoint_ : -1; }
+    void SetPuddlePoint(uint32_t objectId, int point) { puddlePointObject_ = objectId; puddlePoint_ = point; }
+    // 水たまりを、ground の地形の子にして、真下の地形の面まで下ろす (Inspector の「地形に合わせる」)。動かしたら true
+    bool FitPuddleToGround(uint32_t objectId);
+private:
+    int puddlePoint_ = -1;
+    uint32_t puddlePointObject_ = 0;
 public:
     // Fracture の選んでいる分割面 (Inspector と Game View で同じ物)。-1 = なし
     int GetFracturePlane(uint32_t objectId) const { return fracturePlaneObject_ == objectId ? fracturePlane_ : -1; }

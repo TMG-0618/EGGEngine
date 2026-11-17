@@ -15,6 +15,8 @@
 #include "EGGEngine/Component/JointComponent.h"
 #include "EGGEngine/Component/IKComponent.h"
 #include "EGGEngine/Component/LightComponents.h"
+#include "EGGEngine/Component/WeatherComponents.h"
+#include "EGGEngine/DebugLog/DebugLog.h"
 #include "EGGEngine/Component/MaterialComponent.h"
 #include "EGGEngine/UI/UIPlatform.h"
 #include "EGGEngine/SceneManager/SceneManager.h"
@@ -101,6 +103,72 @@ namespace EGGEngine {
             ImGui::TextDisabled("Game View の丸をクリック → ギズモで動かす (Ctrl : 0.5 ずつ) / Esc でやめる");
             if (pins.size() < 2) ImGui::TextDisabled("ピンが 2 つ以上でレールになります");
             if (changed) cd.params["rail"] = CameraRigMath::WritePins(pins);
+            return changed;
+        }
+
+        // Puddle の形の点の一覧 (Inspector)。点を足す・消す・数値で動かす。「地形に合わせる」。変えたら true
+        bool DrawPuddlePointList(SceneEditor* ed, uint32_t objectId, ComponentData& cd) {
+            ImGui::SeparatorText("形の点 (オブジェクトのローカルの X, Z)");
+            std::vector<Vector3> points = PuddleShape::ReadPoints(cd.params.value("points", nlohmann::json::array()));
+            const int selected = ed->GetPuddlePoint(objectId);
+            bool changed = false;
+            int remove = -1;
+            for (int i = 0; i < static_cast<int>(points.size()); ++i) {
+                ImGui::PushID(i);
+                char label[32];
+                std::snprintf(label, sizeof(label), "点 %d", i);
+                if (ImGui::Selectable(label, i == selected, 0, ImVec2(56.0f, 0.0f))) ed->SetPuddlePoint(objectId, i);
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 28.0f);
+                float xz[2] = { points[static_cast<size_t>(i)].x, points[static_cast<size_t>(i)].z };
+                if (ImGui::DragFloat2("##point", xz, 0.02f)) {
+                    points[static_cast<size_t>(i)].x = xz[0];
+                    points[static_cast<size_t>(i)].z = xz[1];
+                    changed = true;
+                    ed->SetPuddlePoint(objectId, i);
+                }
+                ImGui::SameLine();
+                ImGui::BeginDisabled(points.size() <= 3);
+                if (ImGui::SmallButton("x")) remove = i;
+                ImGui::EndDisabled();
+                ImGui::SetItemTooltip("この点を消す (3 つより少なくはできない)");
+                ImGui::PopID();
+            }
+            if (remove >= 0) {
+                points.erase(points.begin() + remove);
+                changed = true;
+                ed->SetPuddlePoint(objectId, -1);
+            }
+            if (ImGui::Button("+ 点を足す")) {
+                // 選んでいる点の次 (無ければ最後の点の次) に、線の上のちょうど間の所へ足す (形は変わらない)
+                const int n = static_cast<int>(points.size());
+                const int after = (selected >= 0 && selected < n) ? selected : n - 1;
+                Vector3 p{ 0.0f, 0.0f, 0.0f };
+                if (n >= 3) {
+                    const std::vector<Vector3> half = PuddleShape::SampleOutline(points, n * 2);
+                    p = half[static_cast<size_t>(after) * 2 + 1];
+                } else if (n >= 1) {
+                    p = points[static_cast<size_t>(after)] + Vector3{ 0.5f, 0.0f, 0.0f };
+                }
+                points.insert(points.begin() + (after + 1), p);
+                ed->SetPuddlePoint(objectId, after + 1);
+                changed = true;
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("円に戻す")) {
+                points = { Vector3{ 1.0f, 0.0f, 0.0f }, Vector3{ 0.0f, 0.0f, 1.0f }, Vector3{ -1.0f, 0.0f, 0.0f }, Vector3{ 0.0f, 0.0f, -1.0f } };
+                ed->SetPuddlePoint(objectId, -1);
+                changed = true;
+            }
+            ImGui::TextDisabled("Game View の丸をクリック → ギズモで動かす (Ctrl : 0.1 ずつ) / Esc でやめる");
+            if (changed) cd.params["points"] = PuddleShape::WritePoints(points);
+
+            ImGui::SeparatorText("地形に合わせる");
+            if (ImGui::Button("地形に合わせる", ImVec2(ImGui::GetContentRegionAvail().x, 0.0f))) {
+                if (ed->FitPuddleToGround(objectId)) changed = true;
+            }
+            ImGui::SetItemTooltip("ground の地形の子にして、真下の地形の面まで下ろす (alignToSlope なら坂の向きにも傾ける)。\n"
+                "ground が空なら、真下にある一番近いモデルの面に下ろす");
             return changed;
         }
 
@@ -1185,11 +1253,13 @@ namespace EGGEngine {
         // ---------------- (2.9) Fracture の分割面 ----------------
         //   面を選んでいる間は、オブジェクトのギズモの代わりに面のギズモを出す
         const bool fractureHot = uiSelected ? false : DrawFractureHandles(view);
-        const bool pinHot = areaPinHot || fractureHot;
+        // ---------------- (2.95) Puddle の形の点 ----------------
+        const bool puddleHot = uiSelected ? false : DrawPuddleHandles(view);
+        const bool pinHot = areaPinHot || fractureHot || puddleHot;
 
         // ---------------- (3) ギズモ ----------------
         bool gizmoHot = jointHot || pinHot;   // このフレーム、ギズモ (またはジョイントの丸・ピン) にマウスが乗っている/操作中
-        if (SceneObjectData* obj = (uiSelected || GetCameraAreaPin(selected_) >= 0 || GetFracturePlane(selected_) >= 0) ? nullptr : data_->Find(selected_)) {
+        if (SceneObjectData* obj = (uiSelected || GetCameraAreaPin(selected_) >= 0 || GetFracturePlane(selected_) >= 0 || GetPuddlePoint(selected_) >= 0) ? nullptr : data_->Find(selected_)) {
             // 回転はクォータニオンのまま行列にする (オイラー角を通さないので、真上を向いてもジンバルロックしない)
             float m[16];
             {
@@ -1357,6 +1427,138 @@ namespace EGGEngine {
         ImGuizmo::PopID();
         if (hot) gizmoActiveFrame_ = ImGui::GetFrameCount();
         return hot;
+    }
+
+    // ============================================================
+    // Puddle の形の点 : 丸をクリックで選ぶ → ギズモで水たまりの面の上 (ローカルの X, Z) だけ動かす
+    // ============================================================
+    bool SceneEditor::DrawPuddleHandles(GameViewWindow& view) {
+        Camera* cam = view.GetCamera();
+        SceneObjectData* obj = (data_ && !playing_) ? data_->Find(selected_) : nullptr;
+        if (!cam || !obj) { puddlePoint_ = -1; return false; }
+        if (puddlePointObject_ != obj->id) { puddlePointObject_ = obj->id; puddlePoint_ = -1; }
+        ComponentData* puddle = FindComponentData(*obj, "Puddle");
+        if (!puddle) { puddlePoint_ = -1; return false; }
+        nlohmann::json& params = puddle->params;
+        std::vector<Vector3> points = PuddleShape::ReadPoints(params.value("points", nlohmann::json::array()));
+        if (puddlePoint_ >= static_cast<int>(points.size())) puddlePoint_ = -1;
+        if (points.empty()) return false;
+
+        ImGuiIO& io = ImGui::GetIO();
+        const ImVec2 imgMin = view.GetImageMin();
+        const ImVec2 imgSize = view.GetGameViewImageSize();
+        const Matrix4x4 world = ComputeWorldMatrix(*data_, *obj);
+        auto toScreen = [&](const Vector3& w, ImVec2& out) -> bool {
+            const Vector3 n = Matrix4x4::Transform(w, cam->GetViewProjectionMatrix());
+            if (n.z < 0.0f || n.z > 1.0f) return false;
+            out = ImVec2(imgMin.x + (n.x * 0.5f + 0.5f) * imgSize.x, imgMin.y + (1.0f - (n.y * 0.5f + 0.5f)) * imgSize.y);
+            return true;
+        };
+
+        // ---- 丸を描く・マウスの下の丸 ----
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        int hovered = -1;
+        float best = 10.0f * 10.0f;
+        for (int i = 0; i < static_cast<int>(points.size()); ++i) {
+            ImVec2 s;
+            if (!toScreen(Matrix4x4::Transform(points[static_cast<size_t>(i)], world), s)) continue;
+            const float dx = io.MousePos.x - s.x, dy = io.MousePos.y - s.y;
+            if (dx * dx + dy * dy < best && view.IsMouseOverGameImage()) { best = dx * dx + dy * dy; hovered = i; }
+            const bool selectedPoint = i == puddlePoint_;
+            const ImU32 color = selectedPoint ? IM_COL32(255, 210, 70, 255) : IM_COL32(110, 200, 255, 230);
+            if (selectedPoint) dl->AddCircleFilled(s, 7.0f, color);
+            else dl->AddCircle(s, 6.5f, color, 0, 2.0f);
+            char label[16];
+            std::snprintf(label, sizeof(label), "%d", i);
+            dl->AddText(ImVec2(s.x + 9.0f, s.y - 8.0f), color, label);
+        }
+        bool hot = hovered >= 0;
+        if (hovered >= 0 && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !io.KeyAlt && !ImGuizmo::IsOver()) {
+            puddlePoint_ = hovered;
+            puddlePointObject_ = obj->id;
+        }
+        if (puddlePoint_ >= 0 && view.IsFocused() && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) puddlePoint_ = -1;
+        if (puddlePoint_ < 0) return hot;
+
+        // ---- 選んでいる点を、水たまりの面の向き (ローカルの X, Z の矢印) で動かす ----
+        const Vector3 point = Matrix4x4::Transform(points[static_cast<size_t>(puddlePoint_)], world);
+        Matrix4x4 gizmo = StripScale(world);
+        gizmo.m[3][0] = point.x;
+        gizmo.m[3][1] = point.y;
+        gizmo.m[3][2] = point.z;
+        float wm[16];
+        std::memcpy(wm, &gizmo, sizeof(wm));
+        ImGuizmo::SetOrthographic(false);
+        ImGuizmo::SetDrawlist();
+        ImGuizmo::SetRect(imgMin.x, imgMin.y, imgSize.x, imgSize.y);
+        float snap[3] = { 0.1f, 0.1f, 0.1f };
+        ImGuizmo::PushID(0x9d1e);
+        if (ImGuizmo::Manipulate(Ptr(cam->GetViewMatrix()), Ptr(cam->GetProjectionMatrix()),
+            static_cast<ImGuizmo::OPERATION>(ImGuizmo::TRANSLATE_X | ImGuizmo::TRANSLATE_Z), ImGuizmo::LOCAL, wm, nullptr, io.KeyCtrl ? snap : nullptr)) {
+            const Vector3 moved{ wm[12], wm[13], wm[14] };
+            Vector3 local = Matrix4x4::Transform(moved, Matrix4x4::Inverse(world));
+            local.y = 0.0f;
+            points[static_cast<size_t>(puddlePoint_)] = local;
+            params["points"] = PuddleShape::WritePoints(points);
+            data_->dirty = true;
+        }
+        hot = hot || ImGuizmo::IsOver() || ImGuizmo::IsUsing();
+        ImGuizmo::PopID();
+        if (hot) gizmoActiveFrame_ = ImGui::GetFrameCount();
+        return hot;
+    }
+
+    bool SceneEditor::FitPuddleToGround(uint32_t objectId) {
+        if (!data_ || playing_ || !manager_) return false;
+        SceneObjectData* obj = data_->Find(objectId);
+        if (!obj) return false;
+        ComponentData* puddle = FindComponentData(*obj, "Puddle");
+        if (!puddle) return false;
+        const PuddleSettings s = ReadPuddleSettings(puddle->params);
+        const uint32_t ground = (s.ground != 0 && s.ground != objectId && data_->Find(s.ground)) ? s.ground : 0;
+
+        // 地形の子にする (見た目の位置はそのまま)
+        if (ground != 0 && obj->parentId != ground) SetParent(objectId, ground);
+        obj = data_->Find(objectId);
+        if (!obj) return false;
+
+        // 真下の地形の面を探す (地形が決まっていれば、ずっと上から。決まっていなければ、少し上から → だめなら上から)
+        const Matrix4x4 world = ComputeWorldMatrix(*data_, *obj);
+        const Vector3 position = Matrix4x4::Transform(Vector3{ 0.0f, 0.0f, 0.0f }, world);
+        const Vector3 down{ 0.0f, -1.0f, 0.0f };
+        Vector3 hit, normal;
+        bool found = false;
+        if (ground != 0) {
+            found = manager_->RaycastModels(position + Vector3{ 0.0f, 100.0f, 0.0f }, down, 400.0f, ground, objectId, hit, normal);
+        } else {
+            found = manager_->RaycastModels(position + Vector3{ 0.0f, 2.0f, 0.0f }, down, 400.0f, 0, objectId, hit, normal)
+                || manager_->RaycastModels(position + Vector3{ 0.0f, 100.0f, 0.0f }, down, 400.0f, 0, objectId, hit, normal);
+        }
+        if (!found) {
+            DebugLog::Warning("[Puddle] 真下に地形のモデルが見つかりませんでした");
+            return false;
+        }
+
+        // 向き : 坂に合わせる (alignToSlope) か、まっすぐ上。今の向き (前) はできるだけ残す
+        const Vector3 up = s.alignToSlope ? normal : Vector3{ 0.0f, 1.0f, 0.0f };
+        Vector3 forward = Matrix4x4::TransformNormal(Vector3{ 0.0f, 0.0f, 1.0f }, world);
+        forward = forward - up * Vector3::Dot(forward, up);
+        if (Vector3::Length(forward) < 1e-4f) {
+            forward = Vector3{ 0.0f, 0.0f, 1.0f } - up * up.z;
+            if (Vector3::Length(forward) < 1e-4f) forward = Vector3{ 1.0f, 0.0f, 0.0f };
+        }
+        forward = Vector3::Normalize(forward);
+        const Vector3 scale{
+            Vector3::Length(Matrix4x4::TransformNormal(Vector3{ 1.0f, 0.0f, 0.0f }, world)),
+            Vector3::Length(Matrix4x4::TransformNormal(Vector3{ 0.0f, 1.0f, 0.0f }, world)),
+            Vector3::Length(Matrix4x4::TransformNormal(Vector3{ 0.0f, 0.0f, 1.0f }, world)) };
+        // 面よりほんの少しだけ上 (面と同じ高さだと、上下の範囲の真ん中にちょうど来る)
+        const Matrix4x4 newWorld = Quaternion::MakeAffineMatrix(scale, Quaternion::LookRotation(forward, up), hit + up * 0.01f);
+        Matrix4x4 parentWorld = Matrix4x4::MakeIdentity();
+        if (const SceneObjectData* parent = data_->Find(obj->parentId)) parentWorld = ComputeWorldMatrix(*data_, *parent);
+        DecomposeTRS(Matrix4x4::Multiply(newWorld, Matrix4x4::Inverse(parentWorld)), *obj);
+        data_->dirty = true;
+        return true;
     }
 
     // ============================================================
@@ -2787,6 +2989,10 @@ namespace EGGEngine {
                     }
                     if (cd.type == "ModelAnimator") DrawModelAnimatorPreview(ed->GetManager(), obj->id);
                     if (cd.type == "CameraArea" && DrawCameraAreaPinList(ed, obj->id, cd)) {
+                        changed = true;
+                        if (ed->IsPlaying() && ed->GetManager()) ed->GetManager()->ReloadComponentParams(obj->id, static_cast<size_t>(i), cd.params);
+                    }
+                    if (cd.type == "Puddle" && DrawPuddlePointList(ed, obj->id, cd)) {
                         changed = true;
                         if (ed->IsPlaying() && ed->GetManager()) ed->GetManager()->ReloadComponentParams(obj->id, static_cast<size_t>(i), cd.params);
                     }

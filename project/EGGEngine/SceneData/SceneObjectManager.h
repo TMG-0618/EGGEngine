@@ -52,6 +52,10 @@
 #include "EGGEngine/UI/UINeonLine.h"
 #include "EGGEngine/Component/UINeonLineComponent.h"
 #include "EGGEngine/Component/PostEffectComponent.h"
+#include "EGGEngine/Component/WeatherComponents.h"
+#include "EGGEngine/Renderer/Weather/RainRenderer.h"
+#include "EGGEngine/Component/WaterComponents.h"
+#include "EGGEngine/Renderer/Water/WaterRenderer.h"
 #include "EGGEngine/Component/CameraRigComponents.h"
 #include "EGGEngine/Model/Fracture.h"
 
@@ -124,6 +128,17 @@ namespace EGGEngine {
         static void SetFrustumCulling(bool enabled);
         static bool GetFrustumCulling();
         static const CullingStats& GetCullingStats();
+
+        // ---------------- 天気 (Rain コンポーネント) ----------------
+        // 濡れた見た目の値 (シーンのカメラの定数で送る。DataScene::Update がカメラに入れる)
+        const WeatherGpu& GetWeatherGpu() const { return weatherGpu_; }
+        // 水たまり (Puddle コンポーネント。カメラに近い順に PuddleSetGpu::kMaxPuddles 個まで)
+        const PuddleSetGpu& GetPuddleSetGpu() const { return puddleSet_; }
+
+        // レイとモデルの面の一番手前の交点 (水たまりを地形に合わせるときなどに使う)
+        //   onlyTreeId が 0 でなければ、そのオブジェクトと子孫のモデルだけ。ignoreTreeId のオブジェクトと子孫は除く
+        bool RaycastModels(const Vector3& origin, const Vector3& direction, float maxDistance,
+            uint32_t onlyTreeId, uint32_t ignoreTreeId, Vector3& outPoint, Vector3& outNormal);
         /// <summary>線の太さ (ピクセル)。選択中のオブジェクトはこれより少し太く描く</summary>
         static void SetColliderGizmoThickness(float thickness);
         static float GetColliderGizmoThickness();
@@ -532,6 +547,20 @@ namespace EGGEngine {
         void SyncPostEffects(const SceneData& data);
         // 集めたエフェクトを、シーンの画面に掛ける (半透明の物の後、UI の前に予約して呼ぶ)
         void RenderPostEffects(const Camera& camera);
+
+        // ---------------- 天気 ----------------
+        // Rain コンポーネントを集めて、降らせる雨粒 (rains_) と濡れ具合 (weatherGpu_) を決める。Sync の中で呼ぶ
+        void SyncWeather(const SceneData& data);
+        // Puddle コンポーネントを集めて、カメラに近い順に puddleSet_ に入れる (SyncWeather から呼ぶ)
+        void SyncPuddles(const SceneData& data);
+        // 水たまりの形 (編集中のみ、線で)
+        void DrawPuddleGizmos();
+
+        // ---------------- 水 (WaterVolume) ----------------
+        // WaterVolume を集めて、描く値を作る。歩いた跡の波を進めて GPU に送る。Sync の中で呼ぶ
+        void SyncWater(const SceneData& data);
+        // 水の箱 (編集中のみ、線で)
+        void DrawWaterGizmos();
         // Object の PostEffect のマスク : id のオブジェクト (と子孫) の形を描く
         void DrawPostEffectMask(uint32_t id, bool includeChildren, D3D12_GPU_VIRTUAL_ADDRESS viewProjection, ID3D12PipelineState* pipeline);
 
@@ -663,6 +692,30 @@ namespace EGGEngine {
             PostEffectAsset* asset = nullptr;
         };
         std::vector<PostEffectEntry> postEffects_;
+
+        // 天気 (SyncWeather が作る)
+        struct RainEntry {
+            RainConstants constants;
+            bool followCamera = true;       // 描くときに、箱の真ん中をカメラの位置にする
+        };
+        std::vector<RainEntry> rains_;
+        WeatherGpu weatherGpu_{};
+        RainSettings weatherSettings_{};    // 濡れの見た目に使う Rain の設定 (止んだ後も、乾くまでこれを使う)
+        float weatherTime_ = 0.0f;          // 雨粒・波紋を動かす時間 (秒。編集中も進む)
+        float weatherDt_ = 0.0f;            // このフレームの経過時間 (UpdateComponents が覚える)
+        float wetness_ = 0.0f;              // 今の濡れ具合 (0〜1)
+        bool weatherWasPlaying_ = false;
+        PuddleSetGpu puddleSet_{};
+
+        // 水 (SyncWater が作る)
+        struct WaterEntry {
+            uint64_t key = 0;                   // オブジェクトの id と、何番目の WaterVolume か
+            WaterConstants constants;
+        };
+        std::vector<WaterEntry> waters_;
+        std::unordered_map<uint64_t, std::unique_ptr<WaterRippleField>> waterRipples_;   // 歩いた跡の波 (WaterVolume ごと)
+        std::unordered_map<uint32_t, Vector3> waterContactPositions_;                     // 水面を横切っている物の、前のフレームの位置
+        Vector3 lastEye_{ 0.0f, 0.0f, 0.0f };     // 前のフレームのカメラの位置
 
         ParticleSystem particles_;     // パーティクルの動き・描画
         std::unordered_map<std::string, std::unique_ptr<Model>> models_;   // パス単位で共有

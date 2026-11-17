@@ -1146,51 +1146,96 @@ namespace EGGEngine {
 
     bool ScriptEngine::Compile() {
         if (!EnsureEngine()) return false;
-        const std::vector<fs::path> files = ListScripts();
-
-        // 新しいモジュールにコンパイルする (失敗したら今のモジュールのまま動かす)
-        compileMessages_.clear();
-        const std::string moduleName = "Game" + std::to_string(++moduleCounter_);
-        CScriptBuilder builder;
-        builder.SetIncludeCallback(&ScriptEngine::OnInclude, this);
-        int r = builder.StartNewModule(engine_, moduleName.c_str());
-        if (r >= 0) r = builder.AddSectionFromMemory(ScriptApi::kCoreScriptName, ScriptApi::kCoreScript);
-        for (const fs::path& file : files) {
-            if (r < 0) break;
-            std::string text;
-            if (!ReadText(file, text)) {
-                compileMessages_.push_back("E|" + ToUtf8(file) + " : 読めませんでした");
-                r = -1;
-                break;
-            }
+        std::vector<fs::path> files = ListScripts();
+        auto sectionName = [](const fs::path& file) {
             const std::u8string generic = file.generic_u8string();
-            const std::string section(reinterpret_cast<const char*>(generic.data()), generic.size());
-            r = builder.AddSectionFromMemory(section.c_str(), text.c_str(), static_cast<unsigned int>(text.size()));
-        }
-        if (r >= 0) r = builder.BuildModule();
+            return std::string(reinterpret_cast<const char*>(generic.data()), generic.size());
+        };
 
-        std::vector<std::string> errors;
+        // 新しいモジュールにコンパイルする
+        //   エラーがあれば、エラーのあるファイルを除いてコンパイルし直す。
+        //   (全部まとめて 1 つのモジュールなので、1 つのエラーで、ほかのスクリプトや新しく作ったスクリプトまで
+        //    使えなくなるのを防ぐ。除いたファイルのコンポーネントだけが、直すまで使えない。
+        //    Play 中に保存した変更は Stop の後にコンパイルするので、動いている途中で消えることは無い)
+        //   除いても通らないときだけ、今のモジュールのまま動かす
+        std::vector<std::string> firstErrors;       // 最初 (全部のファイル) のコンパイルのエラー。Console に出す
+        std::vector<std::string> skipped;           // 除いたファイル
+        std::unique_ptr<CScriptBuilder> builder;
+        std::string moduleName;
         int warnings = 0;
-        for (const std::string& m : compileMessages_) {
-            if (m.rfind("E|", 0) == 0) errors.push_back(m.substr(2));
-            else ++warnings;
-        }
-        if (r < 0 || !errors.empty()) {
+        for (int attempt = 0;; ++attempt) {
+            compileMessages_.clear();
+            moduleName = "Game" + std::to_string(++moduleCounter_);
+            builder = std::make_unique<CScriptBuilder>();
+            builder->SetIncludeCallback(&ScriptEngine::OnInclude, this);
+            int r = builder->StartNewModule(engine_, moduleName.c_str());
+            if (r >= 0) r = builder->AddSectionFromMemory(ScriptApi::kCoreScriptName, ScriptApi::kCoreScript);
+            for (const fs::path& file : files) {
+                if (r < 0) break;
+                std::string text;
+                if (!ReadText(file, text)) {
+                    compileMessages_.push_back("E|" + sectionName(file) + " : 読めませんでした");
+                    r = -1;
+                    break;
+                }
+                const std::string section = sectionName(file);
+                r = builder->AddSectionFromMemory(section.c_str(), text.c_str(), static_cast<unsigned int>(text.size()));
+            }
+            if (r >= 0) r = builder->BuildModule();
+
+            std::vector<std::string> errors;
+            warnings = 0;
+            for (const std::string& m : compileMessages_) {
+                if (m.rfind("E|", 0) == 0) errors.push_back(m.substr(2));
+                else ++warnings;
+            }
+            if (r >= 0 && errors.empty()) break;     // コンパイルできた
+
             if (errors.empty()) errors.push_back("コンパイルに失敗しました");
-            lastErrors_ = errors;
-            AddLog(2, "[Script] コンパイルエラー " + std::to_string(errors.size()) + " 件" + (module_ ? " (前の版のまま動きます)" : ""));
-            for (const auto& e : errors) AddLog(2, e);
+            if (attempt == 0) firstErrors = errors;
             if (asIScriptModule* failed = engine_->GetModule(moduleName.c_str(), asGM_ONLY_IF_EXISTS)) failed->Discard();
-            return false;
+
+            // エラーのあるファイルを除いて、もう一度
+            std::vector<fs::path> rest;
+            bool removed = false;
+            if (attempt < 8) {
+                for (const fs::path& file : files) {
+                    const std::string section = sectionName(file);
+                    bool hasError = false;
+                    for (const std::string& e : errors) {
+                        if (e.rfind(section, 0) == 0) { hasError = true; break; }
+                    }
+                    if (hasError) { skipped.push_back(section); removed = true; }
+                    else rest.push_back(file);
+                }
+            }
+            if (!removed) {
+                lastErrors_ = firstErrors;
+                AddLog(2, "[Script] コンパイルエラー " + std::to_string(firstErrors.size()) + " 件" + (module_ ? " (前の版のまま動きます)" : ""));
+                for (const auto& e : firstErrors) AddLog(2, e);
+                return false;
+            }
+            files.swap(rest);
         }
-        lastErrors_.clear();
-        for (const std::string& m : compileMessages_) AddLog(1, m.substr(2));
 
         asIScriptModule* module = engine_->GetModule(moduleName.c_str(), asGM_ONLY_IF_EXISTS);
-        ApplyTypes(module, &builder);
+        ApplyTypes(module, builder.get());
         if (module_) module_->Discard();        // 生きているインスタンスがあっても、型はインスタンスが消えるまで残る
         module_ = module;
         ++generation_;
+
+        if (!skipped.empty()) {
+            // エラーのあるファイルを除いて読み込んだ : エラーは残す (Inspector・Console に出る。直して保存すると全部読み込む)
+            lastErrors_ = firstErrors;
+            AddLog(2, "[Script] コンパイルエラー " + std::to_string(firstErrors.size()) + " 件");
+            for (const auto& e : firstErrors) AddLog(2, e);
+            std::string names;
+            for (const std::string& s : skipped) names += (names.empty() ? "" : ", ") + s;
+            AddLog(2, "[Script] エラーのあるファイルを除いて読み込みました (直すまで使えません) : " + names);
+        } else {
+            lastErrors_.clear();
+            for (const std::string& m : compileMessages_) AddLog(1, m.substr(2));
+        }
         AddLog(0, "[Script] スクリプトのコンポーネントを読み込みました (" + std::to_string(registered_.size()) + " 個" +
             (warnings > 0 ? "、警告 " + std::to_string(warnings) + " 件" : std::string()) + ")");
         return true;

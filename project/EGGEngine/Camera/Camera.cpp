@@ -1,6 +1,8 @@
 #include "Camera.h"
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
+#include <algorithm>
 #include <cassert>
+#include <cstring>
 
 namespace EGGEngine {
 
@@ -63,6 +65,12 @@ namespace EGGEngine {
 		constMap_->viewProjection = viewProjectionMatrix;
 		constMap_->worldPosition = GetWorldPosition();
 		constMap_->occlusion = occlusion;
+		constMap_->weather = weather;
+		// 水たまりは使っている数の分だけ送る (最大で 6KB あるので、無いときは数だけ)
+		constMap_->puddles.count = puddles.count;
+		if (puddles.count > 0) {
+			std::memcpy(constMap_->puddles.puddles, puddles.puddles, sizeof(PuddleGpu) * (std::min)(puddles.count, PuddleSetGpu::kMaxPuddles));
+		}
 
 	}
 

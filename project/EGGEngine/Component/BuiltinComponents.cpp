@@ -1,6 +1,8 @@
 #include "EGGEngine/Component/BuiltinComponents.h"
 #include "EGGEngine/Component/ParticleComponents.h"
 #include "EGGEngine/Component/LightComponents.h"
+#include "EGGEngine/Component/WeatherComponents.h"
+#include "EGGEngine/Component/WaterComponents.h"
 #include "EGGEngine/Component/MaterialComponent.h"
 #include "EGGEngine/Component/PostEffectComponent.h"
 #include "EGGEngine/Component/ModelAnimatorComponent.h"
@@ -407,6 +409,9 @@ namespace EGGEngine {
         r.Register<ParticleFieldComponent>("ParticleField");
         r.Register<PointLightComponent>("PointLight");
         r.Register<SpotLightComponent>("SpotLight");
+        r.Register<RainComponent>("Rain");
+        r.Register<PuddleComponent>("Puddle");
+        r.Register<WaterVolumeComponent>("WaterVolume");
         r.Register<MaterialComponent>("Material");
         r.Register<PostEffectComponent>("PostEffect");
         r.Register<ModelAnimatorComponent>("ModelAnimator");
@@ -426,6 +431,7 @@ namespace EGGEngine {
         static const Entry kCategories[] = {
             { "カメラ",         { "CameraComponent", "CameraRig", "CameraArea", "FollowCamera", "SwitchCamera" } },
             { "描画・ライト",   { "Material", "PostEffect", "Voxelize", "PointLight", "SpotLight" } },
+            { "天気・水",       { "Rain", "Puddle", "WaterVolume" } },
             { "物理",           { "Rigidbody" } },
             { "アニメーション", { "TransformAnimation", "ModelAnimator", "Joint", "IK" } },
             { "入力・動作",     { "KeyInput", "MoveAction", "RotateAction" } },

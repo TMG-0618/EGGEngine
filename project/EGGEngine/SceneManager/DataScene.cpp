@@ -41,6 +41,9 @@ namespace EGGEngine {
     }
 
     void DataScene::Update(float time) {
+        // 雨で濡れた見た目 (Rain コンポーネント) : 前のフレームに決めた値を、このシーンのカメラで送る
+        camera_->weather = sceneObjects_.GetWeatherGpu();
+        camera_->puddles = sceneObjects_.GetPuddleSetGpu();
         // ---- カメラ ----
         // ゲーム用カメラ : Play 中(Release は常時)、CameraComponent があればその姿勢・画角を使う
         // デバッグカメラ : F1 で切り替え(Debug のみ)。有効な間は常にこちらが優先
