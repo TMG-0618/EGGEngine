@@ -473,7 +473,17 @@ namespace EGGEngine::ScriptApi {
         Vec2 InMousePosition() { return B().GetMousePosition(); }
         // "Horizontal" / "Vertical" : 矢印キー・WASD・左スティックをまとめた -1〜1
         // "Horizontal2" / "Vertical2" : IJKL・右スティック
+        // アクション (Input Actions)。無い名前は false (Console に警告)
+        bool InAction(const std::string& n) { return B().GetAction(n, 0); }
+        bool InActionDown(const std::string& n) { return B().GetAction(n, 1); }
+        bool InActionUp(const std::string& n) { return B().GetAction(n, 2); }
+        bool InActionP(const std::string& n, int p) { return B().GetAction(n, Pattern(p)); }
+
         float InAxis(const std::string& name) {
+            // Input Actions に同じ名前の (Axis の) アクションがあれば、そちら
+            bool found = false;
+            const float action = B().GetActionAxis(name, found);
+            if (found) return action;
             constexpr float kDeadZone = 0.2f;
             float value = 0.0f;
             auto key = [](int code) { return B().GetKey(code, 0); };
@@ -1021,6 +1031,11 @@ namespace EGGEngine::ScriptApi {
             r.Global("float get_rightTrigger() property", asFUNCTION(InRightTrigger));
             r.Global("float GetAxisRaw(const string &in axisName)", asFUNCTION(InAxis));
             r.Global("float GetAxis(const string &in axisName)", asFUNCTION(InAxis));
+            // アクション (Project → Input Actions で、キーボード・パッドの入力を名前に割り当てる)
+            r.Global("bool GetAction(const string &in actionName)", asFUNCTION(InAction));
+            r.Global("bool GetActionDown(const string &in actionName)", asFUNCTION(InActionDown));
+            r.Global("bool GetActionUp(const string &in actionName)", asFUNCTION(InActionUp));
+            r.Global("bool GetAction(const string &in actionName, InputPattern pattern)", asFUNCTION(InActionP));
             r.Namespace("");
 
             r.Namespace("Time");

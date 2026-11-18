@@ -86,6 +86,9 @@ namespace EGGEngine {
 		/// <summary>キーが離された瞬間だけ true</summary>
 		bool IsKeyReleased(uint8_t keyCode) const;
 
+		/// <summary>1 フレーム前にキーが押されていたか (InputActions が「押した瞬間」を調べるのに使う)</summary>
+		bool WasKeyDown(uint8_t keyCode) const { return (preKey_[keyCode] & 0x80) != 0; }
+
 		//------------------------------
 		// マウスボタン
 		//------------------------------
@@ -98,6 +101,9 @@ namespace EGGEngine {
 
 		/// <summary>マウスボタンが離された瞬間だけ true</summary>
 		bool IsMouseButtonReleased(MouseButton button) const;
+
+		/// <summary>1 フレーム前にマウスボタンが押されていたか</summary>
+		bool WasMouseButtonDown(MouseButton button) const { return (preMouseState_.rgbButtons[static_cast<uint8_t>(button)] & 0x80) != 0; }
 
 		//------------------------------
 		// マウス移動・ホイール
@@ -128,6 +134,9 @@ namespace EGGEngine {
 		enum class Device { Keyboard, Gamepad };
 		Device GetLastDevice() const { return lastDevice_; }
 		bool IsUsingGamePad() const { return lastDevice_ == Device::Gamepad; }
+
+		/// パッドの状態そのまま (previous = true なら 1 フレーム前)
+		const XINPUT_GAMEPAD& GetPadState(bool previous = false) const { return previous ? prePadState_.Gamepad : padState_.Gamepad; }
 
 		/// ボタン入力各種
 		bool IsGamePadButtonDown(GamePadButton button) const;
@@ -222,4 +231,4 @@ namespace EGGEngine {
 		Device lastDevice_ = Device::Keyboard;
 		bool deviceChecked_ = false;
 	};
-}
+}

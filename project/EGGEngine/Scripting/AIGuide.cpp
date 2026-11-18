@@ -104,6 +104,7 @@ class Player : Component {
 | やりたいこと | 書き方 |
 |---|---|
 | 経過時間 | `Time::deltaTime` / `Time::time` |
+| アクション入力 (おすすめ) | `Input::GetAction("Jump", InputPattern::Trigger)` / `Input::GetAction("Dash")` / `Input::GetAxis("Horizontal")`。名前とキー・パッドの割り当ては resources/InputActions.inputactions.json (メニューの Project → Input Actions で編集)。無い名前を使うときは、そのファイルにアクションを足す |
 | キー入力 | `Input::GetKey(KeyCode::A)` / `Input::GetKey(KeyCode::A, InputPattern::Trigger)` (Press = 押している間 / Trigger = 押した瞬間 / Release = 離した瞬間) / `Input::GetKeyDown(KeyCode::A)` |
 | ログ | `Debug::Log("..")` / `Debug::LogWarning` / `Debug::LogError` |
 | 位置・回転 | `transform.position` / `transform.eulerAngles` (度) / `transform.localScale` / `transform.Translate(v)` / `transform.Rotate(v)` (自分の軸で回す) / `transform.LookAt(p)` / `transform.forward` |

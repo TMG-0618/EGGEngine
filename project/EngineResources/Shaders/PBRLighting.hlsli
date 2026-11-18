@@ -89,8 +89,6 @@ struct DirectionalLight
 
 // カメラ (b2) : 視点の位置と、追う相手の前の物を透かす・粒子にする値
 #include "CameraOcclusion.hlsli"
-// 雨で濡れた見た目 (カメラの定数の wet* を使う)
-#include "Weather.hlsli"
 
 ConstantBuffer<PBRMaterial> gMaterial : register(b0);
 ConstantBuffer<DirectionalLight> gDirectionalLight : register(b1);
@@ -233,8 +231,6 @@ float32_t2 PBRMaterialUV(VertexShaderOutput input)
 PixelShaderOutput ShadePBR(VertexShaderOutput input, PBRSurface surface, float32_t2 uv)
 {
     CameraOcclusionClip(gCamera, input.worldPosition, input.position);
-    // 雨・水たまりは、ドットのマスにそろえる前の位置で見る (水たまりのふちがマスの形にならないように)
-    float32_t3 surfacePosition = input.worldPosition;
     // ドットのライト (シーン全体のボクセルの設定) : ライト・影を、ドットのマスごとに当てる
     input.worldPosition = VoxelLightPosition(gDirectionalLight.voxelLightSize, input.worldPosition, input.normal);
     if (surface.alpha <= 0.0f)
@@ -253,14 +249,9 @@ PixelShaderOutput ShadePBR(VertexShaderOutput input, PBRSurface surface, float32
         N = PerturbNormal(N, input.worldPosition, uv, normalize(surface.normalTS));
     }
 
-    float32_t3 albedo = max(surface.baseColor, 0.0f);
-    // 雨 (Rain コンポーネント) : 濡れて暗く・ツルツルに、水たまりは水の面に、波紋で法線を揺らす
-    ApplyWeatherPBR(gCamera, surfacePosition, input.normal, albedo, roughness, metallic, N);
-    roughness = max(roughness, 0.045f);
-    alpha = roughness * roughness;
-
     float32_t3 V = normalize(gCamera.worldPosition - input.worldPosition);
     float NdotV = max(dot(N, V), 1e-4f);
+    float32_t3 albedo = max(surface.baseColor, 0.0f);
     float32_t3 f0 = lerp((0.08f * gMaterial.specular).xxx, albedo, metallic);
 
     float32_t3 color = float32_t3(0.0f, 0.0f, 0.0f);

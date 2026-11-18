@@ -15,6 +15,7 @@
 #include "SceneSwitcher.h"
 #include "ProjectSettingsWindow.h"
 #include "PackageWindow.h"
+#include "InputActionsWindow.h"
 #include "PrimitiveWindow.h"
 #include "EditorSettingsWindow.h"
 #include "EditorPreferences.h"
@@ -202,6 +203,7 @@ namespace EGGEngine
 
             EditorSettingsWindow::GetInstance()->DrawMenu();
             ProjectSettingsWindow::GetInstance()->DrawMenu();
+            InputActionsWindow::GetInstance()->DrawMenu();      // Project → Input Actions...
             ScriptEngine::GetInstance()->DrawMenu();
             AIChatWindow::DrawMenu();       // Scripts → AI アシスタント
 
@@ -219,6 +221,7 @@ namespace EGGEngine
 
         SceneSwitcher::GetInstance()->DrawPopup();
         ProjectSettingsWindow::GetInstance()->Draw();
+        InputActionsWindow::GetInstance()->Draw();
         PackageWindow::GetInstance()->Draw();
         EditorExportWindow::GetInstance()->Draw();
         PrimitiveWindow::GetInstance()->Draw();
@@ -496,4 +499,4 @@ namespace EGGEngine
     }
 
 #endif
-}
+}

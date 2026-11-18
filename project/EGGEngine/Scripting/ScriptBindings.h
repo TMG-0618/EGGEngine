@@ -114,6 +114,9 @@ namespace EGGEngine::ScriptApi {
         virtual bool IsGamePadConnected() = 0;
         virtual bool GetPadButton(int mask, int mode) = 0;
         virtual float GetPadAxis(int axis) = 0;                 // 0:LX 1:LY 2:RX 3:RY 4:LT 5:RT
+        // アクション (Input Actions : resources/InputActions.inputactions.json)。mode は GetKey と同じ
+        virtual bool GetAction(const std::string& /*name*/, int /*mode*/) { return false; }
+        virtual float GetActionAxis(const std::string& /*name*/, bool& found) { found = false; return 0.0f; }
         virtual Vec2 GetMousePosition() = 0;                    // UI の基準解像度 (1280x720) のピクセル
 
         // シーン・カメラ

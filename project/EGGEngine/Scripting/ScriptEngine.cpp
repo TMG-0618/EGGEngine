@@ -35,6 +35,7 @@
 #include "EGGEngine/Component/DamagePopup.h"
 #include "EGGEngine/Component/HitEffect.h"
 #include "EGGEngine/Input/Input.h"
+#include "EGGEngine/Input/InputActions.h"
 #include "EGGEngine/SceneManager/SceneManager.h"
 #include "EGGEngine/Audio/Audio.h"
 #include "EGGEngine/UI/UIGauge.h"
@@ -442,6 +443,16 @@ namespace EGGEngine {
                 const Vector3 d = point - ToVector(origin);
                 hit.distance = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
                 return true;
+            }
+
+            bool GetAction(const std::string& name, int mode) override {
+                const auto pattern = mode == 1 ? InputActions::Pattern::Trigger : mode == 2 ? InputActions::Pattern::Release : InputActions::Pattern::Press;
+                return InputActions::GetInstance()->GetButton(name, pattern);
+            }
+            float GetActionAxis(const std::string& name, bool& found) override {
+                const InputActions::Action* a = InputActions::GetInstance()->Find(name);
+                found = a != nullptr && a->type == InputActions::Type::Axis;
+                return found ? InputActions::ActionValue(*a, false) : 0.0f;
             }
 
             bool GetKey(int code, int mode) override {

@@ -808,6 +808,7 @@ namespace EGGEngine {
             // (エンジンの物 (EngineResources) は resources の外。書き出しのときに丸ごとコピーする)
             static const char* kDirs[] = { "resources/transitions/" };
             for (const char* d : kDirs) if (p.rfind(d, 0) == 0) return true;
+            if (p.size() > 18 && p.compare(p.size() - 18, 18, ".inputactions.json") == 0) return true;     // Input Actions (キー・パッドの割り当て)
             return ext == ".hlsl" || ext == ".hlsli" || p == "resources/projectsettings.json" || p.rfind("resources/projectsettings/", 0) == 0;
         }
 

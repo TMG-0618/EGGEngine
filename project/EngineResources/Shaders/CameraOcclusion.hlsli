@@ -8,25 +8,6 @@
 #ifndef CAMERA_OCCLUSION_HLSLI
 #define CAMERA_OCCLUSION_HLSLI
 
-// 水たまり 1 つ (C++ の PuddleGpu と同じ並び。使い方は Weather.hlsli)
-struct PuddleGpu
-{
-    float32_t4x4 worldToLocal;      // ワールド → 水たまりのローカル
-    float32_t4 bounds;              // ローカルの XZ の範囲 (minX, minZ, maxX, maxZ)
-    float32_t edgeSoftness;         // ふちのぼかし
-    float32_t rimWidth;             // まわりの湿った輪の幅
-    float32_t heightRange;          // 水たまりの面から上下これだけの面に貼る
-    float32_t pointCount;           // 形の点の数
-    float32_t3 up;                  // 水面の向き (ワールド)
-    float32_t darkening;            // 水の下の色が暗くなる量
-    float32_t4 waterColor;          // 水の色 (a = 濁り)
-    float32_t ripples;              // 雨の波紋の強さ
-    float32_t3 puddlePadding;
-    float32_t4 points[16];          // 形 (ローカルの xz。1 つの float4 に 2 点)
-};
-
-static const uint32_t kMaxPuddles = 16;
-
 struct Camera
 {
     float32_t4x4 viewProjection;
@@ -42,19 +23,6 @@ struct Camera
     float32_t4 occAmounts[2];   // 箱ごとの消える量 (0〜1)
     float32_t occScreenHeight;  // 描いている画面の高さ (ピクセル)
     float32_t3 occPadding;
-    // ---- 天気 (Rain コンポーネント。C++ の WeatherGpu と同じ並び。使い方は Weather.hlsli) ----
-    float32_t wetWetness;           // 0〜1 : 濡れ具合 (0 なら濡れの処理をしない)
-    float32_t wetRippleStrength;    // 波紋の強さ
-    float32_t wetRippleDensity;     // 0〜1 : 波紋の出る割合 (雨の強さ)
-    float32_t wetRippleSize;        // 波紋 1 つの大きさ (m)
-    float32_t wetDarkening;         // 0〜1 : 濡れて暗くなる量
-    float32_t wetTime;              // 秒 (波紋を動かす)
-    float32_t2 wetPadding;
-    float32_t4 wetReflectionColor;  // 今まで通りの描き方の物に映す色 (a = 強さ)
-    // ---- 水たまり (Puddle コンポーネント。C++ の PuddleSetGpu と同じ並び) ----
-    uint32_t puddleCount;
-    uint32_t3 puddleCountPadding;
-    PuddleGpu puddles[kMaxPuddles];
 };
 
 // 4x4 の点の並び (0〜1)。少しずつ点を抜いて、なめらかに消えたように見せる

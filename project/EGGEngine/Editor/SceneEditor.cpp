@@ -29,6 +29,7 @@
 #include "EGGEngine/Core/GamePause.h"
 #include "EGGEngine/Editor/FileLauncher.h"
 #include "EGGEngine/Editor/MaterialGraphWindow.h"
+#include "EGGEngine/Editor/InputActionsWindow.h"
 #include "EGGEngine/Editor/PrimitiveWindow.h"
 #include "EGGEngine/Renderer/PBR/Environment.h"
 #include "EGGEngine/Editor/Windows/CharacterEditorWindow/EditorImageCache.h"
@@ -3341,6 +3342,15 @@ namespace EGGEngine {
         ImGui::End();
     }
 
+    // Input Actions のファイル (*.inputactions.json) か
+    static bool IsInputActionsFile(const std::string& path) {
+        const std::string ext = InputActions::kExtension;
+        if (path.size() <= ext.size()) return false;
+        std::string tail = path.substr(path.size() - ext.size());
+        for (char& c : tail) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+        return tail == ext;
+    }
+
     bool ProjectWindow::DrawEntry(const Entry& e, bool grid) {
         const std::string name = e.path.filename().string();
         const std::string path = e.path.generic_string();
@@ -3417,6 +3427,9 @@ namespace EGGEngine {
             if (isScene) {
                 // データシーン: 開く(Scene メニューと同じく、未保存の変更があれば確認が出る)
                 if (!isCurrentScene) SceneSwitcher::GetInstance()->RequestDataScene(path);
+            } else if (IsInputActionsFile(path)) {
+                // Input Actions : 専用のウィンドウで開く
+                InputActionsWindow::GetInstance()->Open(path);
             } else {
                 FileLauncher::Open(e.path);
             }
@@ -3435,6 +3448,7 @@ namespace EGGEngine {
             if (SceneManager::IsDataSceneFile(e.path.filename().string()) && ImGui::MenuItem("Open Scene")) {
                 SceneSwitcher::GetInstance()->RequestDataScene(path);
             }
+            if (IsInputActionsFile(path) && ImGui::MenuItem("Input Actions で開く")) InputActionsWindow::GetInstance()->Open(path);
             if (ImGui::MenuItem("Open")) FileLauncher::Open(e.path);
             if (ImGui::MenuItem("Open in VSCode")) FileLauncher::OpenInVSCode(e.path);
             if (FileLauncher::IsPhotoFile(e.path) && ImGui::MenuItem("Open in Photos")) FileLauncher::OpenInPhotos(e.path);

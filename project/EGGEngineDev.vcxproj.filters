@@ -1115,6 +1115,12 @@
     <ClInclude Include="EGGEngine\Input\Input.h">
       <Filter>EGGEngine\Input</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\Input\InputActions.h">
+      <Filter>EGGEngine\Input</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\InputActionsWindow.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\DirectXCommon\DirectXCommon.h">
       <Filter>EGGEngine\DirectXCommon</Filter>
     </ClInclude>
