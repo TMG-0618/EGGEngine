@@ -10,6 +10,9 @@
 //            カメラ (または rippleCenter の物) のまわり rippleArea の範囲だけ計算する (CPU で波の方程式を解く)
 //     ・見た目 : 浅い所は底が透けて、深い所ほど deepColor になる (シーンの奥行きから水の厚さを測る)。
 //            空 (環境マップ) と太陽が映り、岸 (水が浅い所) と波の山に泡が出る。Rain が降っていれば波紋も出る
+//     ・しぶき : 物が水面に落ちた瞬間、大きさ (コライダーの幅) と速さから、粒の数・飛ぶ高さ・広がりを決めて飛ばす。
+//            王冠のように輪から飛び出し、速く落ちた物は真ん中から水柱も上がる。水面も強く押して、大きな輪の波になる。
+//            水の中を歩いている物の前からは、速さに合わせて小さなしぶきが出続ける (walkSplash)
 //     ・水の中の物は、水面の下に沈んで見えるだけ (水中から見た表現は、まだ無い)
 // ============================================================
 #include <string>
@@ -51,6 +54,12 @@ namespace EGGEngine {
         float rippleStrength = 1.0f;                    // 押す強さ
         float rippleSpeed = 1.5f;                       // 波が広がる速さ (m/秒)
         float rippleDecay = 1.2f;                       // 消えていく速さ (大きいほど早く消える)
+        // ---- しぶき ----
+        bool splashes = true;
+        float splashStrength = 1.0f;                    // 飛ぶ高さ・粒の数の倍率
+        float splashSize = 0.035f;                      // 粒の大きさ (m)
+        Vector4 splashColor{ 0.85f, 0.92f, 1.0f, 0.85f };  // 粒の色 (a = 濃さ)
+        float walkSplash = 1.0f;                        // 水の中を歩いたときのしぶきの多さ (0 で出さない)
     };
 
     void ReflectWaterSettings(PropertyVisitor& v, WaterSettings& s);

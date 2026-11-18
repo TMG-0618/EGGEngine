@@ -35,6 +35,12 @@ namespace EGGEngine {
         v.Float("rippleStrength", s.rippleStrength, 0.01f);
         v.Float("rippleSpeed", s.rippleSpeed, 0.01f);
         v.Float("rippleDecay", s.rippleDecay, 0.01f);
+        v.Label("しぶき");
+        v.Bool("splashes", s.splashes);
+        v.Float("splashStrength", s.splashStrength, 0.01f);
+        v.Float("splashSize", s.splashSize, 0.001f);
+        v.Color("splashColor", s.splashColor);
+        v.Float("walkSplash", s.walkSplash, 0.01f);
 
         // 設定側での検証 (シェーダでは例外的な処理をしない)
         s.size.x = (std::max)(s.size.x, 0.1f);
@@ -57,6 +63,9 @@ namespace EGGEngine {
         s.rippleStrength = (std::max)(s.rippleStrength, 0.0f);
         s.rippleSpeed = std::clamp(s.rippleSpeed, 0.1f, 20.0f);
         s.rippleDecay = (std::max)(s.rippleDecay, 0.0f);
+        s.splashStrength = (std::max)(s.splashStrength, 0.0f);
+        s.splashSize = std::clamp(s.splashSize, 0.002f, 0.5f);
+        s.walkSplash = (std::max)(s.walkSplash, 0.0f);
     }
 
     WaterSettings ReadWaterSettings(const nlohmann::json& params) {

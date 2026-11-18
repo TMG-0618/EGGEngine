@@ -56,6 +56,7 @@
 #include "EGGEngine/Renderer/Weather/RainRenderer.h"
 #include "EGGEngine/Component/WaterComponents.h"
 #include "EGGEngine/Renderer/Water/WaterRenderer.h"
+#include "EGGEngine/Renderer/Water/WaterSplash.h"
 #include "EGGEngine/Component/CameraRigComponents.h"
 #include "EGGEngine/Model/Fracture.h"
 
@@ -711,10 +712,16 @@ namespace EGGEngine {
         struct WaterEntry {
             uint64_t key = 0;                   // オブジェクトの id と、何番目の WaterVolume か
             WaterConstants constants;
+            SplashConstants splashLook;         // しぶきの色・光
         };
         std::vector<WaterEntry> waters_;
         std::unordered_map<uint64_t, std::unique_ptr<WaterRippleField>> waterRipples_;   // 歩いた跡の波 (WaterVolume ごと)
-        std::unordered_map<uint32_t, Vector3> waterContactPositions_;                     // 水面を横切っている物の、前のフレームの位置
+        struct WaterTrack {
+            Vector3 middle;                     // コライダーの箱の真ん中
+            float minY = 0.0f;                  // コライダーの箱の一番下 (水面を通り抜けたかを見る)
+        };
+        std::unordered_map<uint32_t, WaterTrack> waterTracked_;  // 水の近くにある物の、前のフレームの位置
+        WaterSplash splash_;                                       // 水しぶきの粒 (全部の WaterVolume で共通)
         Vector3 lastEye_{ 0.0f, 0.0f, 0.0f };     // 前のフレームのカメラの位置
 
         ParticleSystem particles_;     // パーティクルの動き・描画

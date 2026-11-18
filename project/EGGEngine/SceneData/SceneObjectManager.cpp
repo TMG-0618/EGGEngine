@@ -22,6 +22,7 @@
 #include "EGGEngine/Renderer/Post/ScreenEffects.h"
 #include "EGGEngine/Renderer/Weather/RainRenderer.h"
 #include "EGGEngine/Renderer/Water/WaterRenderer.h"
+#include "EGGEngine/Renderer/Water/WaterSplash.h"
 #include "EGGEngine/TextureManager/TextureManager.h"
 #include "EGGEngine/DirectXCommon/DirectXCommon.h"
 #include <chrono>
@@ -282,6 +283,9 @@ namespace EGGEngine {
             auto ripple = waterRipples_.find(water.key);
             WaterRenderer::Get().Render(camera, water.constants, ripple != waterRipples_.end() ? ripple->second.get() : nullptr);
         }
+        // 水しぶきの粒 (水ごとの色で)
+        splash_.BeginFrame();
+        for (const WaterEntry& water : waters_) splash_.Render(camera, water.key, water.splashLook);
         // パーティクル (半透明なので、不透明なモデルの後に描く)。ポストプロセスが有効なら HDR に描くので、
         // 明るい粒 (エミッターの intensity > 1) はブルームで光がにじむ
         particles_.Draw(camera);
@@ -771,7 +775,7 @@ namespace EGGEngine {
             return any;
         };
         std::set<uint64_t> alive;
-        std::unordered_map<uint32_t, Vector3> contacts;     // このフレームに水面を横切っている物の位置
+        std::unordered_map<uint32_t, WaterTrack> tracked;   // このフレームに水の近くにある物 (しぶき・波の判定用)
         // 太陽 (平行光源)
         Vector3 toSun{ 0.0f, 1.0f, 0.0f };
         Vector4 sunColor{ 1.0f, 1.0f, 1.0f, 1.0f };
@@ -839,37 +843,79 @@ namespace EGGEngine {
                 c.toSun[0] = toSun.x; c.toSun[1] = toSun.y; c.toSun[2] = toSun.z;
                 c.sunColor[0] = sunColor.x; c.sunColor[1] = sunColor.y; c.sunColor[2] = sunColor.z;
 
+                // ---- しぶきの見た目 ----
+                entry.splashLook.color = s.splashColor;
+                entry.splashLook.toSun[0] = toSun.x; entry.splashLook.toSun[1] = toSun.y; entry.splashLook.toSun[2] = toSun.z;
+                entry.splashLook.sunIntensity = sunIntensity;
+                entry.splashLook.sunColor[0] = sunColor.x; entry.splashLook.sunColor[1] = sunColor.y; entry.splashLook.sunColor[2] = sunColor.z;
+                WaterSplash::Style splashStyle;
+                splashStyle.waterKey = entry.key;
+                splashStyle.surfaceY = surfaceY;
+                splashStyle.strength = s.splashes ? s.splashStrength : 0.0f;
+                splashStyle.size = s.splashSize;
+
                 // ---- 歩いた跡の波 ----
+                WaterRippleField* field = nullptr;
                 if (s.interactive) {
                     alive.insert(entry.key);
-                    std::unique_ptr<WaterRippleField>& field = waterRipples_[entry.key];
-                    if (!field) field = std::make_unique<WaterRippleField>();
-                    field->Configure(s.rippleResolution, s.rippleArea);
+                    std::unique_ptr<WaterRippleField>& slot = waterRipples_[entry.key];
+                    if (!slot) slot = std::make_unique<WaterRippleField>();
+                    slot->Configure(s.rippleResolution, s.rippleArea);
+                    field = slot.get();
+                }
 
-                    // 水面を横切っている物 (コライダーのある物) を集めて、動いた分だけ水を押す
-                    std::vector<WaterRippleField::Disturbance> disturbances;
+                // ---- 水の中・近くの物 (コライダーのある物) ----
+                //   水面を横切っている物 : 動いた分だけ水を押す (引き波)。前から小さなしぶき (walkSplash)
+                //   水面を上から下へ通り抜けた物 : 大きさと速さで、しぶき + 大きな輪の波
+                std::vector<WaterRippleField::Disturbance> disturbances;
+                if (s.interactive || s.splashes) {
                     for (const auto& other : data.objects) {
                         if (other.id == o.id || other.colliders.empty() || !data.IsActiveInHierarchy(other)) continue;
                         if (!s.interactTag.empty() && other.tag != s.interactTag) continue;
                         CollisionShapes::AABB bounds;
                         if (!WorldColliderBounds(other, ComputeWorldMatrix(data, other), bounds)) continue;
-                        // 水面の高さを横切っていて、箱の中 (XZ) にある物だけ
-                        if (bounds.min.y > surfaceY + 0.05f || bounds.max.y < surfaceY - 0.05f) continue;
                         const Vector3 middle = (bounds.min + bounds.max) * 0.5f;
+                        // 箱の中 (XZ) で、水面の近く (上 20 m まで・水の中) の物だけ見る
                         if (std::fabs(middle.x - center.x) > size.x * 0.5f || std::fabs(middle.z - center.z) > size.z * 0.5f) continue;
-                        contacts[other.id] = middle;
-                        auto previous = waterContactPositions_.find(other.id);
-                        if (previous == waterContactPositions_.end() || weatherDt_ <= 0.0f) continue;     // 入ったばかり : 次のフレームから
-                        const float speed = Vector3::Length(middle - previous->second) / weatherDt_;
-                        if (speed < 0.05f) continue;
-                        WaterRippleField::Disturbance d;
-                        d.x = middle.x;
-                        d.z = middle.z;
-                        d.radius = std::clamp((std::max)(bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z) * 0.5f, 0.1f, 2.0f);
-                        d.amount = s.rippleStrength * 0.0035f * (std::min)(speed, 8.0f);
-                        disturbances.push_back(d);
-                    }
+                        if (bounds.min.y > surfaceY + 20.0f || bounds.max.y < surfaceY - size.y) continue;
+                        tracked[other.id] = WaterTrack{ middle, bounds.min.y };
+                        auto previous = waterTracked_.find(other.id);
+                        if (previous == waterTracked_.end() || weatherDt_ <= 0.0f) continue;     // 初めて見た : 次のフレームから
+                        const Vector3 velocity = (middle - previous->second.middle) / weatherDt_;
+                        const float radius = std::clamp((std::max)(bounds.max.x - bounds.min.x, bounds.max.z - bounds.min.z) * 0.5f, 0.05f, 4.0f);
+                        const Vector3 onSurface{ middle.x, surfaceY, middle.z };
 
+                        // 飛び込んだ瞬間 : 前のフレームは水面より上、今は水面に届いている
+                        if (previous->second.minY > surfaceY && bounds.min.y <= surfaceY) {
+                            if (s.splashes) splash_.EmitImpact(splashStyle, onSurface, radius, velocity);
+                            if (field) {
+                                const float impact = std::sqrt((std::max)(-velocity.y, 0.0f) * (std::max)(-velocity.y, 0.0f) + 0.3f * (velocity.x * velocity.x + velocity.z * velocity.z));
+                                field->AddImpulse(middle.x, middle.z, radius * 1.2f, (std::min)(0.35f, s.rippleStrength * 0.02f * impact * (0.5f + radius)));
+                            }
+                        }
+
+                        // 水面を横切っている物
+                        if (bounds.min.y > surfaceY + 0.05f || bounds.max.y < surfaceY - 0.05f) continue;
+                        const float speed = Vector3::Length(velocity);
+                        if (speed < 0.05f) continue;
+                        if (field) {
+                            WaterRippleField::Disturbance d;
+                            d.x = middle.x;
+                            d.z = middle.z;
+                            d.radius = std::clamp(radius, 0.1f, 2.0f);
+                            d.amount = s.rippleStrength * 0.0035f * (std::min)(speed, 8.0f);
+                            disturbances.push_back(d);
+                        }
+                        // 歩いたしぶき : 進む向きの前のふちから
+                        const float horizontal = std::sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
+                        if (s.splashes && s.walkSplash > 0.0f && horizontal > 0.4f) {
+                            const Vector3 front = onSurface + Vector3{ velocity.x / horizontal, 0.0f, velocity.z / horizontal } * radius;
+                            splash_.EmitWake(splashStyle, front, radius, velocity, s.walkSplash, weatherDt_);
+                        }
+                    }
+                }
+
+                if (field) {
                     // 計算する所 : rippleCenter の物のまわり (無ければカメラのまわり)
                     Vector3 focus = lastEye_;
                     if (s.rippleCenter != 0) {
@@ -878,7 +924,6 @@ namespace EGGEngine {
                         }
                     }
                     field->Update(weatherDt_, focus.x, focus.z, s.rippleSpeed, s.rippleDecay, disturbances);
-                    field->Upload();
                 }
                 waters_.push_back(entry);
             }
@@ -888,7 +933,20 @@ namespace EGGEngine {
             if (!alive.count(it->first)) it = waterRipples_.erase(it);
             else ++it;
         }
-        waterContactPositions_.swap(contacts);
+        waterTracked_.swap(tracked);
+
+        // ---- しぶきの粒を動かす。水面に落ちた粒は、そこに小さな波紋を立てる (1 フレームに 32 個まで) ----
+        int landed = 0;
+        splash_.Update(weatherDt_, [&](uint64_t key, float x, float z, float dropletSize) {
+            if (landed >= 32) return;
+            auto it = waterRipples_.find(key);
+            if (it == waterRipples_.end() || !it->second) return;
+            it->second->AddImpulse(x, z, (std::max)(dropletSize * 3.0f, 0.06f), 0.004f * (std::min)(dropletSize / 0.035f, 3.0f));
+            ++landed;
+        });
+        if (waters_.empty()) splash_.Clear();
+        // 押した結果を GPU に送る
+        for (auto& [key, ripple] : waterRipples_) if (ripple) ripple->Upload();
     }
 
     void SceneObjectManager::DrawWaterGizmos() {
@@ -1860,7 +1918,8 @@ namespace EGGEngine {
         puddleSet_.count = 0;
         waters_.clear();
         waterRipples_.clear();
-        waterContactPositions_.clear();
+        waterTracked_.clear();
+        splash_.Clear();
         wetness_ = 0.0f;
         weatherWasPlaying_ = false;
         particles_.Clear();

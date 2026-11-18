@@ -82,26 +82,35 @@ namespace EGGEngine {
         originCellZ_ = cellZ;
     }
 
-    void WaterRippleField::Step(float damping, const std::vector<Disturbance>& disturbances) {
+    // 押す : その所を、まるく押し下げる (ふちはなめらかに)
+    void WaterRippleField::Push(const Disturbance& d) {
         const int n = resolution_;
-        // 押す : 動く物の所を、まるく押し下げる (ふちはなめらかに)
-        for (const Disturbance& d : disturbances) {
-            const float gx = (d.x / cellSize_) - static_cast<float>(originCellX_) - 0.5f;
-            const float gz = (d.z / cellSize_) - static_cast<float>(originCellZ_) - 0.5f;
-            const float r = (std::max)(d.radius / cellSize_, 1.0f);
-            const int x0 = (std::max)(1, static_cast<int>(std::floor(gx - r)));
-            const int x1 = (std::min)(n - 2, static_cast<int>(std::ceil(gx + r)));
-            const int z0 = (std::max)(1, static_cast<int>(std::floor(gz - r)));
-            const int z1 = (std::min)(n - 2, static_cast<int>(std::ceil(gz + r)));
-            for (int z = z0; z <= z1; ++z) {
-                for (int x = x0; x <= x1; ++x) {
-                    const float ddx = static_cast<float>(x) - gx, ddz = static_cast<float>(z) - gz;
-                    const float t = 1.0f - std::sqrt(ddx * ddx + ddz * ddz) / r;
-                    if (t <= 0.0f) continue;
-                    current_[static_cast<size_t>(z) * n + x] -= d.amount * t * t * (3.0f - 2.0f * t);
-                }
+        const float gx = (d.x / cellSize_) - static_cast<float>(originCellX_) - 0.5f;
+        const float gz = (d.z / cellSize_) - static_cast<float>(originCellZ_) - 0.5f;
+        const float r = (std::max)(d.radius / cellSize_, 1.0f);
+        const int x0 = (std::max)(1, static_cast<int>(std::floor(gx - r)));
+        const int x1 = (std::min)(n - 2, static_cast<int>(std::ceil(gx + r)));
+        const int z0 = (std::max)(1, static_cast<int>(std::floor(gz - r)));
+        const int z1 = (std::min)(n - 2, static_cast<int>(std::ceil(gz + r)));
+        for (int z = z0; z <= z1; ++z) {
+            for (int x = x0; x <= x1; ++x) {
+                const float ddx = static_cast<float>(x) - gx, ddz = static_cast<float>(z) - gz;
+                const float t = 1.0f - std::sqrt(ddx * ddx + ddz * ddz) / r;
+                if (t <= 0.0f) continue;
+                current_[static_cast<size_t>(z) * n + x] -= d.amount * t * t * (3.0f - 2.0f * t);
             }
         }
+    }
+
+    void WaterRippleField::AddImpulse(float x, float z, float radius, float amount) {
+        if (impulses_.size() >= 256) return;
+        impulses_.push_back(Disturbance{ x, z, radius, amount });
+    }
+
+    void WaterRippleField::Step(float damping, const std::vector<Disturbance>& disturbances) {
+        const int n = resolution_;
+        // 押す : 動く物の所を、まるく押し下げる
+        for (const Disturbance& d : disturbances) Push(d);
         // 波の方程式 : 次 = (となり 4 つの和) / 2 - 前。消えていくように少しずつ小さくする
         //   範囲のふち (外から 4 マス) は、波が跳ね返らないように強く消す
         for (int z = 1; z < n - 1; ++z) {
@@ -129,6 +138,9 @@ namespace EGGEngine {
     void WaterRippleField::Update(float dt, float focusX, float focusZ, float speed, float decay, const std::vector<Disturbance>& disturbances) {
         if (resolution_ <= 0) return;
         Recenter(focusX, focusZ);
+        // 1 回だけ押す物 (しぶき・飛び込み)
+        for (const Disturbance& d : impulses_) Push(d);
+        impulses_.clear();
         if (dt <= 0.0f) return;
         // 1 ステップで約 0.7 マス進む → 1 秒のステップの数 = 速さ / (マス × 0.7)
         const float stepsPerSecond = std::clamp(speed / (cellSize_ * 0.7071f), 5.0f, 240.0f);

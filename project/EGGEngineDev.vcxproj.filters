@@ -931,6 +931,9 @@
     <ClCompile Include="EGGEngine\Renderer\Water\WaterRenderer.cpp">
       <Filter>EGGEngine\Renderer\Water</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Renderer\Water\WaterSplash.cpp">
+      <Filter>EGGEngine\Renderer\Water</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Renderer\Intro\LogoIntro3D.cpp">
       <Filter>EGGEngine\Renderer\Intro</Filter>
     </ClCompile>
@@ -1045,6 +1048,12 @@
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
     <FxCompile Include="EngineResources\Shaders\Water.PS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EngineResources\Shaders\Splash.VS.hlsl">
+      <Filter>EGGEngine\Shader</Filter>
+    </FxCompile>
+    <FxCompile Include="EngineResources\Shaders\Splash.PS.hlsl">
       <Filter>EGGEngine\Shader</Filter>
     </FxCompile>
     <FxCompile Include="EngineResources\Shaders\LogoIntroFullscreen.VS.hlsl">
@@ -1448,6 +1457,9 @@
     <ClInclude Include="EGGEngine\Renderer\Water\WaterRenderer.h">
       <Filter>EGGEngine\Renderer\Water</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\Renderer\Water\WaterSplash.h">
+      <Filter>EGGEngine\Renderer\Water</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Renderer\Intro\LogoIntro3D.h">
       <Filter>EGGEngine\Renderer\Intro</Filter>
     </ClInclude>
@@ -1678,6 +1690,9 @@
       <Filter>EGGEngine\Shader</Filter>
     </None>
     <None Include="EngineResources\Shaders\Water.hlsli">
+      <Filter>EGGEngine\Shader</Filter>
+    </None>
+    <None Include="EngineResources\Shaders\Splash.hlsli">
       <Filter>EGGEngine\Shader</Filter>
     </None>
     <None Include="EngineResources\Shaders\LogoIntro.hlsli">

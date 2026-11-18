@@ -12,6 +12,7 @@
 #include "EGGEngine/Renderer/Post/CameraSilhouette.h"
 #include "EGGEngine/Renderer/Weather/RainRenderer.h"
 #include "EGGEngine/Renderer/Water/WaterRenderer.h"
+#include "EGGEngine/Renderer/Water/WaterSplash.h"
 #include "EGGEngine/Core/ProjectPaths.h"
 #include "EGGEngine/Core/AppIcon.h"
 #include "EGGEngine/Core/ProjectSettings.h"
@@ -291,6 +292,7 @@ void EGGEngine::Finalize() {
 	CameraSilhouette::Get().Finalize();       // カメラの追う相手のシルエット (CameraRig) の PSO・定数
 	RainRenderer::Get().Finalize();           // 雨粒 (Rain) の PSO・定数
 	WaterRenderer::Get().Finalize();          // 水面 (WaterVolume) の PSO・定数・奥行きの SRV
+	WaterSplash::FinalizeRenderer();          // 水しぶき (WaterVolume) の PSO・定数
 	Model::StaticFinalize();
 	DirectXCommon::GetInstance()->Finalize();
 	WindowApp::GetInstance()->Finalize();

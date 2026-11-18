@@ -74,6 +74,8 @@ namespace EGGEngine {
         void Configure(int resolution, float area);
         // 時間を進める。focus のまわりを計算する。disturbances は、このフレームの間ずっと押す物
         void Update(float dt, float focusX, float focusZ, float speed, float decay, const std::vector<Disturbance>& disturbances);
+        // 1 回だけ水面を押す (しぶきが落ちた所・物が飛び込んだ所)。次の Update で入る
+        void AddImpulse(float x, float z, float radius, float amount);
         // 計算した高さを GPU に送る (描く前に)
         void Upload();
 
@@ -87,6 +89,7 @@ namespace EGGEngine {
 
     private:
         void Step(float damping, const std::vector<Disturbance>& disturbances);
+        void Push(const Disturbance& d);
         void Recenter(float focusX, float focusZ);
 
         int resolution_ = 0;
@@ -95,6 +98,7 @@ namespace EGGEngine {
         int originCellX_ = 0, originCellZ_ = 0;     // マス 0 のワールドのマスの番号
         bool placed_ = false;
         std::vector<float> previous_, current_, next_;
+        std::vector<Disturbance> impulses_;         // AddImpulse で入れた、まだ入れていない物
         float accumulator_ = 0.0f;
         float blend_ = 1.0f;
         Microsoft::WRL::ComPtr<ID3D12Resource> buffer_;

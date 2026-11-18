@@ -531,11 +531,23 @@ Microsoft::WRL::ComPtr<IDxcBlob> DirectXCommon::CompileShader(
 	hr = dxcCompiler_->Compile(&sourceBuffer, arguments, _countof(arguments), includeHandler_.Get(), IID_PPV_ARGS(&result));
 	assert(SUCCEEDED(hr));
 
+	// エラーと警告の文 (警告だけのときも入る)
 	Microsoft::WRL::ComPtr<IDxcBlobUtf8> shaderError;
 	result->GetOutput(DXC_OUT_ERRORS, IID_PPV_ARGS(&shaderError), nullptr);
-	if (shaderError && shaderError->GetStringLength() != 0) {
-		Log(shaderError->GetStringPointer());
+	const bool hasMessage = shaderError && shaderError->GetStringLength() != 0;
+	HRESULT status = S_OK;
+	result->GetStatus(&status);
+	if (FAILED(status)) {
+		// コンパイルできなかった : どのシェーダーの何行目かを出して止める (出力ウィンドウにも出す)
+		const std::string text = hasMessage ? std::string(shaderError->GetStringPointer()) : std::string("(エラーの文がありません)");
+		Log(text);
+		const std::wstring message = L"シェーダーのコンパイルに失敗しました。\n\n" + filePath + L"\n\n" + ConvertString(text.substr(0, 1500));
+		MessageBoxW(nullptr, message.c_str(), L"EGGEngine : Shader", MB_OK | MB_ICONERROR);
 		assert(false);
+	} else if (hasMessage) {
+		// 警告だけ : 動くので止めない (コンパイラーの版によって出たり出なかったりするため)。出力ウィンドウに残す
+		Log(ConvertString(std::format(L"[Shader warning] {}\n", filePath)));
+		Log(shaderError->GetStringPointer());
 	}
 
 	Microsoft::WRL::ComPtr<IDxcBlob> shaderBlob;

@@ -61,6 +61,8 @@ struct DirectionalLight
 
 // カメラ (b2) : 視点の位置と、追う相手の前の物を透かす・粒子にする値
 #include "CameraOcclusion.hlsli"
+// 雨で濡れた見た目 (カメラの定数の wet* を使う)
+#include "Weather.hlsli"
 
 ConstantBuffer<Material> gMaterial : register(b0);
 
@@ -127,6 +129,8 @@ float PointLightFactor(PointLight light, float distance)
 PixelShaderOutput main(VertexShaderOutput input)
 {
     CameraOcclusionClip(gCamera, input.worldPosition, input.position);
+    // 雨・水たまりは、ドットのマスにそろえる前の位置で見る (水たまりのふちがマスの形にならないように)
+    float32_t3 surfacePosition = input.worldPosition;
     // ドットのライト : ライト・影を当てる位置を、ドットのマスの面の真ん中にする (マスの中は同じ明るさ)
     input.worldPosition = VoxelLightPosition(gMaterial.voxelLightSize > 0.0f ? gMaterial.voxelLightSize : gDirectionalLight.voxelLightSize,
         input.worldPosition, input.normal);
@@ -145,6 +149,8 @@ PixelShaderOutput main(VertexShaderOutput input)
     {
         float32_t3 normal = normalize(input.normal);
         float32_t3 albedo = gMaterial.color.rgb * textureColor.rgb;
+        // 雨 (Rain コンポーネント) : 濡れて暗く、水たまり、波紋で法線を揺らす。wetGloss は最後の映り込みの強さ
+        float wetGloss = ApplyWeatherLegacy(gCamera, surfacePosition, input.normal, albedo, normal);
 
         // 物体表面からカメラへの向き (v)
         float32_t3 toEye = normalize(gCamera.worldPosition - input.worldPosition);
@@ -209,6 +215,8 @@ PixelShaderOutput main(VertexShaderOutput input)
             diffuseDirectionalLight + specularDirectionalLight +
             diffusePointLight + specularPointLight +
             diffuseSpotLight + specularSpotLight;
+        // 濡れた面の映り込みと、太陽の鋭いハイライト
+        output.color.rgb += WeatherLegacyReflection(gCamera, wetGloss, normal, toEye, -normalize(gDirectionalLight.direction), directionalLight);
         output.color.a = gMaterial.color.a * textureColor.a;
     }
     else
