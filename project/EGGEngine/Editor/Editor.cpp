@@ -62,6 +62,8 @@ namespace EGGEngine
             return false;
         });
 
+        InputActionsWindow::EnsureDefaultFile();    // Input Actions のファイルが無ければ作る (Project ウィンドウに出るように)
+
         auto gameView = std::make_unique<GameViewWindow>();
         gameViewWindow_ = gameView.get();
         RegisterGameTexture();

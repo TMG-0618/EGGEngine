@@ -1,0 +1,77 @@
+{
+    "actions": [
+        {
+            "gamepad": [
+                "A"
+            ],
+            "keyboard": [
+                "Return",
+                "Space"
+            ],
+            "name": "Submit",
+            "type": "Button"
+        },
+        {
+            "gamepad": [
+                "B"
+            ],
+            "keyboard": [
+                "Escape",
+                "Backspace"
+            ],
+            "name": "Cancel",
+            "type": "Button"
+        },
+        {
+            "gamepad": [
+                "Start"
+            ],
+            "keyboard": [
+                "Escape"
+            ],
+            "name": "Pause",
+            "type": "Button"
+        },
+        {
+            "gamepad": [
+                "LeftStickRight",
+                "DPadRight"
+            ],
+            "gamepadNegative": [
+                "LeftStickLeft",
+                "DPadLeft"
+            ],
+            "keyboard": [
+                "D",
+                "RightArrow"
+            ],
+            "keyboardNegative": [
+                "A",
+                "LeftArrow"
+            ],
+            "name": "Horizontal",
+            "type": "Axis"
+        },
+        {
+            "gamepad": [
+                "LeftStickUp",
+                "DPadUp"
+            ],
+            "gamepadNegative": [
+                "LeftStickDown",
+                "DPadDown"
+            ],
+            "keyboard": [
+                "W",
+                "UpArrow"
+            ],
+            "keyboardNegative": [
+                "S",
+                "DownArrow"
+            ],
+            "name": "Vertical",
+            "type": "Axis"
+        }
+    ],
+    "version": 1
+}

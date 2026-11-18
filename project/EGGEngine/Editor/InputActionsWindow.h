@@ -31,6 +31,19 @@ namespace EGGEngine {
             }
         }
 
+        // エディタの起動時 : プロジェクトに resources/InputActions.inputactions.json が無ければ、よく使うアクションを入れて作る
+        //   (Project ウィンドウにいつも出るように)
+        static void EnsureDefaultFile() {
+            std::error_code ec;
+            if (std::filesystem::exists(ProjectPaths::FromUtf8(InputActions::kDefaultPath), ec)) return;
+            std::string error;
+            if (InputActions::SaveFile(InputActions::kDefaultPath, InputActions::DefaultActions(), error)) {
+                DebugLog::Log("[InputActions] {} を作りました (Project ウィンドウでダブルクリックして編集)", InputActions::kDefaultPath);
+            } else {
+                DebugLog::Warning("[InputActions] {}", error);
+            }
+        }
+
         // path のファイルを開く (無ければ、よく使うアクションを入れて作る)
         void Open(const std::string& rawPath) {
             open_ = true;
