@@ -1056,6 +1056,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Input\Input.h" />
     <ClInclude Include="EGGEngine\Input\InputActions.h" />
     <ClInclude Include="EGGEngine\Editor\InputActionsWindow.h" />
+    <ClInclude Include="EGGEngine\Editor\CameraViewWindow.h" />
     <ClInclude Include="EGGEngine\Math\Matrix\Matrix3x3\Matrix3x3.h" />
     <ClInclude Include="EGGEngine\Math\Matrix\Matrix4x4\Matrix4x4.h" />
     <ClInclude Include="EGGEngine\Math\Vector\Vector2\Vector2.h" />

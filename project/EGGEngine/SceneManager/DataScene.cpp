@@ -6,6 +6,7 @@
 #ifdef EGG_EDITOR
 #include "EGGEngine/Editor/SceneEditor.h"
 #include "EGGEngine/Editor/Editor.h"
+#include "EGGEngine/Editor/CameraViewWindow.h"
 #endif
 
 namespace EGGEngine {
@@ -34,6 +35,7 @@ namespace EGGEngine {
         SceneEditor::GetInstance()->SetScene(&sceneData_, &sceneObjects_, sceneFile_);
         Editor::GetInstance()->SetGameViewCamera(camera_.get());
         Editor::GetInstance()->SetDebugCamera(debugCamera_.get());
+        CameraViews::SetSource(&sceneObjects_, light_.get(), camera_.get());     // Camera View ウィンドウが描くシーン
 #else
         // Release にはエディタが無いので、最初から Play 状態(コンポーネント実行開始)
         sceneObjects_.StartPlay(sceneData_);
@@ -81,6 +83,7 @@ namespace EGGEngine {
     void DataScene::Finalize() {
 #ifdef EGG_EDITOR
         SceneEditor::GetInstance()->ClearScene();   // 破棄済みの SceneData を指さないように
+        CameraViews::ClearSource();
 #endif
         sceneObjects_.Clear();
     }

@@ -266,6 +266,22 @@ namespace EGGEngine {
         // ★デバッグカメラ使用中はこれを呼ばない(デバッグカメラが優先で、ゲーム用カメラには干渉しない)
         bool ApplyActiveCamera(Camera& camera);
 
+        // ---- エディタの Camera View ウィンドウ (別のカメラでシーンを見る) ----
+        struct ViewCameraInfo {
+            uint32_t id = 0;
+            std::string name;
+            bool starting = false;      // 最初に使うカメラ (isStarting)
+        };
+        // CameraComponent を持つオブジェクトの一覧 (Play 中は Play 中のシーン)
+        std::vector<ViewCameraInfo> ListViewCameras() const;
+        // 最初に使うカメラのオブジェクト (isStarting の物。無ければ一覧の最初。無ければ 0)
+        uint32_t FindStartingCameraObject() const;
+        // objectId のカメラの位置・向き・画角を camera に入れる (camera.aspectRatio はそのまま使う)。TransferMatrix はしない
+        bool ComputeViewCamera(uint32_t objectId, Camera& camera) const;
+        // camera でシーンをもう一度描く (モデル・スカイボックスだけ。影はゲームの画面と同じ物を使う)。
+        //   UI・ポストエフェクト・パーティクル・水・雨・線は描かない。Draw の後 (同じフレーム) に呼ぶ
+        void DrawView(const Camera& camera, Light& light);
+
         // ============================================================
 
         // シーン終了時。GPU が止まっている(または十分待った)状態で呼ぶ

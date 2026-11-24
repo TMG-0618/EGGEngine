@@ -19,6 +19,7 @@
 #ifdef EGG_EDITOR
 #include "EGGEngine/Editor/ProjectLauncher.h"
 #include "EGGEngine/Editor/LauncherPreview.h"
+#include "EGGEngine/Editor/CameraViewWindow.h"
 #endif
 #include <Windows.h>
 #include <filesystem>
@@ -250,6 +251,8 @@ void EGGEngine::Run()
 	Renderer::GetInstance()->EndFrame();
 
 #ifdef EGG_EDITOR
+	// Camera View ウィンドウ : 選んだカメラで、シーンをもう一度描く (モデルだけ。ImGui より前)
+	if (editorVisible_) CameraViews::RenderAll();
 
 	if (editorVisible_) // ← 追加：フラグがtrueの時だけEditor経由で描画
 	{
@@ -307,4 +310,4 @@ void EGGEngine::RequestQuit()
 
 EGGEngine::ImGuiManager& EGGEngine::GetImGuiManager() { return *ImGuiManager::GetInstance(); }
 EGGEngine::RenderTexture& EGGEngine::GetRenderTexture() { return Renderer::GetInstance()->GetSceneTexture(); }
-EGGEngine::Editor& EGGEngine::GetEditor() { return *Editor::GetInstance(); }
+EGGEngine::Editor& EGGEngine::GetEditor() { return *Editor::GetInstance(); }

@@ -1627,6 +1627,87 @@ namespace EGGEngine {
     }
 
     // ============================================================
+    // エディタの Camera View ウィンドウ
+    // ============================================================
+    std::vector<SceneObjectManager::ViewCameraInfo> SceneObjectManager::ListViewCameras() const {
+        std::vector<ViewCameraInfo> list;
+        const SceneData* data = (playing_ && playData_) ? playData_ : syncedData_;
+        if (!data) return list;
+        for (const auto& o : data->objects) {
+            for (const ComponentData& cd : o.components) {
+                if (cd.type != "CameraComponent") continue;
+                list.push_back({ o.id, o.name, cd.params.value("isStarting", false) });
+                break;
+            }
+        }
+        return list;
+    }
+
+    uint32_t SceneObjectManager::FindStartingCameraObject() const {
+        const std::vector<ViewCameraInfo> list = ListViewCameras();
+        for (const ViewCameraInfo& c : list) if (c.starting) return c.id;
+        return list.empty() ? 0u : list.front().id;
+    }
+
+    bool SceneObjectManager::ComputeViewCamera(uint32_t objectId, Camera& camera) const {
+        const SceneData* data = (playing_ && playData_) ? playData_ : syncedData_;
+        if (!data || objectId == 0) return false;
+        const SceneObjectData* o = data->Find(objectId);
+        if (!o) return false;
+        const ComponentData* cd = nullptr;
+        for (const ComponentData& c : o->components) if (c.type == "CameraComponent") { cd = &c; break; }
+        if (!cd) return false;
+        // 画角など : Play 中は動いているコンポーネントの値 (スクリプトで変えた画角も)、編集中は保存されている値
+        float fov = cd->params.value("fov", 26.0f) * kDegToRad;
+        float nearZ = (std::max)(cd->params.value("nearZ", 0.1f), 0.001f);
+        float farZ = cd->params.value("farZ", 1000.0f);
+        Vector2 center{ cd->params.value("screenCenterX", 0.5f), cd->params.value("screenCenterY", 0.5f) };
+        if (playing_) {
+            for (const auto& c : runtime_) {
+                const auto* cam = dynamic_cast<const CameraComponent*>(c.get());
+                if (!cam || !cam->owner.IsValid() || cam->owner.GetId() != objectId) continue;
+                fov = cam->GetFovRadians();
+                nearZ = cam->GetNearZ();
+                farZ = cam->GetFarZ();
+                center = cam->GetScreenCenter();
+                break;
+            }
+        }
+        camera.viewMatrix = Matrix4x4::Inverse(StripScale(ComputeWorldMatrix(*data, *o)));
+        camera.projectionMatrix = Camera::ApplyScreenCenter(Matrix4x4::MakePerspectiveFovMatrix(
+            fov, camera.aspectRatio, nearZ, (std::max)(farZ, nearZ + 0.01f)), center);
+        camera.occlusion = CameraOcclusionGpu{};
+        return true;
+    }
+
+    void SceneObjectManager::DrawView(const Camera& camera, Light& light) {
+        // 背景 (スカイボックス)
+        if (syncedData_ && syncedData_->environment.background == "Skybox") Environment::Get().DrawSkybox(camera);
+        // Draw と同じ選び方。ただし見えているかの印 (visible) やカリングの数は変えない (ゲームの画面の物なので)
+        std::vector<std::pair<float, uint32_t>> transparent;
+        const Vector3 eye = camera.GetWorldPosition();
+        const Frustum view = Frustum::FromViewProjection(camera.GetViewProjectionMatrix());
+        for (auto& [id, inst] : instances_) {
+            if (!inst || !inst->model || !(inst->active || !playing_)) continue;
+            if (inst->inUI) continue;
+            if (gFrustumCulling && !InFrustum(*inst, view)) continue;
+            if (IsInstanceTransparent(*inst)) {
+                const Matrix4x4& m = inst->wt->matWorld_;
+                const float dx = m.m[3][0] - eye.x, dy = m.m[3][1] - eye.y, dz = m.m[3][2] - eye.z;
+                transparent.emplace_back(dx * dx + dy * dy + dz * dz, id);
+                continue;
+            }
+            DrawInstance(id, *inst, camera, light);
+        }
+        // 半透明の物 : 遠い順に
+        std::sort(transparent.begin(), transparent.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+        for (const auto& [distance, id] : transparent) {
+            auto it = instances_.find(id);
+            if (it != instances_.end() && it->second && it->second->model) DrawInstance(id, *it->second, camera, light);
+        }
+    }
+
+    // ============================================================
     // CameraRig : 追う相手の前の物・シルエット
     // ============================================================
     bool SceneObjectManager::IsInTree(uint32_t id, uint32_t rootId) const {
