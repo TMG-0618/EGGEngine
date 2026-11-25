@@ -168,6 +168,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.cpp" />
     <ClCompile Include="EGGEngine\FieldManager\FieldManager.cpp" />
     <ClCompile Include="EGGEngine\FightCharacter\FightCharacter.cpp" />
+    <ClCompile Include="EGGEngine\FightCharacter\FightRig.cpp" />
+    <ClCompile Include="EGGEngine\FightCharacter\FightCommand.cpp" />
+    <ClCompile Include="EGGEngine\FightCharacter\FightMotion.cpp" />
     <ClCompile Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.cpp" />
     <ClCompile Include="EGGEngine\Light\Light.cpp" />
     <ClCompile Include="EGGEngine\Particle\Particle.cpp" />
@@ -210,10 +213,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\DirectXCommon\Descriptor\RTVManager.cpp" />
     <ClCompile Include="EGGEngine\DirectXCommon\Descriptor\SRVManager.cpp" />
     <ClCompile Include="EGGEngine\Editor\Editor.cpp" />
-    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\AnimationEditor.cpp" />
     <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterEditorWindow.cpp" />
-    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\HitBoxEditor.cpp" />
-    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\TimelineEditor.cpp" />
     <ClCompile Include="EGGEngine\Editor\Windows\GameViewWindow.cpp" />
     <ClCompile Include="EGGEngine\FullScreenQuad\FullScreenQuad.cpp" />
     <ClCompile Include="EGGEngine\GraphicsPipeline\GraphicsPipeline.cpp" />
@@ -960,6 +960,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\EditorImageCache.h" />
     <ClInclude Include="EGGEngine\FieldManager\FieldManager.h" />
     <ClInclude Include="EGGEngine\FightCharacter\FightCharacter.h" />
+    <ClInclude Include="EGGEngine\FightCharacter\FightRig.h" />
+    <ClInclude Include="EGGEngine\FightCharacter\FightCommand.h" />
+    <ClInclude Include="EGGEngine\FightCharacter\FightMotion.h" />
     <ClInclude Include="EGGEngine\FightCharacter\FightCharacterHitboxWorld.h" />
     <ClInclude Include="EGGEngine\FightCharacter\NumpadDirection.h" />
     <ClInclude Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.h" />
@@ -1009,16 +1012,12 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\DirectXCommon\Descriptor\SRVManager.h" />
     <ClInclude Include="EGGEngine\Editor\Editor.h" />
     <ClInclude Include="EGGEngine\Editor\EditorWindow.h" />
-    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\AnimationEditor.h" />
-    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterDataUtility.h" />
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterEditorWindow.h" />
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\ActionData.h" />
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\BoneData.h" />
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\CharacterData.h" />
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\HitBoxData.h" />
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\TimelineData.h" />
-    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\HitBoxEditor.h" />
-    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\TimelineEditor.h" />
     <ClInclude Include="EGGEngine\Editor\Windows\GameViewWindow.h" />
     <ClInclude Include="EGGEngine\FullScreenQuad\FullScreenQuad.h" />
     <ClInclude Include="EGGEngine\GraphicsPipeline\GraphicsPipeline.h" />

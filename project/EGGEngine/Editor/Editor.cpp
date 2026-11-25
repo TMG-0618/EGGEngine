@@ -75,6 +75,7 @@ namespace EGGEngine
         windows_.push_back(std::make_unique<ProjectWindow>());
         windows_.push_back(std::make_unique<AnimationWindow>());
         windows_.push_back(std::make_unique<BehaviorTreeEditorWindow>());
+        windows_.push_back(std::make_unique<CharacterEditorWindow>());   // 格ゲーキャラメーカー (箱の人形・IK・2D の当たり判定)
         windows_.push_back(std::make_unique<MaterialGraphWindow>());
         windows_.push_back(std::make_unique<MaterialGraphWindow>(MaterialGraph::Domain::PostEffect));   // Post Effect Graph
         windows_.push_back(std::make_unique<ScriptConsoleWindow>());
