@@ -30,7 +30,6 @@
 #include "ExternalChangeDialog.h"
 #include "EditorBackdrop.h"
 #include "PerformanceWindow.h"
-#include "AIChatWindow.h"
 #include "CameraViewWindow.h"
 #include "EditorTheme.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
@@ -83,7 +82,6 @@ namespace EGGEngine
         windows_.push_back(std::make_unique<DebugTextWindow>());
         windows_.push_back(std::make_unique<ParticleEditorWindow>());
         windows_.push_back(std::make_unique<SceneTransitionEditorWindow>());
-        windows_.push_back(std::make_unique<AIChatWindow>());     // AI Assistant (各自の Claude Code などを裏で呼ぶ)
         // Camera View : 選んだカメラ (ゲームのカメラ / 自由カメラ / シーンのカメラ) でシーンを見る。Windows メニューから開く
         for (int i = 1; i <= 4; ++i) windows_.push_back(std::make_unique<CameraViewWindow>(i));
 
@@ -211,7 +209,6 @@ namespace EGGEngine
             ProjectSettingsWindow::GetInstance()->DrawMenu();
             InputActionsWindow::GetInstance()->DrawMenu();      // Project → Input Actions...
             ScriptEngine::GetInstance()->DrawMenu();
-            AIChatWindow::DrawMenu();       // Scripts → AI アシスタント
 
             // メニューバーの下の縁 : ロゴのクロームの縁のような銀色の線
             {

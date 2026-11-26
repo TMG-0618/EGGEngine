@@ -455,6 +455,10 @@ namespace EGGEngine {
                 return found ? InputActions::ActionValue(*a, false) : 0.0f;
             }
 
+            void SetVibration(float left, float right) override { In()->SetVibration(left, right); }
+            bool IsVibrationEnabled() override { return In()->IsVibrationEnabled(); }
+            void SetVibrationEnabled(bool enabled) override { In()->SetVibrationEnabled(enabled); }
+
             bool GetKey(int code, int mode) override {
                 const uint8_t key = static_cast<uint8_t>((std::clamp)(code, 0, 255));
                 return mode == 1 ? In()->IsKeyTriggered(key) : mode == 2 ? In()->IsKeyReleased(key) : In()->IsKeyDown(key);

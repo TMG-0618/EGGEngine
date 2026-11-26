@@ -111,6 +111,8 @@ namespace EGGEngine {
             if (!image_) if (auto* image = dynamic_cast<UIImageComponent*>(c)) image_ = image;
             if (!text_) if (auto* text = dynamic_cast<UITextComponent*>(c)) text_ = text;
         }
+        // 振動のオン / オフのボタン : 同じオブジェクトの文字を、今の設定 (ON / OFF) にする
+        if (action_ == "ToggleVibration" && text_) text_->SetContent(Input::GetInstance()->IsVibrationEnabled() ? "ON" : "OFF");
     }
 
     void UIButtonComponent::Update(float dt) {
@@ -256,12 +258,17 @@ namespace EGGEngine {
             UIPlatform::RequestSceneRestart(transition_);
         } else if (action_ == "Quit") {
             UIPlatform::RequestQuit();
+        } else if (action_ == "ToggleVibration") {
+            // パッドの振動のオン / オフ (保存する)。同じオブジェクトの文字を ON / OFF に
+            Input* input = Input::GetInstance();
+            input->SetVibrationEnabled(!input->IsVibrationEnabled());
+            if (text_) text_->SetContent(input->IsVibrationEnabled() ? "ON" : "OFF");
         }
     }
 
     const std::vector<std::string>& UIButtonComponent::Actions() {
         // None : 何もしない(clickEvent だけ出す。押したあとの処理をスクリプトで書くとき)
-        static const std::vector<std::string> a = { "None", "ChangeScene", "Show", "Hide", "Toggle", "CloseScreen", "Restart", "Quit" };
+        static const std::vector<std::string> a = { "None", "ChangeScene", "Show", "Hide", "Toggle", "CloseScreen", "Restart", "Quit", "ToggleVibration" };
         return a;
     }
 

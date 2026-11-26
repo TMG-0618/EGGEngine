@@ -428,6 +428,8 @@ namespace EGGEngine {
     //     CloseScreen : このボタンが入っている画面(UIScreen)を閉じる(ポーズメニューの「再開」など。target 不要)
     //     Restart     : 今のシーンを最初からやり直す(transition も使える)
     //     Quit        : ゲームを終了する
+    //     ToggleVibration : パッドの振動のオン / オフを切り替えて保存する (SaveData/InputSettings.json)。
+    //                       同じオブジェクトに UIText があれば、その文字を今の設定 (ON / OFF) にする (オプション画面用)
     //   clickEvent : 押したときに発行するイベント名(空 = 発行しない)。onClick とは別に、常に発行される。
     //                自作コンポーネントの OnEvent や SceneObjectManager::SetEventHandler で受け取れる
     // ============================================================

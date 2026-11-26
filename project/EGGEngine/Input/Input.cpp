@@ -1,6 +1,9 @@
 #include "Input.h"
 #include <cassert>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <externals/nlohmann/json.hpp>
 
 namespace EGGEngine {
 
@@ -47,6 +50,23 @@ namespace EGGEngine {
 			hwnd,
 			DISCL_FOREGROUND | DISCL_NONEXCLUSIVE);
 		assert(SUCCEEDED(hr));
+
+		// 振動のオン / オフ (前に保存した物)
+		std::ifstream file(kInputSettingsPath, std::ios::binary);
+		if (file) {
+			const nlohmann::json j = nlohmann::json::parse(file, nullptr, false);
+			if (j.is_object() && j.contains("vibration") && j["vibration"].is_boolean()) vibrationEnabled_ = j["vibration"].get<bool>();
+		}
+	}
+
+	void Input::SetVibrationEnabled(bool enabled, bool save) {
+		vibrationEnabled_ = enabled;
+		if (!enabled) SetVibration(0.0f, 0.0f);      // 震えている途中なら止める
+		if (!save) return;
+		std::error_code ec;
+		std::filesystem::create_directories(std::filesystem::path(kInputSettingsPath).parent_path(), ec);
+		std::ofstream file(kInputSettingsPath, std::ios::binary);
+		if (file) file << nlohmann::json{ { "vibration", vibrationEnabled_ } }.dump(4);
 	}
 
 	void Input::Update() {
@@ -171,4 +191,4 @@ namespace EGGEngine {
 
 		return false;
 	}
-}
+}

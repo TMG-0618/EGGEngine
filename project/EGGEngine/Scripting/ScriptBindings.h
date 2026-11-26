@@ -117,6 +117,10 @@ namespace EGGEngine::ScriptApi {
         // アクション (Input Actions : resources/InputActions.inputactions.json)。mode は GetKey と同じ
         virtual bool GetAction(const std::string& /*name*/, int /*mode*/) { return false; }
         virtual float GetActionAxis(const std::string& /*name*/, bool& found) { found = false; return 0.0f; }
+        // パッドの振動 (left / right = 0〜1。オプションで振動がオフなら震えない)
+        virtual void SetVibration(float /*left*/, float /*right*/) {}
+        virtual bool IsVibrationEnabled() { return true; }
+        virtual void SetVibrationEnabled(bool /*enabled*/) {}
         virtual Vec2 GetMousePosition() = 0;                    // UI の基準解像度 (1280x720) のピクセル
 
         // シーン・カメラ

@@ -192,9 +192,12 @@ namespace EGGEngine {
 			return now > limit && before <= limit;
 		}
 
-		//振動
+		//振動 (オプションで振動をオフにしていたら、震えない)
 		void SetVibration(float left, float right)
 		{
+			if (!vibrationEnabled_) { left = 0.0f; right = 0.0f; }
+			left = std::clamp(left, 0.0f, 1.0f);
+			right = std::clamp(right, 0.0f, 1.0f);
 			XINPUT_VIBRATION vibration{};
 
 			vibration.wLeftMotorSpeed =
@@ -205,6 +208,12 @@ namespace EGGEngine {
 
 			XInputSetState(0, &vibration);
 		}
+
+		// 振動のオン / オフ (オプション画面。UIButton の onClick = ToggleVibration、スクリプトの Input::vibrationEnabled)
+		//   save = true なら SaveData/InputSettings.json に保存する (次に起動したときも同じ)。オフにした瞬間に止める
+		static constexpr const char* kInputSettingsPath = "SaveData/InputSettings.json";
+		void SetVibrationEnabled(bool enabled, bool save = true);
+		bool IsVibrationEnabled() const { return vibrationEnabled_; }
 
 		//汎用入力(決定ボタンや、戻るボタン、ポーズボタンなど)
 
@@ -228,6 +237,7 @@ namespace EGGEngine {
 		XINPUT_STATE prePadState_ = {};
 
 		bool gamePadConnected_ = false;
+		bool vibrationEnabled_ = true;
 		Device lastDevice_ = Device::Keyboard;
 		bool deviceChecked_ = false;
 	};

@@ -18,6 +18,7 @@
 #include "externals/angelscript/add_on/scriptdictionary/scriptdictionary.h"
 #include "EGGEngine/Component/CameraRigComponents.h"
 #include "EGGEngine/Math/Quaternion/Quaternion.h"
+#include "EGGEngine/Core/GameData.h"
 
 namespace EGGEngine::ScriptApi {
 
@@ -478,6 +479,9 @@ namespace EGGEngine::ScriptApi {
         bool InActionDown(const std::string& n) { return B().GetAction(n, 1); }
         bool InActionUp(const std::string& n) { return B().GetAction(n, 2); }
         bool InActionP(const std::string& n, int p) { return B().GetAction(n, Pattern(p)); }
+        void InSetVibration(float l, float r) { B().SetVibration(l, r); }
+        bool InGetVibrationEnabled() { return B().IsVibrationEnabled(); }
+        void InSetVibrationEnabled(bool e) { B().SetVibrationEnabled(e); }
 
         float InAxis(const std::string& name) {
             // Input Actions に同じ名前の (Axis の) アクションがあれば、そちら
@@ -619,6 +623,20 @@ namespace EGGEngine::ScriptApi {
         void UISetValue(const std::string& name, float value) { if (!name.empty()) B().SetUIValue(name, value); }
         void UISetValueI(const std::string& name, int value) { if (!name.empty()) B().SetUIValue(name, static_cast<float>(value)); }
         void UISetText(const std::string& name, const std::string& text) { if (!name.empty()) B().SetUIText(name, text); }
+
+        // ---- GameData (シーンをまたぐ。メモリだけ) / SaveData (ファイルに残す)。Which : 0 = GameData / 1 = SaveData ----
+        template <int Which> KeyValueStore& Store() { return Which == 0 ? GameData() : SaveData(); }
+        template <int Which> void KvSetFloat(const std::string& k, float v) { Store<Which>().SetFloat(k, v); }
+        template <int Which> void KvSetInt(const std::string& k, int v) { Store<Which>().SetInt(k, v); }
+        template <int Which> void KvSetBool(const std::string& k, bool v) { Store<Which>().SetBool(k, v); }
+        template <int Which> void KvSetString(const std::string& k, const std::string& v) { Store<Which>().SetString(k, v); }
+        template <int Which> float KvGetFloat(const std::string& k, float d) { return Store<Which>().GetFloat(k, d); }
+        template <int Which> int KvGetInt(const std::string& k, int d) { return Store<Which>().GetInt(k, d); }
+        template <int Which> bool KvGetBool(const std::string& k, bool d) { return Store<Which>().GetBool(k, d); }
+        template <int Which> std::string KvGetString(const std::string& k, const std::string& d) { return Store<Which>().GetString(k, d); }
+        template <int Which> bool KvHas(const std::string& k) { return Store<Which>().Has(k); }
+        template <int Which> void KvDelete(const std::string& k) { Store<Which>().Delete(k); }
+        template <int Which> void KvClear() { Store<Which>().Clear(); }
 
         // ============================================================
         // 登録の補助
@@ -1007,6 +1025,23 @@ namespace EGGEngine::ScriptApi {
             r.Namespace("");
         }
 
+        template <int Which>
+        void RegisterKeyValue(Registrar& r, const char* ns) {
+            r.Namespace(ns);
+            r.Global("void SetFloat(const string &in key, float value)", asFUNCTION(KvSetFloat<Which>));
+            r.Global("void SetInt(const string &in key, int value)", asFUNCTION(KvSetInt<Which>));
+            r.Global("void SetBool(const string &in key, bool value)", asFUNCTION(KvSetBool<Which>));
+            r.Global("void SetString(const string &in key, const string &in value)", asFUNCTION(KvSetString<Which>));
+            r.Global("float GetFloat(const string &in key, float defaultValue = 0.0f)", asFUNCTION(KvGetFloat<Which>));
+            r.Global("int GetInt(const string &in key, int defaultValue = 0)", asFUNCTION(KvGetInt<Which>));
+            r.Global("bool GetBool(const string &in key, bool defaultValue = false)", asFUNCTION(KvGetBool<Which>));
+            r.Global("string GetString(const string &in key, const string &in defaultValue = \"\")", asFUNCTION(KvGetString<Which>));
+            r.Global("bool Has(const string &in key)", asFUNCTION(KvHas<Which>));
+            r.Global("void Delete(const string &in key)", asFUNCTION(KvDelete<Which>));
+            r.Global("void Clear()", asFUNCTION(KvClear<Which>));
+            r.Namespace("");
+        }
+
         void RegisterServices(Registrar& r) {
             RegisterKeyCodes(r);
 
@@ -1036,6 +1071,10 @@ namespace EGGEngine::ScriptApi {
             r.Global("bool GetActionDown(const string &in actionName)", asFUNCTION(InActionDown));
             r.Global("bool GetActionUp(const string &in actionName)", asFUNCTION(InActionUp));
             r.Global("bool GetAction(const string &in actionName, InputPattern pattern)", asFUNCTION(InActionP));
+            // パッドの振動 (0〜1。0, 0 で止める)。vibrationEnabled = オプションの振動のオン / オフ (オフなら震えない。変えると保存)
+            r.Global("void SetVibration(float left, float right)", asFUNCTION(InSetVibration));
+            r.Global("bool get_vibrationEnabled() property", asFUNCTION(InGetVibrationEnabled));
+            r.Global("void set_vibrationEnabled(bool enabled) property", asFUNCTION(InSetVibrationEnabled));
             r.Namespace("");
 
             r.Namespace("Time");
@@ -1141,6 +1180,11 @@ namespace EGGEngine::ScriptApi {
             r.Global("void SetValue(const string &in name, int value)", asFUNCTION(UISetValueI));
             r.Global("void SetText(const string &in name, const string &in text)", asFUNCTION(UISetText));
             r.Namespace("");
+
+            // GameData : シーンをまたいで値を受け渡す (ゲームのシーンで入れて、リザルトのシーンで読む。終了すると消える)
+            // SaveData : SaveData/GameSave.json に残す (ランキング・ハイスコアなど)
+            RegisterKeyValue<0>(r, "GameData");
+            RegisterKeyValue<1>(r, "SaveData");
         }
 
         // ============================================================
