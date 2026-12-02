@@ -429,6 +429,12 @@ namespace EGGEngine {
 		/// <summary>clip 番目のアニメーションの time 秒のポーズにする (clip = -1 でバインドポーズ)。前と同じポーズなら何もしない</summary>
 		void Update(int clip, float time);
 
+		/// <summary>
+		/// ボーンのワールド行列 (モデルのローカル空間。番号は GetSkin()->bones と同じ) を外から渡して、そのポーズに頂点を動かす。
+		/// 格ゲーのキャラ (FightCharacter) のように、クリップではなくプログラムで作ったポーズで動かすときに使う
+		/// </summary>
+		void SetBoneWorld(const std::vector<Matrix4x4>& boneWorld);
+
 		/// <summary>メッシュ meshIndex の動かした頂点バッファ (スキンの無いメッシュは nullptr)</summary>
 		const D3D12_VERTEX_BUFFER_VIEW* GetView(size_t meshIndex) const;
 

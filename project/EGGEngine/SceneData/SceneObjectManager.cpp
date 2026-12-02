@@ -12,6 +12,7 @@
 #include "EGGEngine/Component/JointComponent.h"
 #include "EGGEngine/Component/LightComponents.h"
 #include "EGGEngine/Component/ModelAnimatorComponent.h"
+#include "EGGEngine/Component/FightCharacterComponent.h"
 #include "EGGEngine/Component/MaterialComponent.h"
 #include "EGGEngine/Model/PrimitiveMesh.h"
 #include "EGGEngine/Renderer/PBR/Environment.h"
@@ -429,6 +430,19 @@ namespace EGGEngine {
     }
 
     const SkinnedModelInstance* SceneObjectManager::PrepareSkin(uint32_t id, Instance& inst) {
+        // 格ゲーのキャラ (FightCharacter) : Play 中は、技のポーズをボーンに写して描く (ModelAnimator より先)
+        if (playing_ && inst.model && inst.model->GetSkin()) {
+            if (FightCharacterComponent* fight = GetComponent<FightCharacterComponent>(id)) {
+                std::vector<Matrix4x4>& bones = fightBoneScratch_;
+                if (fight->BuildBoneWorld(*inst.model, bones)) {
+                    if (!inst.skin || inst.skin->GetModel() != inst.model) {
+                        inst.skin = std::make_unique<SkinnedModelInstance>(*inst.model);
+                    }
+                    inst.skin->SetBoneWorld(bones);
+                    return inst.skin.get();
+                }
+            }
+        }
         int clip = -1;
         float time = 0.0f;
         if (!GetAnimationPose(id, inst, clip, time)) return nullptr;

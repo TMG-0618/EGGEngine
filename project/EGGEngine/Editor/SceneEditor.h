@@ -125,6 +125,24 @@ public:
     bool IsAnimPreviewing() const { return previewId_ != 0; }
     uint32_t GetAnimPreviewId() const { return previewId_; }
 
+    // アニメーション (Animation ウィンドウ) のプレビュー : rootId と子孫の姿勢を全部覚えておき、End で全部戻す
+    //   (EndAnimPreview で終わる。保存・Play・元に戻すの前にも自動で終わる)
+    struct PreviewPose {
+        uint32_t id = 0;
+        Vector3 translate{ 0.0f, 0.0f, 0.0f };
+        Quaternion rotation;
+        Vector3 eulerHint{ 0.0f, 0.0f, 0.0f };
+        Vector3 scale{ 1.0f, 1.0f, 1.0f };
+        bool active = true;
+    };
+    bool BeginTreePreview(uint32_t rootId);
+    bool IsTreePreview() const { return previewId_ != 0 && treePreview_; }
+    // プレビューを終えたときに戻す姿勢 (キーの無い値を動かしたときは、ここも書き換えてシーンに残す)。無ければ nullptr
+    PreviewPose* FindPreviewBase(uint32_t id) {
+        for (auto& p : previewTree_) if (p.id == id) return &p;
+        return nullptr;
+    }
+
     // GameViewWindow::Draw() の ImGui::Image 直後に呼ぶ(D&D受け取り / ギズモ / ピック / コライダー表示)
     void DrawGameViewOverlay(GameViewWindow& view);
 
@@ -233,6 +251,8 @@ private:
 
     bool poseEdited_ = false;
     uint32_t previewId_ = 0;          // プレビュー中のオブジェクト(0 = していない)
+    bool treePreview_ = false;        // BeginTreePreview (子孫も全部) のプレビュー
+    std::vector<PreviewPose> previewTree_;
     Vector3 previewBasePos_{ 0.0f, 0.0f, 0.0f };
     Vector3 previewBaseRot_{ 0.0f, 0.0f, 0.0f };
     Vector3 previewBaseScale_{ 1.0f, 1.0f, 1.0f };
@@ -309,7 +329,7 @@ private:
 // ============================================================
 class AnimationWindow : public EditorWindow {
 public:
-    const char* GetName() const override { return "Animation"; }
+    const char* GetName() const override { return "Transform Animation"; }
     void Update() override {}
     void Draw() override;
 
@@ -327,4 +347,4 @@ private:
 
 } // namespace EGGEngine
 
-#endif
+#endif

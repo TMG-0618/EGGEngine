@@ -6,6 +6,7 @@
 #include "EGGEngine/Component/MaterialComponent.h"
 #include "EGGEngine/Component/PostEffectComponent.h"
 #include "EGGEngine/Component/ModelAnimatorComponent.h"
+#include "EGGEngine/Component/AnimatorComponent.h"
 #include "EGGEngine/Component/CameraRigComponents.h"
 #include "EGGEngine/Component/VoxelizeComponent.h"
 #include "EGGEngine/Component/FractureComponent.h"
@@ -16,6 +17,7 @@
 #include "EGGEngine/Component/RigidbodyComponent.h"
 #include "EGGEngine/Component/JointComponent.h"
 #include "EGGEngine/Component/IKComponent.h"
+#include "EGGEngine/Component/FightCharacterComponent.h"
 #include "EGGEngine/Input/Input.h"
 #include "EGGEngine/Animation/AnimationClip.h"
 #include "EGGEngine/Component/CameraComponents.h"
@@ -396,6 +398,7 @@ namespace EGGEngine {
         r.Register<RigidbodyComponent>("Rigidbody");
         r.Register<JointComponent>("Joint");
         r.Register<IKComponent>("IK");
+        r.Register<FightCharacterComponent>("FightCharacter");
         r.Register<CameraComponent>("CameraComponent");
         r.Register<FollowCamera>("FollowCamera");
         r.Register<SwitchCamera>("SwitchCamera");
@@ -415,6 +418,7 @@ namespace EGGEngine {
         r.Register<MaterialComponent>("Material");
         r.Register<PostEffectComponent>("PostEffect");
         r.Register<ModelAnimatorComponent>("ModelAnimator");
+        r.Register<AnimatorComponent>("Animator");
         // 演出 (どのゲームでも使える物)
         r.Register<ImpactWave>("ImpactWave");
         r.Register<ParticleBurstTrigger>("ParticleBurstTrigger");
@@ -433,7 +437,7 @@ namespace EGGEngine {
             { "描画・ライト",   { "Material", "PostEffect", "Voxelize", "PointLight", "SpotLight" } },
             { "天気・水",       { "Rain", "Puddle", "WaterVolume" } },
             { "物理",           { "Rigidbody" } },
-            { "アニメーション", { "TransformAnimation", "ModelAnimator", "Joint", "IK" } },
+            { "アニメーション", { "Animator", "TransformAnimation", "ModelAnimator", "Joint", "IK", "FightCharacter" } },
             { "入力・動作",     { "KeyInput", "MoveAction", "RotateAction" } },
             { "イベント",       { "TriggerEvent", "Respawnable" } },
             { "AI",             { "BehaviorTreeAgent", "DifficultySetter" } },

@@ -166,10 +166,21 @@ namespace EGGEngine::Fight {
         std::vector<Invuln> invuln; // 無敵
     };
 
+    // ---------------- モデル (見た目) ----------------
+    // エディタで作った動きを、ボーン付きのモデル (FBX) に写す設定。計算は FightRetarget.h
+    struct ModelBinding {
+        std::string path;           // モデルのファイル (例 : resources/Characters/Hero.fbx)。空 = 箱の人形のまま
+        float yaw = 0.0f;           // モデルの前を +X (相手の方) に向ける回転 (度、Y 軸まわり)
+        float scale = 1.0f;         // モデルの大きさの倍率
+        bool fitIK = true;          // 手首・足首を、モデルの腕・脚の長さで IK を解き直して合わせる
+        std::array<std::string, kPartCount> bones;  // 部位ごとのボーンの名前 (空 = 使わない。親について動く)
+    };
+
     struct Character {
         std::string name = "NewCharacter";
         Rig rig = Rig::Default();
         InputSettings input;        // コマンドの入力の猶予 (溜め・方向・ボタン)
+        ModelBinding model;         // 見た目のモデル
         float gravity = 18.5f;      // 重力 (m / 秒²)。ジャンプの高さ・滞空の基準
         PoseKey stance;             // 基本の構え (Idle や技の始め・終わりのキーをこれにつなぐ)。MakeDefaultCharacter / 読み込みで決まる
         std::vector<Action> actions;

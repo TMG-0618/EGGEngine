@@ -31,6 +31,7 @@
 #include "EditorBackdrop.h"
 #include "PerformanceWindow.h"
 #include "CameraViewWindow.h"
+#include "AnimationClipWindow.h"
 #include "EditorTheme.h"
 #include "EGGEngine/Scripting/ScriptEngine.h"
 #include "EGGEngine/SceneData/SceneObjectManager.h"
@@ -72,7 +73,8 @@ namespace EGGEngine
         windows_.push_back(std::make_unique<HierarchyWindow>());
         windows_.push_back(std::make_unique<InspectorWindow>());
         windows_.push_back(std::make_unique<ProjectWindow>());
-        windows_.push_back(std::make_unique<AnimationWindow>());
+        windows_.push_back(std::make_unique<AnimationClipWindow>());     // Animation (クリップのドープシート・Animator のステート)
+        windows_.push_back(std::make_unique<AnimationWindow>());         // Transform Animation (TransformAnimation のキー)
         windows_.push_back(std::make_unique<BehaviorTreeEditorWindow>());
         windows_.push_back(std::make_unique<CharacterEditorWindow>());   // 格ゲーキャラメーカー (箱の人形・IK・2D の当たり判定)
         windows_.push_back(std::make_unique<MaterialGraphWindow>());

@@ -30,6 +30,8 @@
 #include "EGGEngine/Editor/FileLauncher.h"
 #include "EGGEngine/Editor/MaterialGraphWindow.h"
 #include "EGGEngine/Editor/InputActionsWindow.h"
+#include "EGGEngine/Editor/AnimationClipWindow.h"
+#include "EGGEngine/Animation/AnimClip.h"
 #include "EGGEngine/Editor/PrimitiveWindow.h"
 #include "EGGEngine/Renderer/PBR/Environment.h"
 #include "EGGEngine/Editor/Windows/CharacterEditorWindow/EditorImageCache.h"
@@ -678,7 +680,7 @@ namespace EGGEngine {
             const ImGuiWindow* window = context->NavWindow->RootWindow ? context->NavWindow->RootWindow : context->NavWindow;
             const std::string name(window->Name, std::strcspn(window->Name, "#"));
             return name.empty() || name == "Game View" || name == "Hierarchy" || name == "Inspector" || name == "Game Objects"
-                || name == "Particles" || name == "Animation";      // パーティクル・アニメーションの値はシーンの中にある
+                || name == "Particles" || name == "Transform Animation";      // パーティクル・アニメーションの値はシーンの中にある
         }
     }
 
@@ -3430,6 +3432,10 @@ namespace EGGEngine {
             } else if (IsInputActionsFile(path)) {
                 // Input Actions : 専用のウィンドウで開く
                 InputActionsWindow::GetInstance()->Open(path);
+            } else if (Anim::IsClipFile(path) && AnimationClipWindow::Instance()) {
+                AnimationClipWindow::Instance()->OpenClip(path);              // アニメーションクリップ
+            } else if (Anim::IsControllerFile(path) && AnimationClipWindow::Instance()) {
+                AnimationClipWindow::Instance()->OpenController(path);        // アニメーターコントローラー
             } else {
                 FileLauncher::Open(e.path);
             }
@@ -3449,6 +3455,8 @@ namespace EGGEngine {
                 SceneSwitcher::GetInstance()->RequestDataScene(path);
             }
             if (IsInputActionsFile(path) && ImGui::MenuItem("Input Actions で開く")) InputActionsWindow::GetInstance()->Open(path);
+            if (Anim::IsClipFile(path) && AnimationClipWindow::Instance() && ImGui::MenuItem("Animation ウィンドウで開く")) AnimationClipWindow::Instance()->OpenClip(path);
+            if (Anim::IsControllerFile(path) && AnimationClipWindow::Instance() && ImGui::MenuItem("Animator (Animation ウィンドウ) で開く")) AnimationClipWindow::Instance()->OpenController(path);
             if (ImGui::MenuItem("Open")) FileLauncher::Open(e.path);
             if (ImGui::MenuItem("Open in VSCode")) FileLauncher::OpenInVSCode(e.path);
             if (FileLauncher::IsPhotoFile(e.path) && ImGui::MenuItem("Open in Photos")) FileLauncher::OpenInPhotos(e.path);
@@ -3510,8 +3518,47 @@ namespace EGGEngine {
         return true;
     }
 
+    bool SceneEditor::BeginTreePreview(uint32_t rootId) {
+        if (!data_ || playing_) return false;
+        EndAnimPreview();
+        if (!data_->Find(rootId)) return false;
+        previewTree_.clear();
+        // rootId と子孫
+        std::vector<uint32_t> stack{ rootId };
+        while (!stack.empty()) {
+            const uint32_t id = stack.back();
+            stack.pop_back();
+            const SceneObjectData* o = data_->Find(id);
+            if (!o) continue;
+            previewTree_.push_back(PreviewPose{ o->id, o->translate, o->rotation, o->eulerHint, o->scale, o->active });
+            for (const auto& c : data_->objects) if (c.parentId == id && c.id != id) stack.push_back(c.id);
+        }
+        previewId_ = rootId;
+        treePreview_ = true;
+        poseEdited_ = false;
+        return true;
+    }
+
     void SceneEditor::EndAnimPreview() {
         if (previewId_ == 0) return;
+        if (treePreview_) {
+            if (data_) {
+                for (const auto& p : previewTree_) {
+                    if (SceneObjectData* o = data_->Find(p.id)) {
+                        o->translate = p.translate;
+                        o->rotation = p.rotation;
+                        o->eulerHint = p.eulerHint;
+                        o->scale = p.scale;
+                        o->active = p.active;
+                    }
+                }
+            }
+            previewTree_.clear();
+            treePreview_ = false;
+            previewId_ = 0;
+            poseEdited_ = false;
+            return;
+        }
         if (data_) {
             if (SceneObjectData* o = data_->Find(previewId_)) {
                 o->translate = previewBasePos_;
@@ -3534,6 +3581,12 @@ namespace EGGEngine {
     void AnimationWindow::Draw() {
         if (!ImGui::Begin(GetName(), &isOpen_)) { ImGui::End(); return; }
         auto* ed = SceneEditor::GetInstance();
+        if (ed->IsTreePreview()) {
+            // Animation ウィンドウ (クリップ) がプレビュー中 : こちらは触らない
+            ImGui::TextDisabled("Animation ウィンドウでクリップをプレビュー中です");
+            ImGui::End();
+            return;
+        }
         SceneData* data = ed->GetData();
         SceneObjectData* obj = data ? data->Find(ed->GetSelected()) : nullptr;
 

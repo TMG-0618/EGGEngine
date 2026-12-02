@@ -999,6 +999,21 @@ namespace EGGEngine {
 		}
 	}
 
+	void SkinnedModelInstance::SetBoneWorld(const std::vector<Matrix4x4>& boneWorld) {
+		const SkinnedModelData* skin = model_ ? model_->GetSkin() : nullptr;
+		if (!skin || boneWorld.size() < skin->bones.size()) return;
+		lastClip_ = -2;     // 次に Update が呼ばれたら、クリップのポーズで計算し直す
+		lastTime_ = -1.0f;
+		boneWorld_ = boneWorld;
+		const ModelData& data = model_->GetModelData();
+		for (size_t i = 0; i < meshes_.size() && i < data.meshes.size(); ++i) {
+			MeshBuffer& buffer = meshes_[i];
+			if (!buffer.mapped) continue;
+			skin->ComputeSkinMatrices(i, boneWorld_, skinMatrices_);
+			SkinVertices(data.meshes[i].vertices, skin->meshes[i].weights, skinMatrices_, buffer.mapped);
+		}
+	}
+
 	// ============================================================
 	// Root ノードの行列
 	// ============================================================

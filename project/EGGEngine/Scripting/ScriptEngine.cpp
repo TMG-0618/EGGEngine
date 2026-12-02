@@ -34,6 +34,7 @@
 #include "EGGEngine/Component/AIComponents.h"
 #include "EGGEngine/Component/DamagePopup.h"
 #include "EGGEngine/Component/HitEffect.h"
+#include "EGGEngine/Component/AnimatorComponent.h"
 #include "EGGEngine/Input/Input.h"
 #include "EGGEngine/Input/InputActions.h"
 #include "EGGEngine/SceneManager/SceneManager.h"
@@ -372,6 +373,50 @@ namespace EGGEngine {
                 if (!effect) return 0;
                 effect->Setup(ToVector(world), 0, angle, strong);
                 return effect->owner.GetId();
+            }
+
+            // ---- アニメーター (Animator::) ----
+            AnimatorComponent* AnimatorOf(uint32_t id) {
+                return dynamic_cast<AnimatorComponent*>(FindNative(id, "Animator", 0));
+            }
+            void AnimSetParam(uint32_t id, const std::string& name, const ScriptApi::NativeValue& v, bool trigger) override {
+                AnimatorComponent* a = AnimatorOf(id);
+                if (!a) return;
+                using K = ScriptApi::NativeValue::Kind;
+                if (trigger) { if (v.b) a->SetTrigger(name); else a->ResetTrigger(name); return; }
+                switch (v.kind) {
+                case K::Float: a->SetFloat(name, v.f); break;
+                case K::Int:   a->SetInteger(name, v.i); break;
+                case K::Bool:  a->SetBool(name, v.b); break;
+                default: break;
+                }
+            }
+            float AnimGetParam(uint32_t id, const std::string& name) override {
+                AnimatorComponent* a = AnimatorOf(id);
+                return a ? a->GetFloat(name) : 0.0f;
+            }
+            bool AnimPlay(uint32_t id, const std::string& state, float fade) override {
+                AnimatorComponent* a = AnimatorOf(id);
+                return a ? a->Play(state, fade) : false;
+            }
+            std::string AnimGetState(uint32_t id) override {
+                AnimatorComponent* a = AnimatorOf(id);
+                return a ? a->GetStateName() : std::string();
+            }
+            float AnimGetNormalizedTime(uint32_t id) override {
+                AnimatorComponent* a = AnimatorOf(id);
+                return a ? a->GetNormalizedTime() : 0.0f;
+            }
+            bool AnimIsInTransition(uint32_t id) override {
+                AnimatorComponent* a = AnimatorOf(id);
+                return a ? a->IsInTransition() : false;
+            }
+            void AnimSetSpeed(uint32_t id, float speed) override {
+                if (AnimatorComponent* a = AnimatorOf(id)) a->SetSpeed(speed);
+            }
+            float AnimGetSpeed(uint32_t id) override {
+                AnimatorComponent* a = AnimatorOf(id);
+                return a ? a->GetSpeed() : 1.0f;
             }
 
             // ---- ビヘイビアツリー (AI::) ----

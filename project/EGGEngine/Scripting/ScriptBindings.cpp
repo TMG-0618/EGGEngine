@@ -619,6 +619,24 @@ namespace EGGEngine::ScriptApi {
         Vec3 AIGetVector3(ObjectRef o, const std::string& key) { return AIGet(o, key, NativeValue::Vector3).v; }
         ObjectRef AIGetObject(ObjectRef o, const std::string& key) { return ObjectRef{ AIGet(o, key, NativeValue::Object).object }; }
 
+        // ---- アニメーター (Animator::) ----
+        void AnimSet(ObjectRef o, const std::string& name, NativeValue& v, bool trigger) { if (o.id && !name.empty()) B().AnimSetParam(o.id, name, v, trigger); }
+        void AnimSetTrigger(ObjectRef o, const std::string& name) { NativeValue v; v.kind = NativeValue::Bool; v.b = true; AnimSet(o, name, v, true); }
+        void AnimResetTrigger(ObjectRef o, const std::string& name) { NativeValue v; v.kind = NativeValue::Bool; v.b = false; AnimSet(o, name, v, true); }
+        void AnimSetBool(ObjectRef o, const std::string& name, bool value) { NativeValue v; v.kind = NativeValue::Bool; v.b = value; AnimSet(o, name, v, false); }
+        void AnimSetFloat(ObjectRef o, const std::string& name, float value) { NativeValue v; v.kind = NativeValue::Float; v.f = value; AnimSet(o, name, v, false); }
+        void AnimSetInt(ObjectRef o, const std::string& name, int value) { NativeValue v; v.kind = NativeValue::Int; v.i = value; AnimSet(o, name, v, false); }
+        float AnimGetFloat(ObjectRef o, const std::string& name) { return o.id ? B().AnimGetParam(o.id, name) : 0.0f; }
+        bool AnimGetBool(ObjectRef o, const std::string& name) { return AnimGetFloat(o, name) > 0.5f; }
+        int AnimGetInt(ObjectRef o, const std::string& name) { return static_cast<int>(std::lround(AnimGetFloat(o, name))); }
+        bool AnimPlay(ObjectRef o, const std::string& state, float fade) { return o.id ? B().AnimPlay(o.id, state, fade) : false; }
+        std::string AnimGetState(ObjectRef o) { return o.id ? B().AnimGetState(o.id) : std::string(); }
+        bool AnimIsInState(ObjectRef o, const std::string& state) { return o.id && B().AnimGetState(o.id) == state; }
+        float AnimNormalizedTime(ObjectRef o) { return o.id ? B().AnimGetNormalizedTime(o.id) : 0.0f; }
+        bool AnimInTransition(ObjectRef o) { return o.id ? B().AnimIsInTransition(o.id) : false; }
+        void AnimSetSpeed(ObjectRef o, float speed) { if (o.id) B().AnimSetSpeed(o.id, speed); }
+        float AnimGetSpeed(ObjectRef o) { return o.id ? B().AnimGetSpeed(o.id) : 1.0f; }
+
         void UISetGauge(const std::string& name, float value, float max) { if (!name.empty()) B().SetGauge(name, value, max); }
         void UISetValue(const std::string& name, float value) { if (!name.empty()) B().SetUIValue(name, value); }
         void UISetValueI(const std::string& name, int value) { if (!name.empty()) B().SetUIValue(name, static_cast<float>(value)); }
@@ -1172,6 +1190,26 @@ namespace EGGEngine::ScriptApi {
             r.Global("string GetString(GameObject agent, const string &in key)", asFUNCTION(AIGetString));
             r.Global("Vector3 GetVector3(GameObject agent, const string &in key)", asFUNCTION(AIGetVector3));
             r.Global("GameObject GetObject(GameObject agent, const string &in key)", asFUNCTION(AIGetObject));
+            r.Namespace("");
+
+            // アニメーター (animator = Animator が付いているオブジェクト。ふつうは gameObject)
+            r.Namespace("Animator");
+            r.Global("void SetTrigger(GameObject animator, const string &in name)", asFUNCTION(AnimSetTrigger));
+            r.Global("void ResetTrigger(GameObject animator, const string &in name)", asFUNCTION(AnimResetTrigger));
+            r.Global("void SetBool(GameObject animator, const string &in name, bool value)", asFUNCTION(AnimSetBool));
+            r.Global("void SetFloat(GameObject animator, const string &in name, float value)", asFUNCTION(AnimSetFloat));
+            r.Global("void SetInteger(GameObject animator, const string &in name, int value)", asFUNCTION(AnimSetInt));
+            r.Global("bool GetBool(GameObject animator, const string &in name)", asFUNCTION(AnimGetBool));
+            r.Global("float GetFloat(GameObject animator, const string &in name)", asFUNCTION(AnimGetFloat));
+            r.Global("int GetInteger(GameObject animator, const string &in name)", asFUNCTION(AnimGetInt));
+            r.Global("bool Play(GameObject animator, const string &in state, float fade = 0.0f)", asFUNCTION(AnimPlay));
+            r.Global("bool CrossFade(GameObject animator, const string &in state, float duration = 0.15f)", asFUNCTION(AnimPlay));
+            r.Global("string GetState(GameObject animator)", asFUNCTION(AnimGetState));
+            r.Global("bool IsInState(GameObject animator, const string &in state)", asFUNCTION(AnimIsInState));
+            r.Global("float GetNormalizedTime(GameObject animator)", asFUNCTION(AnimNormalizedTime));
+            r.Global("bool IsInTransition(GameObject animator)", asFUNCTION(AnimInTransition));
+            r.Global("void SetSpeed(GameObject animator, float speed)", asFUNCTION(AnimSetSpeed));
+            r.Global("float GetSpeed(GameObject animator)", asFUNCTION(AnimGetSpeed));
             r.Namespace("");
 
             r.Namespace("UI");

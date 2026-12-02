@@ -584,6 +584,7 @@ namespace EGGEngine {
         // ---------------- 影 ----------------
         // アニメーション中なら、そのポーズに頂点を動かして返す (アニメーションしていなければ nullptr)
         const SkinnedModelInstance* PrepareSkin(uint32_t id, Instance& inst);
+        std::vector<Matrix4x4> fightBoneScratch_;      // FightCharacter のボーンの作業用
         // 影を落とす物を、光から見た奥行きとして描く (Draw の最初)
         void DrawShadowCasters(const Camera& camera, const Vector3& lightDirection);
         // 影を落とす物を、今の描画先 (シャドウマップの 1 面) に描く。lightPosition があれば、range より遠い物は描かない

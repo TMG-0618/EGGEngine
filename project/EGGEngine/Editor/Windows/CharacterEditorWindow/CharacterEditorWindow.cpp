@@ -11,6 +11,7 @@
 
 #include "EGGEngine/Core/ProjectPaths.h"
 #include "EGGEngine/FightCharacter/FightMotion.h"
+#include "EGGEngine/FightCharacter/FightRetarget.h"
 
 namespace EGGEngine {
 
@@ -342,6 +343,27 @@ namespace EGGEngine {
         OffsetPose(drawn, motionOffset_);
         SolvePose(character_.rig, drawn, result_);
         BuildBodyMesh(character_.rig, result_, mesh_);
+
+        // 見た目のモデルへ写す (キャラを開き直した・元に戻したなどでパスが変わったら読み直す)
+        if (character_.model.path != modelLoadedPath_) {
+            std::snprintf(modelPathBuf_, sizeof(modelPathBuf_), "%s", character_.model.path.c_str());
+            LoadPreviewModel();
+        }
+        if (model_.skin && (showModel_ || showBones_)) {
+            // 対応表・向き・寸法が変わったら作り直す
+            std::string key = character_.model.path + "|" + std::to_string(character_.model.yaw) + "|" + std::to_string(character_.model.scale)
+                + "|" + (character_.model.fitIK ? "1" : "0");
+            for (const std::string& b : character_.model.bones) key += "|" + b;
+            for (const RigPart& part : character_.rig.parts) {
+                key += "|" + std::to_string(part.length) + "," + std::to_string(part.joint.x) + "," + std::to_string(part.joint.y) + "," + std::to_string(part.joint.z);
+            }
+            if (key != retargetKey_) {
+                retargetKey_ = key;
+                std::string error;
+                modelStatus_ = retargeter_.Build(character_.rig, character_.model, *model_.skin, &error) ? modelInfo_ : error;
+            }
+            if (retargeter_.IsReady()) retargeter_.Apply(character_.rig, result_, boneWorld_);
+        }
     }
 
     int CharacterEditorWindow::AirContextJump() const {
@@ -621,6 +643,7 @@ namespace EGGEngine {
             }
         }
         DrawRigSettings();
+        DrawModelSection();
     }
 
     void CharacterEditorWindow::DrawActionList() {
@@ -1091,6 +1114,175 @@ namespace EGGEngine {
         ImGui::TextDisabled("部位を選んでから足すと、その部位について動きます");
     }
 
+    // ============================================================
+    // 見た目のモデル
+    // ============================================================
+    void CharacterEditorWindow::LoadPreviewModel() {
+        model_ = CharacterEditorModel::Loaded{};
+        retargetKey_.clear();
+        modelLoadedPath_ = character_.model.path;
+        if (character_.model.path.empty()) {
+            modelStatus_.clear();
+            return;
+        }
+        std::string error;
+        if (!CharacterEditorModel::Load(character_.model.path, model_, error)) {
+            modelStatus_ = error;
+            return;
+        }
+        size_t triangles = 0;
+        for (const MeshData& mesh : model_.data->meshes) triangles += mesh.vertices.size() / 3;
+        modelInfo_ = "ボーン " + std::to_string(model_.skin->bones.size()) + " 本 / メッシュ " + std::to_string(model_.data->meshes.size())
+            + " / 三角形 " + std::to_string(triangles) + (triangles > 60000 ? " (多いのでプレビューでは骨だけ)" : "");
+        modelStatus_ = modelInfo_;
+    }
+
+    void CharacterEditorWindow::DrawModelSection() {
+        if (!ImGui::CollapsingHeader("モデル (見た目)")) return;
+        ModelBinding& m = character_.model;
+        // 開いたキャラのモデルを読む (ファイルを開き直したときも)
+        if (m.path != modelLoadedPath_) {
+            std::snprintf(modelPathBuf_, sizeof(modelPathBuf_), "%s", m.path.c_str());
+            LoadPreviewModel();
+        }
+        ImGui::TextWrapped("ボーン付きの FBX に、ここで作った動きを写します。ゲームでは、そのモデルのオブジェクトに FightCharacter を付けます。");
+        ImGui::SetNextItemWidth(-60.0f);
+        ImGui::InputTextWithHint("##fcModelPath", "resources/Characters/〇〇.fbx", modelPathBuf_, sizeof(modelPathBuf_));
+        ImGui::SameLine();
+        if (ImGui::Button("読む")) {
+            m.path = modelPathBuf_;
+            LoadPreviewModel();
+            // 初めて読んだモデルで、対応表が空なら自動で当てはめる
+            bool empty = true;
+            for (const std::string& b : m.bones) if (!b.empty()) empty = false;
+            if (model_.skin && empty) m.bones = GuessBones(*model_.skin);
+        }
+        if (!modelStatus_.empty()) ImGui::TextDisabled("%s", modelStatus_.c_str());
+        if (!model_.skin) return;
+
+        // 前の向き
+        const char* fronts[] = { "+Z (奥)", "-Z (手前)", "+X (右)", "-X (左)" };
+        const float yaws[] = { 90.0f, -90.0f, 0.0f, 180.0f };
+        int front = 0;
+        for (int i = 0; i < 4; ++i) if (std::fabs(m.yaw - yaws[i]) < 0.5f) front = i;
+        ImGui::SetNextItemWidth(-110.0f);
+        if (ImGui::Combo("モデルの前", &front, fronts, 4)) m.yaw = yaws[front];
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("モデルの顔が向いている向き (モデルの空間で)。プレビューで人形と同じ向き (右) を向けば合っている");
+        ImGui::SetNextItemWidth(-110.0f);
+        if (ImGui::DragFloat("大きさ", &m.scale, 0.005f, 0.001f, 100.0f, "%.3f")) m.scale = std::max(0.001f, m.scale);
+        ImGui::Checkbox("モデルを重ねる", &showModel_);
+        ImGui::SameLine();
+        ImGui::Checkbox("骨", &showBones_);
+        ImGui::SameLine();
+        ImGui::Checkbox("人形##fcModelBody", &showBody_);
+        ImGui::Checkbox("手足を IK で合わせる", &m.fitIK);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("腕・脚の長さが人形と違っても、拳・足が同じ所に届くように、モデルの長さで IK を解き直す");
+
+        if (ImGui::Button("ボーンを自動で当てはめる")) {
+            m.bones = GuessBones(*model_.skin);
+            status_ = "ボーンを名前から当てはめました (違う所は下の表で直してください)";
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("人形の寸法をモデルから取る")) {
+            if (FitRigToModel(character_.rig, m, *model_.skin)) status_ = "人形の寸法をモデルに合わせました (腰の高さ・肩・股関節・腕と脚の長さ)";
+            else status_ = "寸法を取れませんでした (胴 (腰) のボーンを当ててください)";
+        }
+        // 対応表
+        if (ImGui::BeginTable("##fcBoneMap", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+            ImGui::TableSetupColumn("部位", ImGuiTableColumnFlags_WidthFixed, 70.0f);
+            ImGui::TableSetupColumn("ボーン");
+            for (int p = 0; p < kPartCount; ++p) {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::AlignTextToFramePadding();
+                ImGui::TextUnformatted(GetPartInfo(p).label);
+                ImGui::TableNextColumn();
+                ImGui::PushID(p);
+                ImGui::SetNextItemWidth(-1.0f);
+                const std::string& current = m.bones[p];
+                if (ImGui::BeginCombo("##bone", current.empty() ? "(なし : 親について動く)" : current.c_str(), ImGuiComboFlags_HeightLarge)) {
+                    if (ImGui::Selectable("(なし : 親について動く)", current.empty())) m.bones[p].clear();
+                    for (const SkeletalBone& bone : model_.skin->bones) {
+                        if (ImGui::Selectable(bone.name.c_str(), bone.name == current)) m.bones[p] = bone.name;
+                    }
+                    ImGui::EndCombo();
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndTable();
+        }
+    }
+
+    void CharacterEditorWindow::DrawModel(ImDrawList* dl) {
+        if (!model_.skin || !model_.data || !retargeter_.IsReady() || boneWorld_.size() < model_.skin->bones.size()) return;
+        const SkinnedModelData& skin = *model_.skin;
+        if (showModel_) {
+            // 三角形が多すぎるときは描かない (プレビューは CPU で描くので)
+            size_t triangles = 0;
+            for (const MeshData& mesh : model_.data->meshes) triangles += mesh.vertices.size() / 3;
+            if (triangles <= 60000) {
+                struct Tri { ImVec2 p[3]; float depth; ImU32 color; };
+                static std::vector<Tri> tris;
+                tris.clear();
+                const Vector3 light = Vector3::Normalize(Vector3(0.35f, 0.85f, -0.45f));
+                std::vector<Matrix4x4> skinMatrices;
+                for (size_t mi = 0; mi < model_.data->meshes.size(); ++mi) {
+                    const MeshData& mesh = model_.data->meshes[mi];
+                    const std::vector<VertexData>* verts = &mesh.vertices;
+                    if (skin.IsMeshSkinned(mi)) {
+                        skin.ComputeSkinMatrices(mi, boneWorld_, skinMatrices);
+                        skinned_.resize(mesh.vertices.size());
+                        SkinVertices(mesh.vertices, skin.meshes[mi].weights, skinMatrices, skinned_.data());
+                        verts = &skinned_;
+                    }
+                    const Vector4& c = mesh.material.color;
+                    for (size_t v = 0; v + 2 < verts->size(); v += 3) {
+                        Vector3 w[3];
+                        Vector3 normal;
+                        for (int k = 0; k < 3; ++k) {
+                            const VertexData& vd = (*verts)[v + k];
+                            w[k] = retargeter_.ModelToFight(Vector3(vd.position.x, vd.position.y, vd.position.z));
+                            normal += retargeter_.ModelToFight(vd.normal);
+                        }
+                        normal = Vector3::Length(normal) > 1.0e-6f ? Vector3::Normalize(normal) : Vector3(0.0f, 0.0f, -1.0f);
+                        const Vector3 center = (w[0] + w[1] + w[2]) / 3.0f;
+                        const Vector3 toEye = view_.ortho ? -view_.forward : view_.eye - center;
+                        if (Vector3::Dot(normal, toEye) <= 0.0f) continue;      // 裏向き
+                        Tri t;
+                        bool ok = true;
+                        float depth = 0.0f;
+                        for (int k = 0; k < 3 && ok; ++k) {
+                            float d = 0.0f;
+                            ok = Project(w[k], t.p[k], d);
+                            depth += d;
+                        }
+                        if (!ok) continue;
+                        t.depth = depth / 3.0f;
+                        const float lambert = std::max(0.0f, Vector3::Dot(normal, light));
+                        const float k = 0.38f + 0.62f * lambert;
+                        t.color = Rgb(c.x * k, c.y * k, c.z * k, 1.0f);
+                        tris.push_back(t);
+                    }
+                }
+                std::sort(tris.begin(), tris.end(), [](const Tri& a, const Tri& b) { return a.depth > b.depth; });
+                for (const Tri& t : tris) dl->AddTriangleFilled(t.p[0], t.p[1], t.p[2], t.color);
+            }
+        }
+        if (showBones_) {
+            const std::vector<Vector3>& pos = retargeter_.Positions();
+            for (size_t b = 0; b < skin.bones.size() && b < pos.size(); ++b) {
+                const int parent = skin.bones[b].parent;
+                ImVec2 a, c;
+                float d0 = 0.0f, d1 = 0.0f;
+                if (!Project(pos[b], a, d0)) continue;
+                if (parent >= 0 && parent < static_cast<int>(pos.size()) && Project(pos[parent], c, d1)) {
+                    dl->AddLine(c, a, IM_COL32(255, 220, 90, 220), 2.0f);
+                }
+                dl->AddCircleFilled(a, 2.5f, IM_COL32(255, 240, 160, 255));
+            }
+        }
+    }
+
     void CharacterEditorWindow::DrawRigSettings() {
         if (!ImGui::CollapsingHeader("人形の寸法")) return;
         ImGui::Checkbox("左右をそろえて変える", &mirrorRig_);
@@ -1531,6 +1723,7 @@ namespace EGGEngine {
         DrawGrid(dl);
         DrawTrail(dl);
         DrawBody(dl);
+        DrawModel(dl);
         DrawBoxes(dl);
         if (!practicing_) DrawHandles(dl);
         if (practicing_) DrawInputHistory(dl, ImVec2(max.x - 10.0f, min.y + 36.0f));

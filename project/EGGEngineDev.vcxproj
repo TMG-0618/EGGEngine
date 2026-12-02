@@ -169,6 +169,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\FieldManager\FieldManager.cpp" />
     <ClCompile Include="EGGEngine\FightCharacter\FightCharacter.cpp" />
     <ClCompile Include="EGGEngine\FightCharacter\FightRig.cpp" />
+    <ClCompile Include="EGGEngine\FightCharacter\FightRetarget.cpp" />
     <ClCompile Include="EGGEngine\FightCharacter\FightCommand.cpp" />
     <ClCompile Include="EGGEngine\FightCharacter\FightMotion.cpp" />
     <ClCompile Include="EGGEngine\HitBoxDebugRenderer\HitBoxDebugRenderer.cpp" />
@@ -203,6 +204,8 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Model\Fracture.cpp" />
     <ClCompile Include="EGGEngine\Component\FractureComponent.cpp" />
     <ClCompile Include="EGGEngine\Component\ModelAnimatorComponent.cpp" />
+    <ClCompile Include="EGGEngine\Component\AnimatorComponent.cpp" />
+    <ClCompile Include="EGGEngine\Editor\AnimationClipWindow.cpp" />
     <ClCompile Include="EGGEngine\Editor\ParticleEditorWindow.cpp" />
     <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp" />
     <ClCompile Include="EGGEngine\Sphere\Sphere.cpp" />
@@ -214,6 +217,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\DirectXCommon\Descriptor\SRVManager.cpp" />
     <ClCompile Include="EGGEngine\Editor\Editor.cpp" />
     <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterEditorWindow.cpp" />
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterEditorModel.cpp" />
     <ClCompile Include="EGGEngine\Editor\Windows\GameViewWindow.cpp" />
     <ClCompile Include="EGGEngine\FullScreenQuad\FullScreenQuad.cpp" />
     <ClCompile Include="EGGEngine\GraphicsPipeline\GraphicsPipeline.cpp" />
@@ -692,6 +696,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClCompile Include="EGGEngine\Component\RigidbodyComponent.cpp" />
     <ClCompile Include="EGGEngine\Component\JointComponent.cpp" />
     <ClCompile Include="EGGEngine\Component\IKComponent.cpp" />
+    <ClCompile Include="EGGEngine\Component\FightCharacterComponent.cpp" />
     <ClCompile Include="EGGEngine\Component\PropertyVisitor.cpp" />
     <ClCompile Include="EGGEngine\Component\Component.cpp" />
     <ClCompile Include="EGGEngine\AI\BehaviorTreeData.cpp" />
@@ -930,6 +935,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Component\RigidbodyComponent.h" />
     <ClInclude Include="EGGEngine\Component\JointComponent.h" />
     <ClInclude Include="EGGEngine\Component\IKComponent.h" />
+    <ClInclude Include="EGGEngine\Component\FightCharacterComponent.h" />
     <ClInclude Include="EGGEngine\Component\UIComponents.h" />
     <ClInclude Include="EGGEngine\Component\AudioComponents.h" />
     <ClInclude Include="EGGEngine\Component\UINeonLineComponent.h" />
@@ -958,6 +964,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\FieldManager\FieldManager.h" />
     <ClInclude Include="EGGEngine\FightCharacter\FightCharacter.h" />
     <ClInclude Include="EGGEngine\FightCharacter\FightRig.h" />
+    <ClInclude Include="EGGEngine\FightCharacter\FightRetarget.h" />
     <ClInclude Include="EGGEngine\FightCharacter\FightCommand.h" />
     <ClInclude Include="EGGEngine\FightCharacter\FightMotion.h" />
     <ClInclude Include="EGGEngine\FightCharacter\FightCharacterHitboxWorld.h" />
@@ -996,6 +1003,9 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Model\Fracture.h" />
     <ClInclude Include="EGGEngine\Component\FractureComponent.h" />
     <ClInclude Include="EGGEngine\Component\ModelAnimatorComponent.h" />
+    <ClInclude Include="EGGEngine\Component\AnimatorComponent.h" />
+    <ClInclude Include="EGGEngine\Editor\AnimationClipWindow.h" />
+    <ClInclude Include="EGGEngine\Animation\AnimClip.h" />
     <ClInclude Include="EGGEngine\Editor\ParticleEditorWindow.h" />
     <ClInclude Include="EGGEngine\PostEffect\PostEffect.h" />
     <ClInclude Include="EGGEngine\SceneData\SceneData.h" />
@@ -1010,6 +1020,7 @@ copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dx
     <ClInclude Include="EGGEngine\Editor\Editor.h" />
     <ClInclude Include="EGGEngine\Editor\EditorWindow.h" />
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterEditorWindow.h" />
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterEditorModel.h" />
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\ActionData.h" />
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\BoneData.h" />
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\CharacterData.h" />

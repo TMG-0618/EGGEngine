@@ -170,6 +170,17 @@ namespace EGGEngine::ScriptApi {
         virtual bool AIGetVariable(uint32_t /*id*/, const std::string& /*key*/, NativeValue& /*value*/) { return false; }
         virtual void AITick(uint32_t /*id*/) {}
 
+        // アニメーター (id のオブジェクトの Animator)。無ければ何もしない
+        //   AnimSetParam : kind が Float / Int / Bool はその値、Trigger は kind = Bool で b = true / false (立てる / 戻す)
+        virtual void AnimSetParam(uint32_t /*id*/, const std::string& /*name*/, const NativeValue& /*value*/, bool /*trigger*/) {}
+        virtual float AnimGetParam(uint32_t /*id*/, const std::string& /*name*/) { return 0.0f; }
+        virtual bool AnimPlay(uint32_t /*id*/, const std::string& /*state*/, float /*fade*/) { return false; }
+        virtual std::string AnimGetState(uint32_t /*id*/) { return std::string(); }
+        virtual float AnimGetNormalizedTime(uint32_t /*id*/) { return 0.0f; }
+        virtual bool AnimIsInTransition(uint32_t /*id*/) { return false; }
+        virtual void AnimSetSpeed(uint32_t /*id*/, float /*speed*/) {}
+        virtual float AnimGetSpeed(uint32_t /*id*/) { return 1.0f; }
+
         // 演出 : prefab (DamagePopup / HitEffect のひな形) を複製して world に出す。作った物の id (失敗したら 0)
         virtual uint32_t ShowDamagePopup(uint32_t /*prefab*/, const Vec3& /*world*/, int /*damage*/, bool /*strong*/) { return 0; }
         virtual uint32_t ShowHitEffect(uint32_t /*prefab*/, const Vec3& /*world*/, float /*angle*/, bool /*strong*/) { return 0; }

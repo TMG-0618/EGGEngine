@@ -702,6 +702,9 @@
     <ClCompile Include="EGGEngine\Component\IKComponent.cpp">
       <Filter>EGGEngine\Component</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Component\FightCharacterComponent.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\Component\PropertyVisitor.cpp">
       <Filter>EGGEngine\Component</Filter>
     </ClCompile>
@@ -784,6 +787,9 @@
     <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterEditorWindow.cpp">
       <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
     </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterEditorModel.cpp">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClCompile>
     <ClCompile Include="EGGEngine\PostEffect\PostEffect.cpp">
       <Filter>EGGEngine\Posteffect</Filter>
     </ClCompile>
@@ -800,6 +806,9 @@
       <Filter>EGGEngine\FightCharacter</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\FightCharacter\FightRig.cpp">
+      <Filter>EGGEngine\FightCharacter</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\FightCharacter\FightRetarget.cpp">
       <Filter>EGGEngine\FightCharacter</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\FightCharacter\FightCommand.cpp">
@@ -927,6 +936,12 @@
     </ClCompile>
     <ClCompile Include="EGGEngine\Component\ModelAnimatorComponent.cpp">
       <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Component\AnimatorComponent.cpp">
+      <Filter>EGGEngine\Component</Filter>
+    </ClCompile>
+    <ClCompile Include="EGGEngine\Editor\AnimationClipWindow.cpp">
+      <Filter>EGGEngine\Editor</Filter>
     </ClCompile>
     <ClCompile Include="EGGEngine\Editor\ParticleEditorWindow.cpp">
       <Filter>EGGEngine\Editor</Filter>
@@ -1283,6 +1298,9 @@
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterEditorWindow.h">
       <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\CharacterEditorModel.h">
+      <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Editor\Windows\CharacterEditorWindow\Datas\TimelineData.h">
       <Filter>EGGEngine\Editor\Windows\CharacterEditorWindow\Datas</Filter>
     </ClInclude>
@@ -1305,6 +1323,9 @@
       <Filter>EGGEngine\FightCharacter</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\FightCharacter\FightRig.h">
+      <Filter>EGGEngine\FightCharacter</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\FightCharacter\FightRetarget.h">
       <Filter>EGGEngine\FightCharacter</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\FightCharacter\FightCommand.h">
@@ -1454,6 +1475,15 @@
     <ClInclude Include="EGGEngine\Component\ModelAnimatorComponent.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
+    <ClInclude Include="EGGEngine\Component\AnimatorComponent.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Editor\AnimationClipWindow.h">
+      <Filter>EGGEngine\Editor</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Animation\AnimClip.h">
+      <Filter>EGGEngine\Animation</Filter>
+    </ClInclude>
     <ClInclude Include="EGGEngine\Editor\ParticleEditorWindow.h">
       <Filter>EGGEngine\Editor</Filter>
     </ClInclude>
@@ -1497,6 +1527,9 @@
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\IKComponent.h">
+      <Filter>EGGEngine\Component</Filter>
+    </ClInclude>
+    <ClInclude Include="EGGEngine\Component\FightCharacterComponent.h">
       <Filter>EGGEngine\Component</Filter>
     </ClInclude>
     <ClInclude Include="EGGEngine\Component\UIComponents.h">

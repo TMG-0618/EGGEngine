@@ -116,6 +116,7 @@ class Player : Component {
 | イベント | `Events::Raise("GameOver", gameObject)` → 全部の `OnEvent(name, sender)` に届く |
 | レイキャスト | `RaycastHit hit; if (Physics::Raycast(origin, dir, 10.0f, hit)) { ... }` |
 | シーン | `SceneManager::` 、音は `Audio::` 、UI は `UI::` 、カメラは `CameraRig::` 、数学は `Mathf::` `Random::` |
+| アニメーション (Animator) | `Animator::SetTrigger(gameObject, "Slam")` / `Animator::SetBool` / `SetFloat` / `SetInteger` / `Animator::Play(gameObject, "Idle")` / `Animator::CrossFade(gameObject, "Idle", 0.2f)` / `Animator::IsInState(gameObject, "Slam")` / `Animator::GetNormalizedTime(gameObject)`。クリップ (*.anim.json) とステート (*.controller.json) は Animation ウィンドウで作る。クリップのイベントは `OnEvent(name, sender)` に届く |
 
 ### C++ のコンポーネント (Rigidbody など) をスクリプトから使う
 

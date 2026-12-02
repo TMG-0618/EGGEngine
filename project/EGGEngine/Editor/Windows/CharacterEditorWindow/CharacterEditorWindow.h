@@ -27,6 +27,10 @@
 //     空中の技は「見るジャンプ」の「出すフレーム」から出したことにして見る (ジャンプ攻撃は動きを引き継ぐ)
 //     「移動の技を作る」でしゃがみ・歩き・ジャンプ・着地・ダッシュ・バックステップのひな形を作る
 //
+//   ■モデル : 「モデル (見た目)」で FBX を選び、部位ごとのボーンを当てる (自動で当てはめられる)。
+//     プレビューにモデルを重ねて、ポーズが写るのを見る (計算は FightRetarget)。「人形の寸法をモデルから取る」で体格を合わせる。
+//     ゲームでは、そのモデルのオブジェクトに FightCharacter コンポーネントを付ける
+//
 //   ■コマンド : 技の設定の「部品」から 236 / 214 / 623 / 41236 / 63214 / [4]6 / [2]8 / 360 とボタンを選んで作る (書き方は FightCommand.h)
 //     「コマンドの練習」: キーボードで技を出して試す。方向 = WASD / 矢印 / テンキー、ボタン = U I O (弱中強 P)、J K L (弱中強 K)、Esc で終わる
 //
@@ -45,6 +49,8 @@
 #include "EGGEngine/Editor/EditHistory.h"
 #include "EGGEngine/FightCharacter/FightRig.h"
 #include "EGGEngine/FightCharacter/FightMotion.h"
+#include "EGGEngine/FightCharacter/FightRetarget.h"
+#include "EGGEngine/Editor/Windows/CharacterEditorWindow/CharacterEditorModel.h"
 #include "externals/imgui/imgui.h"
 
 namespace EGGEngine {
@@ -95,6 +101,9 @@ namespace EGGEngine {
         void DrawBoxControls(int index);
         void DrawAddBoxButtons();
         void DrawRigSettings();
+        void DrawModelSection();             // 見た目のモデル (FBX) とボーンの対応表
+        void LoadPreviewModel();
+        void DrawModel(ImDrawList* dl);      // モデルを重ねて描く (CPU でスキニングして三角形を描く)
         void DrawViewport();
         void DrawTimeline();
         void DrawTransport();                // 再生のボタン (タイムラインの上)
@@ -239,6 +248,19 @@ namespace EGGEngine {
         int airStartFrame_ = 16;             // ジャンプの何フレーム目に出すか
         bool airContextGrounded_ = false;
         Fight::FighterState practiceState_;  // 練習中のキャラの位置・速さ
+
+        // 見た目のモデル
+        CharacterEditorModel::Loaded model_;
+        std::string modelLoadedPath_;
+        std::string modelStatus_;
+        std::string modelInfo_;              // 読んだモデルの情報 (ボーンの数など)
+        char modelPathBuf_[260] = "";
+        Fight::Retargeter retargeter_;
+        std::string retargetKey_;            // 作ったときの設定 (変わったら作り直す)
+        std::vector<Matrix4x4> boneWorld_;
+        std::vector<VertexData> skinned_;
+        bool showModel_ = true;
+        bool showBones_ = false;
     };
 
 } // namespace EGGEngine

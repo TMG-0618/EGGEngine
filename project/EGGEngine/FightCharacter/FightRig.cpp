@@ -697,6 +697,19 @@ namespace EGGEngine::Fight {
         root["rig"] = rig;
         root["stance"] = KeyToJson(character.stance, false);
         root["gravity"] = R3(character.gravity);
+        if (!character.model.path.empty()) {
+            json jm;
+            jm["path"] = character.model.path;
+            jm["yaw"] = R3(character.model.yaw);
+            jm["scale"] = R3(character.model.scale);
+            jm["ik"] = character.model.fitIK;
+            json bones = json::object();
+            for (int i = 0; i < kPartCount; ++i) {
+                if (!character.model.bones[i].empty()) bones[GetPartInfo(i).id] = character.model.bones[i];
+            }
+            jm["bones"] = bones;
+            root["model"] = jm;
+        }
         root["input"] = json{ { "charge", character.input.chargeFrames }, { "motion", character.input.motionFrames },
             { "buffer", character.input.buttonBuffer } };
 
@@ -787,6 +800,16 @@ namespace EGGEngine::Fight {
             if (root.contains("stance") && root["stance"].is_object()) c.stance = KeyFromJson(root["stance"], c.stance);
             c.stance.frame = 0;
             c.gravity = std::max(0.1f, root.value("gravity", c.gravity));
+            if (root.contains("model") && root["model"].is_object()) {
+                const json& jm = root["model"];
+                c.model.path = jm.value("path", std::string());
+                c.model.yaw = jm.value("yaw", 0.0f);
+                c.model.scale = std::max(0.001f, jm.value("scale", 1.0f));
+                c.model.fitIK = jm.value("ik", true);
+                if (jm.contains("bones") && jm["bones"].is_object()) {
+                    for (int i = 0; i < kPartCount; ++i) c.model.bones[i] = jm["bones"].value(GetPartInfo(i).id, std::string());
+                }
+            }
             if (root.contains("input") && root["input"].is_object()) {
                 const json& in = root["input"];
                 c.input.chargeFrames = std::max(1, in.value("charge", c.input.chargeFrames));
