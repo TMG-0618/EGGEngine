@@ -24,6 +24,7 @@
 // ============================================================================
 #ifdef EGG_EDITOR
 
+#include <filesystem>
 #include <map>
 #include <set>
 #include <string>
@@ -87,6 +88,10 @@ namespace EGGEngine {
         void SaveControllerIfChanged(bool busy);
         void DrawAnimatorTab(SceneData& data);
 
+        // ---- ファイルが外で書き換わったら読み直す (git の Pull・ほかのウィンドウ・AI など) ----
+        void WatchFiles();
+        static std::filesystem::file_time_type FileTime(const std::string& path);
+
         // ---- ファイル一覧 ----
         static std::vector<std::string> ScanFiles(const char* extension);
         static std::string UniquePath(const std::string& folder, const std::string& name, const char* extension);
@@ -105,6 +110,7 @@ namespace EGGEngine {
         bool clipLoaded_ = false;
         bool clipChanged_ = false;
         EditHistory<Anim::Clip> clipHistory_;
+        std::filesystem::file_time_type clipFileTime_{};
         std::vector<std::string> clipFiles_;
 
         // コントローラー
@@ -113,6 +119,8 @@ namespace EGGEngine {
         bool ctrlLoaded_ = false;
         bool ctrlChanged_ = false;
         EditHistory<Anim::Controller> ctrlHistory_;
+        std::filesystem::file_time_type ctrlFileTime_{};
+        float watchTimer_ = 0.0f;
 
         int tab_ = 0;                       // 0 = クリップ、1 = Animator
         int requestTab_ = -1;

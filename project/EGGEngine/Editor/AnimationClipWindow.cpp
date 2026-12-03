@@ -133,11 +133,47 @@ namespace EGGEngine {
         ImGui::SetWindowFocus(GetName());
     }
 
+    std::filesystem::file_time_type AnimationClipWindow::FileTime(const std::string& path) {
+        std::error_code ec;
+        if (path.empty()) return std::filesystem::file_time_type{};
+        const auto t = std::filesystem::last_write_time(std::filesystem::path(path), ec);
+        return ec ? std::filesystem::file_time_type{} : t;
+    }
+
+    // 開いているクリップ・コントローラーのファイルが外で書き換わっていたら読み直す (こちらに保存していない変更が無いときだけ)
+    void AnimationClipWindow::WatchFiles() {
+        watchTimer_ -= ImGui::GetIO().DeltaTime;
+        if (watchTimer_ > 0.0f) return;
+        watchTimer_ = 0.5f;
+        if (clipLoaded_ && !clipChanged_ && drag_ == Drag::None && FileTime(clipPath_) != clipFileTime_) {
+            const float keepTime = time_;
+            Anim::Clip c;
+            if (Anim::LoadClip(clipPath_, c)) {
+                clip_ = c;
+                clipHistory_.Reset();
+                selKeys_.clear();
+                selEvents_.clear();
+                time_ = keepTime;
+                forceApply_ = true;
+            }
+            clipFileTime_ = FileTime(clipPath_);
+        }
+        if (ctrlLoaded_ && !ctrlChanged_ && FileTime(controllerPath_) != ctrlFileTime_) {
+            Anim::Controller c;
+            if (Anim::LoadController(controllerPath_, c)) {
+                ctrl_ = c;
+                ctrlHistory_.Reset();
+            }
+            ctrlFileTime_ = FileTime(controllerPath_);
+        }
+    }
+
     void AnimationClipWindow::LoadClipFile(const std::string& path) {
         SaveClipIfChanged(false);
         clipPath_ = path;
         clipLoaded_ = !path.empty() && Anim::LoadClip(path, clip_);
         if (!clipLoaded_) clip_ = Anim::Clip{};
+        clipFileTime_ = FileTime(path);
         clipHistory_.Reset();
         clipChanged_ = false;
         selKeys_.clear();
@@ -153,6 +189,7 @@ namespace EGGEngine {
         if (!clipChanged_ || busy || !clipLoaded_ || clipPath_.empty()) return;
         clip_.RemoveEmptyTracks();
         Anim::SaveClip(clipPath_, clip_);
+        clipFileTime_ = FileTime(clipPath_);
         clipChanged_ = false;
     }
 
@@ -161,6 +198,7 @@ namespace EGGEngine {
         controllerPath_ = path;
         ctrlLoaded_ = !path.empty() && Anim::LoadController(path, ctrl_);
         if (!ctrlLoaded_) ctrl_ = Anim::Controller{};
+        ctrlFileTime_ = FileTime(path);
         ctrlHistory_.Reset();
         ctrlChanged_ = false;
     }
@@ -168,6 +206,7 @@ namespace EGGEngine {
     void AnimationClipWindow::SaveControllerIfChanged(bool busy) {
         if (!ctrlChanged_ || busy || !ctrlLoaded_ || controllerPath_.empty()) return;
         Anim::SaveController(controllerPath_, ctrl_);
+        ctrlFileTime_ = FileTime(controllerPath_);
         ctrlChanged_ = false;
     }
 
@@ -208,8 +247,15 @@ namespace EGGEngine {
         BuildHierarchy(data);
         // Animator のコントローラーを開き、今のクリップが入っていなければ、最初のステートのクリップを開く
         std::string ctrlPath;
-        if (ComponentData* a = AnimatorData(data)) ctrlPath = a->params.value("controller", std::string());
+        ComponentData* animator = AnimatorData(data);
+        if (animator) ctrlPath = animator->params.value("controller", std::string());
         if (ctrlPath != controllerPath_) LoadControllerFile(ctrlPath);
+        if (!animator) {
+            // Animator が無いオブジェクト : 前の対象のクリップは閉じる (トラックが全部「見つからない」になるので)
+            LoadClipFile("");
+            forceApply_ = true;
+            return;
+        }
         bool clipInController = false;
         for (const auto& s : ctrl_.states) if (!clipPath_.empty() && s.clip == clipPath_) clipInController = true;
         if (!clipInController) {
@@ -371,6 +417,7 @@ namespace EGGEngine {
 
         UpdateRoot(*data);
         BuildHierarchy(*data);
+        WatchFiles();
         SceneObjectData* root = data->Find(rootId_);
         if (!root) {
             EndMyPreview();
@@ -536,6 +583,7 @@ namespace EGGEngine {
         DrawClipChooser(data);
         if (!clipLoaded_) {
             EndMyPreview();
+            if (!AnimatorData(data)) ImGui::TextDisabled("このオブジェクトには Animator がありません。Animator のあるオブジェクト (か、その子) を選ぶか、Animator タブで付けてください");
             ImGui::TextDisabled("クリップを選ぶか、「新しいクリップ…」で作ってください");
             if (!ctrlLoaded_) ImGui::TextDisabled("(Animator で再生するには、Animator タブでコントローラーを作ってステートにクリップを入れます)");
             return;
