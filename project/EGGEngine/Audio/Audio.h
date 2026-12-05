@@ -122,6 +122,13 @@ namespace EGGEngine {
 		static constexpr const char* kVolumeSettingsPath = "SaveData/AudioSettings.json";
 		bool LoadVolumeSettings(const std::string& path = kVolumeSettingsPath);
 		bool SaveVolumeSettings(const std::string& path = kVolumeSettingsPath) const;
+		// 初期値 (保存した設定が無いとき) : マスター 100% / BGM 50% / SE 50%
+		static constexpr float kDefaultMasterVolume = 1.0f;
+		static constexpr float kDefaultBGMVolume = 0.5f;
+		static constexpr float kDefaultSEVolume = 0.5f;
+		// 初期値に戻してから、今の作業フォルダ (プロジェクト) の設定を読み直す。
+		// ランチャーでプロジェクトを開いたとき用 (Initialize の時点ではエンジンのフォルダの設定を読んでいるので)
+		void ReloadVolumeSettings();
 
 	private:
 		Audio() = default;
@@ -177,13 +184,13 @@ namespace EGGEngine {
 		const SoundData* bgmData_ = nullptr;
 		std::vector<PlayingSE> seVoices_;
 
-		float bgmVolume_ = 1.0f;
-		float seVolume_ = 1.0f;
+		float bgmVolume_ = kDefaultBGMVolume;
+		float seVolume_ = kDefaultSEVolume;
 
 		std::vector<Sound> sounds_;
 		std::map<std::string, Fade> tagVolumes_;
 		uint32_t nextHandle_ = 1;
-		float masterVolume_ = 1.0f;
+		float masterVolume_ = kDefaultMasterVolume;
 		int64_t lastTick_ = 0;              // Update の間の時間を測る (QueryPerformanceCounter)
 	};
 

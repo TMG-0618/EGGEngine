@@ -146,6 +146,8 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 	if (useLauncher) {
 		if (!ProjectLauncher::Run()) ExitProcess(0);
 		ProjectLauncher::OnProjectOpened();
+		// Audio::Initialize はランチャーの前 (エンジンのフォルダ) で音量の設定を読んでいるので、開いたプロジェクトの設定を読み直す
+		Audio::GetInstance()->ReloadVolumeSettings();
 		std::filesystem::create_directory("logs");
 		// ここから先の準備 (エディタ・スクリプト・最初のシーン) は起動画面を出して待つ
 		BootSplash::Begin();

@@ -53,7 +53,7 @@ namespace EGGEngine {
 		mediaFoundationStarted_ = SUCCEEDED(MFStartup(MF_VERSION, MFSTARTUP_LITE));
 		if (!mediaFoundationStarted_) LogAudio("MFStartup に失敗 (wav 以外は読めません)");
 
-		// 前回オプション画面で決めた音量 (ファイルが無ければ全部 1 のまま)
+		// 前回オプション画面で決めた音量 (ファイルが無ければ初期値 : マスター 100% / BGM 50% / SE 50%)
 		LoadVolumeSettings();
 	}
 
@@ -471,6 +471,13 @@ namespace EGGEngine {
 		SetBGMVolume(read("bgm", bgmVolume_));
 		SetSEVolume(read("se", seVolume_));
 		return true;
+	}
+
+	void Audio::ReloadVolumeSettings() {
+		SetMasterVolume(kDefaultMasterVolume);
+		SetBGMVolume(kDefaultBGMVolume);
+		SetSEVolume(kDefaultSEVolume);
+		LoadVolumeSettings();
 	}
 
 	bool Audio::SaveVolumeSettings(const std::string& path) const {
