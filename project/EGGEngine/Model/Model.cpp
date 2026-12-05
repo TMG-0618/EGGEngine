@@ -1161,6 +1161,14 @@ namespace EGGEngine {
 			} else if (id == "Kd") {
 				s >> materials[currentName].color.x >> materials[currentName].color.y >> materials[currentName].color.z;
 				materials[currentName].color.w = 1.0f;
+			} else if (id == "Ke") {
+				s >> materials[currentName].emissive.x >> materials[currentName].emissive.y >> materials[currentName].emissive.z;
+			} else if (id == "Ns") {
+				s >> materials[currentName].specularExponent;
+			} else if (id == "Ka") {
+				s >> materials[currentName].ambient;
+			} else if (id == "illum") {
+				s >> materials[currentName].illum;
 			}
 		}
 		return materials;

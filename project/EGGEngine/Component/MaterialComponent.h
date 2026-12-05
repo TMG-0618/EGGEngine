@@ -15,6 +15,10 @@
 //                           エディタの「Material Graph」ウィンドウで、選んでいるオブジェクトのグラフを作る・いじる
 //   環境の映り込み・環境光・露出・トーンマップは、シーンの Environment (Inspector の上の方) で設定する
 //
+//     ・useModelMaterial  : モデル (OBJ の MTL) の材質をメッシュごとに使う。Blender で付けた見た目に近づける
+//                           Kd をリニアの色として / Ke を発光として / Ns を粗さ、Ka・illum を金属度として読む。
+//                           ここの roughness・metallic は「最低限の光沢」: モデルの値の方がツルツル・金属なら、モデルの値のまま
+//
 //   コードから : material->SetMetallic(1.0f); material->SetRoughness(0.2f); material->SetEmission({1,0.5f,0,1}, 4.0f); など
 // ============================================================
 #include <string>
@@ -47,6 +51,7 @@ namespace EGGEngine {
         float offsetX = 0.0f, offsetY = 0.0f;           // テクスチャのずらし
         float specular = 0.5f;                          // 非金属の反射の強さ (0.5 = 一般的な素材。水 0.25、宝石 0.8〜)
         float environmentReflections = 1.0f;            // 環境の映り込みの強さ (このオブジェクトだけ)
+        bool useModelMaterial = false;                  // モデル (MTL) の色・発光・粗さ・金属度をメッシュごとに使う (上の説明)
     };
 
     const std::vector<std::string>& MaterialPresets();

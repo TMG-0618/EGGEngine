@@ -1156,6 +1156,24 @@ namespace EGGEngine {
             if (pbr.params.emissionMap.ptr) c.mapFlags |= PBR::kMapEmission;
             pbr.params.translucent = s.baseColor.w < 0.999f;
             if (s.emissionFromModel) c.mapFlags |= PBR::kEmissionFromBase;
+
+            // useModelMaterial : モデル (MTL) の材質を、メッシュごとの定数に入れる (Blender の書き出しの値はリニア)
+            //   色 = baseColor × Kd (リニアのまま) / 発光 += Ke / 粗さ = min(Ns から求めた値, roughness) / 金属 = max(Ka (illum 3 のとき), metallic)
+            auto applyModelMaterial = [&s](PBR::MaterialConstants& k, const MaterialData& m) {
+                k.baseColor = { PBR::SrgbToLinear(s.baseColor.x) * m.color.x, PBR::SrgbToLinear(s.baseColor.y) * m.color.y,
+                                PBR::SrgbToLinear(s.baseColor.z) * m.color.z, s.baseColor.w * m.color.w };
+                k.emissive = { k.emissive.x + m.emissive.x, k.emissive.y + m.emissive.y, k.emissive.z + m.emissive.z };
+                if (m.specularExponent >= 0.0f) {
+                    const float r = 1.0f - std::sqrt((std::min)(m.specularExponent, 1000.0f) / 1000.0f);
+                    k.roughness = (std::min)(r, s.roughness);
+                }
+                if (m.illum == 3 && m.ambient >= 0.0f) k.metallic = (std::max)((std::min)(m.ambient, 1.0f), s.metallic);
+            };
+            if (s.useModelMaterial && inst.model->GetModelData().meshes.size() == 1) {
+                MaterialData single = inst.model->GetModelData().meshes[0].material;
+                if (modelMaterial) single.color = modelMaterial->color;     // コードの SetColor も生かす
+                applyModelMaterial(c, single);
+            }
             *pbr.mapped = c;
 
             // ---- マテリアルグラフ (graph を選んでいれば、グラフのシェーダー・値・画像で描く) ----
@@ -1199,10 +1217,14 @@ namespace EGGEngine {
             for (size_t i = 0; i < meshes.size(); ++i) {
                 PBR::MaterialConstants meshConstants = meshBase;
                 const MaterialData& imported = meshes[i].material;
-                meshConstants.baseColor.x *= PBR::SrgbToLinear(imported.color.x);
-                meshConstants.baseColor.y *= PBR::SrgbToLinear(imported.color.y);
-                meshConstants.baseColor.z *= PBR::SrgbToLinear(imported.color.z);
-                meshConstants.baseColor.w *= imported.color.w;
+                if (s.useModelMaterial) {
+                    applyModelMaterial(meshConstants, imported);
+                } else {
+                    meshConstants.baseColor.x *= PBR::SrgbToLinear(imported.color.x);
+                    meshConstants.baseColor.y *= PBR::SrgbToLinear(imported.color.y);
+                    meshConstants.baseColor.z *= PBR::SrgbToLinear(imported.color.z);
+                    meshConstants.baseColor.w *= imported.color.w;
+                }
                 const Matrix4x4 meshUV = Matrix4x4::MakeAffinMatrix(
                     { imported.uvScale.x, imported.uvScale.y, 1.0f }, { 0.0f, 0.0f, 0.0f },
                     { imported.uvOffset.x, imported.uvOffset.y, 0.0f });

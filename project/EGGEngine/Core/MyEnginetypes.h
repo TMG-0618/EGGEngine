@@ -52,6 +52,11 @@ struct DirectionalLight {
 struct MaterialData {
 	std::string textureFilePath;
 	Vector4     color = { 1.0f, 1.0f, 1.0f, 1.0f };
+	// OBJ の MTL にあった値 (Material の useModelMaterial で使う。Blender の書き出しはリニアの値)
+	Vector3     emissive = { 0.0f, 0.0f, 0.0f };     // Ke : 発光の色 × 強さ
+	float       specularExponent = -1.0f;            // Ns (0〜1000。-1 = 無い)。Blender は (1 - 粗さ)^2 × 1000
+	float       ambient = -1.0f;                     // Ka の R (-1 = 無い)。Blender は金属のとき金属度を入れる
+	int         illum = -1;                          // illum (-1 = 無い)。Blender は金属のとき 3
 	Vector2     uvOffset = { 0.0f, 0.0f };
 	Vector2     uvScale = { 1.0f, 1.0f };
 };

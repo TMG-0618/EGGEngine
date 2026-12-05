@@ -85,6 +85,8 @@ namespace EGGEngine {
         v.Float("offsetY", s.offsetY, 0.01f);
         v.Float("specular", s.specular, 0.01f);
         v.Float("environmentReflections", s.environmentReflections, 0.01f);
+        v.Bool("useModelMaterial", s.useModelMaterial);
+        if (v.ShowsUI()) v.Label("useModelMaterial : Blender で付けた材質 (MTL の色・発光・粗さ・金属) をメッシュごとに使う。roughness / metallic は最低限の光沢");
 
         // 設定側での検証 (シェーダでは例外的な処理をしない)
         auto clamp = [](float& value, float lo, float hi) { value = value < lo ? lo : (value > hi ? hi : value); };
