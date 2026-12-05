@@ -509,6 +509,8 @@ namespace EGGEngine {
             int neonIndex = -1;
             // UI の中の 3D モデル (instances_[id] を uiWt と UI カメラで描く)。center / size は画面に映った範囲 (選択用)
             bool model3D = false;
+            // マウスの当たり判定に使うか (UIImage の raycastTarget。false なら後ろのボタンを隠さない)
+            bool raycastTarget = true;
         };
         // 1 文字ぶんの描画 (位置・大きさは基準解像度のピクセル。動きを足した後の値)
         struct UIGlyphDraw {

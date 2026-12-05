@@ -11,6 +11,7 @@ namespace EGGEngine {
         v.Float("width", width_, 1.0f);
         v.Float("height", height_, 1.0f);
         v.Color("color", color_);
+        v.Bool("raycastTarget", raycastTarget_);
     }
 
     void UITextComponent::Reflect(PropertyVisitor& v) {

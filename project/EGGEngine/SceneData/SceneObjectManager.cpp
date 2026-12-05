@@ -3823,6 +3823,7 @@ namespace EGGEngine {
                 element.rotation = rotation;
                 element.color = image.GetDrawColor();
                 element.texture = texture;
+                element.raycastTarget = image.IsRaycastTarget();
                 // ゲージなら、表示する割合と向き(描くときに画像を切り取る)
                 UIGaugeComponent gauge;
                 if (ReadUIComponent(o, "UIGauge", gauge)) {
@@ -4065,10 +4066,12 @@ namespace EGGEngine {
         const bool clicked = hasPointer && input->IsMouseButtonTriggered(Input::MouseButton::Left);
 
         // マウスの下にある一番手前の部品を調べる。ボタン(またはボタンの子)ならそのボタンが対象。
-        // ボタンでない画像は、後ろのボタンを隠す(上に重なったパネル越しには押せない)
+        // ボタンでない画像は、後ろのボタンを隠す(上に重なったパネル越しには押せない)。
+        // ただし raycastTarget = false の画像 (ロゴ・飾り) は当たり判定に使わない (無いものとして奥を調べる)
         const UIButtonEntry* hovered = nullptr;
         if (hasPointer) {
             for (auto it = uiElements_.rbegin(); it != uiElements_.rend(); ++it) {
+                if (!it->raycastTarget) continue;
                 if (!UIContains(*it, pointer)) continue;
                 const UIButtonEntry* owner = nullptr;
                 uint32_t id = it->id;

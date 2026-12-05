@@ -53,6 +53,9 @@ namespace EGGEngine {
     //   texture        : 表示する画像(resources 以下の png / jpg / bmp)。未指定なら color の単色の四角
     //   width / height : 大きさ(ピクセル)。0 以下にすると画像そのものの大きさになる
     //   color          : 画像に掛ける色(白 = そのまま)。A で半透明にできる
+    //   raycastTarget  : マウスの当たり判定に使うか (Unity の Image.raycastTarget と同じ)。
+    //                    true なら、この画像の後ろにあるボタンはマウスで押せない (重なったパネル越しには押せない)。
+    //                    ロゴや飾りの画像のように、後ろのボタンを隠したくない物は false にする
     // ============================================================
     class UIImageComponent final : public Component {
     public:
@@ -67,6 +70,8 @@ namespace EGGEngine {
         void SetSize(float width, float height) { width_ = width; height_ = height; }
         const Vector4& GetColor() const { return color_; }
         void SetColor(const Vector4& color) { color_ = color; }
+        bool IsRaycastTarget() const { return raycastTarget_; }
+        void SetRaycastTarget(bool value) { raycastTarget_ = value; }
 
         // color にさらに掛ける色(Play 中だけの一時的な変化用。ボタンの強調などが使う)
         void SetTint(const Vector4& tint) { tint_ = tint; }
@@ -79,6 +84,7 @@ namespace EGGEngine {
         float width_ = 0.0f;
         float height_ = 0.0f;
         Vector4 color_{ 1.0f, 1.0f, 1.0f, 1.0f };
+        bool raycastTarget_ = true;
 
         Vector4 tint_{ 1.0f, 1.0f, 1.0f, 1.0f };     // 実行時の状態
     };
