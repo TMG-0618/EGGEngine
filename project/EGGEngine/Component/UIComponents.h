@@ -187,6 +187,8 @@ namespace EGGEngine {
     //   startOpen       : ゲーム開始時から開いているか(オフなら、開始時に閉じる)
     //   toggleKey       : このキーで開く / 閉じる(None = キーでは開かない)。ポーズメニューは ESCAPE
     //   toggleWithStart : パッドの START ボタンでも開く / 閉じる
+    //   openEvent / closeEvent : 開いた / 閉じたときに発行するイベント名 (空 = 発行しない)。
+    //                            PlaySound (when = Event) で開け閉めの音を鳴らす、など
     //   focusButtons    : 開いたとき、操作できるボタンをこの画面の中だけにする(後ろのボタンは押せない)
     //   backdrop        : 開いている間、画面全体に重ねる色(後ろを暗くする。A = 0 で何も重ねない)
     //   openAnimation   : 開いたときの出方
@@ -249,6 +251,8 @@ namespace EGGEngine {
         float popTime_ = 0.45f;
         float popOvershoot_ = 1.5f;
         float closeSpeed_ = 1.2f;
+        std::string openEvent_;
+        std::string closeEvent_;
 
         // 実行時の状態
         Vector3 basePosition_{};            // 元の位置(Play 開始時)

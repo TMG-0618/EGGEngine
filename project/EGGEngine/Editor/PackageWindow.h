@@ -973,6 +973,50 @@ namespace EGGEngine {
                 }
             }
         }
+        // AngelScript のファイルの一番外 (クラス・関数の中でない所) で宣言している名前 (関数・グローバル変数・クラス・enum など)
+        //   code : ScanSourceLiterals の code (コメント・文字列を除いた物)。namespace の中も一番外として数える
+        //   スクリプトは Assets/Scripts の *.as を全部一緒にコンパイルするので、#include しなくても別のファイルの関数・定数を使える。
+        //   その名前を使っているファイルから、宣言しているファイル (OB_Sound.as の OB_PlaySE / OB_SE_DIR など) を辿るのに使う
+        static void ScanScriptGlobals(const std::string& code, std::vector<std::string>& names) {
+            static const std::set<std::string> kSkip = {
+                "if", "for", "while", "switch", "return", "const", "shared", "external", "private", "protected", "final", "abstract",
+                "class", "interface", "enum", "namespace", "funcdef", "mixin", "import", "from", "get", "set", "in", "out", "inout" };
+            std::vector<bool> stack;        // { の種類 : true = namespace (一番外のまま)
+            int depth = 0;                  // namespace 以外の { の深さ
+            int parens = 0;                 // ( の深さ (引数の名前は数えない)
+            std::string word, prevWord;
+            bool pendingNamespace = false;
+            auto isId = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; };
+            for (size_t i = 0; i < code.size(); ++i) {
+                const char c = code[i];
+                if (isId(c)) {
+                    size_t j = i;
+                    while (j < code.size() && isId(code[j])) ++j;
+                    word = code.substr(i, j - i);
+                    i = j - 1;
+                    if (depth == 0 && parens == 0 && !std::isdigit(static_cast<unsigned char>(word[0])) && !kSkip.count(word)) {
+                        // 次の空白でない文字
+                        size_t k = j;
+                        while (k < code.size() && std::isspace(static_cast<unsigned char>(code[k]))) ++k;
+                        const char next = k < code.size() ? code[k] : '\0';
+                        const bool declKeyword = prevWord == "class" || prevWord == "interface" || prevWord == "enum" || prevWord == "funcdef";
+                        // 関数 (名前の後ろが "(") / 変数 (名前の後ろが "=" ";" ",") / クラスなど (キーワードの後ろの名前)
+                        if (declKeyword || next == '(' || (next == '=' && (k + 1 >= code.size() || code[k + 1] != '=')) || next == ';' || next == ',') {
+                            if (word.size() >= 3) names.push_back(word);
+                        }
+                    }
+                    if (word == "namespace") pendingNamespace = true;
+                    prevWord = word;
+                    continue;
+                }
+                if (c == '{') { stack.push_back(pendingNamespace); if (!pendingNamespace) ++depth; pendingNamespace = false; }
+                else if (c == '}') { if (!stack.empty()) { if (!stack.back()) --depth; stack.pop_back(); } }
+                else if (c == '(') ++parens;
+                else if (c == ')') { if (parens > 0) --parens; }
+                else if (c == ';') pendingNamespace = false;
+                if (!std::isspace(static_cast<unsigned char>(c))) prevWord.clear();
+            }
+        }
         // "a/b/../c" → "a/c"、"\" → "/"、"./" を落とす (小文字にはしない)
         static std::string NormalizeRel(std::string p) {
             std::replace(p.begin(), p.end(), '\\', '/');
@@ -1045,6 +1089,27 @@ namespace EGGEngine {
             }
             for (const auto& e : fs::directory_iterator(root, ec)) if (e.is_regular_file(ec)) addSource(e.path());
 
+            // スクリプト (*.as) の一番外で宣言している名前 → そのファイル (別のファイルの関数・定数を使っている所から辿る)
+            //   同じ名前が多くのファイルにある物 (よくある名前) は辿らない (何でも含めてしまわないように)
+            std::unordered_map<std::string, std::vector<fs::path>> scriptGlobals;
+            for (const auto& [stem, files] : sources) {
+                for (const fs::path& file : files) {
+                    if (Lower(Utf8(file.extension())) != ".as") continue;
+                    std::vector<char> bytes;
+                    if (!ReadFileBytes(file, bytes)) continue;
+                    std::vector<std::string> literals, includes, names;
+                    std::string code;
+                    ScanSourceLiterals(std::string(bytes.begin(), bytes.end()), literals, includes, &code);
+                    ScanScriptGlobals(code, names);
+                    std::sort(names.begin(), names.end());
+                    names.erase(std::unique(names.begin(), names.end()), names.end());
+                    for (const auto& n : names) scriptGlobals[n].push_back(file);
+                }
+            }
+            for (auto it = scriptGlobals.begin(); it != scriptGlobals.end();) {
+                if (it->second.size() > 3) it = scriptGlobals.erase(it); else ++it;
+            }
+
             std::vector<bool> used(entries.size(), false);
             std::deque<size_t> fileQueue;
             std::deque<std::string> sceneQueue;
@@ -1116,6 +1181,21 @@ namespace EGGEngine {
                     if (auto s = sceneById.find((*m)[1].str()); s != sceneById.end()) useScene(s->second);
                 }
                 if (harvest) for (const auto& s : literals) harvest->AddText(s);     // 文字画像に入れる文字
+                // スクリプト : 別のファイルで宣言している関数・定数・クラスを使っていたら、そのファイルも (OB_PlaySE → OB_Sound.as など)
+                if (Lower(Utf8(file.extension())) == ".as") {
+                    std::set<std::string> idents;
+                    for (size_t i = 0; i < code.size();) {
+                        if (std::isalpha(static_cast<unsigned char>(code[i])) || code[i] == '_') {
+                            size_t j = i;
+                            while (j < code.size() && (std::isalnum(static_cast<unsigned char>(code[j])) || code[j] == '_')) ++j;
+                            idents.insert(code.substr(i, j - i));
+                            i = j;
+                        } else ++i;
+                    }
+                    for (const auto& id : idents) {
+                        if (auto g = scriptGlobals.find(id); g != scriptGlobals.end()) for (const fs::path& other : g->second) scanSource(other);
+                    }
+                }
                 for (const auto& s : literals) {
                     useText(s);
                     // "名前.obj" のようなフォルダの無い名前は resources の直下 (Model::CreateFromOBJ の既定の場所)
@@ -1329,8 +1409,16 @@ namespace EGGEngine {
                 }
             }
             void AddRange(uint32_t first, uint32_t last) { for (uint32_t cp = first; cp <= last; ++cp) AddCodepoint(cp); }
-            // json : シーンなら UIText (と "text" の欄) だけ、それ以外 (データの表など) は中の文字全部
-            void AddJson(const nlohmann::json& j, bool scene) {
+            // シーンの json の文字の欄で、画面に出るかもしれない物か (ファイルのパス・プリミティブの指定・オブジェクトの名前は除く)
+            //   スクリプトのコンポーネントの欄 (TU_Tutorial の step1Title など) は、スクリプトが UIText に入れて出すので入れる
+            static bool IsSceneDisplayText(const std::string& key, const std::string& s) {
+                if (key == "name" || key == "tag" || key == "type" || key == "guid" || key == "id") return false;
+                if (s.size() >= 10 && Lower(s.substr(0, 10)) == "resources/") return false;
+                if (s.rfind("primitive:", 0) == 0) return false;
+                return true;
+            }
+            // json : シーンなら UIText と、画面に出るかもしれない文字の欄 (IsSceneDisplayText)、それ以外 (データの表など) は中の文字全部
+            void AddJson(const nlohmann::json& j, bool scene, const std::string& parentKey = std::string()) {
                 if (j.is_object()) {
                     const auto type = j.find("type");
                     if (type != j.end() && type->is_string() && type->get<std::string>() == "UIText") {
@@ -1348,15 +1436,16 @@ namespace EGGEngine {
                     }
                     for (auto it = j.begin(); it != j.end(); ++it) {
                         if (it.value().is_string()) {
-                            if (!scene || it.key() == "text" || it.key() == "label") AddText(it.value().get<std::string>());
+                            const std::string& v = it.value().get<std::string>();
+                            if (!scene || IsSceneDisplayText(it.key(), v)) AddText(v);
                         } else {
-                            AddJson(it.value(), scene);
+                            AddJson(it.value(), scene, it.key());
                         }
                     }
                 } else if (j.is_array()) {
                     for (const auto& v : j) {
-                        if (v.is_string()) { if (!scene) AddText(v.get<std::string>()); }
-                        else AddJson(v, scene);
+                        if (v.is_string()) { if (!scene || IsSceneDisplayText(parentKey, v.get<std::string>())) AddText(v.get<std::string>()); }
+                        else AddJson(v, scene, parentKey);
                     }
                 }
             }

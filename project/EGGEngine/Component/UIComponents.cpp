@@ -374,12 +374,14 @@ namespace EGGEngine {
         closing_ = false;
         owner.SetActive(true);
         if (!wasOpen) BeginOpenAnimation();     // 同じフレームから下に隠れた所に置く(一瞬元の位置に出ないように)
+        if (!wasOpen) Raise(openEvent_);        // 開いた(音を鳴らすなど)
         wasOpen_ = true;
         if (focusButtons_ && events) events->FocusUI(owner.GetId(), 0);
     }
 
     void UIScreenComponent::Close() {
         if (closing_ || !IsOpen()) return;
+        Raise(closeEvent_);                     // 閉じた(音を鳴らすなど)
         // PopUp なら、出てきた動きを逆再生してから閉じる(出てくる途中なら、そこから戻る)
         if (openAnimation_ == "PopUp" && closeSpeed_ > 0.0f) {
             if (!animating_) animTime_ = popTime_;
@@ -412,6 +414,8 @@ namespace EGGEngine {
         v.Float("popTime", popTime_, 0.01f);
         v.Float("popOvershoot", popOvershoot_, 0.05f);
         v.Float("closeSpeed", closeSpeed_, 0.05f);
+        v.String("openEvent", openEvent_);
+        v.String("closeEvent", closeEvent_);
     }
 
     // ============================================================
