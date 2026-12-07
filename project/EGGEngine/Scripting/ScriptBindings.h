@@ -173,6 +173,10 @@ namespace EGGEngine::ScriptApi {
         // アニメーター (id のオブジェクトの Animator)。無ければ何もしない
         //   AnimSetParam : kind が Float / Int / Bool はその値、Trigger は kind = Bool で b = true / false (立てる / 戻す)
         virtual void AnimSetParam(uint32_t /*id*/, const std::string& /*name*/, const NativeValue& /*value*/, bool /*trigger*/) {}
+
+        // シーンの描画の設定 (RenderSettings)。name は環境・平行光源・ポストプロセスの項目 (ScriptEngine.cpp の表)。
+        //   value.kind はスクリプトが求める型。項目が無い / 型が違う / Play 中でなければ false
+        virtual bool SceneSetting(const std::string& /*name*/, bool /*write*/, NativeValue& /*value*/) { return false; }
         virtual float AnimGetParam(uint32_t /*id*/, const std::string& /*name*/) { return 0.0f; }
         virtual bool AnimPlay(uint32_t /*id*/, const std::string& /*state*/, float /*fade*/) { return false; }
         virtual std::string AnimGetState(uint32_t /*id*/) { return std::string(); }

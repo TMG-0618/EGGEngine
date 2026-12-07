@@ -28,6 +28,7 @@
 #include "EGGEngine/Component/BuiltinComponents.h"
 #include "EGGEngine/Core/ProjectPaths.h"
 #include "EGGEngine/Scripting/ScriptComponent.h"
+#include "EGGEngine/SceneData/SceneData.h"
 #include "EGGEngine/Component/RigidbodyComponent.h"
 #include "EGGEngine/Component/PropertyVisitor.h"
 #include "EGGEngine/AI/DifficultyManager.h"
@@ -373,6 +374,84 @@ namespace EGGEngine {
                 if (!effect) return 0;
                 effect->Setup(ToVector(world), 0, angle, strong);
                 return effect->owner.GetId();
+            }
+
+            // ---- シーンの描画の設定 (RenderSettings::) ----
+            //   Play 中のシーンのデータ (環境・平行光源・ポストプロセス) を直接読み書きする。次のフレームから描画に反映される
+            //   ※環境の source が Procedural のとき、空の色・太陽 (平行光源の向き・色・強さ) を変えると、映り込みと環境光を
+            //     別スレッドで作り直す (変え続けている間は、少し遅れて追いかける)。HDRI のときは作り直さない
+            bool SceneSetting(const std::string& name, bool write, ScriptApi::NativeValue& v) override {
+                if (!g_context.valid || !g_context.events) return false;
+                SceneData* d = g_context.events->GetPlaySceneData();
+                if (!d) return false;
+                using K = ScriptApi::NativeValue::Kind;
+                SceneEnvironmentData& e = d->environment;
+                SceneLightingData& l = d->lighting;
+                ScenePostProcessData& p = d->postProcess;
+                auto F = [&](float& f) {
+                    if (v.kind != K::Float) return false;
+                    if (write) f = v.f; else v.f = f;
+                    return true;
+                };
+                auto Bo = [&](bool& b) {
+                    if (v.kind != K::Bool) return false;
+                    if (write) b = v.b; else v.b = b;
+                    return true;
+                };
+                auto S = [&](std::string& str) {
+                    if (v.kind != K::String) return false;
+                    if (write) str = v.s; else v.s = str;
+                    return true;
+                };
+                auto C = [&](Vector4& c) {
+                    if (v.kind != K::Color) return false;
+                    if (write) c = Vector4{ v.c.r, v.c.g, v.c.b, v.c.a };
+                    else v.c = ScriptApi::Color{ c.x, c.y, c.z, c.w };
+                    return true;
+                };
+                auto V = [&](Vector3& x) {
+                    if (v.kind != K::Vector3) return false;
+                    if (write) x = ToVector(v.v); else v.v = FromVector(x);
+                    return true;
+                };
+                // 環境 (Inspector の Environment)
+                if (name == "source") return S(e.source);
+                if (name == "hdri") return S(e.hdri);
+                if (name == "skyZenith") return C(e.skyZenith);
+                if (name == "skyHorizon") return C(e.skyHorizon);
+                if (name == "ground") return C(e.ground);
+                if (name == "sunInSky") return Bo(e.sunInSky);
+                if (name == "sunSize") return F(e.sunSize);
+                if (name == "sunIntensity") return F(e.sunIntensity);
+                if (name == "ambientIntensity") return F(e.diffuseIntensity);
+                if (name == "reflectionIntensity") return F(e.specularIntensity);
+                if (name == "rotation") return F(e.rotation);
+                if (name == "background") return S(e.background);
+                if (name == "skyboxIntensity") return F(e.skyboxIntensity);
+                if (name == "skyboxBlur") return F(e.skyboxBlur);
+                if (name == "exposure") return F(e.exposure);
+                if (name == "tonemap") return S(e.tonemap);
+                // 平行光源 (Inspector の Lighting)
+                if (name == "lightEnabled") return Bo(l.enabled);
+                if (name == "lightDirection") return V(l.direction);
+                if (name == "lightColor") return C(l.color);
+                if (name == "lightIntensity") return F(l.intensity);
+                if (name == "minBrightness") return F(l.minBrightness);
+                if (name == "shininess") return F(l.shininess);
+                // ポストプロセス
+                if (name == "postEnabled") return Bo(p.enabled);
+                if (name == "bloom") return Bo(p.bloom);
+                if (name == "bloomIntensity") return F(p.bloomIntensity);
+                if (name == "bloomThreshold") return F(p.bloomThreshold);
+                if (name == "bloomTint") return C(p.bloomTint);
+                if (name == "temperature") return F(p.temperature);
+                if (name == "tint") return F(p.tint);
+                if (name == "contrast") return F(p.contrast);
+                if (name == "saturation") return F(p.saturation);
+                if (name == "colorFilter") return C(p.colorFilter);
+                if (name == "vignetteIntensity") return F(p.vignetteIntensity);
+                if (name == "grain") return F(p.grain);
+                return false;
             }
 
             // ---- アニメーター (Animator::) ----

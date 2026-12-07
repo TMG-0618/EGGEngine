@@ -126,6 +126,7 @@ namespace EGGEngine {
     //   コンポーネントは Play 中、これを通してイベント送信・カメラ切り替えを行う
     // ============================================================
     class Component;
+    class SceneData;
 
     // カメラと追う相手の間をふさいでいる物 (IEventSink::QueryOccluders の結果)
     struct OccluderInfo {
@@ -178,6 +179,10 @@ namespace EGGEngine {
         // objectId のオブジェクト (か、その子・孫) のモデルが、前のフレームでカメラに映っていたか (視錐台カリングの結果)。
         //   画面の外の物の見た目の動き (アニメーション・揺れなど) を止めて軽くするのに使う
         virtual bool IsObjectVisible(uint32_t /*objectId*/) { return true; }
+
+        // Play 中のシーンのデータ (環境・平行光源・ポストプロセスの設定をスクリプトから変える RenderSettings 用)。無ければ nullptr
+        //   ここを書き換えると、次のフレームから描画に反映される (Play を止めると元に戻る)
+        virtual SceneData* GetPlaySceneData() { return nullptr; }
 
         // eye (カメラ) から target (追う相手) への線をふさいでいる、モデルのある物 (モデルの外枠の箱で調べる)。
         //   ignoreTreeId とその子孫・相手を中に含む物 (床・部屋のような大きな物)・UI は除く。tag が空でなければ、そのタグの物だけ

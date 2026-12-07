@@ -569,6 +569,32 @@ namespace EGGEngine::ScriptApi {
             }
             return value;
         }
+        // ---- シーンの描画の設定 (RenderSettings::) ----
+        //   Play 中のシーンの環境・平行光源・ポストプロセス。項目名は ScriptEngine.cpp の SceneSetting の表
+        NativeValue RSAccess(const std::string& name, NativeValue::Kind kind, bool write, const NativeValue* input) {
+            NativeValue value;
+            if (input) value = *input;
+            value.kind = kind;
+            if (!B().SceneSetting(name, write, value)) {
+                static std::set<std::string> warned;
+                if (warned.insert(name).second) B().Log(1, "[Script] RenderSettings の " + name + " は使えません (名前・型が違うか、Play 中ではない)");
+                NativeValue fallback;
+                fallback.kind = kind;
+                return fallback;
+            }
+            return value;
+        }
+        float RSGetFloat(const std::string& n) { return RSAccess(n, NativeValue::Float, false, nullptr).f; }
+        bool RSGetBool(const std::string& n) { return RSAccess(n, NativeValue::Bool, false, nullptr).b; }
+        std::string RSGetString(const std::string& n) { return RSAccess(n, NativeValue::String, false, nullptr).s; }
+        Vec3 RSGetVector3(const std::string& n) { return RSAccess(n, NativeValue::Vector3, false, nullptr).v; }
+        Color RSGetColor(const std::string& n) { return RSAccess(n, NativeValue::Color, false, nullptr).c; }
+        void RSSetFloat(const std::string& n, float v) { NativeValue x; x.f = v; RSAccess(n, NativeValue::Float, true, &x); }
+        void RSSetBool(const std::string& n, bool v) { NativeValue x; x.b = v; RSAccess(n, NativeValue::Bool, true, &x); }
+        void RSSetString(const std::string& n, const std::string& v) { NativeValue x; x.s = v; RSAccess(n, NativeValue::String, true, &x); }
+        void RSSetVector3(const std::string& n, const Vec3& v) { NativeValue x; x.v = v; RSAccess(n, NativeValue::Vector3, true, &x); }
+        void RSSetColor(const std::string& n, const Color& v) { NativeValue x; x.c = v; RSAccess(n, NativeValue::Color, true, &x); }
+
         bool NHas(ObjectRef o, const std::string& type, int index) { return o.id && index >= 0 && B().NativeCount(o.id, type) > index; }
         int NCount(ObjectRef o, const std::string& type) { return o.id ? B().NativeCount(o.id, type) : 0; }
         float NGetFloat(ObjectRef o, const std::string& t, int i, const std::string& n) { return Access(o, t, i, n, NativeValue::Float, false, nullptr).f; }
@@ -1166,6 +1192,58 @@ namespace EGGEngine::ScriptApi {
             r.Global("void SetDifficulty(const string &in name)", asFUNCTION(DiffSet));
             r.Global("int GetDifficultyIndex()", asFUNCTION(DiffIndex));
             r.Global("array<string>@ GetDifficultyNames()", asFUNCTION(DiffNames));
+            r.Namespace("");
+
+            // シーンの描画の設定 (Unity の RenderSettings + 平行光源 + ポストプロセス)。Play 中だけ。書き換えは次のフレームから見た目に出る
+            //   例) RenderSettings::lightDirection = Vector3(0.3f, -0.8f, 0.2f);  RenderSettings::skyZenith = Color(0.1f, 0.2f, 0.4f, 1.0f);
+            //   source が Procedural のとき、空の色・光を変えると環境光・映り込みも作り直される (少し遅れて追いかける)
+            r.Namespace("RenderSettings");
+            r.Global("float GetFloat(const string &in name)", asFUNCTION(RSGetFloat));
+            r.Global("bool GetBool(const string &in name)", asFUNCTION(RSGetBool));
+            r.Global("string GetString(const string &in name)", asFUNCTION(RSGetString));
+            r.Global("Vector3 GetVector3(const string &in name)", asFUNCTION(RSGetVector3));
+            r.Global("Color GetColor(const string &in name)", asFUNCTION(RSGetColor));
+            r.Global("void SetFloat(const string &in name, float value)", asFUNCTION(RSSetFloat));
+            r.Global("void SetBool(const string &in name, bool value)", asFUNCTION(RSSetBool));
+            r.Global("void SetString(const string &in name, const string &in value)", asFUNCTION(RSSetString));
+            r.Global("void SetVector3(const string &in name, const Vector3 &in value)", asFUNCTION(RSSetVector3));
+            r.Global("void SetColor(const string &in name, const Color &in value)", asFUNCTION(RSSetColor));
+#define EGG_RS_PROP(TYPE, CTYPE, GETTER, SETTER, NAME) \
+            r.Global(TYPE " get_" NAME "() property", asFUNCTION(static_cast<CTYPE(*)()>([]() { return GETTER(NAME); }))); \
+            r.Global("void set_" NAME "(" TYPE " value) property", asFUNCTION(static_cast<void(*)(CTYPE)>([](CTYPE v) { SETTER(NAME, v); })));
+#define EGG_RS_PROP_REF(TYPE, CTYPE, GETTER, SETTER, NAME) \
+            r.Global(TYPE " get_" NAME "() property", asFUNCTION(static_cast<CTYPE(*)()>([]() { return GETTER(NAME); }))); \
+            r.Global("void set_" NAME "(const " TYPE " &in value) property", asFUNCTION(static_cast<void(*)(const CTYPE&)>([](const CTYPE& v) { SETTER(NAME, v); })));
+            // 環境
+            EGG_RS_PROP_REF("string", std::string, RSGetString, RSSetString, "source")
+            EGG_RS_PROP_REF("string", std::string, RSGetString, RSSetString, "hdri")
+            EGG_RS_PROP_REF("Color", Color, RSGetColor, RSSetColor, "skyZenith")
+            EGG_RS_PROP_REF("Color", Color, RSGetColor, RSSetColor, "skyHorizon")
+            EGG_RS_PROP_REF("Color", Color, RSGetColor, RSSetColor, "ground")
+            EGG_RS_PROP("bool", bool, RSGetBool, RSSetBool, "sunInSky")
+            EGG_RS_PROP("float", float, RSGetFloat, RSSetFloat, "sunSize")
+            EGG_RS_PROP("float", float, RSGetFloat, RSSetFloat, "sunIntensity")
+            EGG_RS_PROP("float", float, RSGetFloat, RSSetFloat, "ambientIntensity")
+            EGG_RS_PROP("float", float, RSGetFloat, RSSetFloat, "reflectionIntensity")
+            EGG_RS_PROP("float", float, RSGetFloat, RSSetFloat, "rotation")
+            EGG_RS_PROP_REF("string", std::string, RSGetString, RSSetString, "background")
+            EGG_RS_PROP("float", float, RSGetFloat, RSSetFloat, "skyboxIntensity")
+            EGG_RS_PROP("float", float, RSGetFloat, RSSetFloat, "exposure")
+            // 平行光源
+            EGG_RS_PROP("bool", bool, RSGetBool, RSSetBool, "lightEnabled")
+            EGG_RS_PROP_REF("Vector3", Vec3, RSGetVector3, RSSetVector3, "lightDirection")
+            EGG_RS_PROP_REF("Color", Color, RSGetColor, RSSetColor, "lightColor")
+            EGG_RS_PROP("float", float, RSGetFloat, RSSetFloat, "lightIntensity")
+            EGG_RS_PROP("float", float, RSGetFloat, RSSetFloat, "minBrightness")
+            // ポストプロセス
+            EGG_RS_PROP("float", float, RSGetFloat, RSSetFloat, "bloomIntensity")
+            EGG_RS_PROP("float", float, RSGetFloat, RSSetFloat, "temperature")
+            EGG_RS_PROP("float", float, RSGetFloat, RSSetFloat, "saturation")
+            EGG_RS_PROP("float", float, RSGetFloat, RSSetFloat, "contrast")
+            EGG_RS_PROP_REF("Color", Color, RSGetColor, RSSetColor, "colorFilter")
+            EGG_RS_PROP("float", float, RSGetFloat, RSSetFloat, "vignetteIntensity")
+#undef EGG_RS_PROP
+#undef EGG_RS_PROP_REF
             r.Namespace("");
 
             // 演出 : ひな形 (非表示の DamagePopup / HitEffect のオブジェクト) を複製して、world の位置に出す

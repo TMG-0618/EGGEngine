@@ -253,6 +253,8 @@ namespace EGGEngine {
         uint32_t GetActiveCameraObject() override { return activeCamera_ ? activeCamera_->owner.GetId() : 0u; }
         // 前のフレームでカメラに映っていたか (そのオブジェクトか、子・孫のモデルのどれか)。スクリプトの GameObject.isVisible
         bool IsObjectVisible(uint32_t objectId) override;
+        // Play 中のシーンのデータ (スクリプトの RenderSettings が環境・光・ポストプロセスを変える)
+        SceneData* GetPlaySceneData() override { return playData_; }
         // カメラ → 相手の線をふさいでいる物 (モデルの外枠の箱。CameraRig の透かす・粒子化・内側へ入る用)
         void QueryOccluders(const Vector3& eye, const Vector3& target, uint32_t ignoreTreeId,
             const std::string& tag, std::vector<OccluderInfo>& out) override;
