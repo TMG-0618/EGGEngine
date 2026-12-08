@@ -2,6 +2,7 @@
 #include "EGGEngine/Input/Input.h"
 #include "EGGEngine/Audio/Audio.h"
 #include "EGGEngine/UI/UIValue.h"
+#include "EGGEngine/WindowApp/WindowApp.h"
 #include <cstdio>
 
 namespace EGGEngine {
@@ -114,6 +115,18 @@ namespace EGGEngine {
         }
         // 振動のオン / オフのボタン : 同じオブジェクトの文字を、今の設定 (ON / OFF) にする
         if (action_ == "ToggleVibration" && text_) text_->SetContent(Input::GetInstance()->IsVibrationEnabled() ? "ON" : "OFF");
+        // 画面の大きさのボタン : 表示する文字 (target か自分の UIText) を今の設定にする
+        if (action_ == "NextDisplayMode" || action_ == "PrevDisplayMode") ShowDisplayMode();
+    }
+
+    void UIButtonComponent::ShowDisplayMode() {
+        WindowApp* window = WindowApp::GetInstance();
+        const std::string name = window->GetDisplayModeName(window->GetDisplayModeIndex());
+        UITextComponent* label = nullptr;
+        GameObject target = owner.WithId(targetObjectId_);
+        if (target.IsValid()) label = FindComponent<UITextComponent>(target);
+        if (!label) label = text_;
+        if (label) label->SetContent(name);
     }
 
     void UIButtonComponent::Update(float dt) {
@@ -264,12 +277,23 @@ namespace EGGEngine {
             Input* input = Input::GetInstance();
             input->SetVibrationEnabled(!input->IsVibrationEnabled());
             if (text_) text_->SetContent(input->IsVibrationEnabled() ? "ON" : "OFF");
+        } else if (action_ == "NextDisplayMode" || action_ == "PrevDisplayMode") {
+            // 画面の大きさ (16:9 のウィンドウ → フルスクリーン) を順に切り替えて保存する
+            WindowApp* window = WindowApp::GetInstance();
+            const int count = static_cast<int>(window->GetDisplayModes().size());
+            int index = window->GetDisplayModeIndex();
+            if (count > 0) {
+                if (index < 0) index = 0;
+                else index = (index + (action_ == "NextDisplayMode" ? 1 : count - 1)) % count;
+                window->SetDisplayModeIndex(index);
+            }
+            ShowDisplayMode();
         }
     }
 
     const std::vector<std::string>& UIButtonComponent::Actions() {
         // None : 何もしない(clickEvent だけ出す。押したあとの処理をスクリプトで書くとき)
-        static const std::vector<std::string> a = { "None", "ChangeScene", "Show", "Hide", "Toggle", "CloseScreen", "Restart", "Quit", "ToggleVibration" };
+        static const std::vector<std::string> a = { "None", "ChangeScene", "Show", "Hide", "Toggle", "CloseScreen", "Restart", "Quit", "ToggleVibration", "NextDisplayMode", "PrevDisplayMode" };
         return a;
     }
 

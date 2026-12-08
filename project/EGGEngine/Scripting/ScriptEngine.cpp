@@ -29,6 +29,7 @@
 #include "EGGEngine/Core/ProjectPaths.h"
 #include "EGGEngine/Scripting/ScriptComponent.h"
 #include "EGGEngine/SceneData/SceneData.h"
+#include "EGGEngine/WindowApp/WindowApp.h"
 #include "EGGEngine/Component/RigidbodyComponent.h"
 #include "EGGEngine/Component/PropertyVisitor.h"
 #include "EGGEngine/AI/DifficultyManager.h"
@@ -375,6 +376,18 @@ namespace EGGEngine {
                 effect->Setup(ToVector(world), 0, angle, strong);
                 return effect->owner.GetId();
             }
+
+            // ---- 画面 (Screen::) ----
+            int ScreenWidth() override { return WindowApp::GetInstance()->GetWidth(); }
+            int ScreenHeight() override { return WindowApp::GetInstance()->GetHeight(); }
+            bool ScreenIsFullscreen() override { return WindowApp::GetInstance()->IsFullscreen(); }
+            void ScreenSetResolution(int width, int height, bool fullscreen) override {
+                WindowApp::GetInstance()->SetResolution(width, height, fullscreen);
+            }
+            int ScreenModeCount() override { return static_cast<int>(WindowApp::GetInstance()->GetDisplayModes().size()); }
+            int ScreenModeIndex() override { return WindowApp::GetInstance()->GetDisplayModeIndex(); }
+            void ScreenSetModeIndex(int index) override { WindowApp::GetInstance()->SetDisplayModeIndex(index); }
+            std::string ScreenModeName(int index) override { return WindowApp::GetInstance()->GetDisplayModeName(index); }
 
             // ---- シーンの描画の設定 (RenderSettings::) ----
             //   Play 中のシーンのデータ (環境・平行光源・ポストプロセス) を直接読み書きする。次のフレームから描画に反映される

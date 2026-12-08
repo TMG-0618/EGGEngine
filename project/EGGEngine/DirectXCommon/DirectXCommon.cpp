@@ -665,6 +665,8 @@ void DirectXCommon::InitializeSwapChain() {
 		commandQueue_.Get(), window_->GetHwnd(), &swapChainDesc_,
 		nullptr, nullptr, reinterpret_cast<IDXGISwapChain1**>(swapChain_.GetAddressOf()));
 	assert(SUCCEEDED(hr));
+	// Alt + Enter は DXGI の排他フルスクリーンにさせない (WindowApp が枠なしフルスクリーンに切り替える)
+	dxgiFactory_->MakeWindowAssociation(window_->GetHwnd(), DXGI_MWA_NO_ALT_ENTER);
 }
 
 void DirectXCommon::InitializeDescriptorHeaps()

@@ -91,6 +91,8 @@ void EGGEngine::Initialize(const wchar_t* title, int32_t width, int32_t height) 
 	// ウィンドウ
 	WindowApp::GetInstance()->Initialize(title, width, height);
 #ifndef EGG_EDITOR
+	// ゲーム (exe) : オプションで選んだ画面の大きさ・フルスクリーン (SaveData/DisplaySettings.json)
+	WindowApp::GetInstance()->LoadDisplaySettings();
 	// ゲーム (exe) : ウィンドウのアイコン (exe に書き込んだアイコン / Project Settings の appIcon)
 	AppIcon::ApplyFromSettings(WindowApp::GetInstance()->GetHwnd());
 	// ゲーム (exe) : タイトルバー (パッケージ化で決めた windowTitle。空なら title のまま)

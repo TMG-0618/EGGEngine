@@ -440,6 +440,9 @@ namespace EGGEngine {
     //     Quit        : ゲームを終了する
     //     ToggleVibration : パッドの振動のオン / オフを切り替えて保存する (SaveData/InputSettings.json)。
     //                       同じオブジェクトに UIText があれば、その文字を今の設定 (ON / OFF) にする (オプション画面用)
+    //     NextDisplayMode / PrevDisplayMode : 画面の大きさを次 / 前へ (16:9 のウィンドウの大きさ → フルスクリーン) 切り替えて保存する
+    //                       (SaveData/DisplaySettings.json)。target に UIText があればその文字を、無ければ同じオブジェクトの
+    //                       UIText を、今の設定 (「1920 × 1080」「フルスクリーン」) にする (オプション画面の ◀ ▶ 用)
     //   clickEvent : 押したときに発行するイベント名(空 = 発行しない)。onClick とは別に、常に発行される。
     //                自作コンポーネントの OnEvent や SceneObjectManager::SetEventHandler で受け取れる
     // ============================================================
@@ -485,6 +488,7 @@ namespace EGGEngine {
         static const std::vector<std::string>& PadButtons();
 
         void Show(GameObject target);
+        void ShowDisplayMode();     // 画面の大きさの文字を今の設定に (NextDisplayMode / PrevDisplayMode)
 
         bool useMouse_ = true;
         bool useKeys_ = true;

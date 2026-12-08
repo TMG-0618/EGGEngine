@@ -177,6 +177,16 @@ namespace EGGEngine::ScriptApi {
         // シーンの描画の設定 (RenderSettings)。name は環境・平行光源・ポストプロセスの項目 (ScriptEngine.cpp の表)。
         //   value.kind はスクリプトが求める型。項目が無い / 型が違う / Play 中でなければ false
         virtual bool SceneSetting(const std::string& /*name*/, bool /*write*/, NativeValue& /*value*/) { return false; }
+
+        // 画面 (Screen::)。ウィンドウの大きさ・フルスクリーン (WindowApp)
+        virtual int ScreenWidth() { return 1280; }
+        virtual int ScreenHeight() { return 720; }
+        virtual bool ScreenIsFullscreen() { return false; }
+        virtual void ScreenSetResolution(int /*width*/, int /*height*/, bool /*fullscreen*/) {}
+        virtual int ScreenModeCount() { return 0; }
+        virtual int ScreenModeIndex() { return -1; }
+        virtual void ScreenSetModeIndex(int /*index*/) {}
+        virtual std::string ScreenModeName(int /*index*/) { return std::string(); }
         virtual float AnimGetParam(uint32_t /*id*/, const std::string& /*name*/) { return 0.0f; }
         virtual bool AnimPlay(uint32_t /*id*/, const std::string& /*state*/, float /*fade*/) { return false; }
         virtual std::string AnimGetState(uint32_t /*id*/) { return std::string(); }

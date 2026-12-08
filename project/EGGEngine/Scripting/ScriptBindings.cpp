@@ -569,6 +569,17 @@ namespace EGGEngine::ScriptApi {
             }
             return value;
         }
+        // ---- 画面 (Screen::) ----
+        int ScrWidth() { return B().ScreenWidth(); }
+        int ScrHeight() { return B().ScreenHeight(); }
+        bool ScrFull() { return B().ScreenIsFullscreen(); }
+        void ScrSetFull(bool on) { B().ScreenSetResolution(0, 0, on); }
+        void ScrSetResolution(int w, int h, bool full) { B().ScreenSetResolution(w, h, full); }
+        int ScrModeCount() { return B().ScreenModeCount(); }
+        int ScrModeIndex() { return B().ScreenModeIndex(); }
+        void ScrSetModeIndex(int i) { B().ScreenSetModeIndex(i); }
+        std::string ScrModeName(int i) { return B().ScreenModeName(i); }
+
         // ---- シーンの描画の設定 (RenderSettings::) ----
         //   Play 中のシーンの環境・平行光源・ポストプロセス。項目名は ScriptEngine.cpp の SceneSetting の表
         NativeValue RSAccess(const std::string& name, NativeValue::Kind kind, bool write, const NativeValue* input) {
@@ -1197,6 +1208,20 @@ namespace EGGEngine::ScriptApi {
             // シーンの描画の設定 (Unity の RenderSettings + 平行光源 + ポストプロセス)。Play 中だけ。書き換えは次のフレームから見た目に出る
             //   例) RenderSettings::lightDirection = Vector3(0.3f, -0.8f, 0.2f);  RenderSettings::skyZenith = Color(0.1f, 0.2f, 0.4f, 1.0f);
             //   source が Procedural のとき、空の色・光を変えると環境光・映り込みも作り直される (少し遅れて追いかける)
+            // 画面 (Unity の Screen)。ウィンドウの大きさ・フルスクリーン。変えると SaveData/DisplaySettings.json に保存する
+            //   modeIndex / modeCount / GetModeName : オプション画面で選ぶ一覧 (16:9 のウィンドウの大きさ … 最後がフルスクリーン)
+            r.Namespace("Screen");
+            r.Global("int get_width() property", asFUNCTION(ScrWidth));
+            r.Global("int get_height() property", asFUNCTION(ScrHeight));
+            r.Global("bool get_fullScreen() property", asFUNCTION(ScrFull));
+            r.Global("void set_fullScreen(bool value) property", asFUNCTION(ScrSetFull));
+            r.Global("void SetResolution(int width, int height, bool fullScreen)", asFUNCTION(ScrSetResolution));
+            r.Global("int get_modeCount() property", asFUNCTION(ScrModeCount));
+            r.Global("int get_modeIndex() property", asFUNCTION(ScrModeIndex));
+            r.Global("void set_modeIndex(int value) property", asFUNCTION(ScrSetModeIndex));
+            r.Global("string GetModeName(int index)", asFUNCTION(ScrModeName));
+            r.Namespace("");
+
             r.Namespace("RenderSettings");
             r.Global("float GetFloat(const string &in name)", asFUNCTION(RSGetFloat));
             r.Global("bool GetBool(const string &in name)", asFUNCTION(RSGetBool));
