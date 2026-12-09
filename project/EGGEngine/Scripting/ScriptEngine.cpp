@@ -343,6 +343,8 @@ namespace EGGEngine {
                 }
                 return found;
             }
+            std::string GetModelPath(uint32_t id) override { return g_context.valid ? ObjectOf(id).GetModelPath() : std::string(); }
+            void SetModelPath(uint32_t id, const std::string& path) override { if (g_context.valid) ObjectOf(id).SetModelPath(path); }
             void SetModelColor(uint32_t id, const ScriptApi::Color& c) override {
                 if (g_context.valid && g_context.events) g_context.events->SetModelColor(id, Vector4{ c.r, c.g, c.b, c.a });
             }

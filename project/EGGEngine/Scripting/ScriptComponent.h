@@ -31,6 +31,9 @@ namespace EGGEngine {
         void Update(float dt) override;
         void LateUpdate(float dt) override;
         void Reflect(PropertyVisitor& v) override;
+        // ポーズ中 (mode = Pause の UIScreen が開いている間) も動かすか。
+        //   スクリプトに bool runWhenPaused = true; を書くと、ポーズメニューの中の演出などに使える
+        bool RunsWhenPaused() const override;
 
         void OnTriggerEnter(GameObject other) override { InvokeContact(0, other); }
         void OnTriggerExit(GameObject other) override { InvokeContact(1, other); }

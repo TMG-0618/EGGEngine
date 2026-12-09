@@ -159,6 +159,13 @@ namespace EGGEngine {
         }
     }
 
+    bool ScriptComponent::RunsWhenPaused() const {
+        for (const Field& f : fields_) {
+            if (f.name == "runWhenPaused") return f.value.is_boolean() && f.value.get<bool>();
+        }
+        return false;
+    }
+
     void ScriptComponent::Reflect(PropertyVisitor& v) {
         const ScriptTypeInfo* info = Type();
         bool changed = false;

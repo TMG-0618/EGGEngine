@@ -49,6 +49,11 @@ namespace EGGEngine {
 			if (!self->textures_[i].inUse) { slot = i; break; }
 		}
 		assert(slot < kNumDescriptors && "TextureManager: スロットが満杯です");
+		if (slot >= kNumDescriptors) {
+			// Release ビルドでは assert が消えるので、満杯のまま書き込んで落ちないように (一番最初のテクスチャで代用する)
+			OutputDebugStringA("[TextureManager] texture slots are full\n");
+			return 0;
+		}
 
 		auto* dx = DirectXCommon::GetInstance();
 		const DirectX::TexMetadata& meta = image.GetMetadata();
@@ -125,6 +130,11 @@ namespace EGGEngine {
 			if (!textures_[i].inUse) { slot = i; break; }
 		}
 		assert(slot < kNumDescriptors && "TextureManager: スロットが満杯です");
+		if (slot >= kNumDescriptors) {
+			// Release ビルドでは assert が消えるので、満杯のまま書き込んで落ちないように (一番最初のテクスチャで代用する)
+			OutputDebugStringA("[TextureManager] texture slots are full\n");
+			return 0;
+		}
 
 		auto* dx = DirectXCommon::GetInstance();
 

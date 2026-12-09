@@ -35,6 +35,9 @@ namespace EGGEngine {
         const std::string& GetTag() const { static const std::string kEmpty; auto* d = Data(); return d ? d->tag : kEmpty; }
         // 表示しているモデルのファイル ("resources/player.fbx" など。モデル無しなら空)
         const std::string& GetModelPath() const { static const std::string kEmpty; auto* d = Data(); return d ? d->modelPath : kEmpty; }
+        // 表示するモデルを差し替える (次の描画の前に読み込む。同じパスの物は使い回す)
+        //   "primitive:Ring?outerRadius=1&innerRadius=0.8" のように、プリミティブの設定も変えられる
+        void SetModelPath(const std::string& path) { if (auto* d = Data()) d->modelPath = path; }
         // 当たり判定 (コライダー) の設定。center はオブジェクトのローカル座標
         const std::vector<ColliderData>& GetColliders() const { static const std::vector<ColliderData> kEmpty; auto* d = Data(); return d ? d->colliders : kEmpty; }
 

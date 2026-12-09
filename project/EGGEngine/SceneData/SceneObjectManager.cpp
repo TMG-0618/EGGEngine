@@ -126,7 +126,11 @@ namespace EGGEngine {
                         if (scale > 1e-4f) {
                             Voxelizer::Settings settings;
                             // 拡大が少し違うだけで作り直さないよう、有効数字 3 桁にそろえる
-                            const float local = data.lighting.voxelSize / scale;
+                            // 拡大が変わり続ける物 (エフェクトのかけら・脈打つ枠・体力のバーなど) で、拡大ごとにモデルを
+                            // 作り直して増え続けないよう (GPU のメモリが尽きて落ちる)、拡大を 1/8 オクターブ (約 9%) 刻みにそろえる。
+                            // 拡大 1 の物はそのまま (シーンの格子とぴったり)
+                            const float qscale = std::fabs(scale - 1.0f) < 1e-3f ? 1.0f : std::exp2(std::round(std::log2(scale) * 8.0f) / 8.0f);
+                            const float local = data.lighting.voxelSize / qscale;
                             const float digits = std::pow(10.0f, std::floor(std::log10(local)) - 2.0f);
                             settings.voxelSize = std::round(local / digits) * digits;
                             settings.threshold = data.lighting.voxelThreshold;

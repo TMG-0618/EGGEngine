@@ -98,6 +98,9 @@ namespace EGGEngine::ScriptApi {
         // シーン全体から typeName のスクリプトのコンポーネントを集める
         virtual std::vector<void*> FindAllScriptObjects(const std::string& typeName) = 0;
         virtual void SetModelColor(uint32_t id, const Color& color) = 0;
+        // 表示しているモデルのパス (プリミティブなら "primitive:Ring?outerRadius=1&..." の文字列)。差し替えもできる
+        virtual std::string GetModelPath(uint32_t /*id*/) { return std::string(); }
+        virtual void SetModelPath(uint32_t /*id*/, const std::string& /*path*/) {}
         // 前のフレームでカメラに映っていたか (そのオブジェクトか子・孫のモデル。視錐台カリングの結果)
         virtual bool IsVisible(uint32_t /*id*/) { return true; }
 

@@ -312,6 +312,8 @@ namespace EGGEngine::ScriptApi {
         bool GOIsGrounded(const ObjectRef& o) { return o.id && B().IsGrounded(o.id); }
         bool GOIsVisible(const ObjectRef& o) { return o.id && B().IsVisible(o.id); }
         void GOSetColor(const Color& c, const ObjectRef& o) { if (o.id) B().SetModelColor(o.id, c); }
+        std::string GOModel(const ObjectRef& o) { return o.id ? B().GetModelPath(o.id) : std::string(); }
+        void GOSetModel(const std::string& path, const ObjectRef& o) { if (o.id) B().SetModelPath(o.id, path); }
 
         CScriptArray* MakeObjectArray(const std::vector<uint32_t>& ids) {
             asITypeInfo* type = g_engine->GetTypeInfoByDecl("array<GameObject>");
@@ -995,6 +997,10 @@ namespace EGGEngine::ScriptApi {
             // 画面に映っているか (前のフレームの視錐台カリングの結果。子・孫のモデルが映っていても true)
             r.Method(go, "bool get_isVisible() const property", asFUNCTION(GOIsVisible), asCALL_CDECL_OBJFIRST);
             r.Method(go, "void SetColor(const Color &in color) const", asFUNCTION(GOSetColor));
+            // モデル (パス)。プリミティブの設定 ("primitive:Ring?outerRadius=1&innerRadius=0.8" など) を変えると形が変わる
+            //   同じ文字列のモデルは使い回す。毎フレーム違う数字にすると作った形が溜まっていくので、数字は刻んでそろえること
+            r.Method(go, "string get_model() const property", asFUNCTION(GOModel), asCALL_CDECL_OBJFIRST);
+            r.Method(go, "void set_model(const string &in) const property", asFUNCTION(GOSetModel));
             r.Method(go, "string ToString() const", asFUNCTION(GOToString), asCALL_CDECL_OBJFIRST);
             r.Method(go, "string opAdd(const string &in) const", asFUNCTION(GOAddStr));
             r.Method(go, "string opAdd_r(const string &in) const", asFUNCTION(GOAddStrR));
